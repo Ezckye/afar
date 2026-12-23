@@ -205,21 +205,21 @@ export function models(gl) {
    */
   function throwShadows(model, joints, sun, look, reach) {
     const same =
-      cast?.model === model &&
+      cast?.shape === model.shape &&
       Math.abs(cast.reach / reach - 1) < 0.02 &&
       len(add(cast.look, mul(look, -1))) < reach * 0.01 &&
       dot(cast.sun, sun) > 0.9999998 && // a twentieth of a degree
       cast.joints.every((v, i) => Math.abs(v - joints[i]) < 0.0015 * (i % 4 === 3 ? 10 : 1));
     if (same) return cast;
     const x = unit(cross(Math.abs(sun[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], sun));
-    cast = { model, joints: joints.slice(), sun, look, reach, deep: model.radius * 1.05 + len(look), turn: [x, cross(sun, x), mul(sun, -1)] };
+    cast = { shape: model.shape, joints: joints.slice(), sun, look, reach, deep: model.radius * 1.05 + len(look), turn: [x, cross(sun, x), mul(sun, -1)] };
     gl.bindFramebuffer(gl.FRAMEBUFFER, dark.buffer);
     gl.viewport(0, 0, SHADE, SHADE);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     shade.use({ uTurn: STRAIGHT, uWide: model.wide, uJoints: joints, uShadeTurn: cast.turn, uShadeAt: [...look, reach], uShadeDeep: cast.deep });
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(1.5, 2);
-    gl.drawElements(gl.TRIANGLES, model.triangles * 3, gl.UNSIGNED_INT, 0);
+    gl.drawElements(gl.TRIANGLES, model.shape.triangles * 3, gl.UNSIGNED_INT, 0);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     return cast;
   }
@@ -263,45 +263,59 @@ export function models(gl) {
     ready,
     /** What we know about the points that were asked about: true if one can be seen, false if not, nothing if we have yet to hear. */
     seen,
-    /** Put a model on the graphics card. `smaller` halves its pictures, for phones. */
-    async load(buffer, smaller) {
-      const file = openModel(buffer),
-        { head, piece } = file,
-        { corners, index } = await shapeOf(file),
-        vao = gl.createVertexArray(),
-        [a, b] = [gl.createBuffer(), gl.createBuffer()];
-      gl.bindVertexArray(vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, a);
-      gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
-      for (const [at, size, type, even, from] of [
-        [0, 3, gl.SHORT, true, 0],
-        [1, 2, gl.UNSIGNED_BYTE, false, 6],
-        [2, 2, gl.BYTE, true, 8],
-        [3, 2, gl.SHORT, true, 12],
-      ]) {
-        gl.enableVertexAttribArray(at);
-        gl.vertexAttribPointer(at, size, type, even, STRIDE, from);
-      }
-      gl.bindVertexArray(null);
-      const parts = await Promise.all(
-        head.parts.map(async p => {
-          const [paint, bumps, gloss] = await Promise.all(
-            ['paint', 'bumps', 'gloss'].map(async kind => {
-              if (!p[kind]) return null;
-              const blob = new Blob([piece(p[kind])], { type: 'image/webp' }),
-                // Colors under clear spots must stay as they are, or the edges of holes turn dark.
-                how = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' },
-                image = await createImageBitmap(blob, how);
-              if (!smaller || image.width < 512) return painted(image);
-              return painted(await createImageBitmap(image, { ...how, resizeWidth: image.width / 2, resizeHeight: image.height / 2, resizeQuality: 'medium' }));
-            }),
-          );
-          return { ...p, maps: { paint, bumps, gloss } };
-        }),
-      );
-      return { ...head, vao, parts };
+    /**
+     * Put a model on the graphics card, from a file that may still be on its way. `smaller` halves its pictures, for phones. Gives the
+     * model back as soon as there is a rough shape to show. The rest follows by itself: `step` is called whenever it looks better than
+     * before, and `whole` is done once all of it is here.
+     */
+    async load(file, { smaller, step }) {
+      const { head, piece } = await openModel(file),
+        model = { ...head, shape: null, parts: head.parts.map(p => ({ ...p, maps: null })) };
+      const take = async which => {
+        const { at, ...size } = head.shapes[which],
+          { corners, index } = await shapeOf(size, await piece(at)),
+          vao = gl.createVertexArray(),
+          buffers = [gl.createBuffer(), gl.createBuffer()];
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0]);
+        gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers[1]);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
+        for (const [slot, count, type, even, from] of [
+          [0, 3, gl.SHORT, true, 0],
+          [1, 2, gl.UNSIGNED_BYTE, false, 6],
+          [2, 2, gl.BYTE, true, 8],
+          [3, 2, gl.SHORT, true, 12],
+        ]) {
+          gl.enableVertexAttribArray(slot);
+          gl.vertexAttribPointer(slot, count, type, even, STRIDE, from);
+        }
+        gl.bindVertexArray(null);
+        const old = model.shape;
+        model.shape = { which, vao, buffers, triangles: size.triangles };
+        if (!old) return;
+        gl.deleteVertexArray(old.vao);
+        for (const b of old.buffers) gl.deleteBuffer(b);
+      };
+      const picture = async at => {
+        const blob = new Blob([await piece(at)], { type: 'image/webp' }),
+          // Colors under clear spots must stay as they are, or the edges of holes turn dark.
+          how = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' },
+          image = await createImageBitmap(blob, how);
+        if (!smaller || image.width < 512) return painted(image);
+        return painted(await createImageBitmap(image, { ...how, resizeWidth: image.width / 2, resizeHeight: image.height / 2, resizeQuality: 'medium' }));
+      };
+      await take(0);
+      model.whole = (async () => {
+        await take(1);
+        step();
+        for (const part of model.parts) {
+          const [paint, bumps, gloss] = await Promise.all([part.paint, part.bumps, part.gloss].map(at => at && picture(at)));
+          part.maps = { paint, bumps, gloss };
+          step();
+        }
+      })();
+      return model;
     },
 
     /**
@@ -323,7 +337,7 @@ export function models(gl) {
         back = transpose(turn); // from the axes of the sky to those of the craft
       makeDark();
       makeSheet(w, h);
-      gl.bindVertexArray(model.vao);
+      gl.bindVertexArray(model.shape.vao);
       gl.disable(gl.BLEND);
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);
@@ -356,20 +370,23 @@ export function models(gl) {
         uMapped: world?.map ? 1 : 0,
         uCloudy: world?.clouds ? 1 : 0,
       };
-      for (const { maps, first, count, color, rough, metal, uv, cut, foil = 0, crumple = 14 } of model.parts) {
+      for (const { maps, before, spans, uv, cut, foil = 0, crumple = 14, ...look } of model.parts) {
+        const [first, count] = spans[model.shape.which],
+          { color, rough, metal } = maps || !before ? look : { color: before.slice(0, 3), rough: before[3], metal: before[4] };
+        if (!count) continue;
         craft.use({
           ...shared,
           uMap: world?.map ?? white,
           uClouds: world?.clouds ?? white,
           uShade: dark.map,
-          uPaint: maps.paint ?? white,
-          uBumps: maps.bumps ?? white,
-          uGloss: maps.gloss ?? white,
-          uHas: [maps.paint, maps.bumps, maps.gloss].map(m => (m ? 1 : 0)),
+          uPaint: maps?.paint ?? white,
+          uBumps: maps?.bumps ?? white,
+          uGloss: maps?.gloss ?? white,
+          uHas: [maps?.paint, maps?.bumps, maps?.gloss].map(m => (m ? 1 : 0)),
           uColor: color,
           uStuff: [rough, metal, foil, crumple],
           uSpot: uv ?? [0, 0, 1, 1],
-          uCut: cut ? 1 : 0,
+          uCut: cut && maps ? 1 : 0,
         });
         gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4);
       }

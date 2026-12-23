@@ -1,5 +1,5 @@
 // Flying up to a spacecraft, and what the Sun does there.
-import { state, scene, changed, narrow, toast } from './state.js';
+import { state, scene, changed, narrow } from './state.js';
 import { time, setTime, setRate, MIN } from './time.js';
 import { fly } from './navigate.js';
 import { known } from './know.js';
@@ -26,7 +26,7 @@ export async function flyBeside({ id, part }) {
   const { beside, camera } = scene,
     here = () => state.pick?.beside?.id === id && state.pick.beside.part === part,
     there = camera.view.focus?.startsWith(focusOf(id));
-  beside.fetch(id).then(() => changed(), () => here() && toast('Its model didn’t arrive. Try again in a moment.'));
+  beside.fetch(id).then(model => (changed(), model.whole)).then(changed, changed); // if that fails, the card says why
   if (!beside.sunFrom(id, time.ms)) {
     // Its orbit is still being worked out.
     if (tries++ < 80) setTimeout(() => here() && flyBeside({ id, part }), 100);

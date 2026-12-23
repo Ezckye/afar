@@ -1,10 +1,11 @@
 // Flying up to a spacecraft: the way there, how it is turned, its model, and what there is to say about it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { makeCamera } from '../site/js/camera.js';
 import { CLOSE, jointRows, pointing, sunlightAt, upright } from '../site/js/attitude.js';
-import { STRIDE, openModel, shapeOf } from '../site/js/model.js';
+import { STRIDE, download, fileOf, openModel, shapeOf } from '../site/js/model.js';
 import { UP_CLOSE } from '../site/js/about/beside.js';
 import { DEG, add, angle, apply, cross, dot, len, mul, sub, transpose, unit } from '../site/js/math.js';
 
@@ -50,25 +51,67 @@ test('sunlight turns red at the edge of the Earth, and then it is gone', () => {
 /** Everything we have a model of, opened the way the page does it. */
 const MODELS = await Promise.all(
   Object.entries(CLOSE).map(async ([id, craft]) => {
-    const file = readFileSync(new URL(`../site/models/${craft.model}.bin`, import.meta.url)),
-      opened = openModel(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
-    return { id, craft, bytes: file.length, head: opened.head, ...(await shapeOf(opened)) };
+    const file = readFileSync(new URL(`../site/${fileOf(craft.model)}`, import.meta.url)),
+      { head, piece } = await openModel({ part: async (from, to) => file.subarray(from, to) }),
+      [rough, fine] = await Promise.all(head.shapes.map(async s => ({ ...s, ...(await shapeOf(s, await piece(s.at))) })));
+    return { id, craft, bytes: file.length, head, rough, ...fine };
   }),
 );
 test('the models arrive whole', () => {
-  for (const { id, bytes, head, corners, index } of MODELS) {
+  for (const { id, bytes, head, rough, ...fine } of MODELS) {
     assert.ok(bytes < 8e6, `${id} is not too much to download`);
-    assert.equal(corners.byteLength, head.n * STRIDE);
-    assert.equal(index.length, head.triangles * 3);
-    assert.ok(index.every(i => i < head.n));
-    assert.equal(
-      head.parts.reduce((sum, p) => sum + p.count, 0),
-      index.length,
-    );
-    const joints = new Uint8Array(corners);
-    for (let i = 0; i < head.n; i++) assert.ok(joints[i * STRIDE + 6] <= head.joints.length);
+    assert.ok(rough.at[0] === 0 && rough.at[1] < 3e5, `${id} shows a rough shape soon`);
+    [rough, fine].forEach(({ n, triangles, corners, index }, which) => {
+      assert.equal(corners.byteLength, n * STRIDE);
+      assert.equal(index.length, triangles * 3);
+      assert.ok(index.every(i => i < n));
+      const spans = head.parts.map(p => p.spans[which]).sort((a, b) => a[0] - b[0]);
+      assert.equal(spans.reduce((sum, [first, count]) => (assert.ok(!count || first === sum), sum + count), 0), index.length);
+      const joints = new Uint8Array(corners);
+      for (let i = 0; i < n; i++) assert.ok(joints[i * STRIDE + 6] <= head.joints.length);
+    });
+    for (const p of head.parts) assert.ok(!p.paint || p.before.every(v => v >= 0 && v <= 1.001), `${p.name} has a color to begin with`);
     assert.ok(CLOSE[id].far > head.radius, 'we stop outside of it');
   }
+});
+
+test('a download goes on from where the connection broke', async t => {
+  const all = Uint8Array.from({ length: 300e3 }, (_, i) => (i * 7) & 255),
+    asked = [],
+    server = createServer((q, r) => {
+      const from = +(q.headers.range?.match(/\d+/)?.[0] ?? 0),
+        kind = q.url.slice(1);
+      asked.push([kind, from]);
+      if (kind === 'missing') return r.writeHead(404).end();
+      if (kind === 'refused') return r.destroy();
+      const start = kind === 'plain' ? 0 : from; // a server that cannot start in the middle
+      r.writeHead(start ? 206 : 200, { 'content-length': all.length - start });
+      const goes = asked.filter(a => a[0] === kind).length;
+      if (goes > 2) return r.end(all.subarray(start));
+      r.write(all.subarray(start, goes * 100e3)); // the first two times it stops on the way
+      if (kind === 'plain') setTimeout(() => r.destroy(), 30); // or it just goes quiet
+    });
+  await new Promise(done => server.listen(0, done));
+  t.after(() => (server.closeAllConnections(), server.close()));
+  const url = kind => `http://localhost:${server.address().port}/${kind}`,
+    how = { patience: 5, still: 150 };
+
+  for (const kind of ['ranges', 'plain']) {
+    const shares = [],
+      file = download(url(kind), { ...how, tell: x => shares.push(x) });
+    assert.deepEqual(await file.part(10, 20), all.subarray(10, 20)); // there long before the rest
+    assert.ok(shares.at(-1) < 0.5, kind);
+    const [end, middle] = await Promise.all([file.part(299e3, 300e3), file.part(1e5, 2e5)]);
+    assert.deepEqual(end, all.subarray(299e3));
+    assert.deepEqual(middle, all.subarray(1e5, 2e5));
+    assert.ok(shares.every((x, i) => !i || x > shares[i - 1]) && shares.at(-1) === 1, kind);
+    await assert.rejects(file.part(299e3, 301e3), /ends too soon/);
+  }
+  assert.deepEqual(asked.filter(a => a[0] === 'ranges').map(a => a[1]), [0, 100e3, 200e3]);
+  await assert.rejects(download(url('missing'), how).part(0, 8), /404/);
+  assert.equal(asked.filter(a => a[0] === 'missing').length, 1);
+  await assert.rejects(download(url('refused'), how).part(0, 8));
+  assert.equal(asked.filter(a => a[0] === 'refused').length, 5);
 });
 
 /** The way the large flat faces of a joint look when it is at rest: the direction that most of its surface is at right angles to. */

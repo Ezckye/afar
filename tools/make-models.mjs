@@ -13,6 +13,7 @@ import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { MODELS } from './models.mjs';
 import { openness } from './openness.mjs';
+import { fileOf } from '../site/js/model.js';
 
 const near = createRequire(path.join(process.cwd(), 'here.js')),
   need = async name => {
@@ -26,7 +27,7 @@ const { NodeIO } = await need('@gltf-transform/core'),
   sharp = await need('sharp');
 await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'draco3d.decoder': await draco.createDecoderModule() }),
-  out = path.join(path.dirname(fileURLToPath(import.meta.url)), '../site/models');
+  out = path.join(path.dirname(fileURLToPath(import.meta.url)), '../site');
 
 const AXIS = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], '-x': [-1, 0, 0], '-y': [0, -1, 0], '-z': [0, 0, -1] },
   sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
@@ -375,7 +376,39 @@ async function paint(skin, g, part, r) {
     if (!isOpaque) look.cut = true;
   }
   if (Object.values(pictures).some(Boolean)) look.uv = [...low, ...high.map((h, j) => Math.max(h - low[j], 1e-6))].map(x => +x.toPrecision(7));
-  return { look, pictures, low, high };
+  look.before = await onAverage(look, pictures);
+  return { look, pictures, low, high, area };
+}
+/** What a material looks like on average: its color, and how rough and how metallic it is. The page uses that until the pictures arrive. */
+async function onAverage({ color, rough, metal }, { paint, gloss }) {
+  const mean = async (picture, bend) => {
+      const { data } = await sharp(picture).ensureAlpha().raw().toBuffer({ resolveWithObject: true }),
+        sum = [0, 0, 0, 1e-6];
+      for (let i = 0; i < data.length; i += 4) {
+        for (const j of [0, 1, 2]) sum[j] += bend(data[i + j] / 255) * data[i + 3];
+        sum[3] += data[i + 3];
+      }
+      return sum.slice(0, 3).map(v => v / sum[3]);
+    },
+    dye = paint ? await mean(paint, v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) : [1, 1, 1],
+    [, g, b] = gloss ? await mean(gloss, v => v) : [1, 1, 1];
+  return paint || gloss ? [...color.map((c, i) => c * dye[i]), rough * g, metal * b] : undefined;
+}
+
+/** A shape in the units of the file, packed: { n, triangles, data }. `uv` holds two shorts for each corner, or nothing. */
+async function pack(g, middle, radius, wide, uv) {
+  const n = g.joint.length,
+    seen = await openness(g, middle, radius),
+    pos = new Int16Array(n * 3),
+    nor = new Int8Array(n * 2),
+    open = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    for (let k = 0; k < 3; k++) pos[i * 3 + k] = Math.round(((g.pos[i * 3 + k] - middle[k]) / wide) * 32767);
+    nor.set(fold([g.nor[i * 3], g.nor[i * 3 + 1], g.nor[i * 3 + 2]]), i * 2);
+    open[i] = Math.round(seen[i] * 255);
+  }
+  const all = [planes(pos, 3, 2), planes(nor, 2, 1), planes(open, 1, 1), planes(g.joint, 1, 1), planes(uv ?? new Int16Array(n * 2), 2, 2), corners(g.index)];
+  return { n, triangles: g.index.length / 3, data: gzipSync(Buffer.concat(all), { level: 9 }) };
 }
 
 async function make(root, name) {
@@ -402,17 +435,10 @@ async function make(root, name) {
     wide = Math.max(...low.map((v, i) => Math.max(high[i] - middle[i], middle[i] - v)));
   let radius = 0;
   for (let i = 0; i < n; i++) radius = Math.max(radius, Math.hypot(...[0, 1, 2].map(k => g.pos[i * 3 + k] - middle[k])));
-  const seen = step('looked at from all sides', await openness(g, middle, radius)),
-    pos = new Int16Array(n * 3),
-    nor = new Int8Array(n * 2),
-    open = new Uint8Array(n),
-    uv = new Int16Array(n * 2);
-  for (let i = 0; i < n; i++) {
-    for (let k = 0; k < 3; k++) pos[i * 3 + k] = Math.round(((g.pos[i * 3 + k] - middle[k]) / wide) * 32767);
-    nor.set(fold([g.nor[i * 3], g.nor[i * 3 + 1], g.nor[i * 3 + 2]]), i * 2);
-    open[i] = Math.round(seen[i] * 255);
-  }
-  const files = [],
+  // A rough shape goes first, so that there is something to see at once.
+  const crude = step('made crude', order(simplify(fewer, { triangles: 24e3, error: radius * 0.006, crumb: radius * 0.02, care: [0.03, 0], ...r.first }), pieces.skins)),
+    uv = new Int16Array(n * 2),
+    files = [],
     parts = [];
   let at = 0;
   const keep = data => {
@@ -426,40 +452,41 @@ async function make(root, name) {
     for (let v = part.base; v < part.base + part.corners; v++)
       for (const j of [0, 1]) uv[v * 2 + j] = painted[i].look.uv ? Math.round(((g.uv[v * 2 + j] - low[j]) / Math.max(high[j] - low[j], 1e-6)) * 65534 - 32767) : 0;
   });
-  const packed = gzipSync(Buffer.concat([planes(pos, 3, 2), planes(nor, 2, 1), planes(open, 1, 1), planes(g.joint, 1, 1), planes(uv, 2, 2), corners(g.index)]), { level: 9 }),
-    mesh = keep(packed);
-  g.parts.forEach((part, i) => {
+  const [rough, fine] = step('looked at from all sides', [await pack(crude, middle, radius, wide), await pack(g, middle, radius, wide, uv)]),
+    shapes = [rough, fine].map(({ n, triangles, data }) => ({ n, triangles, at: keep(data) }));
+  // What covers most of the craft gets its pictures first.
+  const biggest = g.parts.map((_, i) => i).sort((a, b) => painted[b].area - painted[a].area);
+  for (const i of biggest) {
     const { look, pictures } = painted[i],
-      p = { ...look, first: part.first, count: part.count };
+      rough = crude.parts.find(p => p.skin === g.parts[i].skin),
+      p = { ...look, spans: [rough ? [rough.first, rough.count] : [0, 0], [g.parts[i].first, g.parts[i].count]] };
     for (const [kind, data] of Object.entries(pictures)) if (data) p[kind] = keep(data);
     parts.push(p);
-  });
+  }
   const round = (v, d = 4) => (typeof v === 'number' ? +v.toFixed(d) : Array.isArray(v) ? v.map(x => round(x, d)) : v),
     head = {
-      n,
-      triangles: g.index.length / 3,
+      shapes,
       radius: round(radius),
       wide: round(wide, 6),
       low: round(low.map((v, i) => v - middle[i])),
       high: round(high.map((v, i) => v - middle[i])),
       joints: pieces.joints.map(j => ({ name: j.name, on: j.on, at: round(j.at.map((v, i) => v - middle[i])), ...(j.moved && { moved: j.moved }) })),
-      mesh,
-      parts: parts.map(p => ({ ...p, color: round(p.color), rough: round(p.rough), metal: round(p.metal) })),
+      parts: parts.map(p => ({ ...p, color: round(p.color), rough: round(p.rough), metal: round(p.metal), before: p.before && round(p.before, 3) })),
     };
   let text = JSON.stringify(head);
   text += ' '.repeat((4 - ((8 + Buffer.byteLength(text)) % 4)) % 4);
   const start = Buffer.alloc(8);
   start.write('AFAR', 0, 'latin1');
   start.writeUInt32LE(Buffer.byteLength(text), 4);
-  await mkdir(out, { recursive: true });
+  await mkdir(path.join(out, 'models'), { recursive: true });
   const all = Buffer.concat([start, Buffer.from(text), ...files]);
-  await writeFile(path.join(out, `${name}.bin`), all);
+  await writeFile(path.join(out, fileOf(name)), all);
   console.log(
-    `${name}: ${whole.index.length / 3} to ${head.triangles} triangles (off by ${(fewer.off * 1000).toFixed(1)} mm), ${n} corners, ${parts.length} parts, ` +
-      `${(packed.length / 1024) | 0} KB of shape and ${((all.length - packed.length) / 1024) | 0} KB of pictures, ` +
+    `${name}: ${whole.index.length / 3} to ${fine.triangles} triangles (off by ${(fewer.off * 1000).toFixed(1)} mm), ${n} corners, ${parts.length} parts, ` +
+      `${(fine.data.length / 1024) | 0} KB of shape and ${((all.length - fine.data.length - rough.data.length) / 1024) | 0} KB of pictures, first ${rough.triangles} triangles in ${(rough.data.length / 1024) | 0} KB, ` +
       `${high.map((v, i) => (v - low[i]).toFixed(2)).join(' x ')} m, middle ${round(middle, 2)}, ${((Date.now() - began) / 1000).toFixed(0)} s`,
   );
-  if (process.env.LIST) for (const p of head.parts) console.log(`  ${p.name.padEnd(26)} ${String(p.count / 3).padStart(7)}  ${p.color.map(c => c.toFixed(2)).join(' ')}  rough ${p.rough} metal ${p.metal}  ${['paint', 'bumps', 'gloss'].map(k => (p[k] ? `${k} ${(p[k][1] / 1024) | 0}K` : '')).join(' ')}${p.cut ? ' cut' : ''}`);
+  if (process.env.LIST) for (const p of head.parts) console.log(`  ${p.name.padEnd(26)} ${String(p.spans[1][1] / 3).padStart(7)}  ${p.color.map(c => c.toFixed(2)).join(' ')}  rough ${p.rough} metal ${p.metal}  ${['paint', 'bumps', 'gloss'].map(k => (p[k] ? `${k} ${(p[k][1] / 1024) | 0}K` : '')).join(' ')}${p.cut ? ' cut' : ''}`);
 }
 
 const [root, ...names] = process.argv.slice(2);

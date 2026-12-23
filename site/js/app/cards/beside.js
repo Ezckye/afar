@@ -23,8 +23,24 @@ function sunFact(id) {
   return then ? `${sun.lit ? 'Sets' : 'Rises'} in ${away(then)}` : sun.lit && 'Does not set for now';
 }
 const away = then => lasting(Math.max(1, (then - time.ms) / 1000));
+/** How the model is coming along. The first rough shape is there long before the rest. */
+function sayModel(id) {
+  const { share, whole, trouble } = scene.beside.progressOf(id),
+    here = scene.beside.modelOf(id),
+    note = text => `<p class="soft" style="margin-top:10px">${text}</p>`;
+  if (trouble?.kind === 'graphics') return note(`This browser can’t draw the model. It says: ${esc(trouble.text)}`);
+  if (trouble) return `${note(here ? 'Not all of the model arrived.' : 'The model didn’t arrive. The connection may have dropped.')}${button('Try again', `beside:${id}`, true)}`;
+  if (whole) return '';
+  const what = !here ? 'Fetching the model' : here.shape.which ? 'Its pictures are on their way' : 'This is a rough shape. The rest is on its way';
+  return note(`${what}, ${Math.round(share * 100)}%.`);
+}
 /** The big sentence. */
 export function sayBeside({ id, part }) {
+  if (!scene.beside.modelOf(id)) {
+    const { share, trouble } = scene.beside.progressOf(id);
+    if (trouble) return trouble.kind === 'graphics' ? 'This browser can’t draw the model.' : 'The model didn’t arrive.';
+    return `The model is on its way: ${Math.round(share * 100)}%.`;
+  }
   const sun = !part && sunNow(id);
   if (!sun) return '';
   const then = sun.lit ? sun.sets : sun.rises;
@@ -41,12 +57,11 @@ export function beside({ beside: { id, part: key } }) {
     i = state.data.satellites?.id.indexOf(+id) ?? -1,
     now = i >= 0 && scene.satellites.about(i, time.ms, state.place),
     sun = sunFact(id),
-    share = scene.beside.shareOf(id),
     moved = time.borrowed && !time.pace && Date.now() < skipped(id);
   return [
     name,
     `${back()}<h2>${esc(name)}</h2>${story(...(about?.text ?? []))}
-    ${scene.beside.modelOf(id) ? '' : `<p class="soft" style="margin-top:10px">Fetching the model, ${Math.round(share * 100)}%</p>`}
+    ${sayModel(id)}
     ${moved ? `<p class="soft" style="margin-top:10px">It is in Earth’s shadow right now. This is how it will look ${stop(clock.soon(time.ms))}</p>${button('See it as it is now', 'now', true)}` : ''}
     ${facts([
       ...plain(about?.facts ?? []),

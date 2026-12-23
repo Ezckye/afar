@@ -1,6 +1,7 @@
 // Next to a spacecraft: where it is, which way it is turned, the light that falls on it, and the names of its parts.
 import { CLOSE, jointRows, sunlightAt, AIR, LONGER } from '../attitude.js';
 import { models, bathe } from '../gl/model.js';
+import { download, fileOf } from '../model.js';
 import { BODIES, earth, dayTurn, bodyTurn } from '../astro.js';
 import { add, sub, mul, dot, len, unit, apply, transpose, smooth, clamp, lerp } from '../math.js';
 
@@ -18,7 +19,7 @@ const read = focus => {
 
 export function besideLayer(studio, { satellites, signals }) {
   const gpu = models(studio.gl),
-    kept = new Map(); // models that are here or on their way: { model, share, since }
+    kept = new Map(); // models that are here or on their way: { model, share, since, whole, trouble }
   let now = null, // what the last frame worked out about the craft beside us
     spots = []; // where its parts are on the screen
 
@@ -65,23 +66,40 @@ export function besideLayer(studio, { satellites, signals }) {
     parts: {},
     /** The model of a craft, if it has arrived. */
     modelOf: id => entryOf(id)?.model ?? null,
-    /** How much of it has been downloaded, from 0 to 1. */
-    shareOf: id => entryOf(id)?.share ?? 0,
-    /** Start fetching a model, if that has not been done. */
+    /** How that is going: how much has been downloaded, from 0 to 1, if that is the `whole` of it, and what the `trouble` is, if any. */
+    progressOf: id => entryOf(id) ?? { share: 0, whole: false, trouble: null },
+    /** Start fetching a model, if that has not been done. Done once there is something to see. */
     fetch(id) {
       const name = CLOSE[id].model;
-      if (kept.has(name)) return kept.get(name).ready;
-      gpu.ready();
-      const entry = { model: null, share: 0, since: 0 };
+      if (kept.has(name) && !kept.get(name).trouble) return kept.get(name).ready;
+      const { model = null, since = 0 } = kept.get(name) ?? {}, // if some of it came the last time, show that until there is more
+        entry = { model, share: 0, since, whole: false, trouble: null },
+        failed = (kind, e) => {
+          console.warn('afar: the model:', e.message);
+          entry.trouble = { kind, text: e.message };
+        };
       kept.set(name, entry);
-      entry.ready = download(`models/${name}.bin`, share => (entry.share = share))
-        .then(data => gpu.load(data, !studio.big))
-        .then(model => {
-          Object.assign(entry, { model, since: performance.now() });
-          studio.touch();
-          return model;
-        });
-      entry.ready.catch(() => kept.delete(name)); // try again next time
+      entry.ready = (async () => {
+        try {
+          gpu.ready();
+        } catch (e) {
+          failed('graphics', e);
+          throw e;
+        }
+        try {
+          entry.model = await gpu.load(download(fileOf(name), { tell: share => (entry.share = share) }), { smaller: !studio.big, step: studio.touch });
+        } catch (e) {
+          failed('connection', e);
+          throw e;
+        }
+        entry.since ||= performance.now();
+        studio.touch();
+        entry.model.whole.then(
+          () => (entry.whole = true),
+          e => failed('connection', e),
+        );
+        return entry.model;
+      })();
       return entry.ready;
     },
     /** For the camera: where the thing it looks at is, and the axes that its angles are counted from. 0 is straight ahead of a craft. */
@@ -203,21 +221,4 @@ export function besideLayer(studio, { satellites, signals }) {
     }
   }
   return layer;
-}
-
-/** Fetch a file, and say how much of it is here. */
-async function download(url, tell) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${r.status} ${url}`);
-  const size = +r.headers.get('content-length') || 6e6,
-    pieces = [];
-  let here = 0;
-  for (const reader = r.body.getReader(); ; ) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    pieces.push(value);
-    here += value.length;
-    tell(clamp(here / size));
-  }
-  return new Blob(pieces).arrayBuffer();
 }
