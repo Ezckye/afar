@@ -57,11 +57,14 @@ export function makeRibbon(root, { onMove }) {
       total = to - from,
       step = total > 5 * DAY ? DAY : total > 2 * DAY ? DAY / 2 : total > 12 * HOUR ? 3 * HOUR : total > 4 * HOUR ? HOUR : HOUR / 2,
       offset = new Date(from).getTimezoneOffset() * 6e4,
+      { since } = show,
       middle = place(now, w);
     let edge = -99;
-    for (let t = Math.ceil((from - offset) / step) * step + offset; t < to; t += step) {
+    // Either times of day, or minutes since something happened.
+    const [first, every] = since === undefined ? [Math.ceil((from - offset) / step) * step + offset, step] : [since, total > HOUR ? HOUR / 4 : HOUR / 12];
+    for (let t = first; t < to; t += every) {
       const a = place(t, w),
-        text = step >= DAY ? show.clock?.date(t + HOUR).split(',')[0] : show.clock?.time(t).replace(':00', '');
+        text = since !== undefined ? (t > since ? `${Math.round((t - since) / 6e4)} min` : '') : step >= DAY ? show.clock?.date(t + HOUR).split(',')[0] : show.clock?.time(t).replace(':00', '');
       x.fillStyle = LINE;
       x.fillRect(a, y, 1, 4);
       if (!text) continue;
@@ -77,11 +80,11 @@ export function makeRibbon(root, { onMove }) {
   }
 
   return {
-    /** span: how far back and ahead of now it reaches, in ms. Or `fixed`: from when to when. bands, bars and marks: what to draw. clock: how to write times. */
+    /** span: how far back and ahead of now it reaches, in ms. Or `fixed`: from when to when, with minutes counted from `since` if that is given. bands, bars and marks: what to draw. clock: how to write times. */
     set(o) {
       if (o.span) span = o.span;
       fixed = o.fixed ?? null;
-      show = { bands: o.bands ?? [], bars: o.bars ?? [], marks: o.marks ?? [], clock: o.clock };
+      show = { bands: o.bands ?? [], bars: o.bars ?? [], marks: o.marks ?? [], clock: o.clock, since: o.since };
       drawn = '';
     },
     /** `at` is the time being shown, `real` the time it really is. */

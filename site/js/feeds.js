@@ -4,8 +4,10 @@ import { fetched } from './arrivals.js';
 import { trim } from './eruption.js';
 import { packOrbits } from './orbits.js';
 import { catalogue, photoFrom } from './photos.js';
+import { quakesFrom } from './quakes.js';
 
 const NOAA = 'https://services.swpc.noaa.gov',
+  USGS = 'https://earthquake.usgs.gov',
   DONKI = 'https://ccmc.gsfc.nasa.gov/DONKI/WS/get'; // NASA's record of eruptions
 export const json = async (url, ms = 25e3) => {
   const r = await fetched(url, { signal: AbortSignal.timeout(ms) });
@@ -31,6 +33,8 @@ export const local = {
   /** Craters, seas and mountains on other worlds, and the thousands of small craters on the Moon that go by a letter. */
   names: () => json('data/names.json'),
   letters: () => json('data/letters.json'),
+  /** The plates of the Earth's crust, and where they meet. */
+  plates: () => json('data/plates.json'),
   magnetic: () => json('data/magnetic.json'),
   craft: () =>
     Promise.all([json('data/spacecraft.json'), fetched('data/spacecraft.bin').then(r => r.arrayBuffer())]),
@@ -110,6 +114,9 @@ export const live = {
       felt = new Map(shocks.map(s => [s.activityID, Date.parse(s.eventTime)]));
     return found.map(record => trim(record, felt)).filter(Boolean);
   },
+  /** The week's earthquakes, strongest first, and any one of them by its number. */
+  quakes: async () => quakesFrom(await json(`${USGS}/earthquakes/feed/v1.0/summary/4.5_week.geojson`)),
+  quake: id => json(`${USGS}/fdsnws/event/1/query?eventid=${encodeURIComponent(id)}&format=geojson`),
   /** Today's orbits straight from CelesTrak, for when the copy that came with the page is old. */
   async orbits() {
     const r = await fetch('https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=csv', {

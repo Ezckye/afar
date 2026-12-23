@@ -93,7 +93,9 @@ export function worldLayer(studio) {
       if (maps) globe.sun(f, turned, maps);
     } else if (key === 'earth') {
       const maps = studio.earthMaps();
-      if (maps) globe.earth(f, { ...turned, shade: shadeOn(key, ms) }, { ...maps, moon: moonlight(ms), near: studio.near(key) });
+      if (!maps) return;
+      if (f.gap) globe.shake.inside(f, { ...turned, gap: f.gap }, f.gap.wave);
+      globe.earth(f, { ...turned, shade: shadeOn(key, ms), gap: f.gap }, { ...maps, moon: moonlight(ms), near: studio.near(key) });
     } else {
       const look = LOOK[key],
         size = f.pixels(ball.radius, len(ball.at)),

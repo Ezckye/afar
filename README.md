@@ -28,6 +28,8 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Catch a shooting star.** There are 36 meteor showers a year. See how many you could count from your own place on the best night of each, with the Moon's light taken into account, and play that night: they fly from the one spot they all seem to come from. Or stand under the [great storm of 1966](https://afar.ezcky.dev/#shower/leonids/1966), when there were 20 every second.
 
+**Feel the Earth shake.** See [this week's earthquakes](https://afar.ezcky.dev/#now) on the plates that cause them, and press the ground anywhere to find out what it rides on. Then follow the waves of any of them around the globe to your own city, or [cut the Earth open](https://afar.ezcky.dev/#quake/japan-2011/inside) and watch them bend through the mantle, cross the liquid core and leave a shadow behind it. Eight great ones are there to play again, back to 1952.
+
 **Go to a place.** About 6,000 craters, seas, mountains and valleys have their names on the ground, and so do 39 landing sites, from Luna 2 to Athena. Open one to read what it is, what is nearby and how high the Sun stands there. Then watch it rise.
 
 **Keep it.** The camera in the corner saves what you see as a picture, up to 3,840 pixels wide.
@@ -36,7 +38,7 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 ## How right is it?
 
-Everything is checked against someone else's answer, not its own. The first nine are tests that run before every release.
+Everything is checked against someone else's answer, not its own. The first ten are tests that run before every release.
 
 | What | Compared with | Result |
 | --- | --- | --- |
@@ -45,6 +47,7 @@ Everything is checked against someone else's answer, not its own. The first nine
 | Eclipses of the Sun, 2024 to 2030 | [NASA's tables](https://eclipse.gsfc.nasa.gov/SEpath/SEpath.html) | the shadow within 5 seconds and 8 km, lasting as long to the second |
 | Eclipses of the Moon, 2024 to 2030 | [NASA's table](https://eclipse.gsfc.nasa.gov/LEdecade/LEdecade2021.html) | within 5 seconds, lasting as long to 2 minutes |
 | Peaks of six meteor showers | [The calendar](https://imo.net/files/meteor-shower/cal2027.pdf) of the International Meteor Organization | within 10 minutes |
+| When earthquake waves arrive | ObsPy's TauP with the same model of the Earth, 104 times from 5° to 180° away | within 0.1 seconds |
 | Satellite orbits | The official SGP4 test set | same to the centimeter |
 | The Sun over the Moon's landing sites | NASA's record of five Apollo landings | within 0.3° |
 | The Space Station, seen from Toronto | Skyfield | within 0.013° and 200 m |
@@ -64,6 +67,7 @@ The last row is not about this project. It is there because the page shows those
 - Spacecraft up close are NASA's models. The ships that are docked at the Space Station today are left out. Hubble got its newer wings, its open door and its mirror here, and Webb its second mirror. Far from Earth, the shaded side of a craft gets some extra light, and at Voyager sunlight is thousands of times weaker than it looks.
 - An eclipse in the future shows today's Sun behind the Moon, and yesterday's clouds. The corona close to its edge is NOAA's latest photo. Its long streamers are invented.
 - Shooting stars are made up one by one. How many there are, how bright, how fast and from where is not. The thin lines they leave are there to show that they all come from one spot.
+- The colors of the inside of the Earth are ours, since nobody has seen it. The waves of an earthquake are drawn far longer than they are. When they arrive is what a model of the average Earth says, and real ones can be a few seconds early or late.
 - Moonlight on Earth's night side comes from where the Moon really is, but it is brightened so you can see it.
 
 For anything that matters, use [NOAA's Space Weather Prediction Center](https://www.swpc.noaa.gov/).
@@ -100,6 +104,7 @@ Some parts that were fun to work out:
 - **Signals.** The waves on each line take exactly as long to cross as the real ones: a second from the Moon, a day from Voyager. A dish points at where its craft was when the signal left, and the check above allows for that.
 - **Air.** Earth's blue edge and the orange line of dusk are not painted on. For every pixel the shader adds up how much sunlight the air scatters toward you, blue six times as much as red, and how much it takes away.
 - **Next to a spacecraft.** NASA's model of the Station has 2.7 million triangles. A script takes out what is too small to see and packs the rest into 6 MB. Its wings turn to the Sun and its radiators keep their edges to it. The shadows, the blue light that comes up from the Earth and the red of a sunrise through the edge of the air are worked out for each picture. Webb turns to what its schedule says it is looking at, with its shield to the Sun, so the Milky Way in its gold mirrors is the one it really has in front of it.
+- **Through the Earth.** The deeper rock lies, the faster waves cross it, so their paths bend. The page traces a fan of rays from the depth of an earthquake through a standard model of the Earth, layer by layer, and notes when they pass every depth in every direction. That takes a tenth of a second, and the picture is read straight from that table.
 - **Ground.** The best photographs of the Moon were taken in low sunlight, which paints shadows into the map. Up close the page works out which side each piece was lit from, turns its light and dark back into slopes, and lets the Sun light those from where it is now.
 - **Names.** The closer you are, the smaller the things that get one. They stay put while you move, and never sit on top of each other.
 - **True colors.** Most maps of Mars are too orange and most Neptunes too blue. These were matched to how bright each planet is in red, green and blue light.
@@ -127,6 +132,9 @@ Some parts that were fun to work out:
 | Names on other worlds | International Astronomical Union, through [Celestia](https://github.com/CelestiaProject/CelestiaContent). Landing sites from [NASA](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html) and the [Planetary Data System](https://ode.rsl.wustl.edu/mars/pagehelp/Content/Missions_Instruments/Landing_Sites.htm) |
 | Stars, constellations, nebulae | [d3-celestial](https://github.com/ofrohn/d3-celestial), checked against SIMBAD |
 | Their distances, kinds and sizes | [HYG](https://www.astronexus.com/projects/hyg) and [OpenNGC](https://github.com/mattiaverga/OpenNGC), CC BY-SA 4.0, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Open Exoplanet Catalogue](https://github.com/OpenExoplanetCatalogue/open_exoplanet_catalogue) |
+| Earthquakes | [US Geological Survey](https://earthquake.usgs.gov/) |
+| The inside of the Earth | IASP91, [Kennett and Engdahl, 1991](https://doi.org/10.1111/j.1365-246X.1991.tb06724.x) |
+| Plates of its crust | [Bird, 2003](https://doi.org/10.1029/2001GC000252), through [Hugo Ahlenius, Nordpil](https://github.com/fraxen/tectonicplates), ODC-By 1.0 |
 | Meteor showers and storms | [International Meteor Organization](https://imo.net/files/meteor-shower/cal2027.pdf), [Jenniskens, 1994](https://ui.adsabs.harvard.edu/abs/1994A&A...287..990J/abstract), [Brown, 1999](https://aquarid.physics.uwo.ca/~pbrown/chap5.pdf), [Ellison, 1933](https://www.imo.net/docs/ellison_1933_draconids_storm_account.txt) |
 | Cities, cloud forecast | Natural Earth, with time zones from [timezone-boundary-builder](https://github.com/evansiroky/timezone-boundary-builder), © OpenStreetMap contributors, ODbL. [Open-Meteo](https://open-meteo.com/) |
 

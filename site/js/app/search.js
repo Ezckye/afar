@@ -18,6 +18,7 @@ import { nameOf } from './cards/beside.js';
 import { nameOfStorm } from './cards/showers.js';
 import { nextPeak } from './showers.js';
 import { SHOWERS, STORMS } from '../meteors.js';
+import { greatOnes } from './restless.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -39,7 +40,7 @@ export function search(text) {
   const typed = fold(text.trim()),
     out = [];
   if (!typed) return out;
-  const add = (score, bonus, name, what, pick) => score && out.push({ name, what, pick, score: score + bonus });
+  const add = (score, bonus, name, what, pick) => score > 0 && out.push({ name, what, pick, score: score + bonus });
   const starIn = i => `Star in ${constellationAt(scene.sky.stars[i]).latin}`;
 
   for (const [key, { name, of }] of Object.entries(BODIES)) {
@@ -100,6 +101,15 @@ export function search(text) {
       add(score, fame, m.name, m.world === 'earth' ? what : `${what} on ${BODIES[m.world].name.replace('The ', 'the ')}`, { landmark: m });
     }
   add(Math.max(...['The sky filling up', 'Launches', 'History of satellites', 'Satellites by year'].map(way => fit(way, typed))), 2.5, 'The sky filling up', 'Every satellite, on the day it was launched', { years: true });
+  if (typed.length > 2) {
+    const shaking = Math.max(...['Earthquakes', 'Seismic waves', 'Happening on Earth', 'Tectonic plates'].map(way => fit(way, typed)));
+    add(shaking, 2.6, 'Earthquakes this week', 'Where the Earth has shaken, and why there', { now: true });
+    for (const q of [...greatOnes(), ...(state.quakes ?? [])]) {
+      const year = new Date(q.ms).getUTCFullYear();
+      add(Math.max(fit(q.name, typed) - (q.text ? 0 : 0.5), fit(`earthquake ${q.name} ${year}`, typed) - 0.5), q.text ? 2 : q.mag / 10, `${q.name}, magnitude ${q.mag.toFixed(1)}`, `Earthquake, ${q.text ? year : clock.soon(q.ms)}`, { quake: q });
+    }
+    for (const { code, name } of known.plates?.byCode.values() ?? []) add(Math.max(fit(name, typed), fit(`${name} Plate`, typed)), known.about.plates.PLATES[code] ? 1.4 : 0.9, `${name} Plate`, 'A plate of the Earth’s crust', { plate: code });
+  }
   if (typed.length > 2) {
     const any = Math.max(...['Meteor shower', 'Shooting stars', 'Falling stars'].map(way => fit(way, typed)));
     for (const { key, name, best } of Object.values(SHOWERS)) {

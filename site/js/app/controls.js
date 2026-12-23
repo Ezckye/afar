@@ -27,6 +27,8 @@ import { watchEclipse, standAtHome, standInCity, standDeepest, playAgain } from 
 import { watchSunup, upClose } from './beside.js';
 import { goToYear, pressYears } from './years.js';
 import { watchAgain } from './showers.js';
+import { greatOnes, watchWaves } from './restless.js';
+import { known } from './know.js';
 import { eclipseOn } from '../eclipses.js';
 import { startReplay, endReplay } from './replay.js';
 import { togglePhone, letGo, nudge } from './phone.js';
@@ -113,6 +115,15 @@ const DO = {
   year: y => goToYear(+y),
   shower: key => choose({ shower: key }),
   showeragain: watchAgain,
+  happening: () => choose({ now: true }),
+  quake: id => choose({ quake: state.quakes?.find(q => q.id === id) ?? greatOnes().find(q => q.id === id) }),
+  plate: code => choose({ plate: code }),
+  waves: () => watchWaves(),
+  cut: () => watchWaves(true),
+  morequakes() {
+    state.quakesShown += 15;
+    changed();
+  },
   eclipse: key => choose({ eclipse: eclipseOn(key) }),
   under: i => standInCity(+i),
   underhome: () => standAtHome(state.pick.eclipse),
@@ -201,6 +212,7 @@ document.addEventListener('input', e => {
   } else if ('lines' in dataset) scene.sky.lines = checked;
   else if ('faint' in dataset) scene.satellites.faint = checked;
   else if ('names' in dataset) scene.names.shown = checked;
+  else if (dataset.now) scene.restless.shown[dataset.now] = checked;
   else if (dataset.true) {
     state.trueDistances = dataset.true === '1';
     zoomTo({ k: state.trueDistances ? 1 : 0.42 }, 3);
@@ -322,7 +334,7 @@ export function nameHovered(labels, now) {
   view.classList.toggle('over', !!on);
   scene.names.pointed = on ? (named.landmark ?? null) : null; // its name belongs to the map
   const [kind, i] = on ? Object.entries(named)[0] : [],
-    id = kind + i;
+    id = kind + (i?.id ?? i);
   if (!NAME[kind] || labels.some(l => l.id === id)) return;
   labels.push({ id, x: on.x, y: on.y, text: NAME[kind](i), kind, rank: 40, fade: 1, act: named });
 }
@@ -331,6 +343,8 @@ const NAME = {
   star: i => starName(i, ''),
   thing: i => scene.sky.things[i].name,
   part: key => upClose(state.pick.beside.id).parts[key].name,
+  quake: q => `${q.mag.toFixed(1)} ${q.name}`,
+  plate: code => `${known.plates.byCode.get(code).name} Plate`,
 };
 
 /** Where the mouse is, measured from the middle of the picture. */

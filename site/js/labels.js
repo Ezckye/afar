@@ -7,7 +7,7 @@
 import { clamp } from './math.js';
 
 const FONT = '600 13px "Martian Grotesk", sans-serif', // a little wider than the real thing, which leaves some air
-  BELOW = new Set(['world', 'constellation', 'constellation chosen', 'wind', 'wind small', 'feature', 'region']), // written under their thing, not beside it
+  BELOW = new Set(['world', 'constellation', 'constellation chosen', 'wind', 'wind small', 'feature', 'region', 'plate']), // written under their thing, not beside it
   ABOVE = new Set(['mark', 'storm', 'passing']), // written over it, clear of the line or cloud it belongs to
   SHY = new Set(['star', 'site', 'city', 'sight', 'landing']); // left out when there is no room
 
@@ -34,15 +34,15 @@ export function makePlacer(widthOf) {
     before = -Infinity; // the frame before this one
 
   /** The places a name could go: [box, side]. The side it is on comes first. */
-  function places({ x, y, kind, text }, side, width) {
+  function places({ x, y, kind, text, room = 0 }, side, width) {
     if (!text) return [[[x - 6, y - 6, x + 6, y + 6], side]];
     const w = widthOf(text);
     if (BELOW.has(kind)) {
       const start = startOf(x, w, width);
       return [[[start - 4, y, start + w + 4, y + 19], '']];
     }
-    const right = [[x - 6, y - 10, x + w + 18, y + 10], ''],
-      left = [[x - w - 18, y - 10, x + 6, y + 10], ' flip'],
+    const right = [[x - 6, y - 10, x + w + 18 + room, y + 10], ''],
+      left = [[x - w - 18 - room, y - 10, x + 6, y + 10], ' flip'],
       over = [[x - w / 2 - 4, y - 29, x + w / 2 + 4, y + 5], ' over'],
       under = [[x - w / 2 - 4, y - 5, x + w / 2 + 4, y + 29], ' under'];
     return (ABOVE.has(kind) ? [over, under, right, left] : [right, left])
@@ -123,9 +123,9 @@ export function makePlacer(widthOf) {
   return {
     known,
     /**
-     * One frame. `list` is everything that has a name, `avoid` the boxes that names must stay out of, and `rushing` whether the
-     * view is zooming or flying. Afterwards every name in `known` has `alpha`, how visible it is, `word`, how visible its text
-     * is, and `side`, where the text goes.
+     * One frame. `list` is everything that has a name, with `room` where a wide marker pushes the words farther out. `avoid` is the
+     * boxes that names must stay out of, and `rushing` whether the view is zooming or flying. Afterwards every name in `known` has
+     * `alpha`, how visible it is, `word`, how visible its text is, and `side`, where the text goes.
      */
     step(list, { avoid = [], width, now, dt, rushing = false }) {
       let hurry = false;
@@ -205,6 +205,7 @@ export function makeLabels(root, onPick) {
         if (b.away) continue;
         write(b, 'look', l.kind + (l.on ? ' on' : '') + o.side + (o.worded ? '' : ' bare'), v => (b.el.className = v));
         write(b, 'text', l.text, v => (b.words.textContent = v));
+        write(b, 'room', Math.round(l.room ?? 0), v => style.setProperty('--room', `${v}px`));
         write(b, 'alpha', alpha.toFixed(2), v => (style.opacity = v));
         write(b, 'word', o.word.toFixed(2), v => (b.words.style.opacity = v));
         write(b, 'at', `translate(${snap(x)}px, ${snap(l.y)}px)`, v => (style.transform = v));

@@ -13,6 +13,7 @@ import { sayEclipse } from './eclipse.js';
 import { sayBeside } from './beside.js';
 import { sayYears } from './years.js';
 import { sayShower } from './showers.js';
+import { sayNow, sayQuake } from './restless.js';
 import { years } from '../years.js';
 
 const inside = $('#card .inside'),
@@ -107,7 +108,7 @@ const SAY = {
 };
 let speaking;
 const wording = text => text.replace(/\d[\d,.]*/g, '#');
-const sayFor = pick => (state.eclipse ? sayEclipse(state.eclipse) : state.shower ? sayShower(state.shower) : pick?.beside ? sayBeside(pick.beside) : pick?.years ? sayYears() : SAY[state.view]());
+const sayFor = pick => (state.eclipse ? sayEclipse(state.eclipse) : state.shower ? sayShower(state.shower) : pick?.beside ? sayBeside(pick.beside) : pick?.years ? sayYears() : pick?.now ? sayNow() : pick?.quake ? sayQuake(pick.quake) : SAY[state.view]());
 /** Put the right sentence on the picture. */
 export function speak() {
   const visit = webbAt(time.ms),
@@ -118,7 +119,7 @@ export function speak() {
   const text = sayFor(state.pick),
     before = says.dataset.text ?? '';
   if (before === text) return;
-  says.ariaLive = state.pick?.years && years().playing ? 'off' : 'polite'; // nobody wants to hear every number read out
+  says.ariaLive = (state.pick?.years && years().playing) || state.shake ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {
     says.textContent = text;

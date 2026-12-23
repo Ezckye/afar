@@ -99,7 +99,7 @@ void main() {
     if (uAir < .0013) { for (int i = 0; i < 3; i++) { float low = 1.0132 + float(i) * .0006; glow += sqrt(max(0., pow(low + .0016, 2.) - past * past)) - sqrt(max(0., low * low - past * past)); } glow *= glow * smoothstep(.10, -.22, dot(normalize(across), uSun)); }
     c += film(airlight(false) * SUNLIGHT * left + vec3(.42, 1., .40) * glow * .45) * (1. - edge);
   }
-  color = vec4(c * uFade, edge * uFade);
+  float there = whole(edge > 0. ? ball : normalize(across)); color = vec4(c * uFade, edge * uFade) * there;
 }`;
 
 export function earthDrawer(gl) {

@@ -17,6 +17,7 @@ import { watchEclipse, leaveEclipse } from './eclipse.js';
 import { flyBeside } from './beside.js';
 import { watchYears, leaveYears } from './years.js';
 import { watchShower, leaveShower } from './showers.js';
+import { showNow, showPlate, showQuake, leaveWaves } from './restless.js';
 import { updateAddress } from './share.js';
 import { store } from './state.js';
 import { tidyTarget } from '../words.js';
@@ -132,6 +133,9 @@ const BELONGS = {
   beside: ({ id }) => (/^\d/.test(id) ? ['overhead'] : ['out']),
   years: () => ['overhead'],
   shower: () => ['ground'],
+  now: () => ['overhead'],
+  quake: () => ['overhead'],
+  plate: () => ['overhead'],
 };
 const ARRIVE = {
   sat(i) {
@@ -150,6 +154,9 @@ const ARRIVE = {
   beside: flyBeside,
   years: watchYears,
   shower: watchShower,
+  now: showNow,
+  quake: showQuake,
+  plate: showPlate,
   site(key) {
     if (state.view === 'overhead') fly({ ...HOME.overhead(), ...above(SITES[key]) }, 2.6);
   },
@@ -184,6 +191,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveEclipse();
   leaveYears();
   leaveShower(kind === 'spot' && state.view === 'ground');
+  leaveWaves(kind);
   if (time.borrowed && time.borrowed !== (kind === 'world' ? value : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
@@ -227,6 +235,8 @@ export function back() {
   if (was?.hello) scene.signals.hello = null;
   if (was?.beside) return choose(stepBack(was.beside));
   if (was?.shower) return lookUp();
+  if (was?.quake) return choose(state.shake ? { quake: was.quake } : { now: true });
+  if (was?.plate) return choose({ now: true });
   if (world && world !== 'earth') return choose({ world }, { move: false }); // stay, and choose another place there
   if (MOONS[was?.world]) return choose({ world: MOONS[was.world].of });
   choose(null);

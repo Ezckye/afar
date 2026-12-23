@@ -3,6 +3,7 @@ import { program } from './core.js';
 import { BALL, BALL_V, ballSetUp } from './ball.js';
 import { earthDrawer } from './earth.js';
 import { daystar } from './daystar.js';
+import { shakes } from './shake.js';
 import { LENS, NOISE_MAP } from './shared.js';
 import { dot, unit, mul, clamp } from '../math.js';
 
@@ -124,6 +125,7 @@ export function globes(gl) {
   return {
     earth: earthDrawer(gl),
     daystar: daystar(gl),
+    shake: shakes(gl),
     /**
      * `falloff` says how a cloudy world dims toward its edge, in red, green and blue. Worlds without it are bare ground, and `steep`
      * is how much their slopes are drawn. `gain` is how long we expose for, in red, green and blue, and `vivid` how much of the map's

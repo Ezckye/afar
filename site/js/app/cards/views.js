@@ -13,6 +13,7 @@ import { esc, soft, link, button, rows, thumbs, surveys } from './parts.js';
 import { eclipseList } from './eclipse.js';
 import { nextShower, shootingStars } from './showers.js';
 import { flyUps } from './beside.js';
+import { lately } from './restless.js';
 
 const placeForm =
   () => `<div class="field"><input id="where" placeholder="Type a city" autocomplete="off" aria-label="Your city"></div>
@@ -56,6 +57,7 @@ export function overhead() {
     <h3>Next to see with your own eyes</h3>${passList(3)}
     ${nextShower()}
     <h3>${state.place.lat < 0 ? 'Southern' : 'Northern'} lights tonight?</h3>${auroraLine()}
+    ${lately()}
     ${flyUps(true)}
     ${kinds()}`,
   ];

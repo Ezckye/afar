@@ -1,7 +1,9 @@
-// What is drawn on the strip of time along the bottom: passes and darkness, storms and their strength, or Webb's plans.
+// What is drawn on the strip of time along the bottom: passes and darkness, storms and their strength, Webb's plans, or a race of earthquake waves.
 import { state, scene, onChange } from './state.js';
 import { clock, HOUR, DAY } from './time.js';
 import { nightBands } from './tonight.js';
+import { noticed } from '../quakes.js';
+import { showLasts } from './restless.js';
 
 let strip = null,
   drawn = '';
@@ -14,6 +16,13 @@ const NIGHT = 'rgb(255 255 255 / .2)',
 const WEBB = { Calibration: FAINT, Galaxy: BLUE, 'Solar System': RED };
 
 const SHOW = {
+  /** Three bars, one for each kind of wave: as long as it takes to get to where the visitor is. */
+  shake() {
+    const { q, cut } = state.shake,
+      { p, s, slow } = noticed(q, state.place),
+      bar = (seconds, color, h) => (seconds ? [{ from: q.ms, to: q.ms + seconds * 1000, color, h }] : []);
+    return { fixed: [q.ms, q.ms + showLasts(cut) * 1000], since: q.ms, bands: [...bar(p, '#8cc7ff', 18), ...bar(s, '#ffa929', 12), ...bar(slow, '#ff4d21', 6)] };
+  },
   eclipse() {
     const { e, stand, seen } = state.eclipse,
       [part, whole] =
@@ -70,7 +79,7 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, live, data } = state,
+  const { view, place, passes, replay, eclipse, shake, live, data } = state,
     key = [
       view,
       place.name,
@@ -78,6 +87,8 @@ export function update() {
       !!replay,
       eclipse?.e.key,
       eclipse?.stand?.name,
+      shake?.q.id,
+      shake?.cut,
       live.kp?.length,
       scene.weather.storms.length,
       !!data.telescopes,
@@ -85,7 +96,7 @@ export function update() {
     ].join();
   if (key === drawn) return;
   drawn = key;
-  strip.set({ clock, ...SHOW[eclipse ? 'eclipse' : view](Date.now()) });
+  strip.set({ clock, ...SHOW[eclipse ? 'eclipse' : shake ? 'shake' : view](Date.now()) });
 }
 export const redraw = () => {
   drawn = '';

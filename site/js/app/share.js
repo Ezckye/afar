@@ -7,7 +7,8 @@ import { findLandmark, nameGround, pathTo } from './landmarks.js';
 import { standAt } from './eclipse.js';
 import { canFlyUp, upClose } from './beside.js';
 import { isShower } from './showers.js';
-import { learn } from './know.js';
+import { findQuake, watchWaves } from './restless.js';
+import { known, learn } from './know.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
 import { fromSky } from '../math.js';
@@ -27,6 +28,9 @@ const ADDRESS = {
   beside: ({ id, part }) => `close/${id}${part ? `/${part}` : ''}`,
   years: () => 'years',
   shower: key => `shower/${key}`,
+  now: () => 'now',
+  plate: code => (known.plates ? `plate/${known.plates.byCode.get(code).key}` : 'now'),
+  quake: q => `quake/${q.id}${state.shake ? (state.shake.cut ? '/inside' : '/waves') : ''}`,
   eclipse: e => `eclipse/${e.key}${state.eclipse?.stand ? `/${encodeURIComponent(state.eclipse.spot)}` : ''}`,
 };
 const isWorld = key => Object.hasOwn(BODIES, key);
@@ -60,6 +64,29 @@ export function openAddress() {
     shower() {
       const key = b ? `${a}/${b}` : a;
       return isShower(key) && choose({ shower: key });
+    },
+    now: () => choose({ now: true }),
+    plate() {
+      choose({ now: true });
+      const { pick } = state;
+      learn().then(() => {
+        const code = known.plates?.find(a)?.code;
+        if (code && state.pick === pick) choose({ plate: code });
+      });
+    },
+    quake() {
+      if (!a) return false;
+      choose({ now: true }); // the list comes a little after the page
+      const { pick } = state;
+      learn()
+        .then(() => findQuake(a))
+        .catch(() => null)
+        .then(q => {
+          if (state.pick !== pick) return;
+          if (!q) return updateAddress();
+          choose({ quake: q }, { move: !b });
+          if (b) watchWaves(b === 'inside');
+        });
     },
     craft: () => fleet.byKey.has(a) && choose({ craft: a }),
     world: () => isWorld(a) && choose({ world: a }),

@@ -26,6 +26,8 @@ export function nameLayer({ draw }) {
 
   const layer = {
     shown: true,
+    /** If set, only names of this kind are written, such as 'city'. */
+    only: null,
     /** The one under the mouse, which gets its name even if there is little room. */
     pointed: null,
     /** Called when we are close to a world. */
@@ -69,7 +71,7 @@ export function nameLayer({ draw }) {
           if (2 * f.pixels(m.size / 2 / real, high) < STORIED) break; // too small even right below us, and so is everything after it
           const seen = look(m),
             least = m.noted ? STORIED : LEAST;
-          if (!seen || seen.wide < least || m === chosen || m === layer.pointed) continue;
+          if (!seen || seen.wide < least || m === chosen || m === layer.pointed || (layer.only && m.kind !== layer.only)) continue;
           seen.rank = m.rank + Math.min(2.4, Math.log2(seen.wide / least) * 0.7);
           found.push(seen);
         }
@@ -118,7 +120,7 @@ export function nameLayer({ draw }) {
         const marker = !m.round && m.kind !== 'region',
           wide = m.size / real / pixel;
         if (wide < (marker ? 5 : 14)) break;
-        if (m.kind === 'region' || wide > most) continue;
+        if (m.kind === 'region' || wide > most || (layer.only && m.kind !== layer.only)) continue;
         const off = Math.acos(clamp(dot(m.up, spot), -1, 1)) / pixel;
         if (off > (marker ? reach : wide / 2)) continue;
         const score = marker ? off / 100 : wide;

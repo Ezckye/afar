@@ -2,7 +2,7 @@
 export const state = {
   /** 'overhead' (Earth from space), 'ground' (your own sky), 'out' (the solar system) or 'sky' (deep space). */
   view: 'overhead',
-  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { eclipse }, { beside }, { years }, { shower }, { hello } or null. */
+  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { eclipse }, { beside }, { years }, { shower }, { now }, { quake }, { plate }, { hello } or null. */
   pick: null,
   place: null,
   /** Everything loaded from data/. */
@@ -22,8 +22,13 @@ export const state = {
   eclipse: null,
   /** The meteor shower being watched. See showers.js. */
   shower: null,
+  /** This week's earthquakes, strongest first. Null until they are here. */
+  quakes: null,
+  /** The earthquake whose waves are being watched: { q, cut, … }. See restless.js. */
+  shake: null,
   trueDistances: false,
   photosShown: 6,
+  quakesShown: 6,
 };
 
 export let scene = null;

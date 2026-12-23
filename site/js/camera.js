@@ -243,7 +243,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
       ray = unit(add(p.fwd, add(mul(p.right, x * s), mul(p.up, -y * s)))),
       ahead = -dot(p.back, ray),
       below = p.r ** 2 - dot(p.back, p.back) + ahead ** 2;
-    return ahead > 0 && below > 0 ? anglesOf(UPS[view.up], unit(add(p.back, mul(ray, ahead - Math.sqrt(below))))) : null;
+    return ahead > 0 && below > 0 ? anglesOf(upOf(view.up, moment), unit(add(p.back, mul(ray, ahead - Math.sqrt(below))))) : null;
   }
   /** Our height above the ground, in radii. */
   const height = () => {
@@ -267,12 +267,13 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
     moment = ms;
     if (!near || was === ms) return;
     const { focus, up, turn } = view,
-      out = around(UPS[up], view.lon, view.lat),
+      axes = upOf(up, was),
+      out = around(axes, view.lon, view.lat),
       below = apply(transpose(turnOf(focus, was)), out), // the spot of the ground under us
       moved = apply(turnOf(focus, ms), below);
     if (up !== focus) {
       // From now on its own axis is up. Turn by the difference, so that nothing moves on the picture.
-      const old = unit(cross(mul(out, -1), UPS[up])),
+      const old = unit(cross(mul(out, -1), axes.z ?? axes)),
         own = unit(cross(mul(out, -1), UPS[focus]));
       view = { ...view, up: focus, turn: (turn - Math.atan2(dot(cross(old, own), mul(out, -1)), dot(old, own)) * DEG + 360) % 360 };
     }
@@ -312,7 +313,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
         if (gap > dist * 0.05) span *= clamp(crossing(start.dist, dist, gap).long / 9, 1, 1.5);
       }
       if (!onto) return;
-      const { lon, lat } = anglesOf(UPS[view.up], onto),
+      const { lon, lat } = anglesOf(upOf(view.up, ms), onto),
         p = poseOf(view, ms),
         pitch = pitchOf(p, p.dist),
         ahead = Math.asin(clamp((p.dist / p.r) * Math.sin(pitch))) - pitch; // how far around the ball it is from below us to what we face

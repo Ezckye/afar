@@ -9,6 +9,8 @@ import * as constellations from '../site/js/about/constellations.js';
 import * as craft from '../site/js/about/craft.js';
 import * as directory from '../site/js/about/directory.js';
 import * as landmarks from '../site/js/about/landmarks.js';
+import * as quakes from '../site/js/about/quakes.js';
+import { MOVES, PLATES } from '../site/js/about/plates.js';
 import { WORLDS } from '../site/js/about/worlds.js';
 import { lightLeft } from '../site/js/about/light.js';
 import { LOOPERS } from '../site/js/craft.js';
@@ -184,4 +186,28 @@ test('the astronomers’ directory is read correctly', () => {
   assert.ok(Math.abs(found.dec - 72.2366) < 1e-3);
   describes(directory.describe(found), found.name);
   assert.equal(parseSesame('#! nothing found', 'x'), null);
+});
+
+test('every great earthquake, wave, layer and plate has a description', () => {
+  for (const { id, ms, mag, lat, lon, deep, name, off, line, text } of quakes.GREAT) {
+    describes({ text, facts: [['Place', name]] }, id);
+    reads(line, id);
+    assert.match(id, /^[a-z]+-\d{4}$/);
+    assert.equal(new Date(ms).getUTCFullYear(), +id.slice(-4), id);
+    assert.ok(mag >= 8 && Math.abs(lat) < 90 && Math.abs(lon) < 180 && deep > 0 && deep < 700 && off, id);
+  }
+  for (const [name, text] of Object.values(quakes.WAVES)) reads(text, name);
+  for (const [name, , text] of quakes.LAYERS) reads(text, name);
+  for (const text of quakes.SHADOW) reads(text, 'the shadow');
+  const { plates } = data('plates');
+  for (const [code, { at, text }] of Object.entries(PLATES)) {
+    assert.ok(at ? Math.abs(at[0]) < 90 && Math.abs(at[1]) <= 180 : text, code);
+    for (const t of text ?? []) reads(t, code);
+  }
+  for (const [code, [name, area]] of Object.entries(plates)) {
+    reads(`${name}.`, code);
+    if (area > 1.6) assert.ok(PLATES[code]?.text && PLATES[code].at, `${name} is large enough to have a story`);
+  }
+  allTold(PLATES, new Set(Object.keys(plates)));
+  assert.equal(MOVES.length, 3);
 });

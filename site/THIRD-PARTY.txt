@@ -77,6 +77,18 @@ P. Brown, on the Leonids of 1833 and 1966 (1999), https://aquarid.physics.uwo.ca
 W. F. A. Ellison, on the Draconids of 1933, https://www.imo.net/docs/ellison_1933_draconids_storm_account.txt
 
 
+=== Plates of the Earth's crust (site/data/plates.json) ===
+P. Bird, An updated digital model of plate boundaries, Geochemistry, Geophysics, Geosystems 4(3), 1027 (2003), https://doi.org/10.1029/2001GC000252
+Converted by Hugo Ahlenius, Nordpil, https://github.com/fraxen/tectonicplates. Packed by tools/make-plates.py.
+Contains information from the World tectonic plates and boundaries, which is made available under the ODC Attribution License,
+https://opendatacommons.org/licenses/by/1-0/
+
+
+=== Waves through the Earth (the model in site/js/inside.js) ===
+IASP91, from B. L. N. Kennett and E. R. Engdahl, Traveltimes for global earthquake location and phase identification,
+Geophysical Journal International 105, 429 (1991), https://doi.org/10.1111/j.1365-246X.1991.tb06724.x
+
+
 === Distances, kinds and sizes of stars, clusters and galaxies (site/data/starfacts.bin, stardetails.json, starnames.json and objects.json) ===
 Put together by tools/make-facts.py from these, with corrections listed there:
 

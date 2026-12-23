@@ -5,6 +5,7 @@ import { go, turnWithPass } from './app/navigate.js';
 import { followEclipse } from './app/eclipse.js';
 import { followYears } from './app/years.js';
 import { followShower } from './app/showers.js';
+import { followWaves } from './app/restless.js';
 import { openAddress } from './app/share.js';
 import { planPasses } from './app/tonight.js';
 import { showStorms } from './app/replay.js';
@@ -72,6 +73,7 @@ function beat(now) {
   turnWithPass(held());
   followEclipse(held());
   followShower();
+  followWaves(held());
   if (followYears(dt)) {
     moveYears();
     speak();
@@ -214,6 +216,7 @@ async function start() {
     learn().then(() => {
       nameStars();
       for (const [id, { parts }] of Object.entries(known.about?.beside.UP_CLOSE ?? {})) scene.beside.parts[id] = parts ?? {};
+      if (known.plates) scene.restless.setPlates(known.plates, Object.fromEntries(Object.entries(known.about.plates.PLATES).flatMap(([code, { at }]) => (at ? [[code, at]] : []))));
     });
     nameGround();
     setTimeout(begin, scene.calm || location.hash ? 200 : 1300);
@@ -325,6 +328,10 @@ function connect() {
   feed('aurora', live.aurora, 15, d => {
     state.live.aurora = d;
     scene.setAurora(d.grid);
+  });
+  feed('earthquakes', live.quakes, 5, d => {
+    state.quakes = scene.restless.quakes = d;
+    scene.touch();
   });
   feed('eruptions', live.storms, 90, d => {
     const all = new Map([...state.storms, ...d].map(s => [s.id, s]));

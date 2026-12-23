@@ -31,6 +31,14 @@ void meet(float size) {
 /** Straight up from the surface there. */
 vec3 upward() { return normalize(rounded(ball)); }
 
+/** A slice can be cut out of a ball, like one from an orange. These two point into the gap, square to its sides, or are zero. */
+uniform vec3 uGap[2];
+/** 1 where the ball is still there and 0 in the gap, with a soft edge one pixel wide. */
+float whole(vec3 at) {
+  if (dot(uGap[0], uGap[0]) == 0.) return 1.;
+  float deep = min(dot(at, uGap[0]), dot(at, uGap[1])); return clamp(.5 - deep / max(fwidth(deep), 1e-6), 0., 1.);
+}
+
 /**
  * Whatever stands between here and the Sun: balls, each with its middle and radius counted in radii of this one. uSunWide is how wide the
  * Sun looks, as a slope, and one over how far away it is.
@@ -97,13 +105,14 @@ export function facing(centre, right) {
   return { uX: x, uY: cross(z, x), uZ: z };
 }
 
-const OPEN = { uShade: new Float32Array(16), uShadePole: [0, 0, 1, 0], uSunWide: [1, 0] }; // nothing between it and the Sun
+const OPEN = { uShade: new Float32Array(16), uShadePole: [0, 0, 1, 0], uSunWide: [1, 0] }, // nothing between it and the Sun
+  WHOLE = new Float32Array(6);
 /**
  * What every ball needs. `at` and `radius` are in drawing units, measured from the eye. `flat` is how much of its height its spin takes
- * off, and `long` how much longer it is toward longitude 0 than across. `shade` is what stands in its light (see shadow.js), and `reach`
- * how far around it we draw.
+ * off, and `long` how much longer it is toward longitude 0 than across. `shade` is what stands in its light (see shadow.js), `gap` the slice
+ * that is cut out of it (see shake.js), and `reach` how far around it we draw.
  */
-export function ballSetUp(f, { at, radius, turn, sun, fade, flat = 0, long = 0, shade = OPEN }, reach) {
+export function ballSetUp(f, { at, radius, turn, sun, fade, flat = 0, long = 0, shade = OPEN, gap }, reach) {
   const near = (radius * (1 + long)) / len(at),
     // From close by we see less than half of the ball, and need a wider square to cover it.
     rim = r => r / Math.sqrt(Math.max(1 - ((near * r) / (1 + long)) ** 2, 1e-4));
@@ -119,6 +128,7 @@ export function ballSetUp(f, { at, radius, turn, sun, fade, flat = 0, long = 0, 
     uLong: [...turn.map(row => row[0]), 1 / (1 + long) - 1],
     uSun: sun,
     uFade: fade,
+    uGap: gap ? [...gap.sides[0], ...gap.sides[1]] : WHOLE,
     ...shade,
   };
 }
