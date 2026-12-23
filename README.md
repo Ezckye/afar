@@ -1,0 +1,99 @@
+# Afar
+
+Everything above you, live.
+
+[![Afar: Earth and its satellites, the solar storm of May 2024, Saturn, a space station crossing the evening sky, and the Pillars of Creation](docs/afar.webp)](https://afar.ezcky.dev)
+
+**[Open it at afar.ezcky.dev](https://afar.ezcky.dev)**
+
+Right now there are about a thousand satellites above your horizon, a handful of antennas talking to spacecraft billions of kilometers away, and perhaps a cloud of gas from the Sun on its way here. All of it is public data. This puts it in one picture you can fly through.
+
+## What you can do
+
+**Overhead.** See 17,000 satellites where they really are. Find out when a space station crosses your sky, then stand on the ground and watch the pass before it happens. On a phone, hold it up and it shows you where to look. Find out if the northern lights could reach you tonight.
+
+**Out there.** See which spacecraft NASA's antennas are talking to this second, and how long the signal takes. Watch eruptions from the Sun cross the solar system, and see whether one is heading for Earth. Replay the great storm of May 2024. Send Voyager a hello at the speed of light and share a link that anyone can follow: it takes a day to get there.
+
+**Deep sky.** See what the Webb telescope is looking at this minute. Browse 2,700 Webb and Hubble photos, each pinned to the exact place it was taken, and zoom from the whole sky into any of them. Switch to infrared or gamma rays.
+
+## How right is it?
+
+Everything is checked against someone else's answer, not its own. The first four are tests that run before every release.
+
+| What | Compared with | Result |
+| --- | --- | --- |
+| Planets and the Moon, seen from the ground | JPL Horizons | within 0.006° |
+| Satellite orbits | The official SGP4 test set | same to the centimeter |
+| The Space Station, seen from Toronto | Skyfield | within 0.013° and 200 m |
+| When you can see it with your own eyes | Skyfield, over ten days | same passes, starting and ending within 10 seconds |
+| Directions to spacecraft | Where NASA's dishes are pointing | 95% within 0.64°, and the feed rounds to whole degrees |
+| NASA's forecasts of when solar storms arrive | 277 that reached Earth since 2020 | half miss by more than 8 hours |
+
+The last row is not about this project. It is there because the page shows those forecasts, and you should know how far to trust them. The last two are measured again four times a day, and the page shows the latest score.
+
+## What isn't real
+
+- Planets and the Sun are drawn larger than life until you get close. Far distances are squeezed so that Voyager fits on the same screen as Earth. You can switch that off.
+- Nobody photographs the far side of the Sun, so that half borrows from the side we see.
+- The solar wind is what blew past Earth over the last 27 days, wrapped back around the Sun. It is an educated guess away from Earth.
+- Storms have the size, speed and direction NASA measured. Their texture is invented. So are the hills when you look up from the ground.
+- Moonlight on Earth's night side comes from where the Moon really is, but it is brightened so you can see it.
+
+For anything that matters, use [NOAA's Space Weather Prediction Center](https://www.swpc.noaa.gov/).
+
+## Run it yourself
+
+You need Node 22 or newer. There is nothing to install or build.
+
+```sh
+npm start         # http://localhost:8080
+npm test
+npm run update    # fetch fresh data into site/data, which takes a few minutes
+```
+
+## How it works
+
+The site is plain HTML, CSS and JavaScript modules, drawn with WebGL 2. No framework, no build step, no accounts, no cookies and no tracking. Your location stays in your browser.
+
+```
+site/js/           the math: orbits, planets, storms, light time, places, wording
+site/js/gl/        shaders: globes, solar wind, eruptions, stars, sky photographs
+site/js/scene/     what gets drawn, layer by layer
+site/js/app/       buttons, cards, search, links
+tools/             fetches the data and checks it
+test/              the comparisons above, and the rest
+```
+
+Data that changes by the second (antennas, solar wind, auroras) is read straight from its source by your browser. The rest is fetched four times a day by [a GitHub workflow](.github/workflows/publish.yml), which goes straight to the published site without touching the repository. If a source is down, the last good copy is used. If the workflow itself stops, the page fetches fresh satellite orbits on its own.
+
+Some parts that were fun to work out:
+
+- **Eruptions.** Each is a cone with a rounded front, slowed or carried by the wind around it. The drag is tuned so that it reaches Earth exactly when NASA's simulation says, or when its shock was really felt.
+- **Signals.** The waves on each line take exactly as long to cross as the real ones: a second from the Moon, a day from Voyager. A dish points at where its craft was when the signal left, and the check above allows for that.
+- **Sky photographs.** Three surveys and a gamma-ray map, cut into tiles on the HEALPix grid, with the telescope photos laid on top using the coordinates in their records.
+- **What you can see tonight.** A satellite counts only if it is above the horizon, still in sunlight, and your ground is dark.
+
+## Where it all comes from
+
+| | |
+| --- | --- |
+| Antennas and spacecraft | NASA Deep Space Network Now, JPL Horizons |
+| Satellites | US Space Force, through [CelesTrak](https://celestrak.org/) |
+| Sun, solar wind, auroras | NOAA SWPC, NASA OMNI |
+| Eruptions | [NASA CCMC DONKI](https://kauai.ccmc.gsfc.nasa.gov/DONKI/) |
+| Webb's schedule, Hubble's log | STScI, MAST |
+| Telescope photos | [ESA/Webb](https://esawebb.org/) and [ESA/Hubble](https://esahubble.org/), CC BY 4.0. Each photo's card names its makers. |
+| Sky surveys | DSS, 2MASS, WISE and Fermi, through [CDS Strasbourg](https://cds.unistra.fr/) and Caltech/IPAC |
+| Milky Way | NASA SVS, from ESA Gaia data |
+| Earth and its clouds | NASA GIBS |
+| Planet maps | [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0, and NASA |
+| Stars, constellations, nebulae | [d3-celestial](https://github.com/ofrohn/d3-celestial), checked against SIMBAD |
+| Cities, cloud forecast | Natural Earth, [Open-Meteo](https://open-meteo.com/) |
+
+Built with [satellite.js](https://github.com/shashwatak/satellite-js), [astronomy-engine](https://github.com/cosinekitty/astronomy) and the typeface [Martian Grotesk](https://github.com/evilmartians/grotesk). Their licenses are in [THIRD-PARTY.txt](site/THIRD-PARTY.txt).
+
+Not affiliated with NASA, ESA, NOAA or any of the others.
+
+## License
+
+[GPL-3.0](LICENSE). Use it, change it, share it. If you publish your version, share its code too.
