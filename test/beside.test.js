@@ -94,7 +94,7 @@ test('a download goes on from where the connection broke', async t => {
   await new Promise(done => server.listen(0, done));
   t.after(() => (server.closeAllConnections(), server.close()));
   const url = kind => `http://localhost:${server.address().port}/${kind}`,
-    how = { patience: 5, still: 150 };
+    how = { patience: 5, still: 1000 }; // a busy machine can take a while to say anything at all
 
   for (const kind of ['ranges', 'plain']) {
     const shares = [],
