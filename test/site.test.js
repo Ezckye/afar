@@ -1,0 +1,114 @@
+// The page and its data hang together: no dead buttons, missing files or half-written lists.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const site = fileURLToPath(new URL('../site/', import.meta.url)),
+  read = path => readFileSync(join(site, path), 'utf8'),
+  data = name => JSON.parse(read(`data/${name}.json`)),
+  files = (dir, end) =>
+    readdirSync(join(site, dir), { recursive: true })
+      .filter(f => f.endsWith(end) && !f.startsWith('vendor'))
+      .map(f => join(dir, f));
+const scripts = files('js', '.js'),
+  page = read('index.html');
+
+test('every button does something', () => {
+  const controls = read('js/app/controls.js'),
+    table = controls.slice(
+      controls.indexOf('const DO = {'),
+      controls.indexOf("document.addEventListener('click'"),
+    ),
+    known = new Set(
+      [...table.matchAll(/^ {2}(?:async )?(\w+)[(:]/gm), ...table.matchAll(/^ {2}(\w+),$/gm)].map(m => m[1]),
+    );
+  const used = new Set();
+  for (const text of [page, ...scripts.map(read)]) {
+    for (const [, what] of text.matchAll(/data-do="([a-z]+)[":]/g)) used.add(what);
+    for (const [, what] of text.matchAll(/\b(?:link|button)\((?:'[^']*'|`[^`]*`|[^,'`]+), ['`]([a-z]+)[:'`]/g))
+      used.add(what);
+  }
+  assert.ok(used.size > 15 && known.size > 20);
+  for (const what of used) assert.ok(known.has(what), `nothing handles "${what}"`);
+});
+
+test('every file the page asks for exists', () => {
+  for (const [, path] of page.matchAll(/(?:src|href)="(?!https?:|#)([^"]+)"/g))
+    assert.ok(existsSync(join(site, path)), path);
+  for (const s of scripts)
+    for (const [, path] of read(s).matchAll(/(?:from|import) '(\.[^']+)'/g))
+      assert.ok(existsSync(join(site, dirname(s), path)), `${s} asks for ${path}`);
+});
+
+test('the page never asks for an id that is not there', () => {
+  for (const s of scripts)
+    for (const [, id] of read(s).matchAll(/\$\('#([\w-]+)[ ']/g))
+      assert.ok(
+        page.includes(`id="${id}"`) || read('js/app/cards/views.js').includes(`id="${id}"`),
+        `${s} looks for #${id}`,
+      );
+});
+
+test('satellites: every column is the same length', () => {
+  const d = data('satellites');
+  assert.ok(d.count > 10000);
+  for (const [key, column] of Object.entries(d))
+    if (Array.isArray(column)) assert.equal(column.length, d.count, key);
+  assert.ok(d.id.includes(25544), 'the Space Station is in there');
+});
+
+test('spacecraft: every track is inside its file', () => {
+  const { craft } = data('spacecraft'),
+    numbers = statSync(join(site, 'data/spacecraft.bin')).size / 4;
+  assert.ok(craft.length > 30);
+  for (const { key, track } of craft) if (track) assert.ok(track.offset + track.n * 6 <= numbers, key);
+});
+
+test('photos: each has a place in the sky or says it has none', () => {
+  const { photos } = data('photos');
+  assert.ok(photos.length > 1000);
+  for (const p of photos) {
+    assert.ok(p.id && p.title && (p.tel === 'w' || p.tel === 'h'));
+    assert.ok(Date.parse(p.date + 'T12:00Z') > Date.parse('1990-04-24'), `${p.id} was taken on ${p.date}`);
+    if (p.ra !== undefined)
+      assert.ok(p.ra >= 0 && p.ra <= 360 && Math.abs(p.dec) <= 90 && p.sw > 0 && p.sh > 0, p.id);
+  }
+});
+
+test('stars: brightest first, starting with Sirius', () => {
+  const b = readFileSync(join(site, 'data/stars.bin')),
+    star = i => ({
+      ra: (b.readUInt16LE(i * 8) / 65535) * 360,
+      dec: (b.readInt16LE(i * 8 + 2) / 32767) * 90,
+      mag: b.readInt16LE(i * 8 + 4) / 1000,
+    });
+  assert.equal(b.length % 8, 0);
+  assert.ok(Math.abs(star(0).ra - 101.29) < 0.02 && Math.abs(star(0).dec + 16.72) < 0.02);
+  for (let i = 1; i < b.length / 8; i++) assert.ok(star(i).mag >= star(i - 1).mag);
+});
+
+test('nebulae and galaxies: nothing twice, and the famous ones in the right place', () => {
+  const list = data('objects'),
+    codes = list.map(o => o[1].replaceAll(' ', '')),
+    at = code => list[codes.indexOf(code)].slice(3, 5);
+  assert.equal(new Set(codes).size, codes.length);
+  // From SIMBAD.
+  for (const [code, ra, dec] of [
+    ['M4', 245.897, -26.526],
+    ['M31', 10.685, 41.269],
+    ['M42', 83.82, -5.39],
+    ['NGC4565', 189.087, 25.987],
+  ]) {
+    assert.ok(Math.hypot((at(code)[0] - ra) * Math.cos((dec * Math.PI) / 180), at(code)[1] - dec) < 0.12, code);
+  }
+});
+
+test('storms and the solar wind are in order', () => {
+  const { storms } = data('storms'),
+    wind = data('wind');
+  assert.ok(storms.every((s, i) => !i || s.start >= storms[i - 1].start));
+  assert.equal(wind.v.length, wind.d.length);
+  assert.ok(wind.v.filter(Boolean).every(v => v > 100 && v < 4000));
+});
