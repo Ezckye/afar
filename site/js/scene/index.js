@@ -1,7 +1,7 @@
 // The whole picture. Works out where we are looking from, then lets each layer draw what it knows, from back to front.
 import { openGL } from '../gl/core.js';
 import { makeCamera, squash } from '../camera.js';
-import { PLANETS, EARTH_R, planet, earth, moon, bodyTurn, ground } from '../astro.js';
+import { BODIES, PLANETS, EARTH_R, planet, earth, moon, offset, bodyTurn, ground } from '../astro.js';
 import { DEG, add, sub, mul, mix, dot, len, unit, clamp, smooth, apply, fromSky } from '../math.js';
 import { SITES } from '../dsn.js';
 import { makeStudio } from './studio.js';
@@ -38,6 +38,7 @@ export async function createScene(canvas) {
     if (key === 'earth') return earth(ms);
     if (key === 'moon') return moon(ms);
     if (PLANETS[key]) return squash(planet(key, ms), k, ms);
+    if (BODIES[key]) return add(where(BODIES[key].of, ms, k), offset(key, ms));
     if (key.startsWith('half:')) return mix(earth(ms), where(key.slice(5), ms, k) ?? moon(ms), 0.5);
     const c = signals.fleet?.byKey.get(key),
       p = c && signals.at(c, ms);
@@ -79,7 +80,7 @@ export async function createScene(canvas) {
     sky.draw(f, chosen, to);
     if (f.space > 0) drawSpace(f, world, chosen);
     if (f.sky > 0.02)
-      worlds.drawInSky(f, observer, chosen?.inSky, (key, ball) => names.draw(f, key, ball, { fade: f.sky, chosen: chosen?.landmark }));
+      worlds.drawInSky(f, observer, chosen?.inSky, (key, ball, seenAt) => names.draw(f, key, ball, { fade: f.sky, chosen: chosen?.landmark, ms: seenAt }));
     if (here) {
       satellites.draw(f, {
         centre: here.centre,
@@ -96,7 +97,7 @@ export async function createScene(canvas) {
     last = f;
   }
 
-  /** Stars and lines pass behind the ball we are circling, and behind Earth or the Sun. */
+  /** Stars and lines pass behind the ball we are circling, and behind its planet if it is a moon, or else the Sun. */
   function chooseHiders(f, world, here) {
     if (here && f.ground > 0.5) f.hide.set([...here.centre, EARTH_R * f.scale]);
     if (f.space < 0.5) return;
@@ -106,28 +107,33 @@ export async function createScene(canvas) {
         if (w) f.hide.set([...w.at, w.radius], slot * 4);
       };
     if (radiusOf(focus)) set(0, focus);
-    set(1, focus === 'sun' ? 'earth' : 'sun');
+    set(1, focus === 'sun' ? 'earth' : focus === 'moon' ? 'sun' : (BODIES[focus]?.of ?? 'sun'));
   }
 
   function drawSpace(f, world, chosen) {
     const far = f.space * smooth(4e6, 6e7, f.dist), // far enough out to see the solar system
       around = f.space * smooth(2e5, 6e5, f.dist) * (1 - smooth(9e6, 3e7, f.dist)); // close enough to see the Moon's path
     if (far > 0) {
-      weather.drawWind(f, far);
+      weather.drawWind(f, far * smooth(2e7, 2e8, f.dist)); // next to a planet it would only be stray lines
       worlds.drawOrbits(f, far);
     }
     signals.drawMoonPath(f, around);
     signals.drawJourney(f, signals.journey?.home ? around : far);
     const things = [...world, ...weather.inFlight(f, far, chosen?.storm)].sort((a, b) => b.d - a.d);
+    // When we visit a moon, its planet hangs behind it without any names of its own.
+    const visiting = world.find(w => w.key === camera.view.focus),
+      named = w => w === visiting || !visiting || visiting.size < 40;
     // The Sun shines through its own storms, so it goes on after them.
     const sun = things.findIndex(t => t.key === 'sun'),
       storm = things.findLastIndex(t => t.storm);
     if (storm > sun) things.splice(storm, 0, ...things.splice(sun, 1));
     for (const t of things) {
       if (t.storm) weather.draw(f, t, chosen?.storm);
-      else if (worlds.draw(f, t, far)) {
-        if (t.size > 200) names.draw(f, t.key, t, { fade: f.space, chosen: chosen?.landmark });
-        if (t.key === 'earth' && t.size > 60) drawAroundEarth(f, t, chosen);
+      else {
+        const there = worlds.draw(f, t, far);
+        worlds.drawPaths(f, t);
+        if (there && t.size > 200 && named(t)) names.draw(f, t.key, t, { fade: f.space, chosen: chosen?.landmark });
+        if (there && t.key === 'earth' && t.size > 60) drawAroundEarth(f, t, chosen);
       }
     }
     signals.draw(f, { where, chosen: chosen?.craft });
@@ -220,7 +226,7 @@ export async function createScene(canvas) {
       const landmark = names.pick(last, x, y, reach);
       if (landmark) return { landmark };
       if (last.sky > 0.9) {
-        const world = worlds.inSky.find(w => Math.hypot(w.x - x, w.y - y) < w.size + reach / 2);
+        const world = worlds.inSky.findLast(w => Math.hypot(w.x - x, w.y - y) < w.size + reach / 2); // the nearest is last
         return world ? { inSky: world.key } : sky.pick(last, x, y, reach);
       }
       if (last.space < 0.9) return null;

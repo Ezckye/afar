@@ -5,6 +5,7 @@ import { get, save, published, DATA } from './lib.mjs';
 import { FEED } from '../site/js/dsn.js';
 import * as antennas from './check-antennas.mjs';
 import * as storms from './check-storms.mjs';
+import { moonScore } from './check-moons.mjs';
 
 const DAY = 864e5,
   KEEP = 2000; // antenna readings to remember
@@ -13,7 +14,7 @@ const DAY = 864e5,
 async function lastScore() {
   await published(['accuracy.json']).catch(() => false);
   const last = await readFile(join(DATA, 'accuracy.json')).then(JSON.parse, () => ({}));
-  return { readings: last.readings ?? [], scores: last.scores ?? [], first: last.antennas?.first };
+  return { readings: last.readings ?? [], scores: last.scores ?? [], first: last.antennas?.first, moons: last.moons };
 }
 
 export async function accuracy(now = Date.now(), folder) {
@@ -42,11 +43,12 @@ export async function accuracy(now = Date.now(), folder) {
       first: old.first ?? new Date(readings[0]?.[2] ?? now).toISOString().slice(0, 10),
     },
     storms: storms.summary(scores),
+    moons: await moonScore(now).catch(e => (console.warn('  moon check:', e.message), old.moons)),
     readings,
     scores,
   };
   await save('accuracy.json', result);
-  return { antennas: result.antennas, storms: result.storms };
+  return { antennas: result.antennas, storms: result.storms, moons: result.moons };
 }
 // By hand, with a folder of saved antenna snapshots: node tools/accuracy.mjs <folder>
 if (process.argv[1] === import.meta.filename) console.log(await accuracy(Date.now(), process.argv[2]));

@@ -1,5 +1,6 @@
 // What to say about places on the ground: craters, seas and mountains on other worlds, the craft that landed on them, and what to look
 // for from above on this one. The names and sizes come from data/names.json, and cities from data/places.json.
+import { MOON_SIGHTS } from './moons.js';
 
 /** What each kind of place is, and a sentence for the ones we have nothing more to say about. `many` is for names that mean several. */
 const KINDS = {
@@ -84,6 +85,7 @@ const LOCALLY = {
     TH: ['Volcano', 'A small volcano {km} km across.'],
   },
   titan: {
+    AL: ['Region', 'A wide region that looks lighter or darker than the ground around it.'],
     LC: ['Methane lake', 'A lake of liquid methane and ethane, {km} km across.'],
     ME: ['Methane sea', 'A sea of liquid methane and ethane, {km} km across.'],
     SI: ['Methane bay', 'A bay in a sea of liquid methane, {km} km across.'],
@@ -131,6 +133,7 @@ const MEANS = {
 
 /** The places with a story. */
 export const SIGHTS = {
+  ...MOON_SIGHTS,
   moon: {
     Tycho:
       'One of the youngest of the big craters. Something hit here about 108 million years ago, when dinosaurs lived on Earth, and threw out bright rays of rock. Some are 1,500 km long.',
@@ -309,6 +312,9 @@ export const LANDINGS = {
     ['Phoenix', 68.22, -125.75, '2008-05-25', 'It landed in the far north, dug a few centimeters down, and touched water ice.'],
     ['InSight', 4.5024, 135.6234, '2018-11-26', 'It stood still and listened. In four years it felt more than 1,300 marsquakes, which showed what Mars is like inside.'],
     ['Zhurong', 25.066, 109.925, '2021-05-14', 'China’s first rover on Mars. It drove almost 2 km in a year, then never woke from its winter sleep.'],
+  ],
+  titan: [
+    ['Huygens', -10.3, 167.7, '2005-01-14', 'The farthest landing ever. For two and a half hours Huygens hung from its parachutes and photographed channels cut by methane rain. Then it sat on damp sand among round pebbles of ice, and called for more than an hour.'],
   ],
 };
 

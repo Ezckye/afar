@@ -1,9 +1,10 @@
 // Moving around: which view we are in, what is chosen, and the flights between them.
 import { state, scene, changed, narrow, $ } from './state.js';
 import { time, clock, setTime, goLive, setZone, showSpeeds, MIN, DAY } from './time.js';
-import { SUN_R, MOON_R, EARTH_R, PLANETS, planet, earth, moon, bodyTurn, lookToward } from '../astro.js';
+import { BODIES, EARTH_R, planet, earth, offset, sighted, bodyTurn, lookToward, compass } from '../astro.js';
+import { MOONS, reachOf } from '../moons.js';
 import { SITES } from '../dsn.js';
-import { RAD, DEG, sub, mul, add, len, unit, cross, clamp, apply, fromSky, toSky } from '../math.js';
+import { RAD, DEG, sub, mul, add, dot, len, unit, cross, clamp, angle, spin, apply, fromSky, toSky } from '../math.js';
 import { anglesOf, standing, UPS } from '../camera.js';
 import { photoRoll } from '../gl/tiles.js';
 import { radiusOf } from '../scene/worlds.js';
@@ -19,8 +20,7 @@ const seconds = s => (scene.calm ? 0 : s);
 /** Fly somewhere, in this many seconds. `onto` points from the middle of a world to the spot to look at. */
 const fly = (view, s = 3, onto) => scene.camera.go(view, { seconds: seconds(s), ms: time.ms, onto });
 const squeeze = () => (state.trueDistances ? 1 : 0.42);
-const sunward = (key, ms) =>
-  unit(key === 'sun' ? earth(ms) : mul(key === 'moon' ? moon(ms) : planet(key, ms), -1));
+const sunward = (key, ms) => unit(key === 'sun' ? earth(ms) : mul(planet(key, ms), -1));
 
 /** Looking down on a place on Earth, with it a little below the middle. */
 const above = place => ({
@@ -78,7 +78,7 @@ function bestDirection() {
     .map(key =>
       lookToward(
         state.place,
-        unit(sub(key === 'moon' ? moon(time.ms) : planet(key, time.ms), earth(time.ms))),
+        unit(sub(planet(key, time.ms), earth(time.ms))),
         time.ms,
       ),
     )
@@ -202,38 +202,84 @@ export function back() {
     world = was?.landmark?.world;
   if (was?.hello) scene.signals.hello = null;
   if (world && world !== 'earth') return choose({ world }, { move: false }); // stay, and choose another place there
+  if (MOONS[was?.world]) return choose({ world: MOONS[was.world].of });
   choose(null);
   const stay = ['photo', 'spot', 'storm', 'site', 'landmark'].some(kind => was?.[kind] !== undefined);
   if (was && !stay && state.view !== 'ground') fly(HOME[state.view](), 2);
 }
 
+/**
+ * Uranus lies on its side, and the only craft that ever went there came when the south poles of its moons faced the Sun. Now the north is
+ * in the light, and nobody has seen it. So show these moons on the day when they had their pictures taken.
+ */
+const VISITED = { uranus: Date.parse('1986-01-24T12:00Z') };
+export const visited = key => VISITED[MOONS[key]?.of];
+/** Only one side of these moons has good pictures, so that is where to start. Its latitude and longitude. */
+const BEST = {
+  miranda: [-80, -20],
+  ariel: [-45, -30],
+  umbriel: [-40, -50],
+  titania: [-40, -10],
+  oberon: [-45, 20],
+  triton: [-15, 0],
+  charon: [25, -10],
+};
+/** The way to that side, or as far toward it as we can go while the Sun still lights most of what we see. */
+function bestSide(key) {
+  if (!BEST[key]) return null;
+  const best = apply(bodyTurn(key, time.ms), compass(...BEST[key]).up),
+    toSun = sunward(key, time.ms),
+    away = angle(best, toSun),
+    most = 55 * RAD;
+  return away <= most ? best : spin(toSun, unit(cross(toSun, best)), most);
+}
+
 function flyToWorld(key) {
+  if (visited(key) && time.borrowed !== key) setTime(visited(key), 1, null, key);
   const home = key === 'earth' || key === 'moon',
-    r = key === 'sun' ? SUN_R : key === 'moon' ? MOON_R : PLANETS[key].r,
+    { r } = BODIES[key],
     up = home ? 'earth' : 'sun',
     a = anglesOf(UPS[up], sunward(key, time.ms)),
-    far = (key === 'saturn' ? 7.4 : 4.3) * (narrow() ? 1.5 : 1);
+    far = (key === 'saturn' ? 7.4 : 4.3) * (narrow() ? 1.5 : 1),
+    side = bestSide(key),
+    along = !side && MOONS[key] && pastPlanet(key, far),
+    from = side ?? (along && mul(along, -1));
   fly(
     {
       mode: 'world',
       focus: key,
       up,
       dist: r * far,
-      lon: a.lon + (key === 'sun' ? 0 : 38),
-      lat: clamp(a.lat + 9, -60, 60),
+      ...(from ? anglesOf(UPS[up], from) : { lon: a.lon + (key === 'sun' ? 0 : 38), lat: clamp(a.lat + 9, -60, 60) }),
       fov: 42,
       k: home ? 0.42 : squeeze(),
       aside: 1,
-      roll: -12,
+      roll: along ? -6 : -12,
     },
     3.6,
   );
+}
+/**
+ * The way to look at a moon so that its planet hangs in the sky beside it, from `far` radii away. We stand on the dark side of that line,
+ * so that more of the moon is lit. Null when the Sun is behind the planet, and we would only see their night sides.
+ */
+function pastPlanet(key, far) {
+  const v = mul(offset(key, time.ms), -1),
+    toPlanet = unit(v),
+    toSun = sunward(key, time.ms),
+    right = unit(cross(toPlanet, UPS.sun)),
+    above = cross(right, toPlanet),
+    side = dot(right, toSun) > 0 ? -1 : 1, // away from the Sun
+    wide = Math.asin(BODIES[MOONS[key].of].r / len(v)),
+    apart = narrow() ? wide * 0.5 : Math.asin(1 / far) + 4 * RAD + wide * 0.6,
+    along = unit(add(toPlanet, add(mul(right, side * Math.tan(apart)), mul(above, -Math.tan((narrow() ? 11 : 7) * RAD)))));
+  return dot(along, toSun) < 0.25 ? along : null;
 }
 /** Come down to a place on a world, low enough to fill the view with it. The camera leans, so the horizon shows behind the small ones. */
 function flyToLandmark(m) {
   if (!m.people) byDay(m); // cities have lights
   const r = radiusOf(m.world),
-    lowest = r * (CLOSEST[m.world] - 1) * 1.15;
+    lowest = r * (closest(m.world) - 1) * 1.15;
   fly(
     {
       mode: 'world',
@@ -253,7 +299,8 @@ function flyToLandmark(m) {
 /** There is little to see of the ground by night, so go to the nearest moment when the Sun is up there. */
 function byDay(m) {
   const now = time.borrowed ? Date.now() : time.ms, // if we moved the clock ourselves, start from the real time again
-    light = daylight(m.world, m, now) ?? now;
+    then = visited(m.world) ?? now,
+    light = daylight(m.world, m, then) ?? then;
   if (light !== now) setTime(light, 1, null, m.world);
   else if (time.borrowed) goLive();
 }
@@ -417,24 +464,13 @@ export function lookWithWebb() {
     },
   });
 }
-/** Open a planet, the Moon or the Sun where it really is among the stars, and zoom in on it. */
+/** Open a planet, a moon or the Sun where it really is among the stars, and zoom in on it. */
 export function findInSky(key, { move = true } = {}) {
-  const ms = time.ms,
-    v = sub(key === 'moon' ? moon(ms) : key === 'sun' ? [0, 0, 0] : planet(key, ms), earth(ms)),
-    r = key === 'moon' ? MOON_R : key === 'sun' ? SUN_R : PLANETS[key].r,
-    wide = (r / len(v)) * DEG;
-  choose(
-    {
-      spot: {
-        ...toSky(v),
-        dir: unit(v),
-        key,
-        name: key === 'moon' ? 'The Moon' : key === 'sun' ? 'The Sun' : PLANETS[key].name,
-        fov: Math.max(wide * (key === 'saturn' ? 9 : 5), 0.01),
-      },
-    },
-    { move },
-  );
+  const v = sighted(key, time.ms, earth(time.ms)),
+    { name, r } = BODIES[key],
+    // Keep the planet in the picture with a moon, as wide as its path. By itself it is just a dot.
+    wide = ((MOONS[key] ? reachOf(key) * 2.4 : r * (key === 'saturn' ? 9 : 5)) / len(v)) * DEG;
+  choose({ spot: { ...toSky(v), dir: unit(v), key, name, fov: Math.max(wide, 0.004) } }, { move });
 }
 /** Leave the ground and fly to the spot that is open. */
 export function flyCloser() {
@@ -464,11 +500,12 @@ export function setPlace(place, { save = true } = {}) {
 }
 
 /** How close you can come to each world, in radii from its middle. The first four have maps fine enough for it. (See closeup.js.) */
-const CLOSEST = { earth: 1.06, moon: 1.06, mars: 1.09, mercury: 1.08, sun: 1.25 };
+const CLOSEST = { earth: 1.06, moon: 1.06, mars: 1.09, mercury: 1.08, sun: 1.25, umbriel: 2, titania: 2, oberon: 2 };
+const closest = key => CLOSEST[key] ?? (MOONS[key] ? 1.6 : 1.35);
 /** How close and how far each view lets you go. */
 export function limits() {
   const { view } = scene.camera,
-    r = view.focus === 'sun' ? SUN_R : view.focus === 'moon' ? MOON_R : (PLANETS[view.focus]?.r ?? 2e4),
+    r = radiusOf(view.focus) || 2e4,
     nearHome = view.focus === 'earth' && state.view === 'overhead';
-  return { fov: view.mode === 'ground' ? [9, 100] : [0.004, 85], dist: [r * (CLOSEST[view.focus] ?? 1.35), nearHome ? 1.4e6 : 9e10] };
+  return { fov: view.mode === 'ground' ? [9, 100] : [0.004, 85], dist: [r * closest(view.focus), nearHome ? 1.4e6 : 9e10] };
 }

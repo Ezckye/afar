@@ -5,10 +5,15 @@ import { earthDrawer } from './earth.js';
 import { LENS, NOISE_MAP } from './shared.js';
 import { dot, unit, mul, clamp } from '../math.js';
 
-const PLANET = `${BALL}
-uniform sampler2D uMap, uRingMap, uSheet; uniform float uVivid, uGrazing, uRinged, uGlow, uCloudy, uGrit; uniform vec3 uGain, uHaze, uFalloff;
+/** A cut through Saturn's rings, from 1.24 to 2.27 times its radius. `soft` is how much of that one pixel covers. */
+const RINGS = `
+uniform sampler2D uRingMap;
+vec4 ringAt(float r, float soft) { return textureLod(uRingMap, vec2((r - 1.24) / 1.03, .5), log2(max(soft / 1.03 * float(textureSize(uRingMap, 0).x), 1.))); }`;
+
+const PLANET = `${BALL}${RINGS}
+uniform sampler2D uMap, uSheet; uniform float uVivid, uGrazing, uRinged, uGlow, uCloudy, uGrit; uniform vec3 uGain, uHaze, uFalloff, uShine; uniform vec4 uShineFrom, uVeil;
 void main() {
-  meet(1.); vec3 b = transpose(uTurn) * ball; findOnMap(b); vec3 up = upward(); if (edge <= 0.) discard;
+  meet(1.); vec3 spot = unrounded(ball), b = transpose(uTurn) * (uLong.w == 0. ? ball : normalize(spot)); findOnMap(b); vec3 up = upward(); if (edge <= 0.) discard;
   vec3 c = linear(readEven(uMap, mapAt, vec2(.8)).rgb); c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, uVivid) * uGain; float sun = dot(up, uSun), seen = max(dot(up, toEye), 0.); vec3 day;
   if (uCloudy > 0.) day = pow(vec3(max(sun, 1e-4)), uFalloff) * pow(vec3(max(seen, .06)), uFalloff - 1.) * smoothstep(-.03, .10, sun); // deep clouds grow dim toward the edge, and blue light does so least
   else {
@@ -21,12 +26,18 @@ void main() {
     vec3 n = uSteep > 0. ? uTurn * leaning(b, grit * from * uGrit) : up; float s = max(0., dot(n, uSun)), v = max(.05, dot(n, toEye));
     day = vec3(mix(s, 2. * s / (s + v), uGrazing) * smoothstep(-.03, .035, sun));
   }
+  float left = sunlit(spot); day *= left;
   if (uRinged > 0.) { // the rings throw their shadow on the ball, and light up its night a little
-    vec3 at = ball - uPole * (dot(ball, uPole) * uFlat / (1. + uFlat)); float down = dot(uSun, uPole), t = -dot(at, uPole) / down, r = length(at + uSun * t);
-    if (t > 0. && r > 1.24 && r < 2.27) { float thin = 1. - min(texture(uRingMap, vec2((r - 1.24) / 1.03, .5)).a, .99); day *= pow(thin, 1. / max(abs(down), .1)); }
+    float down = dot(uSun, uPole), t = -dot(spot, uPole) / down, r = length(spot + uSun * t);
+    float soft = fwidth(r), under = step(0., t) * smoothstep(1.24 - soft, 1.24 + soft, r) * (1. - smoothstep(2.27 - soft, 2.27 + soft, r));
+    if (under > 0.) day *= mix(1., pow(1. - min(ringAt(r, soft).a, .99), 1. / max(abs(down), .1)), under);
     day += vec3(1., .92, .80) * .035 * smoothstep(-.1, .5, dot(up, uPole) * sign(down) + .25) * (1. - smoothstep(-.3, .1, sun));
   }
-  c = c * (day + uGlow) + uHaze * pow(1. - seen, 3.5) * max(0., sun + .12);
+  vec3 late = uShine * clamp((dot(up, uShineFrom.xyz) + uShineFrom.w) / (1. + uShineFrom.w), 0., 1.) + uGlow; c *= day + late; // a planet lights the night of its moons
+  if (uVeil.a > 0.) { // a haze too deep to see through, more so toward the edge
+    vec3 thick = uVeil.rgb * (pow(max(sun, 1e-4), .92) * pow(max(seen, .06), -.08) * smoothstep(-.08, .16, sun) * left + late); c = mix(c, thick, 1. - pow(1. - uVeil.a, 1. / max(seen, .12)));
+  }
+  c += uHaze * pow(1. - seen, 3.5) * max(0., sun + .12) * left;
   color = vec4(film(c), 1.) * edge * uFade;
 }`;
 
@@ -72,14 +83,14 @@ const RING_V = `${LENS}
 uniform vec3 uFrom, uAcross, uAlong; uniform float uRadius; out vec2 vP;
 void main() { vP = (vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.) * 2.3; gl_Position = lens((uFrom + uAcross * vP.x + uAlong * vP.y) * uRadius); }`;
 /** Saturn's rings are a crowd of ice, not a sheet. How bright they are depends on how much of it the light has to cross. */
-const RING_F = `
-in vec2 vP; out vec4 color; uniform sampler2D uRingMap; uniform vec3 uFrom, uAcross, uAlong, uPole, uSun; uniform float uFade, uFlat;
+const RING_F = `${RINGS}
+in vec2 vP; out vec4 color; uniform vec3 uFrom, uAcross, uAlong, uPole, uSun; uniform float uFade, uFlat;
 vec3 rounded(vec3 v) { return v + uPole * (dot(v, uPole) * uFlat); }
 void main() {
   float r = length(vP), soft = fwidth(r); if (r < 1.24 - soft || r > 2.27 + soft) discard;
   vec3 p = uAcross * vP.x + uAlong * vP.y, ray = normalize(uFrom + p), round_ = normalize(rounded(uFrom + p));
   float ahead = dot(p, round_); vec3 miss = p - round_ * ahead; float covered = ahead > 0. ? clamp((1. - length(miss)) / max(fwidth(length(miss)), 1e-6) + .5, 0., 1.) : 0.; if (covered >= 1.) discard; // behind the ball
-  vec4 t = texture(uRingMap, vec2((r - 1.24) / 1.03, .5)); float thick = -log(1. - min(t.a, .992)), low = max(abs(dot(uSun, uPole)), .03), look = max(abs(dot(ray, uPole)), .03);
+  vec4 t = ringAt(r, soft); float thick = -log(1. - min(t.a, .992)), low = max(abs(dot(uSun, uPole)), .03), look = max(abs(dot(ray, uPole)), .03);
   float a = 1. - exp(-thick / look), light;
   if (dot(uSun, uPole) * dot(-ray, uPole) > 0.) light = low / (low + look) * (1. - exp(-thick * (1. / low + 1. / look))) * 2.; // we are on the sunny side
   else { float gap = low - look; light = abs(gap) < .004 ? thick / low * exp(-thick / low) : low / gap * (exp(-thick / low) - exp(-thick / look)); light *= 1.6 + 2.5 * pow(max(0., dot(ray, uSun)), 6.); } // light that came through, which ice throws mostly forward
@@ -109,9 +120,10 @@ export function globes(gl) {
     /**
      * `falloff` says how a cloudy world dims toward its edge, in red, green and blue. Worlds without it are bare ground, and `steep`
      * is how much their slopes are drawn. `gain` is how long we expose for, in red, green and blue, and `vivid` how much of the map's
-     * own color to use. `glow` is how much light the night side gets. `near` is a sheet of finer ground.
+     * own color to use. `glow` is how much light the night side gets, and `shine` what a planet nearby adds to it: { color, from, wide }.
+     * `veil` is the color of a haze that hides the ground, and `veiled` how well it does. `near` is a sheet of finer ground.
      */
-    planet(f, ball, { map, relief, steep = 0, gain = [1, 1, 1], vivid = 1, falloff, haze = [0, 0, 0], ringMap, glow, near }) {
+    planet(f, ball, { map, relief, steep = 0, gain = [1, 1, 1], vivid = 1, falloff, haze = [0, 0, 0], ringMap, glow, near, shine, veil, veiled }) {
       planet.use({
         ...ballSetUp(f, ball, 1.01),
         uMap: map,
@@ -128,6 +140,9 @@ export function globes(gl) {
         uGrazing: grazing((Math.acos(clamp(dot(ball.sun, unit(mul(ball.at, -1))), -1, 1)) * 180) / Math.PI),
         uHaze: haze,
         uGlow: glow,
+        uShine: shine?.color ?? [0, 0, 0],
+        uShineFrom: shine ? [...shine.from, shine.wide] : [0, 0, 1, 0],
+        uVeil: veil ? [...veil, veiled] : [0, 0, 0, 0],
       });
       square();
     },

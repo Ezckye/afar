@@ -1,10 +1,11 @@
 // Day and night on other worlds: how high the Sun stands over a place, and when it next comes up there.
 import { planet, bodyTurn, compass, DAY } from './astro.js';
+import { MOONS, monthOf } from './moons.js';
 import { DEG, apply, transpose, unit, mul, dot, clamp } from './math.js';
 
-/** From one noon to the next, in our days. */
+/** From one noon to the next, in our days. A moon that always shows its planet the same face has a noon every time around. */
 const NOONS = { mercury: 175.942, earth: 1, moon: 29.5306, mars: 1.02749, pluto: 6.3872 };
-export const dayOf = world => (NOONS[world] ?? 1) * DAY;
+export const dayOf = world => (MOONS[world] ? monthOf(world) : (NOONS[world] ?? 1)) * DAY;
 
 /** How high the Sun stands over a place on any world, in degrees. Below 0 it is night. */
 export function sunOver(world, { lat, lon }, ms) {
@@ -23,7 +24,8 @@ export function daylight(world, place, ms) {
       for (const at of [ms + t, ms - t]) if (sunOver(world, place, at) >= height) return at;
     return null;
   };
-  for (const height of [12, 4, 1]) {
+  // Low sunlight brings out hills. The maps of the moons have their shadows painted on, and only need light.
+  for (const height of MOONS[world] ? [30, 12, 4, 1] : [12, 4, 1]) {
     const at = nearest(height, day * 0.55, day / 60);
     if (at !== null) return at;
   }

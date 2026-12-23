@@ -4,6 +4,7 @@ import {
   RAD,
   DEG,
   add,
+  sub,
   mul,
   dot,
   cross,
@@ -20,11 +21,11 @@ import {
   spin,
   angle,
 } from './math.js';
-import { ECLIPTIC_UP, PLANETS, earth, earthTurn, bodyTurn, ground, compass } from './astro.js';
+import { ECLIPTIC_UP, BODIES, earth, earthTurn, bodyTurn, ground, compass } from './astro.js';
 
 /** Which way is up. Usually along Earth's axis or the solar system's. Close to another world, along its own. */
 export const UPS = { earth: [0, 0, 1], sun: ECLIPTIC_UP };
-for (const key of ['moon', ...Object.keys(PLANETS)]) UPS[key] ??= bodyTurn(key, Date.now()).map(row => row[2]);
+for (const key of Object.keys(BODIES)) UPS[key] ??= bodyTurn(key, Date.now()).map(row => row[2]);
 
 /**
  * Pull distant things closer so the whole solar system fits on one screen. With k = 1 distances are true. With a smaller k they
@@ -101,6 +102,8 @@ const BLANK = {
   ground: { mode: 'ground', az: 180, alt: 24, fov: 62, aside: 1 },
 };
 const ease = t => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+/** Without the rush in the middle, for long ways. */
+const easeLong = t => (1 - Math.cos(Math.PI * t)) / 2;
 /** Blend sizes the way zooming feels: by ratio, not by difference. */
 const blend = (a, b, t) => Math.exp(lerp(Math.log(a), Math.log(b), t));
 /** The difference between two bearings, from -180 to 180. */
@@ -125,6 +128,29 @@ function pitchOf({ r, tilt }, dist) {
   if (!r) return 0;
   const high = Math.max(dist / r - 1, 1e-3);
   return clamp(leanAt(high) + tilt * smooth(1.6, 0.8, high), 0, 1.12) * Math.asin(1 / (1 + high));
+}
+
+/**
+ * The way from one world to another: back off until both are in the picture, slide across, and come down. Of all such ways this is the
+ * smoothest (van Wijk and Nuij, "Smooth and efficient zooming and panning", 2003). `a` and `b` are how far we are from each, at the start
+ * and at the end, and `gap` is how far apart they are. `long` says how long the way feels. `at(t)` gives, for t from 0 to 1, how far away
+ * to be, how much of the gap we have crossed, and how much is left.
+ */
+export function crossing(a, b, gap) {
+  const bend = 2, // how high to go. Its square root would be 1.42, which is what people like best
+    q = Math.sqrt(bend),
+    r0 = -Math.asinh((b * b - a * a + (bend * gap) ** 2) / (2 * a * bend * gap)),
+    r1 = -Math.asinh((b * b - a * a - (bend * gap) ** 2) / (2 * b * bend * gap)),
+    long = (r1 - r0) / q,
+    // Counted from the nearer end, or the last bit would drown in rounding.
+    crossed = (w, r, s) => (w / (bend * gap)) * (Math.cosh(r) * Math.tanh(q * s + r) - Math.sinh(r));
+  return {
+    long,
+    at(t) {
+      const s = t * long;
+      return { dist: (a * Math.cosh(r0)) / Math.cosh(q * s + r0), done: crossed(a, r0, s), left: crossed(b, -r1, long - s) };
+    },
+  };
 }
 
 /**
@@ -265,12 +291,18 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null) {
     /** Fly somewhere. Anything left out stays as it is. `onto` points from the middle of a world to the spot to look at. */
     go(next, { seconds = 2.4, now = performance.now(), ms, onto } = {}) {
       const start = camera.pose(ms, now),
+        home = !from && view, // the world we leave goes on moving
         mode = next.mode ?? view.mode;
       view = mode === view.mode ? { ...view, turn: 0, tilt: 0, ...(mode === 'sky' && { roll: 0 }), ...next } : { ...BLANK[mode], ...next };
       glide = [0, 0];
-      from = seconds > 0 ? start : null;
+      from = seconds > 0 ? { ...start, home } : null;
       began = now;
       span = seconds * 1000;
+      if (from && !start.sky && mode === 'world') {
+        const { base, dist } = poseOf(view, ms),
+          gap = len(sub(base, start.base));
+        if (gap > dist * 0.05) span *= clamp(crossing(start.dist, dist, gap).long / 9, 1, 1.5);
+      }
       if (!onto) return;
       const { lon, lat } = anglesOf(UPS[view.up], onto),
         p = poseOf(view, ms),
@@ -287,12 +319,17 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null) {
         from = null;
         return finish(b);
       }
-      const a = from,
-        t = ease(x),
-        dist = blend(a.dist, b.dist, t);
-      // Moving between two worlds: pull back first, then slide across, so the old one never jumps.
-      const gap = Math.abs(b.dist - a.dist) / Math.max(a.dist, b.dist),
-        slide = gap > 0.6 ? clamp((dist - a.dist) / (b.dist - a.dist)) : t;
+      const a = from.home ? { ...from, base: poseOf(from.home, ms).base } : from,
+        gap = len(sub(b.base, a.base)),
+        way = !a.sky && !b.sky && gap > b.dist * 0.05 ? crossing(a.dist, b.dist, gap) : null,
+        t = way?.long > 7 ? easeLong(x) : ease(x);
+      let dist = blend(a.dist, b.dist, t),
+        base;
+      if (way) {
+        const on = way.at(t);
+        dist = on.dist;
+        base = on.done < 0.5 ? add(a.base, mul(sub(b.base, a.base), on.done)) : sub(b.base, mul(sub(b.base, a.base), on.left));
+      } else base = mix(a.base, b.base, Math.abs(b.dist - a.dist) > 0.6 * Math.max(a.dist, b.dist) ? clamp((dist - a.dist) / (b.dist - a.dist)) : t);
       let turn = t,
         fov = blend(a.fov, b.fov, t),
         settle = t;
@@ -306,7 +343,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null) {
       }
       return finish(
         {
-          base: mix(a.base, b.base, slide),
+          base,
           back: mul(slerp(unit(a.back), unit(b.back), t), dist),
           dist,
           fwd: slerp(a.level.fwd, b.fwd, turn),

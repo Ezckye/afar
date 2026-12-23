@@ -9,6 +9,7 @@ import {
   RotationAxis,
 } from './vendor/astronomy.js';
 import { RAD, DEG, add, sub, dot, len, unit, times, transpose, apply, rotZ, clamp } from './math.js';
+import { MOONS, moonOffset, moonTurn } from './moons.js';
 
 export const AU = 149597870.7,
   C = 299792.458,
@@ -31,6 +32,13 @@ export const PLANETS = {
   pluto: { name: 'Pluto', r: 1188.3 },
 };
 export const MOON_R = 1737.4;
+/** Every ball we can go to: its name, its radius in km, and for a moon, the planet that it goes around. */
+export const BODIES = {
+  sun: { name: 'The Sun', r: SUN_R },
+  ...PLANETS,
+  moon: { name: 'The Moon', of: 'earth', r: MOON_R },
+  ...MOONS,
+};
 
 const time = ms => MakeTime(new Date(ms));
 const km = v => [v.x * AU, v.y * AU, v.z * AU];
@@ -47,14 +55,25 @@ const once = (key, ms, f) => {
   return v;
 };
 
+/** The middle of a planet, or of the Sun or any moon. */
 export const planet = (key, ms) =>
   key === 'sun'
     ? [0, 0, 0]
     : key === 'moon'
       ? moon(ms)
-      : once(key, ms, () => km(HelioVector(Body[PLANETS[key].name], time(ms))));
+      : once(key, ms, () =>
+          MOONS[key] ? add(planet(MOONS[key].of, ms), offset(key, ms)) : km(HelioVector(Body[PLANETS[key].name], time(ms))),
+        );
+/** How Pluto has turned, which Charon needs to know. */
+const plutoFor = (key, ms) => (key === 'charon' ? bodyTurn('pluto', ms) : null);
+/** From the middle of a planet to one of its moons, in km. */
+export const offset = (key, ms) =>
+  key === 'moon' ? sub(moon(ms), earth(ms)) : once('to ' + key, ms, () => moonOffset(key, ms, plutoFor(key, ms)));
 export const earth = ms => planet('earth', ms);
 export const moon = ms => once('moon', ms, () => add(earth(ms), km(GeoMoon(time(ms)))));
+
+/** From a place to where we see something from there. Light takes a while to arrive, so that is where it was when the light left it. */
+export const sighted = (key, ms, from) => sub(planet(key, ms - (len(sub(planet(key, ms), from)) / C) * 1000), from);
 
 /** Turns Earth-fixed coordinates (x at longitude 0, z at the north pole) into J2000 axes. */
 export const earthTurn = ms =>
@@ -62,10 +81,11 @@ export const earthTurn = ms =>
 /** Satellite orbits come in axes of the day. This turns them into J2000. */
 export const dayTurn = ms => once('day', ms, () => rows(Rotation_EQD_EQJ(time(ms))));
 
-/** The axis and spin of any planet, as rows turning body coordinates into J2000. */
+/** The axis and spin of any planet or moon, as rows turning body coordinates into J2000. */
 export const bodyTurn = (key, ms) =>
   once('axis' + key, ms, () => {
     if (key === 'earth') return earthTurn(ms);
+    if (MOONS[key]) return moonTurn(key, ms, plutoFor(key, ms));
     const a = RotationAxis(
       key === 'sun' ? Body.Sun : key === 'moon' ? Body.Moon : Body[PLANETS[key].name],
       time(ms),

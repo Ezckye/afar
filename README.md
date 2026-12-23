@@ -18,17 +18,20 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Come down.** Zoom in on Earth, the Moon, Mars or Mercury and NASA's sharpest maps load for the ground below you, with yesterday's clouds in 250 meter dots. The camera tips up as you descend, until you see the horizon.
 
-**Go to a place.** More than 4,300 craters, seas, mountains and valleys have their names on the ground, and so do 38 landing sites, from Luna 2 to Athena. Open one to read what it is, what is nearby and how high the Sun stands there. Then watch it rise.
+**Visit the moons.** Fly to any of 20 moons of other planets, from Phobos to Charon, and watch them go around. They pass through the shadows of their planets when the real ones do, and throw shadows of their own.
+
+**Go to a place.** About 6,000 craters, seas, mountains and valleys have their names on the ground, and so do 39 landing sites, from Luna 2 to Athena. Open one to read what it is, what is nearby and how high the Sun stands there. Then watch it rise.
 
 **Press anything.** All 17,000 satellites, 26,000 stars, 88 constellations and 670 nebulae, clusters and galaxies have a short description: what it is, how far, and what was happening on Earth when its light set out.
 
 ## How right is it?
 
-Everything is checked against someone else's answer, not its own. The first five are tests that run before every release.
+Everything is checked against someone else's answer, not its own. The first six are tests that run before every release.
 
 | What | Compared with | Result |
 | --- | --- | --- |
 | Planets and the Moon, seen from the ground | JPL Horizons | within 0.006° |
+| 18 moons of other planets | The full theories, as computed by Stellarium | within 0.1% of the size of their orbits |
 | Satellite orbits | The official SGP4 test set | same to the centimeter |
 | The Sun over the Moon's landing sites | NASA's record of five Apollo landings | within 0.3° |
 | The Space Station, seen from Toronto | Skyfield | within 0.013° and 200 m |
@@ -41,6 +44,7 @@ The last row is not about this project. It is there because the page shows those
 ## What isn't real
 
 - Planets and the Sun are drawn larger than life until you get close. Far distances are squeezed so that Voyager fits on the same screen as Earth. You can switch that off.
+- Only one craft ever went to Uranus and Neptune, so half of each moon there is a plain gray. The moons of Uranus are shown on the day of that visit in 1986, because today the Sun shines on the side that nobody has seen.
 - Nobody photographs the far side of the Sun, so that half borrows from the side we see.
 - The solar wind is what blew past Earth over the last 27 days, wrapped back around the Sun. It is an educated guess away from Earth.
 - Storms have the size, speed and direction NASA measured. Their texture is invented. So are the hills when you look up from the ground.
@@ -100,6 +104,8 @@ Some parts that were fun to work out:
 | Earth and its clouds | [NASA GIBS](https://www.earthdata.nasa.gov/gibs), part of ESDIS |
 | The Moon, Mars and Mercury up close | NASA's Solar System Treks, with mosaics from LROC, Viking and MESSENGER |
 | Planet maps and heights | NASA, USGS, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0, Björn Jónsson and Askaniy Anpilogov, CC BY 3.0. [What came from where](site/THIRD-PARTY.txt) |
+| Maps of their moons | NASA, USGS, Paul Schenk, Ted Stryk, Phil Stooke, Gerald Eichstädt, Benoît Seignovert and others, through [Celestia](https://github.com/CelestiaProject/CelestiaContent) and [CosmoScout VR](https://github.com/cosmoscout/cosmoscout-vr), under several licenses. [What came from where](site/THIRD-PARTY.txt) |
+| Paths of their moons | Theories by Lainey, Vienne and Duriez, Laskar and Jacobson, Emelyanov and Samorodov, through [Stellarium](https://github.com/Stellarium/stellarium) and Celestia |
 | Names on other worlds | International Astronomical Union, through [Celestia](https://github.com/CelestiaProject/CelestiaContent). Landing sites from [NASA](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html) and the [Planetary Data System](https://ode.rsl.wustl.edu/mars/pagehelp/Content/Missions_Instruments/Landing_Sites.htm) |
 | Stars, constellations, nebulae | [d3-celestial](https://github.com/ofrohn/d3-celestial), checked against SIMBAD |
 | Their distances, kinds and sizes | [HYG](https://www.astronexus.com/projects/hyg) and [OpenNGC](https://github.com/mattiaverga/OpenNGC), CC BY-SA 4.0, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Open Exoplanet Catalogue](https://github.com/OpenExoplanetCatalogue/open_exoplanet_catalogue) |

@@ -1,7 +1,7 @@
 // Moving around: the ground stays under your finger, and what you point at stays put when you zoom.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeCamera, UPS } from '../site/js/camera.js';
+import { crossing, makeCamera, UPS } from '../site/js/camera.js';
 import { bodyTurn, compass } from '../site/js/astro.js';
 import { DEG, add, angle, apply, dot, len, mul, sub, transpose, unit } from '../site/js/math.js';
 
@@ -129,4 +129,27 @@ test('a place we fly to ends up in the middle of the picture, even next to a pol
         toward = unit(sub(add(ORIGIN, mul(up, R)), eye));
       assert.ok(angle(toward, fwd) * DEG < 1, `${lat}, ${lon} from ${dist / R} radii`);
     }
+});
+
+test('a flight between worlds starts and ends where it should, and never rushes', () => {
+  for (const [a, b, gap] of [
+    [7832, 445983, 421800], // from Io to Jupiter
+    [445983, 7832, 421800],
+    [48, 11071, 9e8], // from Phobos to Titan
+    [1e4, 1e4, 1e3], // so close that there is no need to back off
+  ]) {
+    const way = crossing(a, b, gap),
+      ends = [way.at(0), way.at(1)];
+    assert.ok(Math.abs(ends[0].dist / a - 1) < 1e-9 && Math.abs(ends[1].dist / b - 1) < 1e-9);
+    assert.ok(Math.abs(ends[0].done) < 1e-12 && Math.abs(ends[1].left) < 1e-12);
+    let last = ends[0];
+    for (let i = 1; i <= 400; i++) {
+      const now = way.at(i / 400),
+        pace = way.long / 400;
+      assert.ok(now.done >= last.done - 1e-12 && Math.abs(now.done + now.left - 1) < 1e-9, 'it slides one way only');
+      assert.ok(Math.abs(Math.log(now.dist / last.dist)) < 1.5 * pace, 'it backs off and comes down evenly');
+      assert.ok(((now.done - last.done) * gap) / Math.max(now.dist, last.dist) < 1.5 * pace, 'the picture never slides by faster than that');
+      last = now;
+    }
+  }
 });

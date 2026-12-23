@@ -15,6 +15,8 @@ FILES = ['moon', 'mars', 'marsmoons', 'merc', 'dwarfplanets', 'jupitermoons', 's
 WORLDS = ('Moon Mars Phobos Deimos Mercury Pluto Charon Io Europa Ganymede Callisto Mimas Enceladus Tethys Dione Rhea Titan Iapetus '
           'Miranda Ariel Umbriel Titania Oberon Triton').split()
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site', 'data')
+# Celestia counts from the other pole on moons that turn backwards. By agreement north is the pole on Earth's side of the solar system.
+FLIPPED = 'uranusmoons', 'neptunemoons'
 PLACE = re.compile(r'^\s*(?:Replace\s+|Modify\s+)?Location\s+"([^"]+)"\s+"([^"]+)"\s*\{(.*?)\}', re.S | re.M)
 
 
@@ -29,6 +31,8 @@ for file in FILES:
     for name, path, about in PLACE.findall(text):
         world, kind = path.split('/')[-1], re.search(r'Type\s+"(\w+)"', about)[1]
         lon, lat = number('LongLat', about)
+        if file in FLIPPED:
+            lon, lat = -lon, -lat
         wide = number('Size', about, 0)[0]
         if world not in names or abs(lat) > 90:
             continue
@@ -39,7 +43,7 @@ for file in FILES:
         if kind == 'SF':
             if wide >= 5:
                 letters.append([row[0], *row[2:]])
-        elif kind != 'LF' and (kind != 'AL' or name == 'Reiner Gamma'):  # skip the rocks around Apollo, and marks seen from Earth
+        elif kind != 'LF' and (kind != 'AL' or name == 'Reiner Gamma' or world not in ('Mars', 'Mercury')):  # rocks around Apollo, and marks seen from Earth
             names[world].append(row)
 
 for rows in [*names.values(), letters]:

@@ -36,7 +36,9 @@ export function lasting(s) {
   if (h < 24) return `${plural(h, 'hour')}${m % 60 ? ` ${plural(m % 60, 'minute')}` : ''}`;
   const d = Math.floor(h / 24);
   if (d >= 3) return plural(Math.round(m / 1440), 'day');
-  return `${plural(d, 'day')}${h % 24 ? ` ${plural(h % 24, 'hour')}` : m % 60 ? ` ${plural(m % 60, 'minute')}` : ''}`;
+  if (h % 24 === 0) return `${plural(d, 'day')}${m % 60 ? ` ${plural(m % 60, 'minute')}` : ''}`;
+  const near = Math.round(m / 60);
+  return `${plural(Math.floor(near / 24), 'day')}${near % 24 ? ` ${plural(near % 24, 'hour')}` : ''}`;
 }
 export function rate(b) {
   return b <= 0
@@ -76,16 +78,21 @@ export function clockIn(tz) {
   const time = f({ hour: 'numeric', minute: '2-digit' }),
     week = f({ weekday: 'long' }),
     date = f({ weekday: 'short', month: 'short', day: 'numeric' }),
+    year = f({ year: 'numeric' }),
+    dateThen = f({ month: 'short', day: 'numeric', year: 'numeric' }),
     key = f({ year: 'numeric', month: 'numeric', day: 'numeric' }),
     hour = f({ hour: 'numeric', hourCycle: 'h23' }),
     full = f({ weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
+    fullThen = f({ month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }),
     long = f({ month: 'long', day: 'numeric', year: 'numeric' });
   const same = (a, b) => key.format(a) === key.format(b),
+    distant = t => Math.abs(t - Date.now()) > 60 * DAY && year.format(t) !== year.format(Date.now()), // then the year matters
+    dated = t => (distant(t) ? dateThen : date).format(t),
     h = t => parseInt(hour.format(t), 10);
   return {
     time: t => time.format(t),
-    full: t => full.format(t),
-    date: t => date.format(t),
+    full: t => (distant(t) ? fullThen : full).format(t),
+    date: dated,
     long: t => long.format(t),
     /** "tonight at 6:06 PM", "tomorrow at …", "Friday at …" */
     soon(t, now = Date.now()) {
@@ -103,7 +110,7 @@ export function clockIn(tz) {
             ? 'yesterday'
             : Math.abs(t - now) < 6 * DAY
               ? week.format(t)
-              : date.format(t);
+              : dated(t);
       return `${day} at ${time.format(t)}`;
     },
     /** "Friday morning" */
@@ -127,7 +134,7 @@ export function clockIn(tz) {
           ? 'yesterday'
           : Math.abs(t - now) < 6 * DAY
             ? `on ${week.format(t)}`
-            : `on ${date.format(t)}`;
+            : `on ${dated(t)}`;
     },
   };
 }

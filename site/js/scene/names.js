@@ -2,12 +2,23 @@
 // things that get one.
 import { add, mul, dot, len, unit, apply, transpose, clamp, smooth, RAD } from '../math.js';
 import { bodyTurn, planet } from '../astro.js';
+import { LOOK } from './looks.js';
 import { radiusOf } from './worlds.js';
 import { lineBatch } from './frame.js';
 
 const LEAST = 26, // how wide something has to look before it is named, in CSS pixels
   STORIED = 9, // the same for places with a story
   EDGE = 0.13; // seen more sideways than this, near the edge of the world, there is nothing to make out
+
+/** Two moons are lumps, not balls. This is how far out their ground is, toward x, y and z of their own, in radii. */
+const shapeOf = world => (LOOK[world]?.long ? [1 + LOOK[world].long, 1, 1 - LOOK[world].flat] : null);
+/** The spot on the ground in a direction from the middle of a world, in radii, and straight up from there. */
+function groundAt(world, up) {
+  const shape = shapeOf(world);
+  if (!shape) return { at: up, out: up };
+  const lean = up.map((v, i) => v / shape[i] ** 2); // points straight up
+  return { at: mul(up, 1 / Math.sqrt(dot(up, lean))), out: unit(lean) };
+}
 
 export function nameLayer({ draw }) {
   const worlds = new Map(); // what is on each one, widest first
@@ -20,6 +31,7 @@ export function nameLayer({ draw }) {
     /** Called when we are close to a world. */
     onClose() {},
     set(world, landmarks) {
+      for (const m of landmarks) m.ground ??= groundAt(world, m.up);
       worlds.set(
         world,
         [...landmarks].sort((a, b) => b.size - a.size),
@@ -29,10 +41,10 @@ export function nameLayer({ draw }) {
     fresh() {
       last = null;
     },
-    /** Write the names on a world. `chosen` is the landmark that is open in the card. */
-    draw(f, world, ball, { fade, chosen }) {
+    /** Write the names on a world, as it was at `ms`. `chosen` is the landmark that is open in the card. */
+    draw(f, world, ball, { fade, chosen, ms = f.ms }) {
       const real = radiusOf(world),
-        turn = bodyTurn(world, f.ms),
+        turn = bodyTurn(world, ms),
         eye = apply(transpose(turn), mul(ball.at, -1 / ball.radius)), // where we are in the world's own axes, where its radius is 1
         high = len(eye) - 1,
         [w, h] = [f.px.w / f.px.ratio, f.px.h / f.px.ratio],
@@ -44,11 +56,12 @@ export function nameLayer({ draw }) {
       last = { world, ball, turn, eye };
       const found = [],
         look = m => {
-          const over = dot(m.up, eye);
-          if (over <= 1) return null; // beyond the horizon
-          const far = Math.sqrt(dot(eye, eye) - 2 * over + 1),
-            facing = (over - 1) / far,
-            spot = facing > EDGE && f.screen(add(ball.at, mul(apply(turn, m.up), ball.radius)));
+          const { at, out } = m.ground,
+            up = dot(out, eye) - dot(out, at); // how high we are above the ground there, if it went on level
+          if (up <= 0) return null; // beyond the horizon
+          const far = Math.sqrt(dot(eye, eye) - 2 * dot(at, eye) + dot(at, at)),
+            facing = up / far,
+            spot = facing > EDGE && f.screen(add(ball.at, mul(apply(turn, at), ball.radius)));
           return spot && spot.x > 0 && spot.x < w && { m, ...spot, facing, wide: 2 * f.pixels(m.size / 2 / real, far) };
         };
       if (near > 0 && layer.shown)
@@ -65,9 +78,9 @@ export function nameLayer({ draw }) {
         const seen = m?.world === world && look(m);
         if (seen) found.push({ ...seen, rank: m === chosen ? 26 : 40, sure: true });
       }
-      const toSun = apply(transpose(turn), unit(mul(planet(world, f.ms), -1)));
+      const toSun = apply(transpose(turn), unit(mul(planet(world, ms), -1)));
       for (const { m, x, y, wide, facing, rank, sure } of found) {
-        const lit = world === 'earth' ? 1 : 0.45 + 0.55 * smooth(-0.1, 0.06, dot(m.up, toSun)); // the night side stays quiet
+        const lit = world === 'earth' ? 1 : 0.45 + 0.55 * smooth(-0.1, 0.06, dot(m.ground.out, toSun)); // the night side stays quiet
         f.label({
           id: m.id,
           x,
@@ -85,14 +98,18 @@ export function nameLayer({ draw }) {
     /** The place under a point of the picture: a city or landing site close by, or else the smallest crater around it. */
     pick(f, x, y, reach) {
       if (!last || !layer.shown) return null;
-      const { world, ball, turn, eye } = last,
+      const { world, turn, eye } = last,
         real = radiusOf(world),
-        ray = f.ray(x, y),
-        ahead = dot(ray, ball.at),
-        below = ball.radius ** 2 - dot(ball.at, ball.at) + ahead ** 2;
+        shape = shapeOf(world) ?? [1, 1, 1],
+        rounded = v => v.map((x, i) => x / shape[i]), // stretches a lump into a ball
+        from = rounded(eye),
+        ray = unit(rounded(apply(transpose(turn), f.ray(x, y)))),
+        ahead = -dot(from, ray),
+        below = 1 - dot(from, from) + ahead ** 2;
       if (below < 0 || ahead < 0) return null;
-      const spot = apply(transpose(turn), mul(add(mul(ray, ahead - Math.sqrt(below)), mul(ball.at, -1)), 1 / ball.radius)),
-        far = len(add(spot, mul(eye, -1))),
+      const hit = add(from, mul(ray, ahead - Math.sqrt(below))).map((x, i) => x * shape[i]),
+        spot = unit(hit),
+        far = len(add(hit, mul(eye, -1))),
         pixel = 1 / f.pixels(1e-3, far) / 1e3, // how much ground one covers here, in radii
         most = (f.px.h / f.px.ratio) * 0.6;
       let best = null,
@@ -111,8 +128,8 @@ export function nameLayer({ draw }) {
     },
     /** Where a landmark is on the screen now, and how wide it looks. Null if it can't be seen. */
     spotOf(f, m) {
-      if (!last || last.world !== m.world || dot(m.up, last.eye) <= 1) return null;
-      const at = add(last.ball.at, mul(apply(last.turn, m.up), last.ball.radius)),
+      if (!last || last.world !== m.world || dot(m.ground.out, last.eye) <= dot(m.ground.out, m.ground.at)) return null;
+      const at = add(last.ball.at, mul(apply(last.turn, m.ground.at), last.ball.radius)),
         on = f.screen(at);
       return on && { ...on, size: m.round ? f.pixels((m.size / 2 / radiusOf(m.world)) * last.ball.radius, len(at)) : 0 };
     },
@@ -126,8 +143,8 @@ export function nameLayer({ draw }) {
       lines = lineBatch(f.px.ratio),
       points = Array.from({ length: 97 }, (_, i) => {
         const a = (i / 96) * 2 * Math.PI,
-          u = add(mul(m.up, Math.cos(wide)), mul(add(mul(e, Math.cos(a)), mul(n, Math.sin(a))), Math.sin(wide)));
-        return dot(u, eye) > 1 ? add(ball.at, mul(apply(turn, u), ball.radius * 1.0004)) : null;
+          { at, out } = groundAt(m.world, add(mul(m.up, Math.cos(wide)), mul(add(mul(e, Math.cos(a)), mul(n, Math.sin(a))), Math.sin(wide))));
+        return dot(out, eye) > dot(out, at) ? add(ball.at, mul(apply(turn, at), ball.radius * 1.0004)) : null;
       });
     lines.path(points, [1, 1, 1, 0.6 * fade], { width: 1.3 });
     draw.drawLines(f, lines.list);

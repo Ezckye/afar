@@ -253,6 +253,9 @@ function showAccuracy(d) {
     'The antennas only report whole degrees, so that is as close as this check can get.';
   $('#real-storms').textContent =
     `Of the ${d.storms.count} that reached Earth since ${d.storms.since}, half came more than ${Math.round(d.storms.median)} hours earlier or later than NASA’s last forecast.`;
+  if (d.moons)
+    $('#real-moons').textContent =
+      `Over the next ten years, NASA’s Jet Propulsion Laboratory puts every one of them within ${num(d.moons.km)} km of where it is here.`;
 }
 
 /** The live feeds. Each is asked again as often as it changes. If one fails, the rest carry on. */

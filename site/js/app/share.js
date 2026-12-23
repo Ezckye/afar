@@ -4,7 +4,7 @@ import { goLive, DAY } from './time.js';
 import { choose, go, lookUp, openCard, findInSky } from './navigate.js';
 import { spotAt } from './spots.js';
 import { findLandmark, nameGround, pathTo } from './landmarks.js';
-import { PLANETS } from '../astro.js';
+import { BODIES } from '../astro.js';
 import { fromSky } from '../math.js';
 
 /** Strip anything invisible or text-reversing from words that came from a link. */
@@ -20,7 +20,7 @@ const ADDRESS = {
   spot: s => (s.key ? `sky/${s.key}` : `sky/${s.ra.toFixed(4)}/${s.dec.toFixed(4)}/${encodeURIComponent(s.name)}`),
   hello: () => helloAddress(scene.signals.hello),
 };
-const isWorld = key => !!PLANETS[key] || key === 'sun' || key === 'moon';
+const isWorld = key => Object.hasOwn(BODIES, key);
 const VIEW = { overhead: '', ground: 'tonight', out: 'out', sky: 'sky' };
 let ours = false; // true while we are the ones changing the address
 export function updateAddress() {

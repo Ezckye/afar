@@ -121,6 +121,9 @@ test('names on the ground: widest first, and the famous ones in the right place'
     ['mars', 'Olympus Mons', 18.65, -133.8, 610],
     ['mercury', 'Caloris Planitia', 31.65, 161.98, 1500],
     ['pluto', 'Sputnik Planitia', 19.51, 178.69, 1492],
+    ['miranda', 'Alonso', -44, -7.4, 25],
+    ['titania', 'Gertrude', -15.8, -72.9, 326],
+    ['mimas', 'Herschel', -1.38, -111.76, 139],
   ]) {
     const [, , a, o, wide] = names[world].find(n => n[0] === name);
     assert.ok(Math.abs(a - lat) < 0.5 && Math.abs(o - lon) < 0.5 && Math.abs(wide / km - 1) < 0.05, `${name}: ${a}, ${o}, ${wide} km`);

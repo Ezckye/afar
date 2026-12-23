@@ -1,7 +1,7 @@
 // Find anything: a planet, a craft, one of 17,000 satellites, a star, a galaxy, a photograph.
 import { state, scene, $ } from './state.js';
 import { choose } from './navigate.js';
-import { PLANETS } from '../astro.js';
+import { BODIES, PLANETS } from '../astro.js';
 import { SITES } from '../dsn.js';
 import { clamp, fromSky } from '../math.js';
 import { fold } from '../place.js';
@@ -35,10 +35,10 @@ export function search(text) {
   const add = (score, bonus, name, what, pick) => score && out.push({ name, what, pick, score: score + bonus });
   const starIn = i => `Star in ${constellationAt(scene.sky.stars[i]).latin}`;
 
-  add(fit('Sun', typed), 5, 'The Sun', 'Our star', { world: 'sun' });
-  add(fit('Moon', typed), 5, 'The Moon', 'Our moon', { world: 'moon' });
-  for (const [key, p] of Object.entries(PLANETS))
-    add(fit(p.name, typed), 5, p.name, key === 'pluto' ? 'Dwarf planet' : 'Planet', { world: key });
+  for (const [key, { name, of }] of Object.entries(BODIES)) {
+    const what = key === 'sun' ? 'Our star' : key === 'moon' ? 'Our moon' : of ? `Moon of ${PLANETS[of].name}` : key === 'pluto' ? 'Dwarf planet' : 'Planet';
+    add(Math.max(fit(name.replace('The ', ''), typed), fits(fold(what), typed) - 1.5), 5 + clamp(Math.log10(BODIES[key].r) / 10), name, what, { world: key });
+  }
   for (const c of scene.signals.fleet.list) add(fit(c.name, typed), 4, c.name, 'Spacecraft', { craft: c.key });
   for (const { key, name, where } of Object.values(SITES))
     add(fit(name, typed), 4, name, `Antennas in ${where}`, { site: key });
@@ -84,7 +84,7 @@ export function search(text) {
       if (score < 2) continue;
       const { what } = known.about.landmarks.describe(m),
         fame = m.people ? 1 + Math.log10(m.people) / 10 : m.noted ? 2 : 0.5 + Math.min(0.4, m.km / 5000);
-      add(score, fame, m.name, m.world === 'earth' ? what : `${what} on ${m.world === 'moon' ? 'the Moon' : PLANETS[m.world].name}`, { landmark: m });
+      add(score, fame, m.name, m.world === 'earth' ? what : `${what} on ${BODIES[m.world].name.replace('The ', 'the ')}`, { landmark: m });
     }
   if (typed.length > 3)
     for (const p of (state.data.photos?.photos ?? []).filter(p => p.dir && fit(p.title, typed)).slice(0, 12))
@@ -120,7 +120,7 @@ export function openSearch() {
   dialog.showModal();
   box.value = '';
   found = [];
-  show('Any planet, craft or satellite. Any star, nebula or galaxy. Any city, or crater on the Moon.');
+  show('Any planet, moon, craft or satellite. Any star, nebula or galaxy. Any city, or crater on the Moon.');
   box.focus();
 }
 

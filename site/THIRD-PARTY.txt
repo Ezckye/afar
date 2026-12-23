@@ -117,6 +117,7 @@ https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html
 Landing sites on Mars: Orbital Data Explorer of the Planetary Data System,
 https://ode.rsl.wustl.edu/mars/pagehelp/Content/Missions_Instruments/Landing_Sites.htm
 Later ones: https://en.wikipedia.org/wiki/List_of_artificial_objects_on_Mars
+Huygens on Titan: ESA, https://sci.esa.int/cassini-huygens/55235-huygens-landing-site
 
 
 === Martian Grotesk (site/fonts/martian-grotesk.woff2, reduced to the characters this site uses) ===
@@ -136,7 +137,47 @@ Jupiter: NASA/JPL-Caltech/SSI/SwRI/MSSS/ASI/INAF/JIRAM/Björn Jónsson, and Aska
 Saturn: NASA/JPL-Caltech/Björn Jónsson, and Askaniy Anpilogov, CC BY 3.0.
 Mercury, the relief of Mercury and Mars, and the colors of Mars: Celestia, https://github.com/CelestiaProject/CelestiaContent, from USGS maps, GPL-2.0-or-later.
 Earth and Earth at night: NASA, public domain. The Sun: NOAA, public domain.
+
+The moons of other planets, recolored to what eyes would see, and turned to the longitudes in use today:
+From Celestia, https://github.com/CelestiaProject/CelestiaContent:
+  Io: ItzImcool, NASA/JPL-Caltech/ASI/USGS, NASA/JPL/SwRI/MSSS/Gerald Eichstädt/Jason Perry/John Rogers, AstroChara, CC BY 4.0.
+  Europa: John van Vliet. Callisto: Askaniy Anpilogov after John van Vliet. GPL-2.0-or-later.
+  Ganymede: Askaniy Anpilogov, NASA/JPL-Caltech/ASI/USGS, Björn Jónsson, SwRI/MSSS/Brian Swift, CC BY 3.0.
+  Mimas, Enceladus, Tethys, Dione, Rhea, Iapetus: FarGetaNik after the color maps of Paul Schenk (NASA/JPL-Caltech/SSI/LPI), Rhea also after
+  Björn Jónsson. GPL-2.0-or-later.
+  Titan: after B. Seignovert et al., https://data.caltech.edu/records/8q9an-yt176, with lakes painted from Cassini's radar maps, CC BY 4.0.
+  Ariel, Umbriel, Titania, Oberon: ItzImcool, Paul Schenk, NASA/JPL/Ted Stryk, Umbriel also Phil Stooke, CC BY-SA 4.0,
+  https://creativecommons.org/licenses/by-sa/4.0/. These four pictures (ariel, umbriel, titania and oberon) may be used under the same license.
+  Triton: Askaniy Anpilogov, NASA/JPL-Caltech/ASI/USGS, CC BY 3.0.
+From CosmoScout VR, https://github.com/cosmoscout/cosmoscout-vr, all CC0:
+  Phobos and Charon: USGS Astrogeology. Deimos: Stooke Small Bodies Maps, NASA Planetary Data System. Miranda: Paul Schenk/LPI/USRA.
+
 The Milky Way: Deep Star Maps 2020, NASA SVS, https://svs.gsfc.nasa.gov/4851, public domain, made with data from ESA/Gaia/DPAC.
+
+
+=== Paths of the moons of other planets (site/js/moonwaves.js) ===
+Boiled down by tools/make-moons.py to the largest waves of these theories:
+
+Mars: V. Lainey, MarsSat 1.0. Jupiter: V. Lainey, A. Vienne and L. Duriez, L1.2. Saturn: A. Vienne and L. Duriez, TASS 1.7.
+Uranus: J. Laskar and R. Jacobson, GUST86. Neptune: N. Emelyanov and M. Samorodov, 2015, MNRAS 454, 2205.
+
+Those of Mars, Saturn and Uranus were read from code in Stellarium, https://github.com/Stellarium/stellarium,
+Copyright (c) 2005, 2006 Johannes Gajdosik:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Those of Jupiter come from Stellarium too, Copyright (C) 2018 Fabien Chereau, GPL-2.0-or-later, and that of Neptune's moon from Celestia,
+https://github.com/CelestiaProject/Celestia, GPL-2.0-or-later.
 
 
 === Close-up maps (not stored here: your browser asks NASA's servers for what is in view) ===

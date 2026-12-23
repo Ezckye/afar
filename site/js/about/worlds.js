@@ -1,5 +1,8 @@
-// What to say about the Sun, the Moon and the planets.
+// What to say about the Sun, the Moon and the planets. The moons of other planets are in moons.js.
+import { MOONS } from './moons.js';
+
 export const WORLDS = {
+  ...MOONS,
   sun: {
     text: [
       'Our star, an ordinary one, about 4.6 billion years old and halfway through its life. Every second it turns four million tons of itself into light.',
@@ -26,6 +29,7 @@ export const WORLDS = {
     ],
   },
   moon: {
+    line: 'Ours, and the only one people have walked on',
     text: [
       'It probably formed when something the size of Mars hit the young Earth. Twelve people have walked on it, between 1969 and 1972. The dark plains are old lava.',
       'It always shows us the same face, and moves away by 3.8 cm a year.',
@@ -67,7 +71,6 @@ export const WORLDS = {
       ['Year', '687 days'],
       ['Temperature', '−63 °C on average'],
       ['You would weigh', '38% of what you do here'],
-      ['Moons', 'Two: Phobos and Deimos'],
     ],
   },
   jupiter: {

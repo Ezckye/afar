@@ -1,7 +1,9 @@
 // What the card says about one thing: a craft, a satellite, a world, a storm, a photograph, a spot in the sky.
 import { state, scene } from '../state.js';
-import { time, clock, MIN, HOUR } from '../time.js';
-import { C, AU, PLANETS, planet, earth, moon, lightTrip, lookToward } from '../../astro.js';
+import { time, clock, MIN, HOUR, DAY } from '../time.js';
+import { C, AU, BODIES, planet, earth, sighted, lightTrip, lookToward } from '../../astro.js';
+import { MOONS, moonsOf, monthOf, reachOf } from '../../moons.js';
+import { shadowOver } from '../../shadow.js';
 import { RAD, sub, len, unit, dot, clamp, mix, toSky } from '../../math.js';
 import { SITES, dishSize } from '../../dsn.js';
 import { photoPage } from '../../photos.js';
@@ -28,12 +30,15 @@ import { known } from '../know.js';
 import { starFacts, byLetter, starName, thingsIn, brightestIn } from '../spots.js';
 import { describePass } from '../tonight.js';
 import { landmarksOn, nearby, pathTo, sunrise } from '../landmarks.js';
+import { visited } from '../navigate.js';
 import { constellationAt } from '../webb.js';
 import { esc, soft, story, link, button, back, rows, facts, thumbs, surveys } from './parts.js';
 import { out, windNow } from './views.js';
 
 /** "Halfway up in the south", or that it is below the horizon. */
 const lookAt = look => (look.el > 0 ? upper(placeInSky(look)) : 'Below the horizon');
+/** What a world is called in the middle of a sentence. */
+const the = key => BODIES[key].name.replace('The ', 'the ');
 /** Our own facts are plain text, and go on the card as they are. */
 const plain = pairs => pairs.filter(p => p && p[1]).map(([name, value]) => [name, esc(value)]);
 const fromHere = look => [`From ${esc(state.place.name)}`, lookAt(look)];
@@ -72,7 +77,7 @@ export function craft({ craft: key }) {
     ${facts([
       trip ? ['Distance from Earth', distance(trip * C)] : ['Position', 'Only its direction is known'],
       trip && ['At the speed of light', lasting(trip)],
-      c.at && ['Now at', c.at === 'moon' ? 'the Moon' : PLANETS[c.at].name],
+      c.at && ['Now at', the(c.at)],
       speed && ['Speed', `${speed.toFixed(speed < 100 ? 1 : 0)} km a second`],
       ['Launched', c.launched],
       heard && ['Antenna', `${link(SITES[heard.site].name, `site:${heard.site}`)}, ${dishSize(heard.dish)} m wide`],
@@ -194,30 +199,71 @@ const strongest = flares => {
 export function world({ world: key }) {
   const { ms } = time,
     name = nameOf(key),
-    v = sub(key === 'moon' ? moon(ms) : planet(key, ms), earth(ms)),
+    v = sighted(key, ms, earth(ms)),
     away = len(v),
     here = scene.signals.fleet.list.filter(c => c.at === key),
     wind = windNow(),
     flares = state.live.flares,
-    about = known.about?.worlds.WORLDS[key];
+    about = known.about?.worlds.WORLDS[key],
+    now = Math.abs(ms - Date.now()) < DAY;
   const flare = key === 'sun' && flares?.length && strongest(flares);
   return [
     name,
-    `${back()}<h2>${name}</h2>${story(...(about?.text ?? []))}
+    `${back()}<h2>${name}</h2>${story(...(about?.text ?? []))}${MOONS[key] ? moonNotes(key, ms, about) : ''}
     ${facts([
       key !== 'earth' && ['Distance from Earth', distance(away)],
       key !== 'earth' && ['At the speed of light', lasting(away / C)],
-      key !== 'earth' && fromHere(lookToward(state.place, unit(v), ms)),
+      key !== 'earth' && now && fromHere(lookToward(state.place, unit(v), ms)),
       key === 'moon' && ['Lit', `${Math.round(places.moonSky(state.place, ms).lit * 100)}%`],
       key === 'sun' && wind && ['Wind reaching Earth', `${num(wind.v)} km a second`],
       flare && ['Biggest flare this week', `${esc(flare.kind)}, ${clock.day(flare.peak)}`],
+      ...(MOONS[key] ? orbitFacts(key, about) : []),
       ...plain(about?.facts ?? []),
     ])}
     ${here.length ? `<h3>There now</h3>${rows(here.map(c => [`craft:${c.key}`, esc(c.name), scene.signals.linksAt(ms).some(l => l.craft === c) ? 'Talking' : '', esc(c.what)]))}` : ''}
-    ${key !== 'earth' && key !== 'sun' ? button('Find it in the sky', `insky:${key}`) : ''}
+    ${moonList(key)}
+    ${MOONS[key] ? button(`Go to ${the(MOONS[key].of)}`, `world:${MOONS[key].of}`) : ''}${key !== 'earth' && key !== 'sun' ? button('Find it in the sky', `insky:${key}`, !!MOONS[key]) : ''}
     ${sights(key)}
     ${SHARP.includes(key) ? soft('Zoom all the way in for NASA’s sharpest maps. Down there, drag with the right button or with two fingers to turn, or to look up at the horizon.') : ''}`,
   ];
+}
+/** What else there is to know before looking at a moon: that it is dark there now, or that half of it is missing from the map. */
+function moonNotes(key, ms, about) {
+  const note = (text, act = '') => `<p class="soft" style="margin-top:10px">${text}</p>${act}`,
+    planet = the(MOONS[key].of),
+    dark = shadowOver(key, ms),
+    then = visited(key);
+  if (then) {
+    const day = clockIn('UTC').long(then); // the date in the history books, wherever this is read
+    return Math.abs(ms - then) < 30 * DAY
+      ? note(
+          `This is how it looked on ${day}, when Voyager 2 flew past ${planet}. No other craft ever has. The plain gray half was dark that day, and nobody has seen it yet.`,
+          button('See it today', 'now'),
+        )
+      : note(
+          `The Sun now shines on the half that nobody has ever photographed, and leaves the other in the dark until about 2050. The pictures are from ${day}, when Voyager 2 flew past.`,
+          button('Go back to that day', `at:${then}`),
+        );
+  }
+  const waiting = dark
+    ? note(`It is in the shadow of ${planet} now. The Sun comes back ${stop(clock.soon(dark.until, ms))}`, button('Skip ahead', `at:${dark.until + 10 * MIN}`))
+    : '';
+  return waiting + (about?.unseen ? note(about.unseen) : '');
+}
+/** The size of a moon and of its path. */
+function orbitFacts(key, about) {
+  const { of, r } = MOONS[key];
+  return [
+    !about?.facts.some(([name]) => name === 'Size') && ['Width', `${num(2 * r)} km`],
+    [`From ${the(of)}`, `${num(Math.round(reachOf(key) / 100) * 100)} km`],
+    [`Goes around ${the(of)} in`, lasting(monthOf(key) * 86400)],
+  ];
+}
+/** The moons of a planet, nearest first. */
+function moonList(key) {
+  const list = key === 'earth' ? ['moon'] : moonsOf(key);
+  if (!list.length || !known.about) return '';
+  return `<h3>${list.length === 1 ? 'Its moon' : 'Moons'}</h3>${rows(list.map(moon => [`world:${moon}`, nameOf(moon).replace('The ', ''), '', known.about.worlds.WORLDS[moon].line]))}`;
 }
 
 const toLandmark = m => `landmark:${pathTo(m).map(esc).join(':')}`;
@@ -253,7 +299,7 @@ export function landmark({ landmark: m }) {
     m.name,
     `${back()}<h2>${esc(m.name)}</h2>${story(...text)}
     ${facts([
-      ['What', home ? what : `${what} on ${world === 'moon' ? 'the Moon' : PLANETS[world].name}`],
+      ['What', home ? what : `${what} on ${the(world)}`],
       m.landed && ['Landed', clock.long(Date.parse(m.landed + 'T12:00Z'))],
       km && !text[0].includes(' km wide') && ['Across', `${num(km)} km`],
       m.tz && ['Time there', clockIn(m.tz).full(ms)],
@@ -348,7 +394,7 @@ function about(s) {
 }
 /** Where it is now. The planets move. */
 const directionOf = s =>
-  s.key ? unit(sub(s.key === 'moon' ? moon(time.ms) : planet(s.key, time.ms), earth(time.ms))) : s.dir;
+  s.key ? unit(sighted(s.key, time.ms, earth(time.ms))) : s.dir;
 
 export function spot({ spot: s }) {
   const title = s.name,

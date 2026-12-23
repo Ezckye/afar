@@ -3,7 +3,7 @@ import { state, scene } from '../state.js';
 import { time, clock, HOUR, DAY } from '../time.js';
 import { KINDS } from '../../about/satellites.js';
 import { COLOR } from '../../scene/satellites.js';
-import { C, PLANETS } from '../../astro.js';
+import { C, BODIES } from '../../astro.js';
 import { SITES } from '../../dsn.js';
 import { family } from '../../photos.js';
 import { num, count, lasting, stop, tidyTarget } from '../../words.js';
@@ -141,7 +141,9 @@ export function out() {
           ? 'NASA’s antenna feed isn’t answering. Trying again.'
           : 'No links at the moment.',
       );
-  const worlds = ['sun', 'mercury', 'venus', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+  const worlds = ['sun', 'mercury', 'venus', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'],
+    moons = ['io', 'europa', 'ganymede', 'callisto', 'enceladus', 'titan', 'iapetus', 'miranda', 'triton', 'charon'],
+    links = keys => `<p class="links">${keys.map(key => link(BODIES[key].name.replace('The ', ''), `world:${key}`)).join('')}</p>`;
   return [
     'Out there',
     `<h2>${!live ? clock.full(time.ms) : talk.length ? `${count(talk.length, 'craft', 'craft')} talking to Earth` : 'Listening for spacecraft'}</h2>${live ? calls : soft('Who is talking to Earth is only known for right now.')}
@@ -163,7 +165,8 @@ export function out() {
     <h3>Distances</h3><div class="checks">
       <label><input type="radio" name="true" data-true="0" ${state.trueDistances ? '' : 'checked'}>Squeezed, so everything fits</label>
       <label><input type="radio" name="true" data-true="1" ${state.trueDistances ? 'checked' : ''}>True</label></div>
-    <h3>Go to</h3><p class="links">${worlds.map(k => link(k === 'sun' ? 'Sun' : k === 'moon' ? 'Moon' : PLANETS[k].name, `world:${k}`)).join('')}</p>`,
+    <h3>Go to</h3>${links(worlds)}
+    <h3>Moons worth a visit</h3>${links(moons)}`,
   ];
 }
 

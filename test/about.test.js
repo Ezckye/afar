@@ -13,7 +13,8 @@ import { WORLDS } from '../site/js/about/worlds.js';
 import { lightLeft } from '../site/js/about/light.js';
 import { LOOPERS } from '../site/js/craft.js';
 import { SITES } from '../site/js/dsn.js';
-import { PLANETS } from '../site/js/astro.js';
+import { BODIES } from '../site/js/astro.js';
+import { MOONS } from '../site/js/moons.js';
 import { parseSesame } from '../site/js/feeds.js';
 import { satelliteName } from '../site/js/words.js';
 
@@ -118,7 +119,10 @@ test('every spacecraft, antenna site and world has a description', () => {
   }
   allTold(craft.STORY, new Set(fleet.map(c => c.key)));
   for (const key in SITES) for (const text of craft.SITE[key]) reads(text, key);
-  for (const key of ['sun', 'moon', ...Object.keys(PLANETS)]) describes({ ...WORLDS[key], text: [WORLDS[key].text].flat() }, key);
+  for (const key in BODIES) describes({ ...WORLDS[key], text: [WORLDS[key].text].flat() }, key);
+  allTold(WORLDS, new Set(Object.keys(BODIES)));
+  for (const key of ['moon', ...Object.keys(MOONS)]) reads(`${WORLDS[key].line}.`, key); // a line in a list has no full stop
+  for (const { unseen } of Object.values(WORLDS)) if (unseen) reads(unseen, unseen);
 });
 
 test('every place with a name has a description', () => {

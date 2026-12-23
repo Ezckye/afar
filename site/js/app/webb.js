@@ -1,7 +1,7 @@
 // What the space telescopes are looking at.
 import { state, scene } from './state.js';
 import { HOUR } from './time.js';
-import { PLANETS, planet, earth } from '../astro.js';
+import { BODIES, planet, earth } from '../astro.js';
 import { sub, toSky } from '../math.js';
 import { Constellation } from '../vendor/astronomy.js';
 import { bodyIn, subject, upper } from '../words.js';
@@ -30,7 +30,7 @@ export function subjectOf(visit) {
   if (!body) return subject(visit);
   const satellite = visit.target.match(MOONS)?.[0];
   return (
-    PLANETS[body].name +
+    BODIES[body].name +
     (satellite && body !== satellite.toLowerCase() ? `’s moon ${upper(satellite.toLowerCase())}` : '')
   );
 }

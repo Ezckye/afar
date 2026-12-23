@@ -1,52 +1,14 @@
-// The Sun, the planets and the Moon: from out in space, and as the points of light they are from Earth.
-import { SUN_R, MOON_R, PLANETS, planet, earth, moon, bodyTurn } from '../astro.js';
-import { sub, mul, dot, len, unit, clamp, lerp, smooth } from '../math.js';
+// The Sun, the planets and their moons: from out in space, and as the points of light they are from Earth.
+import { AU, C, BODIES, PLANETS, planet, earth, moon, offset, sighted, bodyTurn } from '../astro.js';
+import { MOONS, moonsOf, moonPath, reachOf } from '../moons.js';
+import { shadeOn, shineOn, sunLeft } from '../shadow.js';
+import { add, sub, mul, dot, len, unit, angle, clamp, lerp, smooth } from '../math.js';
 import { MakeTime, Illumination, Body } from '../vendor/astronomy.js';
+import { LOOK, LEAST, SHINE, AS_STAR, AS_BRIGHT } from './looks.js';
 import { lineBatch } from './frame.js';
 
 const DAY = 864e5,
   YEAR = 365.2564 * DAY;
-/**
- * How each world is lit. `gain` is how long we expose for, in red, green and blue: some maps are stored without their average color, and
- * this puts it back. `vivid` undoes how much stronger the differences in color are in the map. `steep` is how much measured slopes show,
- * `falloff` how a cloudy world dims toward its edge, `haze` the color of its air seen edge on, and `flat` how much its spin flattens it.
- */
-const LOOK = {
-  mercury: { gain: [1.44, 1.34, 1.22], steep: 0.5 },
-  venus: { gain: [1.06, 0.995, 0.885], falloff: [0.95, 0.95, 0.96] },
-  moon: { gain: [1.79, 1.75, 1.62], vivid: 0.25, steep: 0.62 },
-  mars: { gain: [3.73, 2.17, 1.05], steep: 0.42, haze: [0.05, 0.05, 0.052] },
-  jupiter: { gain: [0.95, 0.95, 0.95], falloff: [0.98, 0.95, 0.88], flat: 0.0649 },
-  saturn: { gain: [0.95, 0.95, 0.95], falloff: [0.97, 0.94, 0.86], flat: 0.098 },
-  uranus: { gain: [0.79, 1.17, 1.295], falloff: [0.86, 0.8, 0.77], flat: 0.0229 },
-  neptune: { gain: [0.71, 1.11, 1.425], falloff: [0.86, 0.8, 0.77], flat: 0.0171 },
-  pluto: { gain: [1.9, 1.9, 1.9], haze: [0.01, 0.014, 0.02] },
-};
-/** The smallest each world is drawn out in space, as a radius in CSS pixels. */
-const LEAST = {
-  sun: 15,
-  mercury: 3.5,
-  venus: 5.5,
-  earth: 7,
-  mars: 5,
-  jupiter: 11,
-  saturn: 9,
-  uranus: 6.5,
-  neptune: 6.5,
-  pluto: 3,
-  moon: 3,
-};
-/** Seen from Earth, planets are points of light until you lean in. These are their colors as stars. */
-const AS_STAR = {
-  mercury: [0.95, 0.88, 0.8],
-  venus: [1, 0.96, 0.84],
-  mars: [1, 0.62, 0.38],
-  jupiter: [1, 0.92, 0.76],
-  saturn: [1, 0.86, 0.6],
-  uranus: [0.7, 0.95, 1],
-  neptune: [0.55, 0.72, 1],
-  pluto: [0.9, 0.85, 0.8],
-};
 const YEARS = {
   mercury: 0.2408,
   venus: 0.6152,
@@ -58,14 +20,18 @@ const YEARS = {
   neptune: 164.8,
   pluto: 248,
 };
+/** Those that are always in the picture. The moons of other planets join in when we come close enough. */
 export const WORLDS = ['sun', ...Object.keys(PLANETS), 'moon'];
-export const radiusOf = key => (key === 'sun' ? SUN_R : key === 'moon' ? MOON_R : (PLANETS[key]?.r ?? 0));
-export const nameOf = key => (key === 'sun' ? 'The Sun' : key === 'moon' ? 'The Moon' : PLANETS[key].name);
+const FAMILY = Object.fromEntries(Object.keys(BODIES).map(key => [key, moonsOf(key)]));
+export const radiusOf = key => BODIES[key]?.r ?? 0;
+export const nameOf = key => BODIES[key].name;
 
+/** The smallest a world is drawn out in space, as a radius in CSS pixels. Less so once we have left the solar system as a whole behind. */
+const leastOf = (f, key) => LEAST[key] * lerp(1, 0.55, smooth(1, 0.07, f.dist / 1.5e8));
 /** The radius to draw a world at, in km: its real one, unless that would be too small to see. */
 export function shownRadius(f, key, d) {
   const real = radiusOf(key),
-    least = LEAST[key] * lerp(1, 0.55, smooth(1, 0.07, f.dist / 1.5e8));
+    least = leastOf(f, key);
   return f.pixels(real, d) >= least ? real : f.radiusFor(least, d);
 }
 
@@ -114,65 +80,82 @@ export function worldLayer(studio) {
     return path;
   }
 
-  /** Draw one world. `at` and `radius` are in drawing units, `size` in pixels. */
-  function drawWorld(f, key, ball) {
-    const turned = { ...ball, turn: bodyTurn(key, f.ms) };
+  /** Draw one world as it was at a moment. `at` and `radius` are in drawing units. */
+  function drawWorld(f, key, ball, ms = f.ms) {
+    const turned = { ...ball, turn: bodyTurn(key, ms) };
     if (key === 'sun') {
       const maps = studio.sunMaps();
       if (maps) globe.sun(f, turned, maps);
     } else if (key === 'earth') {
       const maps = studio.earthMaps();
-      if (maps) globe.earth(f, turned, { ...maps, moon: moonlight(f.ms), near: studio.near(key) });
+      if (maps) globe.earth(f, turned, { ...maps, moon: moonlight(ms), near: studio.near(key) });
     } else {
-      const ringMap = key === 'saturn' ? mapOf('ring') : null,
-        worn = wear(key, f.pixels(ball.radius, len(ball.at)) * f.px.ratio);
-      if (!worn) return;
-      turned.flat = LOOK[key].flat ?? 0;
-      const real = radiusOf(key) * f.scale,
-        larger = smooth(1.2, 4, ball.radius / real); // drawn as a sign rather than a place, so its night side should show too
       const look = LOOK[key],
-        open = aperture(f, turned);
+        size = f.pixels(ball.radius, len(ball.at)),
+        ringMap = key === 'saturn' ? mapOf('ring') : null,
+        plain = look.plain && { map: studio.white, gain: look.plain, vivid: 1 },
+        worn = plain && size < 12 ? plain : (wear(key, size * f.px.ratio) ?? plain); // a moon as small as a dot needs no map
+      if (!worn) return;
+      Object.assign(turned, { flat: look.flat, long: look.long });
+      if (MOONS[key] || size > 20) turned.shade = shadeOn(key, ms);
+      const real = radiusOf(key) * f.scale,
+        larger = smooth(1.2, 4, ball.radius / real), // drawn as a sign rather than a place, so its night side should show too
+        open = aperture(f, turned),
+        dress = { ...look, ...worn },
+        near = MOONS[key] && shineOn(key, ms);
       globe.planet(f, turned, {
-        ...worn,
+        ...dress,
         ringMap,
-        ...look,
-        gain: mul(look.gain, open),
+        gain: mul(dress.gain, open),
         haze: look.haze && mul(look.haze, open),
         glow: 0.0015 + 0.22 * larger,
         near: studio.near(key),
+        shine: near && { ...near, color: mul(SHINE[MOONS[key].of], near.power * open) },
+        veiled: lerp(0.12, 0.96, smooth(Math.log(1000), Math.log(50), Math.log(size))),
       });
       if (ringMap) globe.rings(f, turned, ringMap);
     }
   }
 
   /** Is this world big enough on the screen for finer ground to show? Then get it ready. `size` is its radius in CSS pixels. */
-  function lean(f, key, size, ball) {
-    if (size * f.px.ratio > 330) studio.lean(f, key, { ...ball, turn: bodyTurn(key, f.ms) });
+  function lean(f, key, size, ball, ms = f.ms) {
+    if (size * f.px.ratio > 330) studio.lean(f, key, { ...ball, turn: bodyTurn(key, ms) });
+  }
+  /** A world as we see it from `observer`: its light left it a while ago, at `ms`. */
+  function seen(f, key, observer) {
+    const v = sighted(key, f.ms, observer),
+      d = len(v),
+      ms = f.ms - (d / C) * 1000;
+    return { key, d, ms, at: unit(v), sun: unit(mul(planet(key, ms), -1)) };
   }
 
   const inSky = []; // what the last frame had, for pointing at: { key, x, y, size }
   return {
     inSky,
-    /** Every world's place out in space this frame, nearest last. */
+    /** Every world's place out in space this frame. A planet's moons are among them once it is close enough to be drawn at its real size. */
     place(f, where) {
-      return WORLDS.map(key => {
-        const p = where(key, f.ms, f.k),
-          q = sub(p, f.eye),
-          d = len(q),
-          shown = shownRadius(f, key, d);
-        return { key, d, p, at: mul(q, f.scale), shown, radius: shown * f.scale, size: f.pixels(shown, d) };
-      });
+      const one = (key, p, fade = 1) => {
+          const q = sub(p, f.eye),
+            d = len(q),
+            shown = shownRadius(f, key, d);
+          return { key, d, p, at: mul(q, f.scale), shown, radius: shown * f.scale, size: f.pixels(shown, d), fade };
+        },
+        list = WORLDS.map(key => one(key, where(key, f.ms, f.k)));
+      return list.concat(
+        ...list.map(({ key, p, d }) => {
+          const fade = FAMILY[key].length && smooth(1, 1.6, f.pixels(radiusOf(key), d) / leastOf(f, key));
+          return fade ? FAMILY[key].map(moon => one(moon, add(p, offset(moon, f.ms)), fade)) : [];
+        }),
+      );
     },
     /** Get finer ground ready for whatever we are close to. This comes before any drawing. `observer` is where the sky is seen from. */
     leanIn(f, world, observer) {
-      if (f.space > 0)
-        for (const w of world) lean(f, w.key, w.size, { at: w.at, radius: w.radius, sun: unit(mul(w.p, -1)) });
+      if (f.space > 0) for (const { key, size, at, radius } of world) lean(f, key, size, { at, radius, sun: sunFrom(f, key) });
       if (f.sky > 0.02 && f.fov < 8)
         for (const key of ['moon', 'mars', 'mercury']) {
-          const p = key === 'moon' ? moon(f.ms) : planet(key, f.ms),
-            v = sub(p, observer),
-            size = f.pixels(radiusOf(key), len(v));
-          lean(f, key, size, { at: unit(v), radius: f.radiusFor(size, 1), sun: unit(mul(p, -1)) });
+          const { d, ms, at, sun } = seen(f, key, observer),
+            size = f.pixels(radiusOf(key), d);
+          lean(f, key, size, { at, radius: f.radiusFor(size, 1), sun }, ms);
         }
     },
     drawOrbits(f, fade) {
@@ -183,35 +166,48 @@ export function worldLayer(studio) {
       }
       draw.drawLines(f, lines.list);
     },
+    /** The paths of a planet's moons, brightest just behind each one. They show while the planet is small. */
+    drawPaths(f, w) {
+      const lines = lineBatch(f.px.ratio),
+        turn = w.key === 'pluto' ? bodyTurn('pluto', f.ms) : null,
+        small = f.space * (1 - smooth(80, 150, w.size));
+      for (const moon of small > 0 ? FAMILY[w.key] : []) {
+        const reach = reachOf(moon),
+          // Right next to a moon its path would be a line across the picture.
+          fade = small * smooth(1, 1.6, f.pixels(radiusOf(w.key), w.d) / leastOf(f, w.key)) * smooth(0.12, 0.5, f.dist / reach) * smooth(6, 20, f.pixels(reach, w.d));
+        if (fade > 0.01)
+          lines.path(
+            moonPath(moon, f.ms, turn).map(p => f.rel(add(w.p, p))),
+            t => [0.78, 0.85, 1, fade * (0.09 + 0.45 * (1 - t) ** 3)],
+          );
+      }
+      draw.drawLines(f, lines.list);
+    },
     /** Draw a world out in space. Returns false if there was nothing to see. */
     draw(f, w, sunView) {
-      const nearEarth = w.key === 'moon' ? smooth(3e9, 3e6, f.dist) : 1,
-        spot = f.screen(w.at),
-        fade = f.space * nearEarth;
-      if (w.d < w.shown * 1.0005 || fade <= 0 || !(spot || w.size > 40)) return false;
-      drawWorld(f, w.key, {
-        at: w.at,
-        radius: w.radius,
-        sun: w.key === 'sun' ? [0, 0, 1] : unit(mul(w.p, -1)),
-        fade,
-      });
-      const behind = w.key !== 'earth' && f.hidden(w.at),
+      const { key, at, radius, size } = w,
+        spot = f.screen(at),
+        fade = f.space * w.fade * (key === 'moon' ? smooth(3e9, 3e6, f.dist) : 1);
+      if (w.d < w.shown * 1.0005 || fade <= 0 || !(spot || size > 40)) return false;
+      drawWorld(f, key, { at, radius, sun: sunFrom(f, key), fade });
+      const behind = key !== 'earth' && f.hidden(at),
+        clear = MOONS[key] ? smooth(16, 34, f.pixels(reachOf(key), w.d)) : 1, // moons crowd around their planet from far away
         named =
           !behind &&
-          w.size < 190 &&
-          (w.key !== 'moon' || f.dist < 4e6) &&
-          (w.key !== 'earth' || f.dist > 3e5) &&
-          !(w.key === 'pluto' && sunView < 0.5);
-      if (spot && named)
+          size < 190 &&
+          (key !== 'moon' || f.dist < 4e6) &&
+          (key !== 'earth' || f.dist > 3e5) &&
+          !(key === 'pluto' && sunView < 0.5 && f.dist > 1e8);
+      if (spot && named && clear)
         f.label({
-          id: 'world' + w.key,
+          id: 'world' + key,
           x: spot.x,
-          y: spot.y + w.size + 4,
-          text: nameOf(w.key),
+          y: spot.y + size + 4,
+          text: nameOf(key),
           kind: 'world',
-          rank: w.key === 'sun' || w.key === 'earth' ? 9 : 5,
-          fade,
-          act: { world: w.key },
+          rank: key === 'sun' || key === 'earth' ? 9 : MOONS[key] ? 3 + Math.min(1, radiusOf(key) / 2000) : 5,
+          fade: fade * clear,
+          act: { world: key },
         });
       return true;
     },
@@ -220,37 +216,46 @@ export function worldLayer(studio) {
       inSky.length = 0;
       const points = [],
         grow = clamp(f.px.h / f.px.ratio / 900, 0.75, 1.25),
-        seen = WORLDS.filter(key => key !== 'earth').map(key => {
-          const p = key === 'moon' ? moon(f.ms) : planet(key, f.ms),
-            v = sub(p, observer);
-          return { key, p, d: len(v), at: unit(v) };
-        });
-      for (const w of seen.sort((a, b) => b.d - a.d)) {
-        if (f.hidden(w.at, true)) continue;
-        const real = f.pixels(radiusOf(w.key), w.d),
-          spot = f.screen(w.at),
-          big = w.key === 'sun' || w.key === 'moon',
-          mag = big ? 0 : brightness(w.key, f.ms);
+        all = WORLDS.filter(key => key !== 'earth').map(key => ({ ...seen(f, key, observer), fade: 1 }));
+      // Zoom in on a planet, and its moons come into view.
+      for (const home of [...all])
+        for (const key of FAMILY[home.key]) {
+          const fade = smooth(10, 30, f.pixels(reachOf(key), home.d)),
+            w = fade > 0 && f.screen(home.at) && { ...seen(f, key, observer), fade, home };
+          if (w) all.push(w);
+        }
+      for (const w of all.sort((a, b) => b.d - a.d)) {
+        const { key, at, d, ms, sun, fade, home } = w;
+        if (f.hidden(at, true)) continue;
+        const real = f.pixels(radiusOf(key), d),
+          spot = f.screen(at),
+          big = key === 'sun' || key === 'moon',
+          mag = big ? 0 : brightness(key, f.ms);
         if (!spot && real < 200) continue;
-        const size = big ? Math.max(real, 11 * grow) : real;
-        if (big || real > 4) {
+        const size = big ? Math.max(real, 11 * grow) : real,
+          round = big || real > (home ? 0.9 : 4),
+          apart = home ? angle(at, home.at) : 1,
+          behind = home && d > home.d && apart < radiusOf(home.key) / home.d;
+        if (round) {
           const radius = f.radiusFor(size, 1);
-          drawWorld(f, w.key, { at: w.at, radius, sun: unit(mul(w.p, -1)), fade: f.sky * f.exposure });
-          if (real > 200) also(w.key, { at: w.at, radius });
-        } else points.push(...w.at, ...AS_STAR[w.key], mag);
+          drawWorld(f, key, { at, radius, sun, fade: f.sky * f.exposure * fade }, ms);
+          if (real > 200) also(key, { at, radius }, ms);
+        } else if (!behind && !(home && sunLeft(key, ms) < 0.1)) points.push(...at, ...(AS_STAR[key] ?? [1, 1, 1]), mag + 5 * (1 - fade));
         const faint = mag > 5,
-          visible = spot && (big || (faint ? f.fov < 25 : f.daylight < 0.75)) && !f.behindHills(w.at);
-        if (visible) inSky.push({ key: w.key, ...spot, size });
-        if (visible && w.key !== 'pluto')
+          visible = spot && !behind && (big || (faint || home ? f.fov < 25 : f.daylight < 0.75)) && !f.behindHills(at);
+        if (visible) inSky.push({ key, ...spot, size });
+        // A moon gets its name when it stands clear of its planet.
+        const clear = home ? smooth(10, 24, f.pixels(apart, 1) - f.pixels(radiusOf(home.key), home.d)) : 1;
+        if (visible && clear && key !== 'pluto')
           f.label({
-            id: 'sky' + w.key,
+            id: 'sky' + key,
             x: spot.x,
-            y: spot.y + (big || real > 4 ? size + 3 : 9),
-            text: nameOf(w.key).replace('The ', ''),
+            y: spot.y + (round ? size + 3 : 9),
+            text: nameOf(key).replace('The ', ''),
             kind: 'world',
-            rank: chosen === w.key ? 18 : faint ? 2 : 11,
-            fade: f.sky,
-            act: { inSky: w.key },
+            rank: chosen === key ? 18 : home ? 3 + Math.min(1, radiusOf(key) / 2000) : faint ? 2 : 11,
+            fade: f.sky * fade * clear,
+            act: { inSky: key },
           });
       }
       if (points.length) {
@@ -266,14 +271,19 @@ export function worldLayer(studio) {
     },
   };
 }
+/** Which way the Sun is from a world. Distances may be squeezed, but directions never are. */
+const sunFrom = (f, key) => (key === 'sun' ? [0, 0, 1] : unit(mul(planet(key, f.ms), -1)));
 
 const lights = new Map();
-/** How bright a planet is tonight, on the scale astronomers use for stars. Lower is brighter. */
+/** How bright a planet or a moon is tonight, on the scale astronomers use for stars. Lower is brighter. */
 function brightness(key, ms) {
   const day = Math.floor(ms / DAY),
     known = lights.get(key);
   if (known?.day === day) return known.mag;
-  const { mag } = Illumination(Body[PLANETS[key].name], MakeTime(new Date(ms)));
+  const p = planet(key, ms),
+    mag = MOONS[key]
+      ? AS_BRIGHT[key] + 5 * Math.log10((len(p) * len(sub(p, earth(ms)))) / AU ** 2)
+      : Illumination(Body[PLANETS[key].name], MakeTime(new Date(ms))).mag;
   lights.set(key, { day, mag });
   return mag;
 }

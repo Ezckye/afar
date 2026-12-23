@@ -1,5 +1,5 @@
 {
- "about": "Where things really are, from outside this project. vectors: km from the Sun, from JPL Horizons, for each date. look: compass bearing and height from Toronto, from Horizons. healpix: [order, tile, longitude, latitude of its middle], from astropy-healpix. satellites: orbits and [minutes, x, y, z in km] from the official SGP4 verification set (Vallado et al., 2006). station: a Space Station orbit, with [time, bearing, height, distance in km] from Toronto and its visible passes [start, highest, end, greatest height, first bearing] over ten days, from Skyfield and JPL DE421.",
+ "about": "Where things really are, from outside this project. vectors: km from the Sun, from JPL Horizons, for each date. look: compass bearing and height from Toronto, from Horizons. healpix: [order, tile, longitude, latitude of its middle], from astropy-healpix. satellites: orbits and [minutes, x, y, z in km] from the official SGP4 verification set (Vallado et al., 2006). station: a Space Station orbit, with [time, bearing, height, distance in km] from Toronto and its visible passes [start, highest, end, greatest height, first bearing] over ten days, from Skyfield and JPL DE421. moons: km from their planet on four days (Julian, in terrestrial time), worked out with the full theories of V. Lainey, A. Vienne and L. Duriez (Mars, Jupiter and Saturn) and of J. Laskar and R. Jacobson (Uranus), in the code of Stellarium.",
  "dates": ["2024-05-10T17:00Z", "2026-12-23T06:00Z", "2029-07-01T00:00Z"],
  "vectors": {
   "mercury": [
@@ -237,5 +237,28 @@
    ["2026-12-31T11:07:01Z", "2026-12-31T11:07:01Z", "2026-12-31T11:09:42Z", 32.46, 214.8],
    ["2027-01-01T10:20:45Z", "2027-01-01T10:20:45Z", "2027-01-01T10:21:36Z", 18.1, 142.7]
   ]
+ },
+ "moons": {
+  "days": [2451545, 2458849.5, 2461397.5, 2469807.5],
+  "km": {
+   "phobos": [[-1991, -8743, -3181], [-2217, 7606, 5051], [8352, 1709, -3613], [7503, 5292, -1612]],
+   "deimos": [[10369, -15745, -13946], [12070, -14382, -14067], [11610, 19890, 4434], [13192, -13433, -13987]],
+   "io": [[399723, 114361, 61149], [335767, -231989, -105392], [250183, 304941, 149507], [302093, -267590, -122876]],
+   "europa": [[-561218, -319541, -158077], [-665079, -32161, -31042], [670908, 63189, 44390], [5990, 600261, 289839]],
+   "ganymede": [[-821352, -615123, -304226], [-972582, -401202, -206717], [-295622, -925399, -448619], [444011, 875023, 425082]],
+   "callisto": [[324778, 1673671, 796305], [1526322, -989471, -444122], [-1674736, -793882, -398899], [-1894310, -26560, -40244]],
+   "mimas": [[139605, -117932, -1789], [-186325, 24725, 11524], [118374, 136238, -24373], [118524, 145171, -20612]],
+   "enceladus": [[161863, -172968, -1211], [35095, -233963, 14170], [-116361, 207539, -5270], [228832, 56717, -23905]],
+   "tethys": [[217132, -199056, -9428], [81782, 282055, -23677], [260516, -137556, -6645], [139727, -259524, 1561]],
+   "dione": [[228653, -299344, 2283], [-34724, -373757, 30562], [-93089, -364888, 34884], [-374993, -28235, 34200]],
+   "rhea": [[-524761, -23200, 49639], [-490588, 192228, 25501], [-516439, 102342, 34950], [387104, 352671, -56282]],
+   "titan": [[-946986, 824009, 27087], [-1237999, 193491, 96800], [-235595, 1210072, -60269], [-474694, -1133915, 117402]],
+   "iapetus": [[-2854196, -2270530, 160627], [-1583551, -3243815, -279059], [931142, -3332519, -802867], [1169646, -3238543, -856512]],
+   "miranda": [[-104308, 34832, -68907], [75768, 11447, -104737], [33079, -42961, 117826], [-79894, -19677, 100545]],
+   "ariel": [[175686, -19228, -72929], [23068, 45653, -183977], [69736, 32623, -174655], [186287, -42154, 1487]],
+   "umbriel": [[99727, 45210, -242400], [54409, -80601, 246862], [-187753, -9912, 186873], [256017, -64014, 24301]],
+   "titania": [[-63370, 128169, -411876], [-144084, 139591, -386374], [422819, -102499, 26538], [426528, -91538, -14101]],
+   "oberon": [[-560631, 144981, -72527], [563640, -95874, -109785], [-100761, 172873, -547678], [531826, -166697, 171470]]
+  }
  }
 }

@@ -69,7 +69,7 @@ export function makeFrame(cam, { ms, seconds, px, calm, quality, cover }) {
         const c = [this.hide[i], this.hide[i + 1], this.hide[i + 2]],
           r = this.hide[i + 3],
           t = dot(c, u);
-        if (r > 0 && t > 0 && t < d && dot(c, c) - t * t < r * r) return true;
+        if (r > 0 && t > 0 && t < d * 0.999999 && dot(c, c) - t * t < r * r) return true; // and never behind itself, whatever the rounding
       }
       return false;
     },

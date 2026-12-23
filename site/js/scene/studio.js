@@ -14,11 +14,11 @@ import { roomy } from '../opening.js';
 
 const WRAP = { wrap: true },
   GRAY = { wrap: true, gray: true };
-/** Worlds that also have a large map, and those we have measured heights for. */
-const LARGE = new Set(['moon', 'mars', 'mercury', 'jupiter', 'pluto']),
+/** Worlds without a large map of our own, and those we have measured heights for. The sharpest pictures of these moons are blurry as it is. */
+const SMALL = new Set(['venus', 'saturn', 'uranus', 'neptune', 'umbriel', 'titania', 'oberon']),
   RELIEF = new Set(['moon', 'mars', 'mercury']);
-/** How many large maps to keep at once. They take 40 MB each on the graphics card. */
-const KEEP = 6;
+/** How many maps to keep at once: large ones take 40 MB each on the graphics card, and the rest 10. */
+const KEEP = { large: 6, small: 16 };
 
 export async function makeStudio(gl) {
   let stale = true;
@@ -74,19 +74,23 @@ export async function makeStudio(gl) {
   /** What a world wears when it is this many pixels from its middle to its edge: a small map at first, then a sharper one. */
   function wear(name, pixels) {
     const near = big && pixels > 240,
-      large = near && LARGE.has(name) && mapOf(name + '-4k'),
+      large = near && !SMALL.has(name) && mapOf(name + '-4k'),
       map = large || mapOf(name);
     if (!map) return null;
     const relief =
       RELIEF.has(name) && pixels > 40
         ? (near && mapOf(name + '-relief-4k', GRAY)) || mapOf(name + '-relief', GRAY)
         : null;
-    if (near) forget();
+    forget();
     return { map, relief };
   }
+  /** Let go of the maps that were used longest ago. */
   function forget() {
-    const large = [...maps].filter(([name, m]) => name.endsWith('-4k') && m.texture);
-    for (const [name, m] of large.slice(0, Math.max(0, large.length - KEEP))) {
+    if (maps.size <= KEEP.large) return;
+    const here = [...maps].filter(([, m]) => m.texture),
+      large = here.filter(([name]) => name.endsWith('-4k')),
+      small = here.filter(([name]) => !name.endsWith('-4k'));
+    for (const [name, m] of [...large.slice(0, Math.max(0, large.length - KEEP.large)), ...small.slice(0, Math.max(0, small.length - KEEP.small))]) {
       gl.deleteTexture(m.texture);
       maps.delete(name);
     }
@@ -133,6 +137,8 @@ export async function makeStudio(gl) {
     land: landscape(gl),
     flow: flows(gl),
     draw: marks(gl),
+    /** One white dot, for things that are all one color. */
+    white: texture(gl, { data: new Uint8Array(4).fill(255), width: 1, height: 1 }, { mip: false, format: [gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE] }),
     mapOf,
     wear,
     /** Get finer ground ready for a ball that we are close to. Do this first: it can't be done while a frame is being drawn. */

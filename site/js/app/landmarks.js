@@ -21,7 +21,6 @@ const lists = new Map();
 function gather() {
   const { SIGHTS, LANDINGS, EARTH } = known.about.landmarks;
   for (const [world, names] of Object.entries(known.places)) {
-    if (!radiusOf(world)) continue; // we have names for moons that can't be visited yet
     const told = SIGHTS[world] ?? {},
       list = names.map(([name, code, lat, lon, km]) => {
         const noted = name in told,
@@ -36,7 +35,7 @@ function gather() {
           noted,
           round: code === 'AA' || code === 'PE',
           kind: outlined ? 'feature' : 'region',
-          size: THIN.has(code) && !noted ? km / 2 : km,
+          size: THIN.has(code) && !noted ? km / 2 : km || radiusOf(world), // nobody has said how wide the bright and dark parts of Titan are
           rank: noted ? 4 : 1.5,
         };
       });
