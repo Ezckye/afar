@@ -23,10 +23,11 @@ a { color: inherit; }
 
 /* --- Names on the picture. The point a name belongs to is the middle of its marker, which is --m wide. --- */
 #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-#labels button { --m: 6px; position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 7px; height: 30px; margin: -15px 0 0 -10px; padding: 0 9px 0 10px; white-space: nowrap; font-size: 13px; line-height: 1; font-weight: 560; font-stretch: 82%; text-shadow: 0 0 2px #000, 0 0 6px #000, 0 0 12px #000; pointer-events: auto; }
+#labels button { --m: 6px; position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 7px; height: 30px; margin: -15px 0 0 -10px; padding: 0 9px 0 10px; white-space: nowrap; will-change: transform; font-size: 13px; line-height: 1; font-weight: 560; font-stretch: 82%; text-shadow: 0 0 2px #000, 0 0 6px #000, 0 0 12px #000; pointer-events: auto; }
 #labels button::before { content: ''; box-sizing: border-box; flex: none; width: var(--m); height: var(--m); margin-left: calc(var(--m) / -2); }
 #labels .flip { flex-direction: row-reverse; margin-left: 10px; padding: 0 10px 0 9px; translate: -100% 0; } #labels .flip::before { margin: 0 calc(var(--m) / -2) 0 0; }
-#labels .bare span { display: none; }
+/* No room for the words: they have faded out, but still take up space. Only the marker can be pressed. */
+#labels .bare, #labels .bare span { pointer-events: none; } #labels .bare::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 22px; pointer-events: auto; } #labels .flip.bare::after { inset: 0 0 0 auto; } #labels :is(.over, .under).bare::after { inset: auto 0 0; width: auto; height: 22px; } #labels .under.bare::after { inset: 0 0 auto; }
 #labels .over { flex-direction: column-reverse; gap: 8px; height: auto; margin: 0; padding: 6px 8px 0; translate: -50% calc(-100% + var(--m) / 2); } #labels .under { flex-direction: column; gap: 8px; height: auto; margin: 0; padding: 0 8px 6px; translate: -50% calc(var(--m) / -2); } #labels :is(.over, .under)::before { margin: 0; }
 #labels .on { font-size: 16px; font-weight: 680; }
 #labels .craft { --m: 7px; } #labels .craft::before { border: 1.4px solid #fff; }
@@ -50,10 +51,12 @@ a { color: inherit; }
 
 /* --- The frame: a column of facts on the right, a strip of time along the bottom, and the picture in what is left. --- */
 header { position: absolute; inset: 0 0 auto; height: var(--head); display: grid; grid-template-columns: 52px 1fr var(--card); align-items: center; padding-left: var(--edge); pointer-events: none; z-index: 2; }
-header > * { pointer-events: auto; }
+header > * { pointer-events: auto; grid-row: 1; }
 .name { font-weight: 800; font-size: 31px; line-height: 1; font-stretch: 100%; letter-spacing: -.045em; width: max-content; } .name a { text-decoration: none; display: block; }
-nav { display: flex; gap: 2px; margin-left: clamp(18px, 3vw, 44px); justify-self: start; }
+nav { display: flex; gap: 2px; margin-left: clamp(30px, 3vw, 44px); justify-self: start; }
 nav button { padding: 9px 13px 8px; font-weight: 640; font-stretch: 86%; } nav button:hover { box-shadow: inset 0 0 0 1px var(--rule); } nav button[aria-current] { background: #fff; color: #000; box-shadow: none; }
+.maker { grid-column: 2; justify-self: end; margin-right: 16px; padding: 9px 6px 8px; color: var(--soft); font-weight: 560; font-stretch: 82%; text-decoration: none; white-space: nowrap; } .maker::before { content: ''; display: inline-block; width: 7px; height: 7px; border: solid; border-width: 0 0 1.6px 1.6px; transform: rotate(45deg); margin: 0 7px 1px 2px; } .maker:hover { color: #fff; }
+nav { grid-column: 2; }
 .tools { display: grid; grid-template-columns: 1fr 1fr; height: 100%; } .tools button { padding: 0 22px; font-weight: 640; font-stretch: 86%; } .tools button + button { border-left: 1px solid var(--rule); } .tools button:hover { background: #fff; color: #000; }
 
 #says { position: absolute; left: var(--edge); bottom: calc(var(--foot) + 24px); width: min(12.5em, calc(100vw - var(--card) - var(--edge) * 2)); font-weight: 580; font-stretch: 100%; font-size: clamp(28px, 3.7vw, 60px); line-height: 1; letter-spacing: -.035em; text-wrap: balance; text-shadow: 0 1px 22px rgb(0 0 0 / .55); pointer-events: none; transition: opacity .28s; }
@@ -97,15 +100,16 @@ dialog form { display: flex; gap: 14px; padding: 13px 22px; border-bottom: 1px s
 /* --- The opening: the name reaches from one side of the screen to the other, then pulls itself together in its corner. --- */
 .name { transform-origin: 0 0; transition: font-size 1.25s cubic-bezier(.75, 0, .12, 1), font-stretch 1.25s cubic-bezier(.75, 0, .12, 1), translate 1.25s cubic-bezier(.75, 0, .12, 1); }
 .opening .name { font-size: calc((100vw - var(--edge) * 2) / 3.25); font-stretch: 200%; translate: 0 calc(100vh - 100% - var(--edge) - 12px); position: absolute; left: var(--edge); top: 0; line-height: .82; }
-nav, .tools, #card, #time, #says, #labels { transition: opacity .7s .55s; } .opening :is(nav, .tools, #card, #time, #says, #labels) { opacity: 0; pointer-events: none; transition-delay: 0s; }
+nav, .maker, .tools, #card, #time, #says, #labels { transition: opacity .7s .55s; } .opening :is(nav, .maker, .tools, #card, #time, #says, #labels) { opacity: 0; pointer-events: none; transition-delay: 0s; }
 .opening #labels button { pointer-events: none; }
 
 @media (max-width: 1180px) { .speeds { display: none; } #time { grid-template-columns: 1fr auto auto; } }
-@media (max-width: 980px) { :root { --card: 318px; } nav button { padding: 9px 9px 8px; } }
+@media (max-width: 980px) { :root { --card: 318px; } nav button { padding: 9px 7px 8px; } .maker { margin-right: 8px; padding-inline: 0; } }
+@media (max-width: 900px) and (min-width: 761px) { .maker::before { display: none; } }
 @media (max-width: 760px) {
   :root { --foot: 62px; --head: 96px; --card: 100vw; }
-  header { grid-template-columns: 1fr auto; grid-template-rows: 1fr 40px; padding: max(8px, env(safe-area-inset-top)) 0 0; height: auto; min-height: var(--head); }
-  .name { font-size: 28px; padding-left: var(--edge); } nav { grid-row: 2; grid-column: 1 / -1; place-self: stretch; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 0; border-block: 1px solid var(--rule); background: rgb(0 0 0 / .45); } nav button { text-align: center; padding: 0; } nav button + button { border-left: 1px solid var(--rule); } nav button:hover { box-shadow: none; }
+  header { grid-template-columns: auto 1fr auto; grid-template-rows: 1fr 40px; padding: max(8px, env(safe-area-inset-top)) 0 0; height: auto; min-height: var(--head); }
+  .name { font-size: 28px; padding-left: var(--edge); } .maker { justify-self: start; margin: 5px 0 0 6px; padding: 10px 6px; font-size: 13px; } nav { grid-row: 2; grid-column: 1 / -1; place-self: stretch; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 0; border-block: 1px solid var(--rule); background: rgb(0 0 0 / .45); } nav button { text-align: center; padding: 0; } nav button + button { border-left: 1px solid var(--rule); } nav button:hover { box-shadow: none; }
   .tools { display: flex; height: auto; padding-right: 6px; } .tools button { padding: 10px; } .tools button + button { border: 0; } .tools button:hover { background: none; color: #fff; }
   #card { left: 0; top: auto; bottom: calc(var(--foot) + env(safe-area-inset-bottom)); width: auto; max-height: 56dvh; padding: 0; border: 0; border-top: 1px solid var(--rule); } #card::before { display: none; }
   #card .grip { display: block; flex: none; width: 100%; position: relative; padding: 14px 48px 13px var(--edge); font-weight: 660; font-stretch: 96%; font-size: 18px; line-height: 1.15; letter-spacing: -.02em; }

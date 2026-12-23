@@ -102,7 +102,8 @@ export function makeCamera(where, place) {
     from = null, // the pose we are flying from, if we are
     began = 0,
     span = 0,
-    glide = [0, 0];
+    glide = [0, 0],
+    zoomed = -Infinity; // when it last moved closer or farther by enough to notice
 
   /** What a view means at a moment, in numbers that can be blended with another view's. */
   function poseOf(v, ms) {
@@ -169,6 +170,8 @@ export function makeCamera(where, place) {
     get flying() {
       return !!from;
     },
+    /** Is the view changing size? That is a bad moment for new names to turn up. */
+    rushing: (now = performance.now()) => !!from || now - zoomed < 160,
     /** Fly somewhere. Anything left out stays as it is. */
     go(next, { seconds = 2.4, now = performance.now(), ms } = {}) {
       const start = camera.pose(ms, now),
@@ -250,6 +253,7 @@ export function makeCamera(where, place) {
     /** Zoom by a factor. `at` is the pixel, from the middle, that should stay put. */
     zoom(factor, limits, at) {
       if (from) return;
+      if (Math.abs(Math.log(factor)) > 0.004) zoomed = performance.now();
       if (view.mode === 'world') {
         view = { ...view, dist: clamp(view.dist * factor, limits.dist[0], limits.dist[1]) };
         return;

@@ -53,8 +53,13 @@ function beat(now) {
   scene.camera.step(dt, view.clientHeight, held());
   scene.render(time.ms, time.rate, now / 1000);
   if (still < 4 && gap < 200 && begun && now - begun > 5000 && !document.hidden) scene.pace(gap); // ignore hiccups while loading
-  nameHovered(scene.last.labels);
-  labels.show(scene.last.labels, keepClear(), view.clientWidth);
+  nameHovered(scene.last.labels, now);
+  labels.show(scene.last.labels, {
+    avoid: keepClear(),
+    width: view.clientWidth,
+    now,
+    rushing: scene.camera.rushing(now),
+  });
   strip.draw(time.ms, Date.now());
   const short = state.view === 'out' ? clock.date : clock.time, // a phone has room for less
     text = time.live || !narrow() ? clock.full(time.ms) : short(time.ms),
@@ -85,8 +90,8 @@ function keepClear() {
     says = $('#says'),
     boxes = [
       [card.left - 6, card.top, card.right, card.bottom],
-      [0, 0, w, small ? 92 : 62],
-      [0, h - 78, w, h],
+      [0, -h, w, small ? 92 : 62],
+      [0, h - 78, w, h * 2],
     ];
   if (says.textContent && !(small && $('#card').classList.contains('open'))) {
     const s = says.getBoundingClientRect();

@@ -6,6 +6,7 @@ import { C } from '../../astro.js';
 import { count, lasting, num, stop, compassWord } from '../../words.js';
 import { auroraTonight, darkHours, wanderers } from '../tonight.js';
 import { webbAt, spotOf, subjectOf } from '../webb.js';
+import { morph } from './morph.js';
 import * as views from './views.js';
 import * as things from './things.js';
 
@@ -20,16 +21,21 @@ function refresh(fresh) {
   const kind = state.pick && Object.keys(state.pick)[0],
     [title, html] = (things[kind] ?? views[state.view])(state.pick ?? {});
   shownAt = performance.now();
-  grip.textContent = title;
+  if (grip.textContent !== title) grip.textContent = title;
   speak();
   if (html === shown) return;
   const active = inside.contains(document.activeElement) ? document.activeElement : null;
   if (active?.matches('input:not([type=checkbox], [type=radio])') && !fresh) return; // never pull the page out from under someone typing
-  const { scrollTop } = inside,
-    focus = active && [...active.attributes].find(a => a.name.startsWith('data-'));
-  inside.innerHTML = shown = html;
-  inside.scrollTop = fresh ? 0 : scrollTop;
-  if (focus) $(`[${focus.name}="${CSS.escape(focus.value)}"]`, inside)?.focus({ preventScroll: true });
+  const [focus] = [...(active?.attributes ?? [])]
+    .filter(a => a.name.startsWith('data-'))
+    .map(({ name, value }) => ({ name, value }));
+  shown = html;
+  if (fresh) {
+    inside.innerHTML = html;
+    inside.scrollTop = 0;
+  } else morph(inside, html);
+  if (focus && document.activeElement?.getAttribute(focus.name) !== focus.value)
+    $(`[${focus.name}="${CSS.escape(focus.value)}"]`, inside)?.focus({ preventScroll: true });
 }
 onChange(refresh);
 /** The controls changed something the card shows. Rebuild it even if its words are the same. */
@@ -94,19 +100,30 @@ const SAY = {
     return `Webb is ${visit.turning ? 'between targets' : `looking at ${subjectOf(visit).split(',')[0]}`}. Zoom in anywhere.`;
   },
 };
+let speaking;
+const wording = text => text.replace(/\d[\d,.]*/g, '#');
 function speak() {
   const visit = webbAt(time.ms),
     spot = visit && spotOf(visit);
   scene.sky.aim = spot
     ? { dir: fromSky(spot.ra, spot.dec), text: visit.turning ? 'Webb was here' : 'Webb is looking here' }
     : null;
-  const text = SAY[state.view]();
-  if (says.dataset.text === text) return;
+  const text = SAY[state.view](),
+    before = says.dataset.text ?? '';
+  if (before === text) return;
   says.dataset.text = text;
-  says.classList.add('changing');
-  setTimeout(() => {
+  const write = () => {
     says.textContent = text;
     says.dataset.size = text.length > 66 ? 'small' : text.length > 46 ? 'medium' : 'large';
+  };
+  clearTimeout(speaking);
+  if (!says.classList.contains('changing') && wording(before) === wording(text)) {
+    write(); // only a number has moved on, which is no reason to make the whole sentence blink
+    return;
+  }
+  says.classList.add('changing');
+  speaking = setTimeout(() => {
+    write();
     says.classList.remove('changing');
   }, 280);
 }

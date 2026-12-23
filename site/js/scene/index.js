@@ -210,6 +210,14 @@ export async function createScene(canvas) {
       }
       return best && { world: best.key };
     },
+    /** Where something that was picked is on the screen now, with its radius if it is a ball. Null if it can't be seen. */
+    spotOf({ sat, world }) {
+      if (!last || camera.flying) return null;
+      if (sat !== undefined) return atHome && satellites.spotOf(last, atHome.at, sat);
+      const w = worlds.place(last, where).find(w => w.key === world),
+        on = w && last.screen(w.at);
+      return on ? { ...on, size: w.size } : null;
+    },
     /** How far apart two things are drawn, in km. */
     gap: (a, b, ms, k) => len(sub(where(a, ms, k), where(b, ms, k))),
   };

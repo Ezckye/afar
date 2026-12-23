@@ -203,6 +203,12 @@ export function satelliteLayer(studio) {
           else if (s.i !== chosen) name(s.i, s.name, { rank: 12 });
       if (chosen !== undefined) name(chosen, layer.nameOf(chosen), { rank: 25, on: true });
     },
+    /** Where one is on the screen, or null if it is hidden or off the edge. */
+    spotOf(f, centre, i) {
+      const p = layer.at(i, f.ms),
+        at = p && add(centre, mul(apply(dayTurn(f.ms), p), f.scale));
+      return at && !f.hidden(at) ? f.screen(at) : null;
+    },
     /** The satellite nearest to a spot on the screen, if one is close enough to mean it. */
     pick(f, centre, x, y, reach = 13) {
       if (!swarm || !now) return null;

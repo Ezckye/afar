@@ -197,7 +197,7 @@ view.addEventListener('pointerdown', e => {
 view.addEventListener('pointermove', e => {
   const f = fingers.get(e.pointerId);
   if (!f) {
-    if (e.pointerType === 'mouse') hover = [e.offsetX, e.offsetY];
+    if (e.pointerType === 'mouse') rest(e.offsetX, e.offsetY);
     return;
   }
   const dx = e.clientX - f[0],
@@ -230,25 +230,35 @@ view.addEventListener('pointerleave', () => {
   hover = null;
 });
 
-/** Name whatever the mouse is resting on. Called once a frame. */
-let hover = null,
+// There are thousands of satellites, so a moving mouse passes over dozens of them a second. Wait for it to rest before naming
+// one, then stay with that one until the mouse has clearly left it.
+const PAUSE = 110, // ms
+  NEAR = 9, // pixels
+  LEFT = 22;
+let hover = null, // where the mouse is, and since when it has rested there
   named = null;
-export function nameHovered(labels) {
-  if (!hover || held()) return;
-  const [x, y] = hover;
-  named = scene.pick(x, y, 9);
-  view.classList.toggle('over', !!named);
-  if (named?.sat === undefined || labels.some(l => l.id === 'sat' + named.sat)) return;
-  labels.push({
-    id: 'hover',
-    x,
-    y,
-    text: scene.satellites.nameOf(named.sat),
-    kind: 'sat',
-    rank: 40,
-    fade: 1,
-    act: named,
-  });
+function rest(x, y) {
+  if (!hover || Math.hypot(x - hover.x, y - hover.y) > 2) hover = { x, y, since: performance.now() };
+}
+/** Name whatever the mouse is resting on. Called once a frame. */
+export function nameHovered(labels, now) {
+  let on = null;
+  if (!hover || held()) named = null;
+  else if (named) {
+    on = scene.spotOf(named);
+    if (!on || Math.hypot(on.x - hover.x, on.y - hover.y) > (on.size ?? 0) + LEFT) {
+      named = on = null;
+      hover.since = now;
+    }
+  } else if (now - hover.since > PAUSE && !scene.camera.moving && time.rate <= 60) {
+    named = scene.pick(hover.x, hover.y, NEAR);
+    on = named && scene.spotOf(named);
+    if (!on) hover.since = now; // look again in a moment: something may drift by
+  }
+  view.classList.toggle('over', !!on);
+  if (!on || named.sat === undefined || labels.some(l => l.id === 'sat' + named.sat)) return;
+  const text = scene.satellites.nameOf(named.sat);
+  labels.push({ id: 'sat' + named.sat, x: on.x, y: on.y, text, kind: 'sat', rank: 40, fade: 1, act: named });
 }
 
 /** Where the mouse is, measured from the middle of the picture. */
@@ -263,6 +273,7 @@ view.addEventListener(
     e.preventDefault();
     const turn = clamp(e.deltaY * (e.deltaMode ? 24 : 1), -140, 140) * (e.ctrlKey ? 0.009 : 0.0017);
     scene.camera.zoom(Math.exp(turn), limits(), fromMiddle(e));
+    if (hover) hover.since = performance.now(); // what is under the mouse is changing
     scene.touch();
   },
   { passive: false },
