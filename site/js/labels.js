@@ -7,7 +7,7 @@
 import { clamp } from './math.js';
 
 const FONT = '600 13px "Martian Grotesk", sans-serif', // a little wider than the real thing, which leaves some air
-  BELOW = new Set(['world', 'constellation', 'wind', 'wind small']), // written under their thing, not beside it
+  BELOW = new Set(['world', 'constellation', 'constellation chosen', 'wind', 'wind small']), // written under their thing, not beside it
   ABOVE = new Set(['mark', 'storm', 'passing']), // written over it, clear of the line or cloud it belongs to
   SHY = new Set(['star', 'site']); // left out when there is no room
 
@@ -30,7 +30,8 @@ const startOf = (x, w, width) => clamp(x - w / 2, 5, Math.max(5, width - w - 5))
 /** Decides which names are up, and where. Knows nothing about the page, so that it can be tested. */
 export function makePlacer(widthOf) {
   const known = new Map(); // what we remember about each name
-  let decided = -Infinity;
+  let decided = -Infinity,
+    before = -Infinity; // the frame before this one
 
   /** The places a name could go: [box, side]. The side it is on comes first. */
   function places({ x, y, kind, text }, side, width) {
@@ -106,8 +107,8 @@ export function makePlacer(widthOf) {
   function note(l, now, dt) {
     let o = known.get(l.id);
     if (!o) known.set(l.id, (o = { side: '', alpha: 0, word: 0, left: -1e9, turned: -1e9, seen: -1e9 }));
-    if (now - o.seen > GRACE)
-      // New, or back after a while.
+    if (!o.l || (o.seen < before && now - o.seen > GRACE))
+      // New, or back after a while. On a slow computer even two frames in a row can be far apart.
       Object.assign(o, { up: false, worded: false, judged: false, vx: 0, vy: 0, since: now, left: Math.max(o.left, o.seen) });
     else if (dt > 0) {
       const part = Math.min(1, dt / 100);
@@ -141,6 +142,7 @@ export function makePlacer(widthOf) {
         }
         if (o.alpha <= 0 && now - o.seen > 5000) known.delete(id);
       }
+      before = now;
     },
   };
 }

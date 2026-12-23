@@ -20,13 +20,18 @@ import {
   OWNER,
 } from '../../words.js';
 import * as places from '../../place.js';
+import { describe as describeSatellite, path, letGo } from '../../about/satellites.js';
+import { known } from '../know.js';
+import { starFacts, byLetter, starName, thingsIn, brightestIn } from '../spots.js';
 import { describePass } from '../tonight.js';
 import { constellationAt } from '../webb.js';
-import { esc, soft, button, back, rows, facts, thumbs, surveys } from './parts.js';
+import { esc, soft, story, link, button, back, rows, facts, thumbs, surveys } from './parts.js';
 import { out, windNow } from './views.js';
 
 /** "Halfway up in the south", or that it is below the horizon. */
 const lookAt = look => (look.el > 0 ? upper(placeInSky(look)) : 'Below the horizon');
+/** Our own facts are plain text, and go on the card as they are. */
+const plain = pairs => pairs.filter(p => p && p[1]).map(([name, value]) => [name, esc(value)]);
 const fromHere = look => [`From ${esc(state.place.name)}`, lookAt(look)];
 
 export function craft({ craft: key }) {
@@ -34,21 +39,21 @@ export function craft({ craft: key }) {
     c = signals.fleet.byKey.get(key),
     { ms } = time,
     p = signals.at(c, ms),
-    known = !!c.where(ms),
+    tracked = !!c.where(ms),
     at = t => signals.at(c, t) ?? p,
-    trip = known ? lightTrip(at, earth(ms), ms) : null,
+    trip = tracked ? lightTrip(at, earth(ms), ms) : null,
     reply = trip && lightTrip(at, earth(ms), ms, 'up'),
     links = signals.linksAt(ms).filter(l => l.craft === c),
-    link = links.find(l => l.down) ?? links[0];
+    heard = links.find(l => l.down) ?? links[0];
   // Speed around the Sun, or around Earth for craft that circle it.
   const circles = c.around === 'sun' || c.loop,
-    drift = known && circles && sub(signals.at(c, ms + MIN) ?? p, p),
+    drift = tracked && circles && sub(signals.at(c, ms + MIN) ?? p, p),
     speed = drift && len(c.loop ? sub(drift, sub(earth(ms + MIN), earth(ms))) : drift) / 60;
-  let story = '';
-  if (link?.down && trip > 60) {
+  let signal = '';
+  if (heard?.down && trip > 60) {
     const left = ms - trip * 1000,
       when = trip > 40 * 3600 ? `${clock.day(left)} at ${clock.time(left)}` : clock.soon(left, ms);
-    story = `<p>The signal reaching ${SITES[link.site].name} now left ${esc(c.name)} ${stop(when)}${link.up ? ` A command sent now gets there ${stop(clock.soon(ms + reply * 1000, ms))}` : ''}</p>`;
+    signal = `<p>The signal reaching ${SITES[heard.site].name} now left ${esc(c.name)} ${stop(when)}${heard.up ? ` A command sent now gets there ${stop(clock.soon(ms + reply * 1000, ms))}` : ''}</p>`;
   }
   const hello = !(trip > 8 && !c.silent)
     ? ''
@@ -59,17 +64,17 @@ export function craft({ craft: key }) {
       : `<h3>Say hello</h3><p>Send a message at the speed of light. It would arrive ${stop(clock.soon(ms + reply * 1000, ms))}</p>${button('Write one', `write:${key}`)}`;
   return [
     c.name,
-    `${back()}<h2>${esc(c.name)}</h2><p>${esc(c.what)}</p>${story}
+    `${back()}<h2>${esc(c.name)}</h2>${story(known.about?.craft.STORY[key] ?? c.what)}${signal}
     ${facts([
       trip ? ['Distance from Earth', distance(trip * C)] : ['Position', 'Only its direction is known'],
       trip && ['At the speed of light', lasting(trip)],
       c.at && ['Now at', c.at === 'moon' ? 'the Moon' : PLANETS[c.at].name],
       speed && ['Speed', `${speed.toFixed(speed < 100 ? 1 : 0)} km a second`],
       ['Launched', c.launched],
-      link && ['Antenna', `${SITES[link.site].name}, ${dishSize(link.dish)} m wide`],
-      link?.down && ['Sending', rate(link.down.rate)],
-      link?.down && ['Power received', faint(link.down.power)],
-      !link && (c.silent ? ['Last heard', c.silent] : ['Talking to Earth', 'Not right now']),
+      heard && ['Antenna', `${link(SITES[heard.site].name, `site:${heard.site}`)}, ${dishSize(heard.dish)} m wide`],
+      heard?.down && ['Sending', rate(heard.down.rate)],
+      heard?.down && ['Power received', faint(heard.down.power)],
+      !heard && (c.silent ? ['Last heard', c.silent] : ['Talking to Earth', 'Not right now']),
     ])}${hello}`,
   ];
 }
@@ -120,11 +125,6 @@ export function hello() {
   ];
 }
 
-const FAME = {
-  25544: 'People have lived here without a break since November 2000.',
-  48274: 'China’s space station, home to three people at a time.',
-  20580: 'Photographing the universe since 1990.',
-};
 /** Roughly what is below: a country if a city is near, otherwise which ocean. */
 function under(lat, lon) {
   const n = places.nearest(state.data.places, lat, lon);
@@ -135,6 +135,12 @@ function under(lat, lon) {
   if (lon > 22 && lon < (lat < 0 ? 128 : 100) && lat < 28) return 'the Indian Ocean';
   return lon > -70 && lon < 22 && !(lat < -5 && lon < -68) ? 'the Atlantic Ocean' : 'the Pacific Ocean';
 }
+/** How many others the same line describes, for a satellite that is one of a fleet. */
+const others = i => {
+  const { sorted } = state.data.satellites,
+    { line } = sorted[i];
+  return line < 0 ? 0 : sorted.reduce((n, s) => n + (s.line === line), -1);
+};
 export function sat({ sat: i }) {
   const list = state.data.satellites,
     id = list.id[i],
@@ -158,33 +164,24 @@ export function sat({ sat: i }) {
   else if (passes) seen = '<p>Not in the dark hours of the next ten days.</p>';
   return [
     scene.satellites.nameOf(i),
-    `${back()}<h2>${name}</h2>${FAME[id] ? `<p>${FAME[id]}</p>` : ''}
+    `${back()}<h2>${name}</h2>${story(describeSatellite(list, i))}
     ${facts([
       now && ['Height', `${num(now.height)} km`],
       now && ['Speed', `${now.speed.toFixed(1)} km a second`],
       now && ['Over', under(now.lat, now.lon)],
       now?.el > 0 && [`From ${here}`, `Up now, in the ${compassWord(now.az)}`],
       ['Circles Earth every', lasting((1440 / list.n[i]) * 60)],
-      list.launch[i] && ['Launched', clock.long(Date.parse(list.launch[i] + 'T12:00Z'))],
+      ['Path', path(list, i)],
+      letGo(list, i)
+        ? ['Let go from', 'The Space Station']
+        : list.launch[i] && ['Launched', clock.long(Date.parse(list.launch[i] + 'T12:00Z'))],
       ['From', OWNER[list.owner[i]]],
+      others(i) > 0 && ['Others like it', num(others(i))],
     ])}
     <h3>Seen from ${here}</h3>${seen}${id === 20580 ? button('See its photos', 'view:sky') : ''}`,
   ];
 }
 
-const ABOUT = {
-  sun: 'The latest satellite photo, in ultraviolet light. The dark patches are holes in its atmosphere, where fast wind pours out.',
-  earth: 'Wearing yesterday’s real clouds.',
-  moon: 'The only other world people have stood on.',
-  mercury: 'The smallest planet, and the fastest.',
-  venus: 'Hotter than Mercury, under clouds of acid.',
-  mars: 'The only planet we know of populated entirely by robots.',
-  jupiter: 'Heavier than all the other planets put together.',
-  saturn: 'Its rings are nearly all ice, and in places only about ten meters thick.',
-  uranus: 'It rolls around the Sun on its side.',
-  neptune: 'So far out that it has gone around the Sun once since it was found in 1846.',
-  pluto: 'One small world with a heart-shaped glacier.',
-};
 /** The strongest flare in a list. Classes go A, B, C, M, X, each ten times the last. */
 const strongest = flares => {
   const power = f => 10 ** 'ABCMX'.indexOf(f.kind[0]) * (parseFloat(f.kind.slice(1)) || 1);
@@ -197,11 +194,12 @@ export function world({ world: key }) {
     away = len(v),
     here = scene.signals.fleet.list.filter(c => c.at === key),
     wind = windNow(),
-    flares = state.live.flares;
+    flares = state.live.flares,
+    about = known.about?.worlds.WORLDS[key];
   const flare = key === 'sun' && flares?.length && strongest(flares);
   return [
     name,
-    `${back()}<h2>${name}</h2><p>${ABOUT[key]}</p>
+    `${back()}<h2>${name}</h2>${story(...(about?.text ?? []))}
     ${facts([
       key !== 'earth' && ['Distance from Earth', distance(away)],
       key !== 'earth' && ['At the speed of light', lasting(away / C)],
@@ -209,6 +207,7 @@ export function world({ world: key }) {
       key === 'moon' && ['Lit', `${Math.round(places.moonSky(state.place, ms).lit * 100)}%`],
       key === 'sun' && wind && ['Wind reaching Earth', `${num(wind.v)} km a second`],
       flare && ['Biggest flare this week', `${esc(flare.kind)}, ${clock.day(flare.peak)}`],
+      ...plain(about?.facts ?? []),
     ])}
     ${here.length ? `<h3>There now</h3>${rows(here.map(c => [`craft:${c.key}`, esc(c.name), scene.signals.linksAt(ms).some(l => l.craft === c) ? 'Talking' : '', esc(c.what)]))}` : ''}
     ${key !== 'earth' && key !== 'sun' ? button('Find it in the sky', `insky:${key}`) : ''}`,
@@ -226,7 +225,7 @@ export function storm({ storm: id }) {
   if (!s) return out();
   const { ms } = time,
     felt = s.shock && s.shock < ms,
-    known = state.data.accuracy?.storms;
+    record = state.data.accuracy?.storms;
   const title = !s.earth
     ? 'An eruption, not aimed at us'
     : s.glancing
@@ -235,7 +234,7 @@ export function storm({ storm: id }) {
   let outcome = '';
   if (felt) outcome = `<p style="margin-top:12px"><b>It hit ${stop(clock.soon(s.shock))}</b></p>`;
   else if (s.earth)
-    outcome = `<p style="margin-top:12px">${strength(s.kp)} ${known ? `Half of NASA’s arrival forecasts miss by more than ${Math.round(known.median)} hours.` : ''}</p>`;
+    outcome = `<p style="margin-top:12px">${strength(s.kp)} ${record ? `Half of NASA’s arrival forecasts miss by more than ${Math.round(record.median)} hours.` : ''}</p>`;
   return [
     s.earth ? 'Storm for Earth' : 'Eruption',
     `${back()}<h2>${title}</h2><p>It left the Sun ${clock.day(s.start)} at ${clock.time(s.start)}, throwing out billions of tons of hot gas.</p>
@@ -261,14 +260,62 @@ export function photo({ photo: p }) {
   ];
 }
 
-export function spot({ spot: s }) {
-  const where = constellationAt(s),
-    reach = Math.cos(Math.max(0.12, (s.size ?? 0) / 90) * RAD),
-    near = (state.data.photos?.photos ?? []).filter(p => p.dir && dot(p.dir, s.dir) > reach).slice(0, 6);
+/** One of NASA's three places with big antennas. */
+export function site({ site: key }) {
+  const { name } = SITES[key],
+    talking = scene.signals.linksAt(time.ms).filter(l => l.site === key),
+    craft = [...new Set(talking.map(l => l.craft))];
   return [
-    s.name,
-    `${back()}<h2>${esc(s.name)}</h2>${s.what ? `<p>${esc(s.what)}</p>` : ''}
-    ${facts([['Constellation', esc(where.latin)], fromHere(lookToward(state.place, s.dir, time.ms))])}
-    ${near.length ? `<h3>Photos of it</h3>${thumbs(near)}` : ''}${surveys()}`,
+    name,
+    `${back()}<h2>${name}</h2>${story(...(known.about?.craft.SITE[key] ?? []))}
+    <h3>${craft.length ? 'Listening to' : 'Listening'}</h3>${
+      craft.length
+        ? rows(
+            craft.map(c => {
+              const l = talking.find(l => l.craft === c && l.down) ?? talking.find(l => l.craft === c);
+              return [`craft:${c.key}`, esc(c.name), `${dishSize(l.dish)} m dish`, l.down ? '' : 'Sending only'];
+            }),
+          )
+        : soft('Nothing is on the line at the moment.')
+    }`,
+  ];
+}
+
+/** What there is to say about a spot, from whichever of our lists it is in. */
+function about(s) {
+  const { stars, objects, constellations, worlds, directory } = known.about ?? {};
+  if (s.star !== undefined) return stars?.describe(starFacts(s.star));
+  if (s.thing !== undefined) return objects?.describe(state.data.objects[s.thing]);
+  if (s.con !== undefined) return constellations?.describe(scene.sky.constellations[s.con], { lat: state.place.lat });
+  if (s.key) return worlds?.WORLDS[s.key];
+  return s.type ? directory?.describe(s) : null;
+}
+/** Where it is now. The planets move. */
+const directionOf = s =>
+  s.key ? unit(sub(s.key === 'moon' ? moon(time.ms) : planet(s.key, time.ms), earth(time.ms))) : s.dir;
+
+export function spot({ spot: s }) {
+  const title = s.name,
+    dir = directionOf(s),
+    where = constellationAt(toSky(dir)),
+    told = about(s) ?? { text: [], facts: [] },
+    reach = Math.cos(Math.max(0.12, (s.size ?? 0) / 90) * RAD),
+    near = s.con === undefined ? (state.data.photos?.photos ?? []).filter(p => p.dir && dot(p.dir, dir) > reach).slice(0, 6) : [],
+    letter = s.star !== undefined && byLetter(s.star),
+    first = s.con !== undefined && brightestIn(s.con),
+    inside = s.con === undefined ? [] : thingsIn(s.con);
+  return [
+    title,
+    `${back()}<h2>${esc(title)}</h2>${story(s.what, ...told.text)}
+    ${facts([
+      letter && letter !== title && ['Also called', letter],
+      ...plain(told.facts),
+      first >= 0 && first !== false && ['Brightest star', link(esc(starName(first)), `star:${first}`)],
+      s.con === undefined && ['Constellation', where.i >= 0 ? link(esc(where.latin), `con:${where.i}`) : esc(where.latin)],
+      fromHere(lookToward(state.place, dir, time.ms)),
+    ])}
+    ${state.view === 'ground' ? button('Fly closer', 'closer') : ''}
+    ${inside.length ? `<h3>Look inside</h3>${rows(inside.map(i => [`thing:${i}`, esc(state.data.objects[i][0]), '', esc(state.data.objects[i][2])]))}` : ''}
+    ${near.length ? `<h3>Photos of it</h3>${thumbs(near)}` : ''}${state.view === 'sky' ? surveys() : ''}`,
   ];
 }

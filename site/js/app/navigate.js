@@ -2,6 +2,7 @@
 import { state, scene, changed, narrow, $ } from './state.js';
 import { time, clock, setTime, goLive, setZone, showSpeeds, MIN, DAY } from './time.js';
 import { SUN_R, MOON_R, PLANETS, planet, earth, moon, lookToward } from '../astro.js';
+import { SITES } from '../dsn.js';
 import { RAD, DEG, sub, mul, add, len, unit, cross, clamp, fromSky, toSky } from '../math.js';
 import { anglesOf, standing, UPS } from '../camera.js';
 import { webbAt, spotOf, subjectOf } from './webb.js';
@@ -17,11 +18,17 @@ const squeeze = () => (state.trueDistances ? 1 : 0.42);
 const sunward = (key, ms) =>
   unit(key === 'sun' ? earth(ms) : mul(key === 'moon' ? moon(ms) : planet(key, ms), -1));
 
+/** Looking down on a place on Earth, with it a little below the middle. */
+const above = place => ({
+  lon: anglesOf(UPS.earth, standing(place, time.ms).up).lon,
+  lat: clamp(place.lat * 0.5 + 4, -34, 38),
+});
+
 /** Where each view starts. */
 const HOME = {
   overhead() {
     // Start over the visitor's place, turned a little toward the Sun so that some daylight shows.
-    const { lon } = anglesOf(UPS.earth, standing(state.place, time.ms).up),
+    const { lon, lat } = above(state.place),
       noon = anglesOf(UPS.earth, sunward('earth', time.ms)).lon,
       turn = clamp((((noon - lon + 540) % 360) - 180) * 0.3, -28, 28);
     return {
@@ -30,7 +37,7 @@ const HOME = {
       up: 'earth',
       dist: narrow() ? 47000 : 24500,
       lon: lon + turn,
-      lat: clamp(state.place.lat * 0.5 + 4, -34, 38),
+      lat,
       fov: 42,
       k: 0.42,
       aside: 0.92,
@@ -107,7 +114,9 @@ const BELONGS = {
   storm: () => ['out'],
   hello: () => ['out'],
   photo: () => ['sky'],
-  spot: () => ['sky'],
+  /** From the ground, what is up can stay where it is: we only turn to it. */
+  spot: s => (state.view === 'ground' && placeOf(s).el > 2 ? ['ground'] : ['sky']),
+  site: () => ['overhead', 'out'],
   world: key => (key === 'earth' || key === 'moon' ? ['out', 'overhead'] : ['out']),
 };
 const ARRIVE = {
@@ -122,6 +131,9 @@ const ARRIVE = {
   },
   craft: flyToCraft,
   world: flyToWorld,
+  site(key) {
+    if (state.view === 'overhead') fly({ ...HOME.overhead(), ...above(SITES[key]) }, 2.6);
+  },
   storm(_, moved) {
     const { focus, dist } = scene.camera.view;
     if (moved || focus !== 'sun' || dist < 2e8) fly(HOME.out()); // stand back far enough to see it
@@ -133,8 +145,18 @@ const ARRIVE = {
       fov = clamp(Math.max(p.sh * 1.5, wide * (narrow() ? 1 : 1.25)), 0.006, 60);
     fly({ mode: 'sky', ...toSky(p.dir), fov }, 5);
   },
-  spot: s => fly({ mode: 'sky', ra: s.ra, dec: s.dec, fov: s.fov ?? 1.2 }, 4.4),
+  spot(s) {
+    if (state.view === 'ground') {
+      const { az, el } = placeOf(s);
+      return fly({ mode: 'ground', az, ...frameFor(el) }, 2.4);
+    }
+    const { view } = scene.camera,
+      wide = s.con !== undefined || s.fov < 1; // these have a size of their own. Next to a star, stay as close as we are
+    fly({ mode: 'sky', ra: s.ra, dec: s.dec, fov: wide || view.mode !== 'sky' ? (s.fov ?? 1.2) : Math.min(s.fov ?? 1.2, view.fov) }, 4.4);
+  },
 };
+/** Where a spot in the sky is from the ground now. */
+const placeOf = s => lookToward(state.place, s.dir, time.ms);
 
 /** Open something, and go and look at it. `null` closes the card. */
 export function choose(pick, { move = true, quiet = false } = {}) {
@@ -146,11 +168,11 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   }
   state.pick = pick;
   scene.chosen =
-    !pick || kind === 'world' || kind === 'spot'
+    !pick || kind === 'world'
       ? null
       : kind === 'storm'
         ? { storm: scene.weather.storms.find(s => s.id === value) }
-        : { [kind]: value };
+        : { [kind]: value, inSky: value.key };
   scene.signals.journey = null;
   if (kind === 'craft') findJourney(value);
   if (move) ARRIVE[kind]?.(value, moved);
@@ -169,7 +191,8 @@ export function back() {
   const was = state.pick;
   if (was?.hello) scene.signals.hello = null;
   choose(null);
-  if (was && !was.photo && !was.spot && !was.storm && state.view !== 'ground') fly(HOME[state.view](), 2);
+  const stay = ['photo', 'spot', 'storm', 'site'].some(kind => was?.[kind] !== undefined);
+  if (was && !stay && state.view !== 'ground') fly(HOME[state.view](), 2);
 }
 
 function flyToWorld(key) {
@@ -307,9 +330,8 @@ export function watchWanderer(key) {
   state.pass = scene.land.pass = null;
   setTime(w.best.ms, 1);
   setView('ground');
-  scene.chosen = { inSky: key };
+  findInSky(key, { move: false });
   fly({ mode: 'ground', az: w.best.az, ...frameFor(w.best.el) }, 2.4);
-  changed(true);
 }
 
 // --- Places in the sky --------------------------------------------------------------------------------------------------
@@ -329,22 +351,32 @@ export function lookWithWebb() {
     },
   });
 }
-/** Zoom in on a planet or the Moon where it really is among the stars. */
-export function findInSky(key) {
+/** Open a planet, the Moon or the Sun where it really is among the stars, and zoom in on it. */
+export function findInSky(key, { move = true } = {}) {
   const ms = time.ms,
     v = sub(key === 'moon' ? moon(ms) : key === 'sun' ? [0, 0, 0] : planet(key, ms), earth(ms)),
     r = key === 'moon' ? MOON_R : key === 'sun' ? SUN_R : PLANETS[key].r,
     wide = (r / len(v)) * DEG;
-  choose({
-    spot: {
-      ...toSky(v),
-      dir: unit(v),
-      key,
-      name: key === 'moon' ? 'The Moon' : key === 'sun' ? 'The Sun' : PLANETS[key].name,
-      what: 'Where it is among the stars right now. Scroll to move closer.',
-      fov: Math.max(wide * (key === 'saturn' ? 9 : 5), 0.01),
+  choose(
+    {
+      spot: {
+        ...toSky(v),
+        dir: unit(v),
+        key,
+        name: key === 'moon' ? 'The Moon' : key === 'sun' ? 'The Sun' : PLANETS[key].name,
+        fov: Math.max(wide * (key === 'saturn' ? 9 : 5), 0.01),
+      },
     },
-  });
+    { move },
+  );
+}
+/** Leave the ground and fly to the spot that is open. */
+export function flyCloser() {
+  const { spot } = state.pick ?? {};
+  if (!spot) return;
+  setView('sky');
+  if (spot.key) findInSky(spot.key);
+  else choose({ spot });
 }
 
 // --- Your place ---------------------------------------------------------------------------------------------------------

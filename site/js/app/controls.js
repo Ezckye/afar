@@ -13,7 +13,9 @@ import {
   watchWanderer,
   lookWithWebb,
   findInSky,
+  flyCloser,
 } from './navigate.js';
+import { spotFor, starName } from './spots.js';
 import { askClouds } from './tonight.js';
 import { openSearch } from './search.js';
 import { sendHello, copyLink } from './share.js';
@@ -86,7 +88,12 @@ const DO = {
       },
     });
   },
-  insky: findInSky,
+  insky: key => findInSky(key),
+  star: i => choose(spotFor({ star: +i })),
+  thing: i => choose(spotFor({ thing: +i })),
+  con: i => choose(spotFor({ con: +i })),
+  closer: flyCloser,
+  site: key => choose({ site: key }),
   // your sky
   ground: lookUp,
   space() {
@@ -167,11 +174,12 @@ document.addEventListener('input', e => {
 /** What a name on the picture does when pressed. */
 export function pressLabel(act) {
   if (!act) return;
-  if (act.sky) zoomTo({ mode: 'sky', ...act.sky, fov: Math.min(scene.camera.view.fov, 20) }, 2);
-  else if (act.antennas) go('out');
+  const spot = spotFor(act),
+    move = state.view !== 'ground'; // from the ground it is in plain view already
+  if (spot) choose(spot, { move });
+  else if (act.inSky) findInSky(act.inSky, { move });
   else if (act.ground) lookUp();
   else if (act.aim) lookWithWebb();
-  else if (act.inSky) state.view === 'ground' ? watchWanderer(act.inSky) : findInSky(act.inSky);
   else if (act.hello) {
     state.pick = { hello: true };
     changed(true);
@@ -222,7 +230,7 @@ function lift(e) {
   if (!fingers.size) view.classList.remove('held');
   if (!tapped) return;
   const found = scene.pick(e.offsetX, e.offsetY, e.pointerType === 'mouse' ? 12 : 22);
-  if (found) choose(found);
+  pressLabel(found);
 }
 view.addEventListener('pointerup', lift);
 view.addEventListener('pointercancel', lift);
@@ -256,10 +264,16 @@ export function nameHovered(labels, now) {
     if (!on) hover.since = now; // look again in a moment: something may drift by
   }
   view.classList.toggle('over', !!on);
-  if (!on || named.sat === undefined || labels.some(l => l.id === 'sat' + named.sat)) return;
-  const text = scene.satellites.nameOf(named.sat);
-  labels.push({ id: 'sat' + named.sat, x: on.x, y: on.y, text, kind: 'sat', rank: 40, fade: 1, act: named });
+  const [kind, i] = on ? Object.entries(named)[0] : [],
+    id = kind + i;
+  if (!NAME[kind] || labels.some(l => l.id === id)) return;
+  labels.push({ id, x: on.x, y: on.y, text: NAME[kind](i), kind, rank: 40, fade: 1, act: named });
 }
+const NAME = {
+  sat: i => scene.satellites.nameOf(i),
+  star: i => starName(i, ''),
+  thing: i => scene.sky.things[i].name,
+};
 
 /** Where the mouse is, measured from the middle of the picture. */
 const fromMiddle = e => ({

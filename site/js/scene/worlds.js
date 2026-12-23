@@ -106,7 +106,9 @@ export function worldLayer(studio) {
     }
   }
 
+  const inSky = []; // what the last frame had, for pointing at: { key, x, y, size }
   return {
+    inSky,
     /** Every world's place out in space this frame, nearest last. */
     place(f, where) {
       return WORLDS.map(key => {
@@ -159,6 +161,7 @@ export function worldLayer(studio) {
     },
     /** The Sun, Moon and planets where they are in the sky, seen from Earth. */
     drawInSky(f, observer, chosen) {
+      inSky.length = 0;
       const points = [],
         grow = clamp(f.px.h / f.px.ratio / 900, 0.75, 1.25),
         seen = WORLDS.filter(key => key !== 'earth').map(key => {
@@ -179,8 +182,9 @@ export function worldLayer(studio) {
           drawWorld(f, w.key, { at: w.at, radius, sun: unit(mul(w.p, -1)), fade: f.sky * f.exposure });
         } else points.push(...w.at, ...AS_STAR[w.key], mag);
         const faint = mag > 5,
-          visible = big || (faint ? f.fov < 25 : f.daylight < 0.75);
-        if (spot && visible && w.key !== 'pluto' && !f.behindHills(w.at))
+          visible = spot && (big || (faint ? f.fov < 25 : f.daylight < 0.75)) && !f.behindHills(w.at);
+        if (visible) inSky.push({ key: w.key, ...spot, size });
+        if (visible && w.key !== 'pluto')
           f.label({
             id: 'sky' + w.key,
             x: spot.x,

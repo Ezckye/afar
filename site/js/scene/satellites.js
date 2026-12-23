@@ -2,21 +2,17 @@
 import { EARTH_R, earthTurn, dayTurn, ground, compass } from '../astro.js';
 import { DEG, add, sub, mul, dot, len, clamp, times, transpose, apply } from '../math.js';
 import { lineBatch } from './frame.js';
+import { sort } from '../about/satellites.js';
 
-export const KINDS = [
-  'Space stations and telescopes',
-  'Starlink',
-  'Other internet',
-  'Navigation',
-  'Weather and Earth watching',
-  'Everything else',
-];
-const COLOR = [
+/** A color for each kind, in the order of KINDS. */
+export const COLOR = [
   [1, 0.93, 0.7],
   [0.62, 0.75, 0.95],
-  [0.7, 0.68, 0.95],
+  [0.72, 0.66, 0.98],
   [0.98, 0.78, 0.42],
-  [0.58, 0.9, 0.78],
+  [0.56, 0.9, 0.74],
+  [0.98, 0.62, 0.74],
+  [1, 0.52, 0.4],
   [0.8, 0.84, 0.92],
 ];
 /** The ones everybody knows, and the ones you can see without a telescope. */
@@ -25,15 +21,8 @@ export const FAMOUS = [
   [48274, 'Tiangong'],
   [20580, 'Hubble'],
 ];
-const INTERNET = /^(ONEWEB|KUIPER|QIANFAN|HULIANWANG|IRIDIUM|GLOBALSTAR|ORBCOMM|O3B)/,
-  NAVIGATION = /^(NAVSTAR|GPS|GSAT0|COSMOS 2[4-6]\d\d \(|BEIDOU|QZS|IRNSS|NVS)|\(.*(GLONASS|GALILEO|PRN).*\)/,
-  WATCHING =
-    /NOAA|GOES|METEO|METOP|FENGYUN|HIMAWARI|FLOCK|LANDSAT|SENTINEL|TERRA|AQUA|AURA|SUOMI|JPSS|SKYSAT|PLEIADES|WORLDVIEW|ICEYE|LEMUR|ELEKTRO|INSAT|YAOGAN|GAOFEN|JILIN|PELICAN/;
-export function kindOf(name, id) {
-  if (FAMOUS.some(f => f[0] === id)) return 0;
-  if (name.startsWith('STARLINK')) return 1;
-  return INTERNET.test(name) ? 2 : NAVIGATION.test(name) ? 3 : WATCHING.test(name) ? 4 : 5;
-}
+/** The famous ones are drawn bigger, so the graphics card gets them as a kind of their own. */
+const SEEN = COLOR.length;
 
 export function satelliteLayer(studio) {
   const { draw } = studio,
@@ -63,12 +52,17 @@ export function satelliteLayer(studio) {
     studio.touch();
   };
 
-  const visible = f => (f.ground > 0.5 && !layer.faint ? [layer.shown[0], 0, 0, 0, 0, 0] : layer.shown);
+  /** Which kinds to draw. From the ground, only the ones bright enough to see. The famous ones come last. */
+  const visible = f => [
+    ...(f.ground > 0.5 && !layer.faint ? layer.shown.map(() => 0) : layer.shown),
+    layer.shown[0],
+  ];
+  const isSeen = i => FAMOUS.some(f => f[0] === list.id[i]);
 
   const layer = {
     ask,
     /** Which kinds to draw. */
-    shown: [1, 1, 1, 1, 1, 1],
+    shown: COLOR.map(() => 1),
     /** From the ground, whether to draw the ones too faint to see. */
     faint: false,
     above: 0,
@@ -80,11 +74,11 @@ export function satelliteLayer(studio) {
     async load(d) {
       const { epoch0, name, intl, id, epoch, n, e, i, node, peri, m, bstar } = d;
       await ask({ do: 'load', data: { epoch0, name, intl, id, epoch, n, e, i, node, peri, m, bstar } });
-      d.kind = d.name.map((name, i) => kindOf(name, d.id[i]));
-      const looks = new Float32Array(d.count * 4);
-      d.kind.forEach((k, i) => looks.set([...COLOR[k], k], i * 4));
-      swarm = draw.swarm(d.count, looks);
       list = d;
+      d.sorted = d.name.map(sort);
+      const looks = new Float32Array(d.count * 4);
+      d.sorted.forEach(({ kind }, i) => looks.set([...COLOR[kind], isSeen(i) ? SEEN : kind], i * 4));
+      swarm = draw.swarm(d.count, looks);
       studio.touch();
     },
     /** Keep positions ready around a moment. At high speed the two moments are farther apart. */
@@ -171,7 +165,7 @@ export function satelliteLayer(studio) {
           uPx: f.px.ratio * clamp(f.px.h / f.px.ratio / 900, 0.75, 1.4),
           uFade: fade,
           uSize: 1.5,
-          uShow: new Float32Array([...visible(f), 0, 0]),
+          uShow: new Float32Array(visible(f)),
           uBall: f.hide,
         });
       const spot = p => add(centre, mul(apply(day, p), f.scale));
@@ -217,13 +211,14 @@ export function satelliteLayer(studio) {
       let best = null,
         least = reach;
       for (let i = 0; i < list.count; i++) {
-        if (!show[list.kind[i]]) continue;
+        const { kind } = list.sorted[i];
+        if (!show[kind] && !(kind === 0 && isSeen(i) && show[SEEN])) continue;
         const p = layer.at(i, f.ms);
         if (!p) continue;
         const at = add(centre, mul(apply(day, p), f.scale)),
           on = f.screen(at);
         if (!on) continue;
-        const d = Math.hypot(on.x - x, on.y - y) - (list.kind[i] === 0 ? 6 : 0);
+        const d = Math.hypot(on.x - x, on.y - y) - (kind === 0 ? 6 : 0);
         if (d < least && !f.hidden(at)) {
           least = d;
           best = i;

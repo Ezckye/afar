@@ -261,12 +261,155 @@ export const OWNER = {
   TWN: 'Taiwan',
   LUXE: 'Luxembourg',
   AC: 'AsiaSat',
+  O3B: 'O3b',
+  IM: 'Inmarsat',
+  AB: 'Arabsat',
+  ABS: 'ABS',
+  NICO: 'New ICO',
+  RASC: 'RascomStar',
+  ROC: 'Taiwan',
+  GREC: 'Greece',
+  SAUD: 'Saudi Arabia',
+  POL: 'Poland',
+  POR: 'Portugal',
+  IRAN: 'Iran',
+  IRAQ: 'Iraq',
+  EGYP: 'Egypt',
+  BEL: 'Belgium',
+  SWTZ: 'Switzerland',
+  MALA: 'Malaysia',
+  PAKI: 'Pakistan',
+  RWA: 'Rwanda',
+  THAI: 'Thailand',
+  ALG: 'Algeria',
+  KAZ: 'Kazakhstan',
+  DEN: 'Denmark',
+  BUL: 'Bulgaria',
+  VTNM: 'Vietnam',
+  MEX: 'Mexico',
+  AZER: 'Azerbaijan',
+  BELA: 'Belarus',
+  MA: 'Morocco',
+  HUN: 'Hungary',
+  NIG: 'Nigeria',
+  CHLE: 'Chile',
+  ASRA: 'Austria',
+  SWED: 'Sweden',
+  CZCH: 'Czechia',
+  VENZ: 'Venezuela',
+  ECU: 'Ecuador',
+  SAFR: 'South Africa',
+  UKR: 'Ukraine',
+  RP: 'Philippines',
+  SVN: 'Slovenia',
+  LTU: 'Lithuania',
+  KWT: 'Kuwait',
+  SVK: 'Slovakia',
+  BOL: 'Bolivia',
+  LAOS: 'Laos',
+  PERU: 'Peru',
+  BGD: 'Bangladesh',
+  JOR: 'Jordan',
+  ETH: 'Ethiopia',
+  ANG: 'Angola',
+  HRV: 'Croatia',
+  BWA: 'Botswana',
+  SLB: 'Solomon Islands',
+  MNE: 'Montenegro',
+  ROM: 'Romania',
+  BHR: 'Bahrain',
+  NKOR: 'North Korea',
+  CHBZ: 'China and Brazil',
+  STCT: 'Singapore and Taiwan',
+  FRIT: 'France and Italy',
+  TMMC: 'Turkmenistan and Monaco',
+  GRSA: 'Greece and Saudi Arabia',
 };
-export const titleCase = s =>
+/** The satellite list is all capitals. These names have a spelling of their own. */
+const OWN = {
+  APRIZESAT: 'AprizeSat',
+  ASIASAT: 'AsiaSat',
+  BLACKCAT: 'BlackCAT',
+  BLACKSKY: 'BlackSky',
+  BLUEBIRD: 'BlueBird',
+  CANX: 'CanX',
+  CENTISPACE: 'CentiSpace',
+  CHINASAT: 'ChinaSat',
+  CRYOSAT: 'CryoSat',
+  CUBESAT: 'CubeSat',
+  DUBAISAT: 'DubaiSat',
+  EARTHCARE: 'EarthCARE',
+  ECHOSTAR: 'EchoStar',
+  ENMAP: 'EnMAP',
+  EXACTVIEW: 'exactView',
+  FALCONSAT: 'FalconSat',
+  FOSSASAT: 'FossaSat',
+  GEOEYE: 'GeoEye',
+  GHGSAT: 'GHGSat',
+  HYSIS: 'HySIS',
+  ICESAT: 'ICESat',
+  IOT: 'IoT',
+  KHALIFASAT: 'KhalifaSat',
+  METOP: 'MetOp',
+  MICROCARB: 'MicroCarb',
+  NEOSSAT: 'NEOSSat',
+  NORSAT: 'NorSat',
+  NOVASAR: 'NovaSAR',
+  NUSAT: 'NuSat',
+  NUSTAR: 'NuSTAR',
+  ONEWEB: 'OneWeb',
+  SKYMED: 'SkyMed',
+  SKYSAT: 'SkySat',
+  SPACEMOBILE: 'SpaceMobile',
+  SPHEREX: 'SPHEREx',
+  STPSAT: 'STPSat',
+  SWISSCUBE: 'SwissCube',
+  TANDEM: 'TanDEM',
+  TECHDEMOSAT: 'TechDemoSat',
+  TELEOS: 'TeLEOS',
+  TERRASAR: 'TerraSAR',
+  VIASAT: 'ViaSat',
+  WORLDVIEW: 'WorldView',
+  XPOSAT: 'XPoSat',
+};
+/** Initials of four letters or more, which would pass for a word. */
+const INITIALS = new Set(
+  `
+  AEHF AEPEX AISAT ALOS ALSAT ASBM ASNARO ASTROSAT BEESAT BIII BIIF BIIR BIIRM BRITE BSAT CASSIOPE CBERS
+  CFOSAT CHEOPS CINEMA COSMO CSES CYGFM CYGNSS DAMPE DIRECTV EDRS ESEO EZIE FORMOSAT FORTE GCOM GEMS GLAST
+  GLONASS GOES GOMX GOSAT GRACE GRUS GSAT HEAD ICEYE IGSO IMAGE INDEX INSAT IPOS IRIS IRNSS IXPE JCSAT JPSS
+  KAZEOSAT KOMPSAT LAGEOS LARES LDPE LISA MATS MISR MOST MUOS NAOS NEMO NISAR NOAA OMNI OOTB ORBCOMM PACE
+  PEXT PIESAT POEM PREFIRE PRISMA PROX PUNCH QUBE RADARSAT RAFS RISAT SAOCOM SARAL SBIRS SCATSAT SMAP SMEX
+  SMILE SMOS SNAP SOAP SORCE SPARCS SPIP STSAT SVOM SWAS SWOT THEMIS THEOS TIMED TRACERS TRISAT TSAT TUBSAT
+  UMKA UNNE UTMN UVSQ VDES VIII WFOV WNISAT XRISM
+  `
+    .trim()
+    .split(/\s+/),
+);
+/** Words of three letters or fewer, which would pass for initials. */
+const SHORT = new Set(
+  `
+  AL AN BEA BEE BOX CAL DAN ES EYE FOX GEN JAM JAY JEN KOH LAB LIA LUR NET ONE OUT PAZ PHI PUP RAY SAL SAT SKY SUE
+  TEN THE TOM TUG VON XIN YAH
+  `
+    .trim()
+    .split(/\s+/),
+);
+const properly = (word, at, name) => {
+  if (OWN[word]) return OWN[word];
+  const before = name[at - 1] ?? '',
+    small = word.length < 4;
+  if (before === "'" || (at && /^(OF|THE)$/.test(word))) return word.toLowerCase(); // Es'hail 1, Out of the Box
+  if (word === 'NO' && name[at + 2] === '.') return 'No';
+  const initials =
+    !/[AEIOUY]/.test(word) ||
+    (small ? !SHORT.has(word) || /\d/.test(before) : INITIALS.has(word)); // 2023-085AD
+  return initials ? word : word[0] + word.slice(1).toLowerCase();
+};
+/** "COSMOS 2433 [GLONASS-M]" to "Cosmos 2433 (GLONASS-M)". */
+export const satelliteName = s =>
   s
-    .toLowerCase()
-    .replace(/(^|[\s(-])([a-z])/g, (m, a, b) => a + b.toUpperCase())
-    .replace(
-      /\b(Iss|Noaa|Goes|Usa|Gps|Sbas|Jcsat|Ses|Nvs|Irnss|Css|Hst|Xmm|Tess|Cxo|Aqua|Bd|Prn|Ii|Iii|Iv|Vi|Vii|Viii|Bii|Biif|Biii)\b/g,
-      m => m.toUpperCase(),
-    );
+    .toUpperCase()
+    .replace(/\[(.*?)\]/g, '($1)')
+    .replace(/\s+/g, ' ')
+    .replace(/[A-Z]+/g, properly);

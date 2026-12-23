@@ -5,11 +5,14 @@ import { go, turnWithPass } from './app/navigate.js';
 import { openAddress } from './app/share.js';
 import { planPasses } from './app/tonight.js';
 import { showStorms } from './app/replay.js';
+import { learn } from './app/know.js';
+import { nameStars } from './app/spots.js';
 import { useStrip, redraw } from './app/strip.js';
 import { keepFresh } from './app/cards/index.js';
 import { pressLabel, nameHovered, held, onFirstTouch } from './app/controls.js';
 import { createScene } from './scene/index.js';
-import { KINDS, FAMOUS } from './scene/satellites.js';
+import { FAMOUS } from './scene/satellites.js';
+import { KINDS } from './about/satellites.js';
 import { local, live, repeat, json } from './feeds.js';
 import { makeFleet, addLoopers, stranger, aimOf } from './craft.js';
 import { isConnected } from './dsn.js';
@@ -19,7 +22,7 @@ import { windMap } from './storm.js';
 import { makeRibbon } from './ribbon.js';
 import { makeLabels } from './labels.js';
 import * as places from './place.js';
-import { titleCase, num } from './words.js';
+import { satelliteName, num } from './words.js';
 import { opening } from './opening.js';
 
 const view = $('#view');
@@ -158,7 +161,10 @@ async function start() {
       scene.sky.setConstellations(d);
       opening.add(`${num(new Set(d.map(c => c.name.replace(/ (Caput|Cauda)$/, ''))).size)} constellations.`);
     }),
-    local.objects().then(d => (state.data.objects = d)),
+    local.objects().then(d => {
+      state.data.objects = d;
+      scene.sky.setThings(d);
+    }),
     local.telescopes().then(d => (state.data.telescopes = d)),
     local.photos().then(d => {
       usePhotos(d);
@@ -181,6 +187,7 @@ async function start() {
   Promise.all(loading.map(p => p.catch(e => console.warn('afar:', e.message)))).then(() => {
     opening.finish();
     changed();
+    learn().then(nameStars);
     setTimeout(begin, scene.calm || location.hash ? 200 : 1300);
     setTimeout(findNewPhotos, 6000);
   });
@@ -226,10 +233,11 @@ async function findNewPhotos() {
 async function useSatellites(d) {
   const { satellites, signals } = scene;
   state.data.satellites = d;
-  satellites.nameOf = i => FAMOUS.find(f => f[0] === d.id[i])?.[1] ?? titleCase(d.name[i]);
+  const names = [];
+  satellites.nameOf = i => (names[i] ??= FAMOUS.find(f => f[0] === d.id[i])?.[1] ?? satelliteName(d.name[i]));
   await satellites.load(d);
   satellites.named = FAMOUS.map(([id, name]) => ({ i: d.id.indexOf(id), name })).filter(s => s.i >= 0);
-  state.kindCounts = KINDS.map((_, k) => d.kind.filter(x => x === k).length);
+  state.kindCounts = KINDS.map((_, k) => d.sorted.filter(s => s.kind === k).length);
   addLoopers(signals.fleet, d);
   planPasses();
 }

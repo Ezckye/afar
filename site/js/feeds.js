@@ -23,6 +23,8 @@ export const local = {
   may2024: () => json('data/may2024.json'),
   stars: () => fetched('data/stars.bin').then(r => r.arrayBuffer()),
   starNames: () => json('data/starnames.json'),
+  starFacts: () => fetched('data/starfacts.bin').then(r => r.arrayBuffer()),
+  starDetails: () => json('data/stardetails.json'),
   constellations: () => json('data/constellations.json'),
   objects: () => json('data/objects.json'),
   places: () => json('data/places.json'),
@@ -33,6 +35,23 @@ export const local = {
 
 /** Strasbourg, and its copies in South Africa and at Harvard. The next is asked if the last is slow. */
 const DIRECTORIES = ['cds.unistra.fr/cgi-bin', 'vizier.idia.ac.za/viz-bin', 'vizier.cfa.harvard.edu/viz-bin'];
+
+/** What the directory sends: a line for each thing it knows, marked with a letter. */
+export function parseSesame(text, name) {
+  const at = text.match(/^%J\s+(-?[\d.]+)\s+([+-]?[\d.]+)/m),
+    distance = text.match(/^%X\s+(-?[\d.]+)\s+\[([\d.]+)/m); // parallax, in thousandths of an arcsecond, and its error
+  return (
+    at && {
+      name: text.match(/^%I\.0\s+(.+)/m)?.[1].trim() ?? name,
+      ra: +at[1],
+      dec: +at[2],
+      type: text.match(/^%C(?:\.0)?\s+(\S+)/m)?.[1],
+      parallax: distance && +distance[1],
+      error: distance && +distance[2],
+      z: +text.match(/^%V\s+z\s+(-?[\d.]+)/m)?.[1] || null,
+    }
+  );
+}
 
 export const live = {
   antennas: async () => {
@@ -117,9 +136,7 @@ export const live = {
         signal: AbortSignal.any([answered.signal, AbortSignal.timeout(9e3)]),
       });
       if (!r.ok) throw new Error(r.status);
-      const t = await r.text(),
-        m = t.match(/%J\s+(-?[\d.]+)\s+([+-]?[\d.]+)/);
-      return m && { name: t.match(/%I\.0\s+(.+)/)?.[1].trim() ?? name, ra: +m[1], dec: +m[2] };
+      return parseSesame(await r.text(), name);
     };
     try {
       return await Promise.any(DIRECTORIES.map((server, i) => ask(server, i * 1500)));

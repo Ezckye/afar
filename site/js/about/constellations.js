@@ -1,0 +1,120 @@
+// What to say about each of the 88 constellations.
+const LACAILLE =
+    'Nicolas-Louis de Lacaille named it in the 1750s, when he filled the gaps in the southern sky with the tools of science and art.',
+  DUTCH = 'It is one of twelve that Dutch navigators added around 1600, after sailing to the East Indies.',
+  HEVELIUS = 'Johannes Hevelius added it in the 1680s, in a gap between older constellations.',
+  ARGO = 'It was cut from the Argo, the ship of Jason and his crew, which astronomers found too big for one constellation.';
+
+export const STORY = {
+  And: 'The princess of Greek myth who was chained to a rock for a sea monster, until Perseus came. It holds the nearest big galaxy.',
+  Ant: `The air pump of a physics laboratory. ${LACAILLE}`,
+  Aps: `A bird of paradise. ${DUTCH}`,
+  Aqr: 'A man who pours water from a jar. The Southern Fish drinks it.',
+  Aql: 'The eagle that carried Zeus’s thunderbolts. Bright Altair is its heart.',
+  Ara: 'The altar on which the Greek gods swore to stand together against the Titans. The Milky Way is its smoke.',
+  Ari: 'The ram with the golden fleece, which Jason and the Argonauts set out to find.',
+  Aur: 'A charioteer who carries a goat and her kids. The goat is bright Capella.',
+  Boo: 'The herdsman who drives the Great Bear around the pole. Follow the curve of the Big Dipper’s handle to find his brightest star, Arcturus.',
+  Cae: `A sculptor’s chisel, and one of the faintest constellations. ${LACAILLE}`,
+  Cam: 'A giraffe, big but faint. Petrus Plancius put it next to the bears around 1612.',
+  Cnc: 'The crab that pinched Hercules while he fought the Hydra. In the middle is the Beehive, a cluster you can see without a telescope.',
+  CVn: `Two dogs on the Herdsman’s leash. ${HEVELIUS}`,
+  CMa: 'The bigger of Orion’s two hunting dogs. It wears the brightest star of the night sky, Sirius.',
+  CMi: 'The smaller of Orion’s two hunting dogs. It is little more than two stars, one of them bright Procyon.',
+  Cap: 'Half goat and half fish. It is one of the oldest constellations, and goes back to ancient Babylon.',
+  Car: `The keel of a ship. ${ARGO} It holds Canopus, the second-brightest star of the night sky.`,
+  Cas: 'A vain queen of Greek myth, chained to her throne. Her five bright stars make a W, or an M when she hangs upside down.',
+  Cen: 'Half man and half horse: wise Chiron, who taught the Greek heroes. It holds the nearest star system, and wraps around the Southern Cross.',
+  Cep: 'The king beside Queen Cassiopeia. It looks like a child’s drawing of a house, with the roof toward the pole.',
+  Cet: 'The sea monster that was sent to eat Andromeda. Its best star, Mira, fades out of sight and comes back.',
+  Cha: `A chameleon, close to the southern pole of the sky. ${DUTCH}`,
+  Cir: `A pair of compasses, squeezed in beside the nearest star system. ${LACAILLE}`,
+  Col: 'The dove that Noah sent out from the ark. Petrus Plancius made it in 1592 from stars behind the Great Dog.',
+  Com: 'The hair that Queen Berenice of Egypt gave to the gods so that her husband would come home from war. Few constellations honor a real person.',
+  CrA: 'A small, neat curve of faint stars at the Archer’s feet.',
+  CrB: 'The crown of Princess Ariadne, thrown into the sky at her wedding. One of its stars, T Coronae Borealis, flares up about every 80 years. The last time was in 1946.',
+  Crv: 'Apollo sent the crow for water. It came back late, with a snake for an excuse. So it sits on the Water Serpent, next to a cup that it cannot reach.',
+  Crt: 'Apollo’s cup, set on the back of the Water Serpent, just out of the Crow’s reach.',
+  Cru: 'The smallest constellation of all, and on the flags of five countries. Its long side points to the southern pole of the sky.',
+  Cyg: 'A swan that flies down the Milky Way. Its brightest stars are also called the Northern Cross.',
+  Del: 'The dolphin that saved the poet Arion from drowning. It is small, and really looks like one.',
+  Dor: `The dolphinfish. It holds most of the Large Magellanic Cloud. ${DUTCH}`,
+  Dra: 'A dragon that winds around the northern pole of the sky. One of its stars was the pole star when the pyramids were built.',
+  Equ: 'The head of a small horse beside Pegasus. Only the Southern Cross is smaller.',
+  Eri: 'A long river that runs from Orion’s foot deep into the south, where it ends at bright Achernar.',
+  For: `A chemist’s furnace. Behind it lies a rich cluster of galaxies. ${LACAILLE}`,
+  Gem: 'The twins Castor and Pollux. Each December the Geminids, one of the best showers of shooting stars, seem to come from here.',
+  Gru: `A crane with a long neck. ${DUTCH}`,
+  Her: 'The strongest of the Greek heroes, upside down. On his side is M13, the great cluster of the northern sky.',
+  Hor: `A clock with a pendulum. ${LACAILLE}`,
+  Hya: 'The largest constellation of all: a water serpent that reaches more than a quarter of the way around the sky.',
+  Hyi: `A small water snake between the two Magellanic Clouds, not to be confused with the huge Hydra. ${DUTCH}`,
+  Ind: `A person with arrows. Nobody wrote down which people the mapmaker had in mind. ${DUTCH}`,
+  Lac: `A small zigzag of faint stars. ${HEVELIUS}`,
+  Leo: 'The lion that no weapon could harm, until Hercules strangled it. A backwards question mark makes its head and mane.',
+  LMi: `A few faint stars between the Lion and the Great Bear. ${HEVELIUS}`,
+  Lep: 'A hare at Orion’s feet, with his dogs close behind.',
+  Lib: 'A pair of scales, the only sign of the zodiac that is not alive. Its stars were once the Scorpion’s claws.',
+  Lup: 'A wild animal that the Centaur has speared. Only later did people decide that it was a wolf.',
+  Lyn: `Hevelius chose the name because it takes the eyes of a lynx to see it. ${HEVELIUS}`,
+  Lyr: 'The lyre of Orpheus, whose music moved even the god of the dead. Bright Vega leads it.',
+  Men: 'Table Mountain in South Africa, where Lacaille mapped the southern stars in the 1750s. The Large Magellanic Cloud hangs over it, like the mountain’s own white cloud. No constellation is fainter.',
+  Mic: `A microscope. ${LACAILLE}`,
+  Mon: 'A unicorn between Orion’s two dogs. It is faint, but the Milky Way runs right through it. Petrus Plancius added it around 1612.',
+  Mus: `A fly, just south of the Southern Cross. ${DUTCH}`,
+  Nor: `A carpenter’s square. ${LACAILLE}`,
+  Oct: `The instrument that sailors used to find their way. It holds the southern pole of the sky, which has no bright star to mark it. ${LACAILLE}`,
+  Oph: 'A healer who holds a snake. The Sun passes through it every December, though it is not one of the twelve signs of the zodiac.',
+  Ori: 'The hunter. Three bright stars in a row make his belt. It lies across the equator, so nearly everyone on Earth can see it.',
+  Pav: `A peacock. Its brightest star has the same name. ${DUTCH}`,
+  Peg: 'The winged horse that sprang from Medusa’s blood. Its body is the Great Square.',
+  Per: 'The hero who cut off Medusa’s head. The star Algol winks in it like an evil eye. Each August the Perseids, a shower of shooting stars, seem to come from here.',
+  Phe: `The bird that rises from its own ashes. ${DUTCH}`,
+  Pic: `A painter’s easel. ${LACAILLE}`,
+  Psc: 'Two fish tied together by a cord. The Sun is here on the first day of spring in the north.',
+  PsA: 'A fish that drinks what the Water Bearer pours out. Its mouth is bright Fomalhaut.',
+  Pup: `The stern of a ship. ${ARGO}`,
+  Pyx: 'A ship’s compass. Lacaille put it next to the ancient ship Argo in the 1750s, although the Greeks had no such thing.',
+  Ret: `The crosshairs in the eyepiece of Lacaille’s telescope. ${LACAILLE}`,
+  Sge: 'An arrow, small and easy to believe. Some say that Hercules shot it.',
+  Sgr: 'An archer, half man and half horse. His brightest stars look more like a teapot. The steam from its spout is the Milky Way, and behind it is the middle of our galaxy.',
+  Sco: 'The scorpion that killed Orion. The gods put the two on opposite sides of the sky, so one sets as the other rises. Red Antares is its heart.',
+  Scl: `A sculptor’s workshop. Here we look straight up out of our galaxy’s disk, so there are few stars and many other galaxies. ${LACAILLE}`,
+  Sct: 'The shield of King John Sobieski of Poland, who saved Vienna in 1683. Johannes Hevelius added it the year after.',
+  Ser: 'A snake in the hands of the Serpent Bearer. It is the only constellation in two pieces, a head and a tail, with him in between.',
+  Sex: 'The instrument with which Johannes Hevelius measured the stars. His was lost when his observatory burned down in 1679.',
+  Tau: 'A bull that charges at Orion. The V of its face is the nearest star cluster, the Hyades, and the Pleiades ride on its shoulder.',
+  Tel: `A telescope. ${LACAILLE}`,
+  Tri: 'Small and plain, but known to the ancient Greeks. It holds the Triangulum Galaxy, one of the nearest.',
+  TrA: `A brighter triangle than the one in the north. ${DUTCH}`,
+  Tuc: `A toucan. It holds the Small Magellanic Cloud. ${DUTCH}`,
+  UMa: 'The great bear. Seven of its stars make the Big Dipper, also called the Plough. The two at the end of the bowl point to the North Star.',
+  UMi: 'The little bear, also called the Little Dipper. The North Star is the tip of its tail.',
+  Vel: `The sails of a ship. ${ARGO}`,
+  Vir: 'A goddess of the harvest with an ear of wheat, bright Spica. Behind her is the Virgo Cluster, more than a thousand galaxies.',
+  Vol: `A flying fish, chased by the Dolphinfish. ${DUTCH}`,
+  Vul: `A little fox. The first pulsar, a dead star that ticks like a clock, was found here in 1967. ${HEVELIUS}`,
+};
+
+const MONTHS = 'January February March April May June July August September October November December'.split(' ');
+/** The month in which something at this right ascension is highest at about nine in the evening. */
+export const bestMonth = ra => MONTHS[Math.floor((ra / 30 + 10.15) % 12)];
+
+/** `brightest` is a star's name, `lat` the latitude we look from. */
+export function describe(c, { brightest, lat }) {
+  const highest = 90 - Math.abs(lat - c.dec),
+    rises =
+      highest < 5
+        ? 'Never, from your latitude'
+        : Math.abs(lat + c.dec) > 95
+          ? 'All year, at any hour of the night'
+          : `Best on ${bestMonth(c.ra)} evenings`;
+  return {
+    text: [STORY[c.id]],
+    facts: [
+      c.en !== c.name && ['In English', c.en],
+      ['Brightest star', brightest],
+      ['When to look', rises],
+    ],
+  };
+}

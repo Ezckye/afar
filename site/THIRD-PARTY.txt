@@ -70,6 +70,43 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
+=== Distances, kinds and sizes of stars, clusters and galaxies (site/data/starfacts.bin, stardetails.json, starnames.json and objects.json) ===
+Put together by tools/make-facts.py from these, with corrections listed there:
+
+HYG star database 4.1, David Nash, https://www.astronexus.com/projects/hyg, CC BY-SA 4.0
+OpenNGC, Mattia Verga, https://github.com/mattiaverga/OpenNGC, CC BY-SA 4.0
+Open Exoplanet Catalogue, https://github.com/OpenExoplanetCatalogue, MIT License, below
+Celestia, https://github.com/CelestiaProject/CelestiaContent:
+  galaxies.dsc, Copyright 2003, 2005 Chris Laurel, 2005-2008 Fridger Schrempp, 2021 SevenSpheres, 2025 Andrew Tribick, GPL-2.0-or-later
+  globulars.dsc, Copyright 2008-2009 Fridger Schrempp, 2019 pirogronian, 2023-2024 Elvis O. Mendes, 2023 Andrew Tribick, GPL-2.0-or-later
+  openclusters.dsc, Perren et al. (2023), https://doi.org/10.1093/mnras/stad2826, 2020 SevenSpheres, 2023-2026 Elvis O. Mendes, CC BY 4.0
+
+starfacts.bin, stardetails.json and starnames.json may be used under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/.
+objects.json may be used under the GNU GPL 3, like the rest of this site.
+
+The MIT License (MIT)
+
+Copyright (c) 2014 Open Exoplanet Catalogue
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
 === Martian Grotesk (site/fonts/martian-grotesk.woff2, reduced to the characters this site uses) ===
 SIL Open Font License 1.1, in site/fonts/LICENSE.txt
 

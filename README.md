@@ -16,6 +16,8 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Deep sky.** See what the Webb telescope is looking at this minute. Browse 2,700 Webb and Hubble photos, each pinned to the exact place it was taken, and zoom from the whole sky into any of them. Switch to infrared or gamma rays.
 
+**Press anything.** All 17,000 satellites, 26,000 stars, 88 constellations and 670 nebulae, clusters and galaxies have a short description: what it is, how far, and what was happening on Earth when its light set out.
+
 ## How right is it?
 
 Everything is checked against someone else's answer, not its own. The first four are tests that run before every release.
@@ -59,6 +61,7 @@ The site is plain HTML, CSS and JavaScript modules, drawn with WebGL 2. No frame
 site/js/           the math: orbits, planets, storms, light time, places, wording
 site/js/gl/        shaders: globes, solar wind, eruptions, stars, sky photographs
 site/js/scene/     what gets drawn, layer by layer
+site/js/about/     what there is to say about each satellite, star, galaxy and world
 site/js/app/       buttons, cards, search, links
 tools/             fetches the data and checks it
 test/              the comparisons above, and the rest
@@ -88,6 +91,7 @@ Some parts that were fun to work out:
 | Earth and its clouds | NASA GIBS |
 | Planet maps | [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0, and NASA |
 | Stars, constellations, nebulae | [d3-celestial](https://github.com/ofrohn/d3-celestial), checked against SIMBAD |
+| Their distances, kinds and sizes | [HYG](https://www.astronexus.com/projects/hyg) and [OpenNGC](https://github.com/mattiaverga/OpenNGC), CC BY-SA 4.0, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Open Exoplanet Catalogue](https://github.com/OpenExoplanetCatalogue/open_exoplanet_catalogue) |
 | Cities, cloud forecast | Natural Earth, [Open-Meteo](https://open-meteo.com/) |
 
 Built with [satellite.js](https://github.com/shashwatak/satellite-js), [astronomy-engine](https://github.com/cosinekitty/astronomy) and the typeface [Martian Grotesk](https://github.com/evilmartians/grotesk). Their licenses are in [THIRD-PARTY.txt](site/THIRD-PARTY.txt).

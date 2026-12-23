@@ -1,7 +1,8 @@
 // What the card says in each view, when nothing in particular is open.
 import { state, scene } from '../state.js';
 import { time, clock, HOUR, DAY } from '../time.js';
-import { KINDS } from '../../scene/satellites.js';
+import { KINDS } from '../../about/satellites.js';
+import { COLOR } from '../../scene/satellites.js';
 import { C, PLANETS } from '../../astro.js';
 import { SITES } from '../../dsn.js';
 import { family } from '../../photos.js';
@@ -37,7 +38,7 @@ function auroraLine() {
 const kinds = () =>
   `<h3>Show</h3><div class="checks">${KINDS.map(
     (kind, i) =>
-      `<label><input type="checkbox" data-kind="${i}" ${scene.satellites.shown[i] ? 'checked' : ''}>${kind}<small>${num(state.kindCounts?.[i] ?? 0)}</small></label>`,
+      `<label><input type="checkbox" data-kind="${i}" ${scene.satellites.shown[i] ? 'checked' : ''}><i style="background:rgb(${COLOR[i].map(c => Math.round(c * 255))})"></i>${kind}<small>${num(state.kindCounts?.[i] ?? 0)}</small></label>`,
   ).join('')}</div>`;
 
 export function overhead() {

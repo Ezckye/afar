@@ -4,7 +4,7 @@ import { HOUR } from './time.js';
 import { PLANETS, planet, earth } from '../astro.js';
 import { sub, toSky } from '../math.js';
 import { Constellation } from '../vendor/astronomy.js';
-import { bodyIn, subject, titleCase } from '../words.js';
+import { bodyIn, subject, upper } from '../words.js';
 
 const MOONS = /ganymede|europa|callisto|titan|enceladus|triton|charon|\bio\b/i;
 
@@ -31,13 +31,13 @@ export function subjectOf(visit) {
   const satellite = visit.target.match(MOONS)?.[0];
   return (
     PLANETS[body].name +
-    (satellite && body !== satellite.toLowerCase() ? `’s moon ${titleCase(satellite)}` : '')
+    (satellite && body !== satellite.toLowerCase() ? `’s moon ${upper(satellite.toLowerCase())}` : '')
   );
 }
 
-/** The constellation a spot is in, in Latin and English. */
+/** The constellation a spot is in: its Latin and English names, and its place in our list. */
 export function constellationAt({ ra, dec }) {
   const c = Constellation(ra / 15, dec),
-    ours = scene.sky.constellations?.find(x => x.id.toLowerCase().startsWith(c.symbol.toLowerCase()));
-  return { latin: c.name, english: ours?.en };
+    i = scene.sky.constellations?.findIndex(x => x.id === c.symbol) ?? -1;
+  return { latin: c.name, english: scene.sky.constellations?.[i]?.en, i };
 }

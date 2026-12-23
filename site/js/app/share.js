@@ -1,7 +1,8 @@
 // Links that open the page on exactly what you are looking at, and messages sent at the speed of light.
 import { state, scene, changed, toast, $ } from './state.js';
 import { goLive, DAY } from './time.js';
-import { choose, go, lookUp, openCard } from './navigate.js';
+import { choose, go, lookUp, openCard, findInSky } from './navigate.js';
+import { spotAt } from './spots.js';
 import { PLANETS } from '../astro.js';
 import { fromSky } from '../math.js';
 
@@ -14,9 +15,10 @@ const ADDRESS = {
   world: key => `world/${key}`,
   photo: p => `photo/${p.tel}/${p.id}`,
   sat: i => `satellite/${state.data.satellites.id[i]}`,
-  spot: s => `sky/${s.ra.toFixed(4)}/${s.dec.toFixed(4)}/${encodeURIComponent(s.name)}`,
+  spot: s => (s.key ? `sky/${s.key}` : `sky/${s.ra.toFixed(4)}/${s.dec.toFixed(4)}/${encodeURIComponent(s.name)}`),
   hello: () => helloAddress(scene.signals.hello),
 };
+const isWorld = key => !!PLANETS[key] || key === 'sun' || key === 'moon';
 const VIEW = { overhead: '', ground: 'tonight', out: 'out', sky: 'sky' };
 let ours = false; // true while we are the ones changing the address
 export function updateAddress() {
@@ -44,7 +46,7 @@ export function openAddress() {
     out: () => go('out'),
     tonight: () => lookUp(),
     craft: () => fleet.byKey.has(a) && choose({ craft: a }),
-    world: () => (PLANETS[a] || a === 'sun' || a === 'moon') && choose({ world: a }),
+    world: () => isWorld(a) && choose({ world: a }),
     photo() {
       const p = state.data.photos?.photos.find(p => p.tel === a && p.id === b);
       return p && choose({ photo: p });
@@ -55,10 +57,12 @@ export function openAddress() {
     },
     sky() {
       if (!a) return go('sky');
+      if (isWorld(a)) return findInSky(a);
       const ra = ((parseFloat(a) % 360) + 360) % 360,
         dec = parseFloat(b);
       if (!Number.isFinite(ra) || !(Math.abs(dec) <= 90)) return false;
-      return choose({ spot: { ra, dec, dir: fromSky(ra, dec), name: clean(c || 'A spot in the sky') } });
+      const name = clean(c || 'A spot in the sky');
+      return choose({ spot: spotAt(ra, dec, name) ?? { ra, dec, dir: fromSky(ra, dec), name } });
     },
     hello() {
       const at = parseInt(b, 36) * 1000;

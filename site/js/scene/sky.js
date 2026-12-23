@@ -13,6 +13,17 @@ function starColor(blueToRed) {
   return t < 0.35 ? mix(cold, white, t / 0.35) : mix(white, warm, (t - 0.35) / 0.65);
 }
 
+/** What people look for first gets its name at any zoom, the next lot once we lean in a little, and the rest closer still. */
+const FIRST =
+    'M31,M33,M42,M45,M44,M13,M8,M24,LMC,SMC,NGC 104,NGC 5139,NGC 3372,NGC 7000,NGC 869,Mel 111,IC 2602,C 99'.split(','),
+  NEXT =
+    'M1,M2,M3,M4,M5,M6,M7,M11,M15,M16,M17,M20,M22,M27,M35,M37,M41,M46,M51,M57,M63,M64,M66,M67,M74,M77,M78,M81,M82,M83,M87,M92,M94,M97,M101,M104,M106,NGC 253,NGC 281,NGC 884,NGC 891,NGC 1499,NGC 2070,NGC 2237,NGC 2244,NGC 2264,NGC 4565,NGC 4755,NGC 5128,NGC 6543,NGC 6888,NGC 6960,NGC 6992,NGC 7293,NGC 7331,NGC 7635,IC 434,IC 1396,IC 1805,IC 1848,IC 5070,B 33,B 78,Mel 20,Mel 25'.split(
+      ',',
+    ),
+  CLOSER = [Infinity, 40, 20, 9]; // the widest view, in degrees, in which each lot is named
+const levelOf = ([, code, , , , size, mag]) =>
+  FIRST.includes(code) ? 0 : NEXT.includes(code) ? 1 : size > 25 || (mag && mag < 7.5) ? 2 : 3;
+
 export function skyLayer(studio) {
   const { draw } = studio,
     tiles = skyTiles(studio.gl, { changed: studio.touch });
@@ -21,7 +32,11 @@ export function skyLayer(studio) {
   const layer = {
     stars: null,
     names: null,
+    /** Letters and numbers of stars that have no name: [star, text]. */
+    letters: [],
     constellations: null,
+    /** Nebulae, clusters and galaxies. */
+    things: null,
     photos: [],
     survey: 'visible',
     lines: true,
@@ -52,16 +67,29 @@ export function skyLayer(studio) {
       layer.constellations = list.map(c => ({ ...c, dir: fromSky(c.ra, c.dec), rays: c.lines.map(pairs) }));
       studio.touch();
     },
+    /** `list` is objects.json. */
+    setThings(list) {
+      layer.things = list.map((row, i) => ({
+        i,
+        name: row[0],
+        dir: fromSky(row[3], row[4]),
+        size: row[5],
+        mag: row[6] ?? 9,
+        level: levelOf(row),
+      }));
+      studio.touch();
+    },
     setPhotos(list) {
       for (const p of list) if (p.ra !== undefined) p.dir = photoCentre(p);
       layer.photos = list;
       studio.touch();
     },
 
-    /** `open` is the photo being looked at. `to` is where we are flying, if we are: { dir, fov }. */
-    draw(f, open, to) {
+    /** `chosen` is the photo or the spot being looked at. `to` is where we are flying, if we are: { dir, fov }. */
+    draw(f, chosen, to) {
       const { sky, fov, view } = f,
-        lean = Math.max(0, Math.log2(45 / fov)), // how far we have leaned in
+        open = chosen?.photo,
+        lean = leanOf(f),
         photo = smooth(34, 15, fov) * sky * (1 - 0.9 * f.daylight * f.ground),
         // Darker as we lean in, to match the photographs that take over from it.
         dim = lerp(0.24, 0.95 * lerp(1, 0.4, smooth(36, 12, fov)), sky) * f.exposure ** 1.6;
@@ -93,56 +121,110 @@ export function skyLayer(studio) {
           uBall: f.hide,
         });
       }
-      if (sky > 0.3) nameThings(f, lean);
+      if (sky > 0.3) nameThings(f, lean, chosen?.spot);
       waiting = loading;
     },
     /** Fetch the pictures this frame asked for. */
     fetch() {
       waiting += tiles.pump();
     },
+    /** What is at this point of the picture: { star } or { thing }, or null. */
+    pick(f, x, y, reach) {
+      const faintest = 4 + leanOf(f) * 1.4, // a wide view has more stars than anyone could aim at
+        edge = Math.cos(Math.min(3, f.reach * RAD));
+      let best = null,
+        least = 1;
+      const consider = (found, score) => {
+        if (score < least) [best, least] = [found, score];
+      };
+      const off = dir => {
+        const at = dot(dir, f.fwd) > edge && !f.behindHills(dir) && f.screen(dir);
+        return at ? Math.hypot(at.x - x, at.y - y) : Infinity;
+      };
+      for (const [i, star] of (layer.stars ?? []).entries()) {
+        if (star.mag > faintest) break; // the brightest come first
+        const d = off(star.dir);
+        if (d < reach) consider({ star: i }, (d / reach) * 0.7 + clamp((star.mag - faintest + 3) / 3) * 0.25);
+      }
+      for (const t of layer.things ?? []) {
+        const r = widthOn(f, t) / 2;
+        if ((f.fov > CLOSER[t.level] && r < 12) || (f.ground && t.level) || r > f.px.h / f.px.ratio) continue;
+        const d = off(t.dir);
+        if (d < reach) consider({ thing: t.i }, (d / reach) * 0.7 + 0.1);
+        else if (d < r) consider({ thing: t.i }, 0.6 + (d / r) * 0.3 + (r / f.px.h) * 0.1); // the smaller one, if there are two
+      }
+      return best;
+    },
+    /** Where a star or a thing is on the screen now, with its radius. Null if it can't be seen. */
+    spotOf(f, { star, thing }) {
+      const t = thing === undefined ? layer.stars[star] : layer.things[thing],
+        at = f.screen(t.dir);
+      return at && { ...at, size: thing === undefined ? 0 : widthOn(f, t) / 2 };
+    },
   };
+  /** How far we have leaned in, in steps of two. */
+  const leanOf = f => Math.max(0, Math.log2(45 / f.fov));
+  /** How wide a thing looks, in CSS pixels. */
+  const widthOn = (f, t) => ((t.size / 60 / f.fov) * f.px.h) / f.px.ratio;
 
-  function nameThings(f, lean) {
+  /** `spot` is what is open in the card. */
+  function nameThings(f, lean, spot) {
     const { sky, fov } = f,
       clear = (1 - smooth(0.3, 0.9, f.daylight)) * smooth(0.6, 1, f.exposure);
     if (layer.constellations && layer.lines && fov > 6 && clear > 0) {
       const strength = sky * smooth(6, 18, fov) * clear,
         lines = lineBatch(f.px.ratio),
         reach = Math.cos(Math.min(3, f.reach * RAD + 0.5));
-      for (const c of layer.constellations) {
+      const chosen = layer.constellations[spot?.con]?.id;
+      for (const [i, c] of layer.constellations.entries()) {
         if (dot(c.dir, f.fwd) < reach) continue;
-        for (const ray of c.rays) lines.path(ray, [0.8, 0.88, 1, 0.26 * strength]);
+        const on = c.id === chosen; // the Serpent is in two pieces
+        for (const ray of c.rays) lines.path(ray, [0.8, 0.88, 1, (on ? 0.8 : 0.26) * strength], { width: on ? 1.5 : 1 });
         const at = f.screen(c.dir);
         if (at && fov < 100 && !f.behindHills(c.dir))
           f.label({
-            id: 'con' + c.id,
+            id: 'con' + i,
             ...at,
             text: c.en,
-            kind: 'constellation',
-            rank: 1 + (4 - c.rank) * 0.1,
-            fade: strength * 0.8,
+            kind: on ? 'constellation chosen' : 'constellation',
+            rank: on ? 12 : 1 + (4 - c.rank) * 0.1,
+            fade: strength * (on ? 1 : 0.8),
+            act: { con: i },
           });
       }
       draw.drawLines(f, lines.list);
     }
-    if (layer.names && layer.stars && fov > 3 && clear > 0)
-      for (const [i, name] of layer.names) {
-        const star = layer.stars[i];
-        if (!star || star.mag > 1.3 + lean * 1.1 || dot(star.dir, f.fwd) < 0.3 || f.behindHills(star.dir))
-          continue;
-        const at = f.screen(star.dir),
-          act = { sky: { ra: star.ra, dec: star.dec } };
-        if (at)
-          f.label({
-            id: 'star' + i,
-            ...at,
-            text: name,
-            kind: 'star',
-            rank: 3 - star.mag * 0.2,
-            fade: sky * clear,
-            act,
-          });
+    const place = (dir, label) => {
+      const at = dot(dir, f.fwd) > 0.3 && !f.behindHills(dir) && f.screen(dir);
+      if (at) f.label({ ...at, fade: sky * clear, ...label });
+    };
+    const nameStar = ([i, text], faintest, rank) => {
+      const star = layer.stars[i];
+      if (star?.mag < faintest && i !== spot?.star)
+        place(star.dir, { id: 'star' + i, text, kind: 'star', rank: rank - star.mag * 0.2, act: { star: i } });
+    };
+    if (layer.names && layer.stars && fov > 3 && clear > 0) {
+      for (const name of layer.names) nameStar(name, 1.3 + lean * 1.1, 3);
+      if (fov < 16) for (const letter of layer.letters) nameStar(letter, 2 + lean * 1.1, 2);
+    }
+    if (clear > 0)
+      for (const t of layer.things ?? []) {
+        const wide = widthOn(f, t);
+        if (fov > CLOSER[t.level] || (f.ground && (t.level || t.mag > 4.6)) || wide > 260 || t.i === spot?.thing) continue;
+        place(t.dir, {
+          id: 'thing' + t.i,
+          text: t.name,
+          kind: 'thing',
+          rank: 2.5 - t.level * 0.25 - t.mag * 0.02,
+          fade: sky * clear * smooth(260, 160, wide),
+          act: { thing: t.i },
+        });
       }
+    if (spot && !spot.key && spot.con === undefined) {
+      // A ring around what is open, unless it is big enough to see for itself.
+      const wide = widthOn(f, { size: spot.size ?? 0 });
+      place(spot.dir, { id: 'found', text: spot.name, kind: 'found', rank: 17, fade: sky * smooth(150, 70, wide) });
+    }
     if (layer.aim && !f.ground) {
       const at = f.screen(layer.aim.dir);
       if (at)

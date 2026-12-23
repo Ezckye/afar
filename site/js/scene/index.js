@@ -68,7 +68,7 @@ export async function createScene(canvas) {
 
     const { view } = camera,
       to = camera.flying && view.mode === 'sky' ? { dir: fromSky(view.ra, view.dec), fov: view.fov } : null;
-    sky.draw(f, chosen?.photo, to);
+    sky.draw(f, chosen, to);
     if (f.space > 0) drawSpace(f, world, chosen);
     if (f.sky > 0.02) worlds.drawInSky(f, here ? here.site : earth(ms), chosen?.inSky);
     if (here) {
@@ -135,9 +135,11 @@ export async function createScene(canvas) {
     };
     if (scene.place)
       pin(scene.place, { id: 'here', text: scene.place.name, kind: 'here', rank: 13, act: { ground: true } });
-    for (const s of Object.values(SITES))
-      if (signals.linksAt(f.ms).some(l => l.site === s.key))
-        pin(s, { id: 'site' + s.key, text: s.name, kind: 'site', rank: 6, act: { antennas: true } });
+    for (const s of Object.values(SITES)) {
+      const on = chosen?.site === s.key;
+      if (on || signals.linksAt(f.ms).some(l => l.site === s.key))
+        pin(s, { id: 'site' + s.key, text: s.name, kind: 'site', rank: on ? 25 : 6, on, act: { site: s.key } });
+    }
     satellites.draw(f, { centre: at, sun: f.sun, fade: near, chosen: chosen?.sat });
   }
 
@@ -150,7 +152,7 @@ export async function createScene(canvas) {
     signals,
     land,
     place: null,
-    /** What is picked out: { craft }, { sat }, { storm }, { photo } or { inSky }. */
+    /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site } or { inSky }. */
     chosen: null,
     /** How much of the picture the card hides, as shares of its width and height. */
     cover: { right: 0, bottom: 0 },
@@ -200,6 +202,10 @@ export async function createScene(canvas) {
         const i = satellites.pick(last, atHome.at, x, y, reach);
         if (i !== null) return { sat: i };
       }
+      if (last.sky > 0.9) {
+        const world = worlds.inSky.find(w => Math.hypot(w.x - x, w.y - y) < w.size + reach / 2);
+        return world ? { inSky: world.key } : sky.pick(last, x, y, reach);
+      }
       if (last.space < 0.9) return null;
       let best = null;
       for (const w of worlds.place(last, where)) {
@@ -215,9 +221,12 @@ export async function createScene(canvas) {
       return best && { world: best.key };
     },
     /** Where something that was picked is on the screen now, with its radius if it is a ball. Null if it can't be seen. */
-    spotOf({ sat, world }) {
+    spotOf(picked) {
+      const { sat, world, inSky } = picked;
       if (!last || camera.flying) return null;
       if (sat !== undefined) return atHome && satellites.spotOf(last, atHome.at, sat);
+      if (inSky) return worlds.inSky.find(w => w.key === inSky) ?? null;
+      if (world === undefined) return last.sky > 0.9 ? sky.spotOf(last, picked) : null;
       const w = worlds.place(last, where).find(w => w.key === world),
         on = w && last.screen(w.at);
       return on ? { ...on, size: w.size } : null;

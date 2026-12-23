@@ -124,3 +124,10 @@ test('the one being looked at is named at once', () => {
   for (let f = 60; f < 72; f++) placer.step([...crowd, chosen], { width: WIDTH, now: f * FRAME, dt: FRAME });
   assert.ok(placer.known.get('new').word > 0.9, 'within a fifth of a second');
 });
+
+test('names come up on a computer that manages only five frames a second', () => {
+  const placer = makePlacer(widthOf),
+    list = sky(12).map(t => ({ ...t, ...at(300)(t) }));
+  for (let now = 0; now < 3000; now += 200) placer.step(list, { width: WIDTH, now, dt: 100 });
+  assert.ok([...placer.known.values()].filter(o => o.word > 0.9).length > 5);
+});

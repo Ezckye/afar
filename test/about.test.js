@@ -1,0 +1,158 @@
+// There is something to say about everything that can be opened, and it reads like a sentence.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as satellites from '../site/js/about/satellites.js';
+import * as stars from '../site/js/about/stars.js';
+import * as objects from '../site/js/about/objects.js';
+import * as constellations from '../site/js/about/constellations.js';
+import * as craft from '../site/js/about/craft.js';
+import * as directory from '../site/js/about/directory.js';
+import { WORLDS } from '../site/js/about/worlds.js';
+import { lightLeft } from '../site/js/about/light.js';
+import { LOOPERS } from '../site/js/craft.js';
+import { SITES } from '../site/js/dsn.js';
+import { PLANETS } from '../site/js/astro.js';
+import { parseSesame } from '../site/js/feeds.js';
+import { satelliteName } from '../site/js/words.js';
+
+const file = name => readFileSync(new URL(`../site/data/${name}`, import.meta.url)),
+  data = name => JSON.parse(file(`${name}.json`));
+
+/** Whole sentences, typed properly, with nothing missing from the middle. */
+function reads(text, whose) {
+  assert.match(text, /^[“\d\p{Lu}].*[.”]$/su, `${whose}: ${text}`);
+  assert.doesNotMatch(text, /undefined|null|NaN|Infinity|[—'"]| {2}|\.\./, `${whose}: ${text}`);
+}
+function describes({ text, facts }, whose) {
+  assert.ok(text.length, `${whose} has a description`);
+  for (const t of text) reads(t, whose);
+  for (const [label, value] of facts.filter(Boolean)) {
+    assert.match(label, /^\p{Lu}/u, whose);
+    assert.ok(value !== undefined && value !== '', `${whose}: ${label}`);
+    assert.doesNotMatch(String(value), /undefined|null|NaN|Infinity/, `${whose}: ${label} ${value}`);
+  }
+}
+/** Every story belongs to something, so none is lost when a name changes. */
+const allTold = (stories, names) => {
+  for (const key of Object.keys(stories)) assert.ok(names.has(key), `nothing is called ${key}`);
+};
+
+test('every satellite has a description', () => {
+  const list = data('satellites'),
+    sorted = list.name.map(satellites.sort),
+    lines = new Set(sorted.map(s => s.line));
+  list.sorted = sorted;
+  for (let i = 0; i < list.count; i++) reads(satellites.describe(list, i), list.name[i]);
+  for (const { kind } of sorted) assert.ok(satellites.KINDS[kind]);
+  assert.ok(lines.size > 0.8 * Math.max(...lines), 'most of the lines written by hand are in use');
+});
+
+test('satellites are sorted by what they do', () => {
+  const kind = name => satellites.KINDS[satellites.sort(name).kind];
+  assert.equal(kind('COSMOS 2433 [GLONASS-M]'), kind('NAVSTAR 43 (USA 132)'));
+  assert.equal(kind('ONEWEB-0012'), kind('KUIPER-00008'));
+  assert.notEqual(kind('TERRASAR-X'), kind('SKYTERRA 1'));
+});
+
+test('satellite names are spelled the way their makers spell them', () => {
+  for (const [listed, name] of [
+    ['COSMOS 2433 [GLONASS-M]', 'Cosmos 2433 (GLONASS-M)'],
+    ['GRACE-FO 1', 'GRACE-FO 1'],
+    ['ONEWEB-0012', 'OneWeb-0012'],
+    ['COSMO-SKYMED 1', 'COSMO-SkyMed 1'],
+    ["ES'HAIL 1", "Es'hail 1"],
+    ['2023-085AD', '2023-085AD'],
+    ['OUT OF THE BOX (OOTB)', 'Out of the Box (OOTB)'],
+    ['KONDOR-FKA NO. 1', 'Kondor-FKA No. 1'],
+  ])
+    assert.equal(satelliteName(listed), name);
+});
+
+test('every star has a description', () => {
+  const sky = file('stars.bin'),
+    facts = file('starfacts.bin'),
+    { names: letters, planets } = data('stardetails'),
+    names = new Map(data('starnames')),
+    letter = new Map(letters.map(([i, l, con]) => [i, `${l} ${con}`])),
+    around = new Map(planets);
+  assert.equal(facts.length, sky.length);
+  const all = Array.from({ length: sky.length / 8 }, (_, i) => ({
+    name: names.get(i),
+    code: letter.get(i),
+    planets: around.get(i),
+    mag: sky.readInt16LE(i * 8 + 4) / 1000,
+    ly: facts.readUInt16LE(i * 8) ? 2 ** (facts.readUInt16LE(i * 8) / 4000) : null,
+    kind: facts[i * 8 + 2],
+    size: facts[i * 8 + 3],
+    hip: facts.readUInt32LE(i * 8 + 4),
+  }));
+  for (const s of all) describes(stars.describe(s), s.name ?? s.code ?? `HIP ${s.hip}`);
+  allTold(stars.STORY, new Set(all.flatMap(s => [s.name, s.code, `HIP ${s.hip}`])));
+  const { ly } = all.find(s => s.name === 'Sirius');
+  assert.ok(Math.abs(ly - 8.6) < 0.05);
+});
+
+test('every nebula, cluster and galaxy has a description', () => {
+  const list = data('objects');
+  for (const o of list) describes(objects.describe(o), o[0]);
+  allTold(objects.STORY, new Set(list.flatMap(o => [o[0], o[1]])));
+});
+
+test('every constellation has a description', () => {
+  const list = data('constellations'),
+    ids = new Set(list.map(c => c.id));
+  assert.equal(ids.size, 88); // the Serpent is listed twice, because it is in two pieces
+  for (const c of list) describes(constellations.describe(c, { brightest: 'One of them', lat: 31 }), c.name);
+  allTold(constellations.STORY, ids);
+  assert.equal(constellations.bestMonth(84), 'January'); // Orion
+  assert.equal(constellations.bestMonth(283), 'August'); // Sagittarius
+});
+
+test('every spacecraft, antenna site and world has a description', () => {
+  const fleet = [...data('spacecraft').craft, ...LOOPERS];
+  for (const { key, name, what } of fleet) {
+    reads(craft.STORY[key], name);
+    reads(what, name);
+  }
+  allTold(craft.STORY, new Set(fleet.map(c => c.key)));
+  for (const key in SITES) for (const text of craft.SITE[key]) reads(text, key);
+  for (const key of ['sun', 'moon', ...Object.keys(PLANETS)]) describes({ ...WORLDS[key], text: [WORLDS[key].text].flat() }, key);
+});
+
+test('light left the stars in the right year', () => {
+  assert.equal(lightLeft(36.5, 2026.98), 'In 1990, the year the Hubble telescope was launched');
+  for (let ly = 1; ly < 1e10; ly *= 1.01) {
+    const said = lightLeft(ly, 2026.98),
+      year = +said.match(/^(?:In|Around) (\d{4})\b/)?.[1];
+    if (year) assert.ok(Math.abs(2026.98 - ly - year) <= Math.max(1, ly * 0.03), `${ly.toFixed(1)} light-years: ${said}`);
+    assert.doesNotMatch(said, /undefined|NaN/);
+  }
+});
+
+test('the astronomers’ directory is read correctly', () => {
+  // The example in its manual: https://vizier.cds.unistra.fr/doc/sesame.htx
+  const found = parseSesame(
+    [
+      '# hd 224891 #Q2445867',
+      '#=S=Simbad: 1 #1',
+      '%@ 2516',
+      '%C.0 *',
+      '%J 0.39988458 +72.23661528 (8) = 00:01:35.97 +72:14:11.8',
+      '%J.E [0.44 0.42 90] A 2007A&A...474..653V',
+      '%P -5.80 -13.02 [0.50 0.45 90] A 2007A&A...474..653V',
+      '%X 5.07 [0.70] A 1997A&A...323L..49P',
+      '%V v -13.32 B [0.22] 2005A&A...430..165F',
+      '%S K0 D ~',
+      '%I.0 HD 224891',
+    ].join('\n'),
+    'hd 224891',
+  );
+  assert.equal(found.name, 'HD 224891');
+  assert.equal(found.type, '*');
+  assert.equal(found.parallax, 5.07);
+  assert.equal(found.z, null);
+  assert.ok(Math.abs(found.dec - 72.2366) < 1e-3);
+  describes(directory.describe(found), found.name);
+  assert.equal(parseSesame('#! nothing found', 'x'), null);
+});

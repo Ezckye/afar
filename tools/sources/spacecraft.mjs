@@ -94,7 +94,7 @@ export const CRAFT = [
     launched: 2021,
     around: 'sun',
     days: 4,
-    what: 'Visiting the Trojan asteroids that share Jupiter’s orbit.',
+    what: 'Among the Trojan asteroids that share Jupiter’s path around the Sun.',
   },
   {
     key: 'psyche',
@@ -114,7 +114,7 @@ export const CRAFT = [
     launched: 2024,
     around: 'sun',
     days: 2,
-    what: 'Going back to the asteroid that NASA’s DART hit in 2022, to see what the crash did.',
+    what: 'At the pair of asteroids that NASA’s DART hit in 2022, to see what the crash did.',
   },
   {
     key: 'hayabusa2',
@@ -154,7 +154,7 @@ export const CRAFT = [
     launched: 2025,
     around: 'sun',
     days: 1,
-    what: 'One of two small twins going to Mars to study how the Sun strips its air away.',
+    what: 'One of two small twins on their way to Mars, to study how the Sun strips its air away.',
   },
   {
     key: 'escapadeg',
@@ -164,7 +164,7 @@ export const CRAFT = [
     launched: 2025,
     around: 'sun',
     days: 1,
-    what: 'One of two small twins going to Mars to study how the Sun strips its air away.',
+    what: 'One of two small twins on their way to Mars, to study how the Sun strips its air away.',
   },
   {
     key: 'parker',
@@ -202,9 +202,8 @@ export const CRAFT = [
     name: 'BepiColombo',
     dsn: ['BEPI'],
     launched: 2018,
-    around: 'sun',
-    days: 0.5,
-    what: 'Europe and Japan’s mission to Mercury.',
+    at: 'mercury',
+    what: 'Europe and Japan’s mission to Mercury. It arrived in November 2026.',
   },
   {
     key: 'mro',
@@ -222,7 +221,8 @@ export const CRAFT = [
     dsn: ['MVN'],
     launched: 2013,
     at: 'mars',
-    what: 'Studies how Mars lost its air.',
+    silent: 2025,
+    what: 'For eleven years it studied how Mars lost its air. NASA lost contact in December 2025.',
   },
   {
     key: 'odyssey',
@@ -231,7 +231,8 @@ export const CRAFT = [
     dsn: ['M01O', 'M01S'],
     launched: 2001,
     at: 'mars',
-    what: 'The longest-lived craft ever sent to Mars.',
+    silent: 2026,
+    what: 'Worked at Mars for 25 years, longer than any other craft. NASA ended the mission in December 2026.',
   },
   {
     key: 'mex',
@@ -346,7 +347,7 @@ export const CRAFT = [
     launched: 2015,
     around: 'earth',
     days: 2,
-    what: 'Watches the solar wind and photographs the whole sunlit side of Earth.',
+    what: 'Photographs the whole sunlit side of Earth, and tastes the solar wind.',
   },
   {
     key: 'swfo',

@@ -21,15 +21,15 @@ void main() {
 
 const SAT_V = `${LENS}${BEHIND}
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aV; layout(location=2) in vec3 aQ; layout(location=3) in vec3 aW; layout(location=4) in vec4 aLook;
-uniform mat3 uTurn; uniform vec3 uCentre, uSun; uniform float uT, uStep, uPx, uFade, uSize, uScale, uEarth; uniform float uShow[8]; out vec3 vC; out float vA;
+uniform mat3 uTurn; uniform vec3 uCentre, uSun; uniform float uT, uStep, uPx, uFade, uSize, uScale, uEarth; uniform float uShow[9]; out vec3 vC; out float vA;
 void main() {
   gl_Position = vec4(2., 2., 0., 1.); gl_PointSize = 1.; vA = 0.; vC = aLook.rgb; int kind = int(aLook.a + .5);
   float show = uShow[kind]; if (show <= 0. || dot(aP, aP) < 1.) return;
   float t = uT, u = t * t, w = u * t; vec3 p = aP * (2. * w - 3. * u + 1.) + aV * uStep * (w - 2. * u + t) + aQ * (3. * u - 2. * w) + aW * uStep * (w - u);
   vec3 at = uCentre + uTurn * p; if (hidden(at)) return;
   vec3 out1 = uTurn * p; float along = dot(out1, uSun), shade = along < 0. && length(out1 - uSun * along) < uEarth ? .42 : 1.; // is it in Earth's shadow?
-  gl_Position = lens(at); float near = clamp(9000. * uScale / length(at), .35, 2.); gl_PointSize = (kind == 0 ? 6. : 1.7 + near * uSize) * uPx;
-  vC *= mix(vec3(.62, .72, 1.), vec3(1.), shade); vA = uFade * show * shade * (kind == 0 ? 1. : mix(.55, .95, near * .5));
+  gl_Position = lens(at); float near = clamp(9000. * uScale / length(at), .35, 2.); gl_PointSize = (kind == 8 ? 6. : kind == 0 ? 4.2 : 1.7 + near * uSize) * uPx;
+  vC *= mix(vec3(.62, .72, 1.), vec3(1.), shade); vA = uFade * show * shade * (kind == 8 || kind == 0 ? 1. : mix(.55, .95, near * .5));
 }`;
 const SAT_F = `in vec3 vC; in float vA; out vec4 color; void main() { float r = length(gl_PointCoord - .5) * 2., a = (1. - smoothstep(.55, 1., r)) * vA; if (a < .01) discard; color = vec4(vC * a, a * .5); }`;
 

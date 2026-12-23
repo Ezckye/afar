@@ -16,7 +16,7 @@ export const SIZES = {
   'data/stars.bin': [184, 206],
   'data/spacecraft.bin': [177, 187],
   'data/places.json': [111, 311],
-  'data/objects.json': [15, 45],
+  'data/objects.json': [19, 55],
 };
 const early = new Map(), // downloads nobody has collected yet
   arrived = new Map(); // how much of each is here, 0 to 1

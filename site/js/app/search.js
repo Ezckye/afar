@@ -2,10 +2,14 @@
 import { state, scene, $ } from './state.js';
 import { choose } from './navigate.js';
 import { PLANETS } from '../astro.js';
+import { SITES } from '../dsn.js';
 import { clamp, fromSky } from '../math.js';
 import { fold } from '../place.js';
 import { live } from '../feeds.js';
 import { esc } from '../words.js';
+import { known, learn } from './know.js';
+import { spotFor, starName, lettered } from './spots.js';
+import { constellationAt } from './webb.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -28,37 +32,39 @@ export function search(text) {
     out = [];
   if (!typed) return out;
   const add = (score, bonus, name, what, pick) => score && out.push({ name, what, pick, score: score + bonus });
-  const spot = (name, what, ra, dec, more) => ({
-    spot: { name, what, ra, dec, dir: fromSky(ra, dec), ...more },
-  });
+  const starIn = i => `Star in ${constellationAt(scene.sky.stars[i]).latin}`;
 
   add(fit('Sun', typed), 5, 'The Sun', 'Our star', { world: 'sun' });
   add(fit('Moon', typed), 5, 'The Moon', 'Our moon', { world: 'moon' });
   for (const [key, p] of Object.entries(PLANETS))
     add(fit(p.name, typed), 5, p.name, key === 'pluto' ? 'Dwarf planet' : 'Planet', { world: key });
   for (const c of scene.signals.fleet.list) add(fit(c.name, typed), 4, c.name, 'Spacecraft', { craft: c.key });
-  for (const [name, code, kind, ra, dec, size] of state.data.objects ?? []) {
-    const score = Math.max(fit(name, typed), fit(code, typed), fit(code.replace(/\s/g, ''), typed));
-    add(
-      score,
-      2,
-      name,
-      code === name ? kind : `${kind}, ${code}`,
-      spot(name, kind, ra, dec, { size, fov: clamp((size / 60) * 1.7, 0.12, 14) }),
-    );
+  for (const { key, name, where } of Object.values(SITES))
+    add(fit(name, typed), 4, name, `Antennas in ${where}`, { site: key });
+  for (const [i, [name, code, kind, , , , mag]] of (state.data.objects ?? []).entries()) {
+    const score = Math.max(fit(name, typed), fit(code, typed), fit(code.replace(/\s/g, ''), typed)),
+      bright = clamp((10 - (mag ?? 10)) / 20, 0, 0.4); // the famous ones first
+    add(score, 2 + bright, name, code === name ? kind : `${kind}, ${code}`, spotFor({ thing: i }));
   }
-  for (const c of scene.sky.constellations ?? [])
+  for (const [i, c] of (scene.sky.constellations ?? []).entries())
     add(
       Math.max(fit(c.name, typed), fit(c.en, typed)),
       2,
       c.name,
       c.en === c.name ? 'Constellation' : `Constellation, the ${c.en}`,
-      spot(c.name, `The constellation of the ${c.en}`, c.ra, c.dec, { fov: 42 }),
+      spotFor({ con: i }),
     );
-  for (const [i, name] of scene.sky.names ?? []) {
-    const score = fit(name, typed),
-      star = scene.sky.stars[i];
-    if (score > 1) add(score, 1, name, 'Star', spot(name, 'Star', star.ra, star.dec, { fov: 6 }));
+  const stars = new Set(),
+    star = (i, score) => {
+      if (score < 2 || stars.has(i)) return;
+      stars.add(i);
+      add(score, 1, starName(i), starIn(i), spotFor({ star: i }));
+    };
+  for (const [i, name] of scene.sky.names ?? []) star(i, fit(name, typed));
+  if (typed.length > 2) {
+    for (const { i, ways } of lettered()) star(i, ways.includes(typed) ? 4 : ways.some(way => way.startsWith(typed)) ? 2.5 : 0);
+    const hip = typed.match(/^hip ?(\d+)$/)?.[1];
+    if (hip && known.about) star(scene.sky.stars.findIndex((_, i) => known.star(i).hip === +hip), 4);
   }
   const satellites = state.data.satellites;
   if (satellites && typed.length > 1) {
@@ -67,7 +73,7 @@ export function search(text) {
       const name = scene.satellites.nameOf(i),
         score = String(satellites.id[i]) === typed ? 4 : fit(name, typed);
       if (score < 2) continue;
-      add(score, satellites.kind[i] === 0 ? 5 : 0, name, 'Satellite', { sat: i });
+      add(score, satellites.sorted[i].kind === 0 ? 5 : 0, name, 'Satellite', { sat: i });
       n++;
     }
   }
@@ -101,6 +107,7 @@ function open(i) {
   choose(found[i].pick);
 }
 export function openSearch() {
+  learn();
   dialog.showModal();
   box.value = '';
   found = [];

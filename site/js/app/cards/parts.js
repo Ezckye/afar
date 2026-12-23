@@ -6,6 +6,12 @@ import { esc } from '../../words.js';
 
 export { esc };
 export const soft = text => `<p class="soft">${text}</p>`;
+/** Our own words about something, a paragraph each. */
+export const story = (...texts) =>
+  texts
+    .filter(Boolean)
+    .map(t => `<p>${esc(t)}</p>`)
+    .join('');
 export const link = (text, what) => `<button class="link" data-do="${what}">${text}</button>`;
 export const button = (text, what, second = false) =>
   `<button class="act${second ? ' second' : ''}" data-do="${what}">${text}</button>`;

@@ -6,7 +6,7 @@ import { json2satrec, sgp4 } from './vendor/satellite.js';
 import { elementsOf } from './orbits.js';
 
 /** Craft in long loops around Earth. The antennas talk to them too, but their paths come with the satellites. */
-const LOOPERS = [
+export const LOOPERS = [
   {
     key: 'chandra',
     norad: 25867,
