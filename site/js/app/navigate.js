@@ -5,6 +5,7 @@ import { SUN_R, MOON_R, EARTH_R, PLANETS, planet, earth, moon, lookToward } from
 import { SITES } from '../dsn.js';
 import { RAD, DEG, sub, mul, add, len, unit, cross, clamp, fromSky, toSky } from '../math.js';
 import { anglesOf, standing, UPS } from '../camera.js';
+import { photoRoll } from '../gl/tiles.js';
 import { webbAt, spotOf, subjectOf } from './webb.js';
 import { planPasses, passesOf, askClouds, darkHours, isDark, wanderers } from './tonight.js';
 import { findJourney } from './journeys.js';
@@ -140,10 +141,11 @@ const ARRIVE = {
   },
   photo(p) {
     if (!p.dir) return;
-    const view = $('#view'),
-      wide = (p.sw * 1.5) / (view.clientWidth / view.clientHeight),
-      fov = clamp(Math.max(p.sh * 1.5, wide * (narrow() ? 1 : 1.25)), 0.006, 60);
-    fly({ mode: 'sky', ...toSky(p.dir), fov }, 5);
+    const { clientWidth: w, clientHeight: h } = $('#view'),
+      card = $('#card').getBoundingClientRect(),
+      [wide, high] = narrow() ? [w, card.top - 96] : [card.left, h - 140], // what the card, the header and the clock leave free
+      fov = clamp(h / (0.9 * Math.min(wide / p.sw, high / p.sh)), 0.006, 60);
+    fly({ mode: 'sky', ...toSky(p.dir), fov, roll: photoRoll(p) }, 5);
   },
   spot(s) {
     if (state.view === 'ground') {
@@ -175,12 +177,14 @@ export function choose(pick, { move = true, quiet = false } = {}) {
         : { [kind]: value, inSky: value.key };
   scene.signals.journey = null;
   if (kind === 'craft') findJourney(value);
-  if (move) ARRIVE[kind]?.(value, moved);
+  const arrive = () => move && ARRIVE[kind]?.(value, moved);
+  if (kind !== 'photo' || quiet) arrive();
   scene.touch();
   if (quiet) return;
   changed(true);
   updateAddress();
   if (pick) openCard();
+  if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
   $('#card').classList.toggle('open', open);

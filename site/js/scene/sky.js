@@ -1,5 +1,5 @@
 // The sky beyond: the Milky Way, the stars and the constellations and, when you lean in, the photographs astronomers took.
-import { skyTiles, photoCentre } from '../gl/tiles.js';
+import { skyTiles, photoCentre, inPhoto } from '../gl/tiles.js';
 import { RAD, DEG, dot, clamp, lerp, smooth, mix, fromSky, angle } from '../math.js';
 import { lineBatch } from './frame.js';
 import { photoUrl } from '../photos.js';
@@ -104,7 +104,7 @@ export function skyLayer(studio) {
           to,
         });
       if (open || (sky > 0 && fov < 60))
-        drawPhotos(f, open, sky * (open ? smooth(60, 30, fov) : smooth(30, 20, fov)));
+        drawPhotos(f, open, sky * (open ? smooth(60, 30, fov) : smooth(30, 20, fov)), !!to);
       if (field) {
         const px = f.px.ratio * clamp(f.px.h / f.px.ratio / 900, 0.7, 1.3),
           fade = (1 - photo * tiles.sharp) * lerp(0.85, 1, sky) * (1 - smooth(0.55, 1, f.daylight));
@@ -231,7 +231,7 @@ export function skyLayer(studio) {
   }
 
   /** Webb and Hubble pictures, pinned where they were taken. Big ones first, so small sharp ones land on top. */
-  function drawPhotos(f, open, fade) {
+  function drawPhotos(f, open, fade, flying) {
     const { reach } = f,
       h = f.px.h / f.px.ratio,
       seen = [];
@@ -248,22 +248,27 @@ export function skyLayer(studio) {
       p.sw > open.sw * 0.3 &&
       angle(p.dir, open.dir) * DEG < open.sw * 0.75;
     const show = seen
-      .filter(s => s.p === open || (s.wide > 34 && s.wide < h * 14 && !inTheWay(s.p)))
+      .filter(s => s.p === open || (s.wide > 34 && s.wide < Math.max(h * 14, (s.p.w * 4) / f.px.ratio) && !inTheWay(s.p)))
       .sort((a, b) => (a.p === open) - (b.p === open) || b.p.sw - a.p.sw)
       .slice(-46);
+    // The ones worth showing at full size: the open one or, if none is, the top two under the middle of the view.
+    const within = (p, dir) => inPhoto(p, dir)?.every(x => x > 0 && x < 1),
+      close = show.filter(s => s.wide * f.px.ratio > 1100 && (open ? s.p === open : within(s.p, f.fwd))).slice(-2);
     if (fade > 0 || open)
-      for (const { p, wide, off } of show) {
+      for (const s of show) {
+        const { p, wide, off } = s;
         const draw = (size, rank) =>
           tiles.photo(f.view, f, p, photoUrl(p, size), fade * (p === open || !open ? 1 : 0.8), rank);
         // The small one is probably here already, because it was in the card. Fly toward that while the big one loads.
         if (p === open || wide <= 420) draw('thumb300y', p === open ? 10 : 4 - off / reach);
         if (p === open || wide > 420) draw('screen', p === open ? 9 : 4 - off / reach);
+        if (close.includes(s)) tiles.enlarge(f.view, f, p, { wide: wide * f.px.ratio, fade, flying });
       }
     if (f.fov > 45 || f.ground) return;
     let n = 0;
     for (const { p, wide } of seen.sort((a, b) => b.p.sw - a.p.sw)) {
       if (n >= 60) break;
-      if (wide > 90 || (f.fov > 12 && p.sw < 0.06)) continue;
+      if (wide > 90 || (f.fov > 12 && p.sw < 0.06) || (open && within(open, p.dir))) continue;
       const at = f.screen(p.dir);
       if (!at) continue;
       n++;

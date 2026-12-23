@@ -84,7 +84,7 @@ function makeRoom(dt) {
     hidden = document.body.classList.contains('opening'),
     small = narrow(),
     right = hidden || small ? 0 : 1 - (box.left - 10) / view.clientWidth,
-    bottom = hidden || !small || !card.classList.contains('open') ? 0 : 1 - box.top / view.clientHeight,
+    bottom = hidden || !small || !card.classList.contains('open') ? 0 : 1 - (box.top + 96) / view.clientHeight, // 96 is the header
     step = calm ? 1 : Math.min(1, dt * 5);
   if (Math.abs(right - cover.right) + Math.abs(bottom - cover.bottom) > 0.002) scene.touch();
   cover.right += (right - cover.right) * step;

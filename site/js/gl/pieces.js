@@ -57,6 +57,7 @@ export function pieceStore(gl, changed) {
     }
   };
   const store = {
+    changed,
     /** A piece that was asked for before, if we still have it: { state, born, … } and whatever `make` returned. */
     get: key => cache.get(key),
     /**

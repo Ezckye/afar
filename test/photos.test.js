@@ -1,7 +1,10 @@
 // Telescope photos, as ESA describes them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { photoFrom, mergePhotos, photoUrl, photoPage } from '../site/js/photos.js';
+import { photoFrom, mergePhotos, photoUrl, photoPage, sizesFrom, squareUrl, squarePart } from '../site/js/photos.js';
+import { photoPoint, inPhoto, photoRoll, photoCentre } from '../site/js/gl/tiles.js';
+import { makeCamera } from '../site/js/camera.js';
+import { DEG, angle, dot, sub, toSky, unit } from '../site/js/math.js';
 
 const file = (ResourceType, w, h) => ({ ResourceType, Dimensions: [w, h] });
 const record = {
@@ -58,4 +61,54 @@ test('new photos join the list once, newest first', () => {
 test('odd names cannot escape from an address', () => {
   const p = { tel: 'h', id: '"><b>' };
   assert.ok(!/["<>]/.test(photoUrl(p, 'screen') + photoPage(p)));
+});
+
+const cliffs = { tel: 'w', id: 'weic2205a', w: 14575, h: 8441, ra: 159.212619, dec: -58.620018, sw: 0.1214632, sh: 0.0703445, rot: -102.985, rx: 0.5008, ry: 0.4966 },
+  plan = (w, h, n) => `<IMAGE_PROPERTIES WIDTH="${w}" HEIGHT="${h}" NUMTILES="${n}" NUMIMAGES="1" VERSION="1.8" TILESIZE="256" />`;
+
+test('a big photo is cut into squares, and each has its own address', () => {
+  const sizes = sizesFrom(plan(14575, 8441, 2566), cliffs),
+    full = sizes.at(-1);
+  assert.deepEqual([sizes.length, sizes[0].w, sizes[0].h, full.w, full.h, full.across, full.down], [7, 227, 131, 14575, 8441, 57, 33]);
+  assert.equal(squareUrl(cliffs, sizes, 0, 0, 0), 'https://cdn.esawebb.org/archives/images/zoomable/weic2205a/TileGroup0/0-0-0.jpg');
+  assert.match(squareUrl(cliffs, sizes, 6, 56, 32), /TileGroup10\/6-56-32\.jpg$/); // the last of 2,566, in groups of 256
+  const [left, top, wide, high] = squarePart(full, 56, 32);
+  assert.ok(Math.abs(left + wide - 1) < 1e-12 && Math.abs(top + high - 1) < 1e-12, 'the last square ends where the picture does');
+});
+
+test('odd sizes are halved the way the count says', () => {
+  const p = { ...cliffs, w: 2049, h: 1025 };
+  assert.deepEqual(sizesFrom(plan(2049, 1025, 45 + 8 + 2 + 1), p).map(s => s.across), [1, 2, 4, 9]); // rounded down: 1024, 512 and 256 wide
+  assert.deepEqual(sizesFrom(plan(2049, 1025, 45 + 15 + 6 + 2 + 1), p).map(s => s.across), [1, 2, 3, 5, 9]); // rounded up
+  assert.equal(sizesFrom(plan(2049, 1025, 60), p), null, 'a count that fits neither');
+});
+
+test('a plan for another picture, or no plan at all, is not used', () => {
+  assert.equal(sizesFrom(plan(8441, 14575, 2566), cliffs), null);
+  assert.equal(sizesFrom('<html>Not found</html>', cliffs), null);
+});
+
+test('a direction finds its spot in the photo', () => {
+  for (const [u, v] of [[0, 0], [1, 0.2], [0.37, 0.91]]) {
+    const back = inPhoto(cliffs, photoPoint(cliffs, u, v));
+    assert.ok(Math.hypot(back[0] - u, back[1] - v) < 1e-7);
+  }
+});
+
+test('an open photo is upright, and the sky follows the finger', () => {
+  const camera = makeCamera(() => [0, 0, 0], () => null);
+  camera.go({ mode: 'sky', ...toSky(photoCentre(cliffs)), fov: 0.1, roll: photoRoll(cliffs) }, { seconds: 0, ms: 0 });
+  const p = camera.pose(0),
+    up = unit(sub(photoPoint(cliffs, 0.5, 0), photoPoint(cliffs, 0.5, 1))),
+    right = unit(sub(photoPoint(cliffs, 1, 0.5), photoPoint(cliffs, 0, 0.5)));
+  assert.ok(dot(up, p.up) > 0.99999 && dot(right, p.right) > 0.99999);
+  // Drag 90 pixels to the right and 45 down in a picture 900 high: what was in the middle moves with the finger.
+  camera.drag(90, 45, 900);
+  const after = camera.pose(0),
+    middle = photoCentre(cliffs);
+  assert.ok(Math.abs(dot(middle, after.right) * DEG - 0.01) < 1e-4 && Math.abs(dot(middle, after.up) * DEG + 0.005) < 1e-4);
+  // Step back far enough and north is up again.
+  camera.zoom(600, { fov: [0.004, 85] });
+  const wide = camera.pose(0);
+  assert.ok(angle(wide.up, [0, 0, 1]) * DEG < 90 && Math.abs(dot(wide.right, [0, 0, 1])) < 1e-9);
 });

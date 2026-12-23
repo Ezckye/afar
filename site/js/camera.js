@@ -94,14 +94,22 @@ const BLANK = {
     turn: 0,
     tilt: 0,
   },
-  sky: { mode: 'sky', ra: 0, dec: 0, fov: 60, aside: 1 },
+  sky: { mode: 'sky', ra: 0, dec: 0, fov: 60, aside: 1, roll: 0 },
   ground: { mode: 'ground', az: 180, alt: 24, fov: 62, aside: 1 },
 };
 const ease = t => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 /** Blend sizes the way zooming feels: by ratio, not by difference. */
 const blend = (a, b, t) => Math.exp(lerp(Math.log(a), Math.log(b), t));
 /** The difference between two bearings, from -180 to 180. */
-const apart = (a, b) => ((a - b + 540) % 360) - 180;
+const apart = (a, b) => ((((a - b + 180) % 360) + 360) % 360) - 180;
+/** The sky turns to show a photograph upright, and north comes back to the top as we step back. */
+const skyRoll = v => v.roll * (1 - smooth(8, 40, v.fov));
+/** A movement across a turned picture, as it would be if the picture were level. */
+const untwist = (x, y, roll) => {
+  const c = Math.cos(roll * RAD),
+    s = Math.sin(roll * RAD);
+  return [x * c - y * s, y * c + x * s];
+};
 
 /**
  * From far away we look straight at a world. On the last part of the way down the camera leans, until the horizon comes into view.
@@ -142,7 +150,7 @@ export function makeCamera(where, place, sizeOf = () => 0) {
         sky: 1,
         ground: 0,
         aside: v.aside,
-        roll: 0,
+        roll: skyRoll(v),
         turn: 0,
         r: 0,
       };
@@ -232,7 +240,7 @@ export function makeCamera(where, place, sizeOf = () => 0) {
     go(next, { seconds = 2.4, now = performance.now(), ms } = {}) {
       const start = camera.pose(ms, now),
         mode = next.mode ?? view.mode;
-      view = mode === view.mode ? { ...view, turn: 0, tilt: 0, ...next } : { ...BLANK[mode], ...next };
+      view = mode === view.mode ? { ...view, turn: 0, tilt: 0, ...(mode === 'sky' && { roll: 0 }), ...next } : { ...BLANK[mode], ...next };
       glide = [0, 0];
       from = seconds > 0 ? start : null;
       began = now;
@@ -276,7 +284,7 @@ export function makeCamera(where, place, sizeOf = () => 0) {
           sky: lerp(a.sky, b.sky, settle),
           ground: lerp(a.ground, b.ground, settle),
           aside: lerp(a.aside, b.aside, t),
-          roll: lerp(a.roll, b.roll, t),
+          roll: a.roll + apart(b.roll, a.roll) * t,
           turn: a.turn + apart(b.turn, a.turn) * t,
           r: 0,
         },
@@ -288,24 +296,22 @@ export function makeCamera(where, place, sizeOf = () => 0) {
       if (from) return;
       const s = view.fov / h;
       if (view.mode === 'sky') {
-        const c = Math.max(0.02, Math.cos(view.dec * RAD));
+        const c = Math.max(0.02, Math.cos(view.dec * RAD)),
+          [x, y] = untwist(dx, dy, skyRoll(view));
         view = {
           ...view,
-          ra: (view.ra + (dx * s) / c + 360) % 360,
-          dec: clamp(view.dec + dy * s, -89.9, 89.9),
+          ra: (view.ra + (x * s) / c + 360) % 360,
+          dec: clamp(view.dec + y * s, -89.9, 89.9),
         };
       } else if (view.mode === 'ground') {
         const c = Math.max(0.15, Math.cos(view.alt * RAD));
         view = { ...view, az: (view.az - (dx * s) / c + 360) % 360, alt: clamp(view.alt + dy * s, -12, 89) };
       } else {
         // A leaning camera still follows the finger, and so does one that faces another way.
-        const c = Math.cos((view.roll + view.turn) * RAD),
-          s = Math.sin((view.roll + view.turn) * RAD),
-          { x, y } = at ?? { x: dx / 2, y: dy / 2 },
+        const { x, y } = at ?? { x: dx / 2, y: dy / 2 },
           high = height(),
           free = 0.28 * clamp(high / 2.2);
-        let lon = (dx * c - dy * s) * free,
-          lat = (dy * c + dx * s) * free;
+        let [lon, lat] = untwist(dx * free, dy * free, view.roll + view.turn);
         // Close by, the ground itself does. From farther away it runs ahead, or it would take many drags to see the other side.
         const spot = high < 12 && groundAt(x - dx, y - dy, h);
         if (spot && groundAt(x, y, h)) {
@@ -347,11 +353,12 @@ export function makeCamera(where, place, sizeOf = () => 0) {
       const fov = clamp(view.fov * factor, limits.fov[0], limits.fov[1]);
       if (at && view.mode === 'sky') {
         const s = (view.fov - fov) / at.h,
-          c = Math.max(0.02, Math.cos(view.dec * RAD));
+          c = Math.max(0.02, Math.cos(view.dec * RAD)),
+          [x, y] = untwist(at.x, at.y, skyRoll(view));
         view = {
           ...view,
-          ra: (view.ra - (at.x * s) / c + 360) % 360,
-          dec: clamp(view.dec - at.y * s, -89.9, 89.9),
+          ra: (view.ra - (x * s) / c + 360) % 360,
+          dec: clamp(view.dec - y * s, -89.9, 89.9),
         };
       }
       view = { ...view, fov };

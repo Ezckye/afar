@@ -14,7 +14,7 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Out there.** See which spacecraft NASA's antennas are talking to this second, and how long the signal takes. Watch eruptions from the Sun cross the solar system, and see whether one is heading for Earth. Replay the great storm of May 2024. Send Voyager a hello at the speed of light and share a link that anyone can follow: it takes a day to get there.
 
-**Deep sky.** See what the Webb telescope is looking at this minute. Browse 2,700 Webb and Hubble photos, each pinned to the exact place it was taken, and zoom from the whole sky into any of them. Switch to infrared or gamma rays.
+**Deep sky.** See what the Webb telescope is looking at this minute. Browse 2,700 Webb and Hubble photos, each pinned to the exact place it was taken, and zoom from the whole sky into any of them, down to the last pixel of the full-size picture. Switch to infrared or gamma rays.
 
 **Come down.** Zoom in on Earth, the Moon, Mars or Mercury and NASA's sharpest maps load for the ground below you, with yesterday's clouds in 250 meter dots. The camera tips up as you descend, until you see the horizon.
 
@@ -78,7 +78,7 @@ Some parts that were fun to work out:
 - **Air.** Earth's blue edge and the orange line of dusk are not painted on. For every pixel the shader adds up how much sunlight the air scatters toward you, blue six times as much as red, and how much it takes away.
 - **Ground.** The best photographs of the Moon were taken in low sunlight, which paints shadows into the map. Up close the page works out which side each piece was lit from, turns its light and dark back into slopes, and lets the Sun light those from where it is now.
 - **True colors.** Most maps of Mars are too orange and most Neptunes too blue. These were matched to how bright each planet is in red, green and blue light.
-- **Sky photographs.** Three surveys and a gamma-ray map, cut into tiles on the HEALPix grid, with the telescope photos laid on top using the coordinates in their records.
+- **Sky photographs.** Three surveys and a gamma-ray map, cut into tiles on the HEALPix grid, with the telescope photos laid on top using the coordinates in their records. The big ones, up to 69,536 pixels wide, arrive in squares: only those in view, and only as sharp as the screen can show.
 - **What you can see tonight.** A satellite counts only if it is above the horizon, still in sunlight, and your ground is dark.
 
 ## Where it all comes from

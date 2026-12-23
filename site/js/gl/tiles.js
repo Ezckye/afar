@@ -2,6 +2,7 @@
 // and pins Webb and Hubble pictures to the exact place they were taken.
 import { program } from './core.js';
 import { RAD, dot, sub, unit, cross, add, mul, clamp, fromSky } from '../math.js';
+import { planUrl, sizesFrom, squareUrl, squarePart } from '../photos.js';
 
 const RING = [2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4],
   SIDE = [1, 3, 5, 7, 0, 2, 4, 6, 1, 3, 5, 7];
@@ -63,7 +64,7 @@ export function tilesIn(order, dir, radius, limit = 90) {
 }
 
 const V = `layout(location=0) in vec3 aRel; layout(location=1) in vec2 aUV; uniform mat3 uView; uniform vec3 uMid; uniform vec2 uLens, uShift; out vec2 vUV; void main() { vec3 c = uMid + uView * aRel; vUV = aUV; gl_Position = vec4(c.xy * uLens - uShift * c.z, 0., -c.z); }`;
-const F = `in vec2 vUV; uniform sampler2D uMap; uniform float uFade, uSoft, uGain, uCalm; out vec4 color; void main() { vec4 t = texture(uMap, vUV); float a = t.a * uFade; if (uSoft > 0.) { vec2 e = min(vUV, 1. - vUV); a *= smoothstep(0., uSoft, min(e.x, e.y)); } vec3 c = t.rgb * uGain; c /= 1. + max(c.r, max(c.g, c.b)) * uCalm; color = vec4(c * a, a); }`;
+const F = `in vec2 vUV; uniform sampler2D uMap; uniform vec4 uPart; uniform float uFade, uSoft, uGain, uCalm; out vec4 color; void main() { vec4 t = texture(uMap, vUV); float a = t.a * uFade; if (uSoft > 0.) { vec2 at = uPart.xy + vUV * uPart.zw, e = min(at, 1. - at); a *= smoothstep(0., uSoft, min(e.x, e.y)); } vec3 c = t.rgb * uGain; c /= 1. + max(c.r, max(c.g, c.b)) * uCalm; color = vec4(c * a, a); }`;
 
 /** The main server is in Strasbourg. Caltech keeps identical copies of most surveys, for when it is down. */
 const STRASBOURG = 'https://alasky.cds.unistra.fr/',
@@ -102,6 +103,9 @@ export const SURVEYS = {
     credit: 'Fermi, NASA/DOE',
   },
 };
+
+const WHOLE = [0, 0, 1, 1], // all of a photo
+  SOFT = 0.012; // how much of its edge fades out
 
 /** `store` keeps the pieces. */
 export function skyTiles(gl, store) {
@@ -154,20 +158,19 @@ export function skyTiles(gl, store) {
       }
     return mesh(p, uv, k);
   };
-  const photoMesh = p => {
-    const k = 8,
-      pts = [],
+  const photoMesh = (p, k = 8, [left, top, wide, high] = WHOLE) => {
+    const pts = [],
       uv = [];
     for (let j = 0; j <= k; j++)
       for (let i = 0; i <= k; i++) {
-        pts.push(photoPoint(p, i / k, j / k));
+        pts.push(photoPoint(p, left + (wide * i) / k, top + (high * j) / k));
         uv.push([i / k, j / k]);
       }
     return mesh(pts, uv, k);
   };
   const making = shape => image => ({ ...store.keep(image), ...shape() });
-  /** `soft` blurs the edges. `calm` holds back what is bright: old survey plates are burnt out around the big nebulae. */
-  const put = (view, eye, o, fade, { soft = 0, gain = 1, calm = 0 } = {}) => {
+  /** `soft` blurs the edges of the whole picture, and `part` says which part of it this is. `calm` holds back what is bright: old survey plates are burnt out around the big nebulae. */
+  const put = (view, eye, o, fade, { soft = 0, gain = 1, calm = 0, part = WHOLE } = {}) => {
     const shown = store.shown(o);
     if (!shown) return false;
     const m = o.mid;
@@ -179,6 +182,7 @@ export function skyTiles(gl, store) {
       uMap: o.map,
       uFade: fade * shown,
       uSoft: soft,
+      uPart: part,
       uGain: gain,
       uCalm: calm,
     });
@@ -206,6 +210,20 @@ export function skyTiles(gl, store) {
     for (let o = levelFor(to.fov, h, survey); o > 3 && radius < 0.6; o -= 2, radius *= 4)
       for (const t of tilesIn(o, to.dir, radius, 40)) ask(survey, t, 1.9 - o * 0.1 + t.near * 0.05);
   };
+  const plans = new Map(); // how each big photo is cut into squares
+  function planOf(p) {
+    const key = p.tel + p.id;
+    if (!plans.has(key)) {
+      plans.set(key, null);
+      fetch(planUrl(p), { signal: AbortSignal.timeout(9e3) })
+        .then(async r => {
+          plans.set(key, r.ok ? sizesFrom(await r.text(), p) : null); // some have none
+          store.changed();
+        })
+        .catch(() => setTimeout(() => plans.delete(key), 3e4));
+    }
+    return plans.get(key);
+  }
   let sharp = 0; // 1 once the tiles in view are as sharp as they get
   return {
     get sharp() {
@@ -243,21 +261,83 @@ export function skyTiles(gl, store) {
     },
     photo(view, eye, p, url, fade, rank = 5) {
       const o = store.want(url, [url], rank, making(() => photoMesh(p)));
-      return put(view, eye, o, fade, { soft: 0.012 }) ? 'ready' : o.state;
+      return put(view, eye, o, fade, { soft: SOFT }) ? 'ready' : o.state;
+    },
+    /**
+     * Put the full-size photo over the one above, in squares, as sharp as the screen can show. `wide` is how wide it looks, in the
+     * screen's own pixels. While we are still `flying`, use only what is here.
+     */
+    enlarge(view, eye, p, { wide, fade, flying }) {
+      const sizes = planOf(p);
+      if (!sizes) return;
+      const enough = sizes.findIndex(s => s.w >= wide * 0.7),
+        best = enough < 0 ? sizes.length - 1 : enough,
+        first = sizes.findIndex(s => s.w > 1300); // the photo above is as good as the smaller ones
+      if (first < 0 || best < first) return;
+      const { uLens: lens, uShift: shift } = view,
+        corners = [-1, 1].flatMap(x => [-1, 1].map(y => inPhoto(p, add(eye.fwd, add(mul(eye.right, (x - shift[0]) / lens[0]), mul(eye.up, (y - shift[1]) / lens[1])))))),
+        reach = i => (corners.every(Boolean) ? [Math.min(...corners.map(c => c[i])), Math.max(...corners.map(c => c[i]))] : [0, 1]),
+        [left, right] = reach(0),
+        [top, bottom] = reach(1);
+      const inView = z => {
+        const size = sizes[z],
+          out = [],
+          r = (0.71 * p.sw * RAD * 256) / size.w; // half a square's diagonal
+        for (let y = Math.max(0, Math.floor((top * size.h) / 256)); y <= Math.min(size.down - 1, Math.floor((bottom * size.h) / 256)); y++)
+          for (let x = Math.max(0, Math.floor((left * size.w) / 256)); x <= Math.min(size.across - 1, Math.floor((right * size.w) / 256)); x++) {
+            const part = squarePart(size, x, y),
+              c = photoPoint(p, part[0] + part[2] / 2, part[1] + part[3] / 2),
+              ahead = dot(c, eye.fwd),
+              at = [(dot(c, eye.right) / ahead) * lens[0] + shift[0], (dot(c, eye.up) / ahead) * lens[1] + shift[1]];
+            if (Math.abs(at[0]) < 1 + r * lens[0] && Math.abs(at[1]) < 1 + r * lens[1])
+              out.push({ key: `photo/${p.tel}${p.id}/${z}/${x}/${y}`, url: squareUrl(p, sizes, z, x, y), part, near: 1 - Math.hypot(...at) / 2 });
+          }
+        return out;
+      };
+      const lists = [];
+      for (let z = first; z <= best; z++) lists.push(inView(z));
+      const ask = (list, rank) => {
+        for (const s of list) store.want(s.key, [s.url], rank + s.near, making(() => photoMesh(p, 2, s.part)));
+      };
+      if (!flying) {
+        if (lists.length > 2) ask(lists.at(-3), 3.5);
+        ask(lists.at(-1), 3);
+      }
+      const solid = lists.at(-1).every(s => store.shown(store.get(s.key)) >= 1);
+      for (const list of solid ? [lists.at(-1)] : lists)
+        for (const s of list) put(view, eye, store.get(s.key), fade, { soft: SOFT, part: s.part });
     },
   };
 }
 
-/** Where a spot in a telescope picture (0 to 1 from its top left) is on the sky. */
-export function photoPoint(p, u, v) {
+/** Which way a telescope picture faces: the spot its place in the sky is measured from, and its own right and up. */
+function facing(p) {
   const c = fromSky(p.ra, p.dec),
     east = unit([-c[1], c[0], 0]),
     north = cross(c, east),
     a = -p.rot * RAD; // ESA counts the turn clockwise as we see it
-  const x = (u - p.rx) * p.sw * RAD,
-    y = (1 - v - p.ry) * p.sh * RAD;
-  const right = add(mul(east, -Math.cos(a)), mul(north, Math.sin(a))),
-    up = add(mul(east, Math.sin(a)), mul(north, Math.cos(a)));
-  return unit(add(c, add(mul(right, x), mul(up, y))));
+  return {
+    c,
+    right: add(mul(east, -Math.cos(a)), mul(north, Math.sin(a))),
+    up: add(mul(east, Math.sin(a)), mul(north, Math.cos(a))),
+  };
+}
+/** Where a spot in a telescope picture (0 to 1 from its top left) is on the sky. */
+export function photoPoint(p, u, v) {
+  const { c, right, up } = facing(p);
+  return unit(add(c, add(mul(right, (u - p.rx) * p.sw * RAD), mul(up, (1 - v - p.ry) * p.sh * RAD))));
+}
+/** The other way round: which spot of the picture is in this direction. Null if it is behind us. */
+export function inPhoto(p, dir) {
+  const { c, right, up } = facing(p),
+    ahead = dot(dir, c);
+  return ahead > 0 ? [dot(dir, right) / ahead / (p.sw * RAD) + p.rx, 1 - p.ry - dot(dir, up) / ahead / (p.sh * RAD)] : null;
 }
 export const photoCentre = p => photoPoint(p, 0.5, 0.5);
+/** How far the view has to turn, in degrees, for the picture to be upright. */
+export function photoRoll(p) {
+  const fwd = photoCentre(p),
+    across = unit(cross(fwd, [0, 0, 1])),
+    { right } = facing(p);
+  return Math.atan2(-dot(right, cross(across, fwd)), dot(right, across)) / RAD;
+}

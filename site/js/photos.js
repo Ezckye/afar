@@ -3,6 +3,40 @@ const site = p => `esa${p.tel === 'w' ? 'webb' : 'hubble'}.org`;
 export const photoUrl = (p, size) =>
   `https://cdn.${site(p)}/archives/images/${size}/${encodeURIComponent(p.id)}.jpg`;
 export const photoPage = p => `https://${site(p)}/images/${encodeURIComponent(p.id)}/`;
+
+/** The big ones are also kept in squares, in several sizes, each half of the next. Then a close look needs only a few of them. */
+const SQUARE = 256;
+const squares = p => `https://cdn.${site(p)}/archives/images/zoomable/${encodeURIComponent(p.id)}`;
+export const planUrl = p => `${squares(p)}/ImageProperties.xml`;
+/** Reads that plan: every size the picture is kept in, smallest first. Null if this isn't the same picture. */
+export function sizesFrom(plan, p) {
+  const read = name => Number(plan.match(new RegExp(`\\b${name}="(\\d+)"`, 'i'))?.[1]),
+    full = [read('WIDTH'), read('HEIGHT')];
+  if (!(Math.min(...full) > 0 && Math.max(...full) < 1e6) || read('TILESIZE') !== SQUARE) return null;
+  if (Math.abs((full[0] / full[1] / p.w) * p.h - 1) > 0.01) return null;
+  // Halves of odd numbers get rounded down or up. How many squares there are in all tells which.
+  for (const half of [n => Math.floor(n / 2), n => n / 2]) {
+    const sizes = [full];
+    while (Math.max(...sizes[0]) > SQUARE) sizes.unshift(sizes[0].map(half));
+    let before = 0;
+    const list = sizes.map(([w, h]) => {
+      const size = { w, h, across: Math.ceil(w / SQUARE), down: Math.ceil(h / SQUARE), before };
+      before += size.across * size.down;
+      return size;
+    });
+    if (before === read('NUMTILES')) return list;
+  }
+  return null;
+}
+/** The address of one square, and which part of the picture it shows: left, top, width and height, from 0 to 1. */
+export const squareUrl = (p, sizes, z, x, y) =>
+  `${squares(p)}/TileGroup${Math.floor((sizes[z].before + y * sizes[z].across + x) / 256)}/${z}-${x}-${y}.jpg`;
+export function squarePart({ w, h }, x, y) {
+  const left = (x * SQUARE) / w,
+    top = (y * SQUARE) / h;
+  return [left, top, Math.min(1, left + SQUARE / w) - left, Math.min(1, top + SQUARE / h) - top];
+}
+
 /** Several crops of one picture are often published together (potm2611a, potm2611b). They share this. */
 export const family = p => p.tel + p.id.replace(/(\d)[a-z]$/, '$1');
 
