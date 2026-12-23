@@ -31,6 +31,7 @@ import { starFacts, byLetter, starName, thingsIn, brightestIn } from '../spots.j
 import { describePass } from '../tonight.js';
 import { landmarksOn, nearby, pathTo, sunrise } from '../landmarks.js';
 import { visited } from '../navigate.js';
+import { canFlyUp } from '../beside.js';
 import { constellationAt } from '../webb.js';
 import { esc, soft, story, link, button, back, rows, facts, thumbs, surveys } from './parts.js';
 import { out, windNow } from './views.js';
@@ -73,7 +74,7 @@ export function craft({ craft: key }) {
       : `<h3>Say hello</h3><p>Send a message at the speed of light. It would arrive ${stop(clock.soon(ms + reply * 1000, ms))}</p>${button('Write one', `write:${key}`)}`;
   return [
     c.name,
-    `${back()}<h2>${esc(c.name)}</h2>${story(known.about?.craft.STORY[key] ?? c.what)}${signal}
+    `${back()}<h2>${esc(c.name)}</h2>${story(known.about?.craft.STORY[key] ?? c.what)}${canFlyUp(key) ? button('Fly up to it', `beside:${key}`) : ''}${signal}
     ${facts([
       trip ? ['Distance from Earth', distance(trip * C)] : ['Position', 'Only its direction is known'],
       trip && ['At the speed of light', lasting(trip)],
@@ -135,7 +136,7 @@ export function hello() {
 }
 
 /** Roughly what is below: a country if a city is near, otherwise which ocean. */
-function under(lat, lon) {
+export function under(lat, lon) {
   const n = places.nearest(state.data.places, lat, lon);
   if (n.far < 480) return n.country;
   if (lat < -62) return 'Antarctica';
@@ -173,7 +174,7 @@ export function sat({ sat: i }) {
   else if (passes) seen = '<p>Not in the dark hours of the next ten days.</p>';
   return [
     scene.satellites.nameOf(i),
-    `${back()}<h2>${name}</h2>${story(describeSatellite(list, i))}
+    `${back()}<h2>${name}</h2>${story(describeSatellite(list, i))}${canFlyUp(id) ? button('Fly up to it', `beside:${id}`) : ''}
     ${facts([
       now && ['Height', `${num(now.height)} km`],
       now && ['Speed', `${now.speed.toFixed(1)} km a second`],
@@ -422,3 +423,4 @@ export function spot({ spot: s }) {
   ];
 }
 export { eclipse } from './eclipse.js';
+export { beside } from './beside.js';

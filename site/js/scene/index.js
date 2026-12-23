@@ -14,6 +14,7 @@ import { signalLayer } from './signals.js';
 import { groundLayer } from './ground.js';
 import { nameLayer } from './names.js';
 import { eclipseLayer } from './eclipse.js';
+import { besideLayer } from './beside.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 
 const ALL = new Array(8).fill(1);
@@ -30,7 +31,8 @@ export async function createScene(canvas) {
     signals = signalLayer(studio),
     land = groundLayer(studio),
     names = nameLayer(studio),
-    eclipse = eclipseLayer(studio);
+    eclipse = eclipseLayer(studio),
+    beside = besideLayer(studio, { satellites, signals });
   const px = { w: 1, h: 1, ratio: 1 };
   let quality = 1,
     strain = 0,
@@ -45,6 +47,7 @@ export async function createScene(canvas) {
     if (key === 'moon') return moon(ms);
     if (PLANETS[key]) return squash(planet(key, ms), k, ms);
     if (BODIES[key]) return add(where(BODIES[key].of, ms, k), offset(key, ms));
+    if (key.startsWith('by/')) return beside.where(key, ms);
     if (key.startsWith('half:')) return mix(earth(ms), where(key.slice(5), ms, k) ?? moon(ms), 0.5);
     const c = signals.fleet?.byKey.get(key),
       p = c && signals.at(c, ms);
@@ -57,6 +60,7 @@ export async function createScene(canvas) {
     () => scene.place,
     radiusOf,
     bodyTurn,
+    beside.axes,
   );
 
   function render(ms, rate, seconds) {
@@ -66,6 +70,9 @@ export async function createScene(canvas) {
       { chosen } = scene,
       place = camera.spot ?? scene.place;
     f.sun = unit(mul(earth(ms), -1));
+    f.focus = camera.view.mode === 'world' && camera.view.focus.startsWith('by/') ? camera.view.focus : null;
+    f.by = beside.nearness(f, f.focus);
+    f.glare = f.by * beside.glare; // the Sun in the picture drowns out the stars
     f.exposure = scene.exposure;
     f.zenith = [0, 0, 1];
     const here = f.ground > 0 && place ? land.look(f, place) : null;
@@ -127,7 +134,7 @@ export async function createScene(canvas) {
     if (here && f.ground > 0.5) f.hide.set([...here.centre, EARTH_R * f.scale]);
     f.hideStars = f.air.uLit[1] ? Float32Array.of(...f.hide.slice(0, 4), ...worlds.darkMoon(f)) : f.hide;
     if (f.space < 0.5) return;
-    const focus = camera.view.mode === 'world' ? camera.view.focus : 'earth',
+    const focus = camera.view.mode === 'world' && !f.focus ? camera.view.focus : 'earth',
       set = (slot, key) => {
         const w = world.find(w => w.key === key);
         if (w) f.hide.set([...w.at, w.radius], slot * 4);
@@ -162,12 +169,13 @@ export async function createScene(canvas) {
         if (there && t.key === 'earth' && t.size > 60) drawAroundEarth(f, t, chosen);
       }
     }
-    signals.draw(f, { where, chosen: chosen?.craft });
+    if (f.by < 1) signals.draw(f, { where, chosen: chosen?.craft });
+    if (f.focus) beside.draw(f, f.focus, studio.earthMaps(), chosen?.beside?.part, names.shown);
   }
 
   function drawAroundEarth(f, { at, radius }, chosen) {
     const turn = bodyTurn('earth', f.ms),
-      near = f.space * smooth(1.6e6, 2.5e5, f.dist);
+      near = f.space * smooth(1.6e6, 2.5e5, f.dist) * (1 - f.by);
     // Tonight's aurora and today's orbits say nothing about other weeks.
     const lately = smooth(9, 6, Math.abs(f.ms - Date.now()) / 864e5);
     if (radius && lately) studio.globe.aurora(f, { at, radius, turn, sun: f.sun, fade: f.space * lately });
@@ -201,8 +209,9 @@ export async function createScene(canvas) {
     land,
     names,
     eclipse,
+    beside,
     place: null,
-    /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site }, { landmark } or { inSky }. */
+    /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site }, { landmark }, { beside } or { inSky }. */
     chosen: null,
     /** How much of the picture the card hides, as shares of its width and height. */
     cover: { right: 0, bottom: 0 },
@@ -249,6 +258,7 @@ export async function createScene(canvas) {
     /** What is under a finger or the mouse, in CSS pixels. */
     pick(x, y, reach) {
       if (!last || camera.flying) return null;
+      if (last.by > 0.5) return beside.pick(x, y, reach);
       if (atHome && (last.ground > 0.9 || (last.space > 0.9 && last.dist < 4e5))) {
         const i = satellites.pick(last, atHome.at, x, y, reach);
         if (i !== null) return { sat: i };
@@ -275,8 +285,9 @@ export async function createScene(canvas) {
     },
     /** Where something that was picked is on the screen now, with its radius if it is a ball. Null if it can't be seen. */
     spotOf(picked) {
-      const { sat, world, inSky, landmark } = picked;
+      const { sat, world, inSky, landmark, part } = picked;
       if (!last || camera.flying) return null;
+      if (part) return beside.spotOf(part);
       if (landmark) return names.spotOf(last, landmark);
       if (sat !== undefined) return atHome && satellites.spotOf(last, atHome.at, sat);
       if (inSky) return worlds.inSky.find(w => w.key === inSky) ?? null;

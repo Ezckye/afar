@@ -188,6 +188,14 @@ Those of Jupiter come from Stellarium too, Copyright (C) 2018 Fabien Chereau, GP
 https://github.com/CelestiaProject/Celestia, GPL-2.0-or-later.
 
 
+=== Spacecraft up close (site/models) ===
+NASA 3D Resources, https://github.com/nasa/NASA-3D-Resources, free to use and without copyright, under NASA's guidelines for images and
+media, https://www.nasa.gov/nasa-brand-center/images-and-media. Reduced and packed by tools/make-models.mjs.
+
+The International Space Station: Integrated Graphics, Operations and Analysis Laboratory (IGOAL), NASA Johnson Space Center, with two of its
+roll-out solar arrays added after the example of the other six.
+
+
 === Close-up maps (not stored here: your browser asks NASA's servers for what is in view) ===
 Earth, its clouds and Earth at night: Blue Marble Next Generation, VIIRS on NOAA-20, and Black Marble 2016.
 We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data

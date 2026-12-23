@@ -5,6 +5,8 @@ import { choose, go, lookUp, openCard, findInSky } from './navigate.js';
 import { spotAt } from './spots.js';
 import { findLandmark, nameGround, pathTo } from './landmarks.js';
 import { standAt } from './eclipse.js';
+import { canFlyUp, upClose } from './beside.js';
+import { learn } from './know.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
 import { fromSky } from '../math.js';
@@ -21,6 +23,7 @@ const ADDRESS = {
   landmark: m => `ground/${pathTo(m).map(encodeURIComponent).join('/')}`,
   spot: s => (s.key ? `sky/${s.key}` : `sky/${s.ra.toFixed(4)}/${s.dec.toFixed(4)}/${encodeURIComponent(s.name)}`),
   hello: () => helloAddress(scene.signals.hello),
+  beside: ({ id, part }) => `close/${id}${part ? `/${part}` : ''}`,
   eclipse: e => `eclipse/${e.key}${state.eclipse?.stand ? `/${encodeURIComponent(state.eclipse.spot)}` : ''}`,
 };
 const isWorld = key => Object.hasOwn(BODIES, key);
@@ -74,6 +77,12 @@ export function openAddress() {
     satellite() {
       const i = state.data.satellites?.id.indexOf(+a) ?? -1;
       return i >= 0 && choose({ sat: i });
+    },
+    close() {
+      if (!canFlyUp(a)) return false;
+      const pick = { beside: { id: a } };
+      choose(pick);
+      if (b) learn().then(() => state.pick === pick && upClose(a)?.parts?.[b] && choose({ beside: { id: a, part: b } })); // the names come a little after the page
     },
     sky() {
       if (!a) return go('sky');

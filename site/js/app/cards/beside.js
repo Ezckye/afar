@@ -1,0 +1,79 @@
+// What the card says next to a spacecraft, and about each of its parts.
+import { state, scene } from '../state.js';
+import { time, clock } from '../time.js';
+import { upClose, sunNow, skipped } from '../beside.js';
+import { num, stop, lasting } from '../../words.js';
+import { len, sub } from '../../math.js';
+import { esc, soft, story, link, button, back, rows, facts } from './parts.js';
+import { under } from './things.js';
+
+/** What a craft is called: a satellite by its number, a spacecraft by its key. */
+export const nameOf = id => {
+  const i = state.data.satellites?.id.indexOf(+id) ?? -1;
+  return i >= 0 ? scene.satellites.nameOf(i) : (scene.signals.fleet.byKey.get(id)?.name ?? '');
+};
+const to = (id, key) => `beside:${id}:${key}`;
+const plain = pairs => pairs.map(([name, value]) => [name, esc(value)]);
+
+/** "Rises in 12 minutes", for something that goes in and out of Earth's shadow. */
+function sunFact(id) {
+  const sun = sunNow(id);
+  if (!sun) return null;
+  const then = sun.lit ? sun.sets : sun.rises;
+  return then ? `${sun.lit ? 'Sets' : 'Rises'} in ${away(then)}` : sun.lit && 'Does not set for now';
+}
+const away = then => lasting(Math.max(1, (then - time.ms) / 1000));
+/** The big sentence. */
+export function sayBeside({ id, part }) {
+  const sun = !part && sunNow(id);
+  if (!sun) return '';
+  const then = sun.lit ? sun.sets : sun.rises;
+  return then ? `The Sun ${sun.lit ? 'sets' : 'rises'} here in ${away(then)}.` : '';
+}
+
+export function beside({ beside: { id, part: key } }) {
+  const name = nameOf(id),
+    about = upClose(id),
+    part = about?.parts?.[key];
+  if (part) return partCard(id, name, about, key, part);
+  const parts = Object.entries(about?.parts ?? {}).sort((a, b) => b[1].rank - a[1].rank),
+    [first, rest] = [parts.slice(0, 8), parts.slice(8)],
+    i = state.data.satellites?.id.indexOf(+id) ?? -1,
+    now = i >= 0 && scene.satellites.about(i, time.ms, state.place),
+    sun = sunFact(id),
+    share = scene.beside.shareOf(id),
+    moved = time.borrowed && !time.pace && Date.now() < skipped(id);
+  return [
+    name,
+    `${back()}<h2>${esc(name)}</h2>${story(...(about?.text ?? []))}
+    ${scene.beside.modelOf(id) ? '' : `<p class="soft" style="margin-top:10px">Fetching the model, ${Math.round(share * 100)}%</p>`}
+    ${moved ? `<p class="soft" style="margin-top:10px">It is in Earth’s shadow right now. This is how it will look ${stop(clock.soon(time.ms))}</p>${button('See it as it is now', 'now', true)}` : ''}
+    ${facts([
+      ...plain(about?.facts ?? []),
+      now && ['Height', `${num(now.height)} km`],
+      now && ['Speed', `${now.speed.toFixed(1)} km a second`],
+      now && ['Over', under(now.lat, now.lon)],
+      sun && ['The Sun', sun],
+    ])}
+    ${sun && sunNow(id).rises ? button('Watch the Sun rise', 'sunup') : ''}
+    ${first.length ? `<h3>Look closer</h3>${rows(first.map(([k, p]) => [to(id, k), esc(p.name), '', esc(p.what)]))}` : ''}
+    ${rest.length ? `<p class="links">${rest.map(([k, p]) => link(esc(p.name), to(id, k))).join('')}</p>` : ''}
+    ${parts.length ? names() : ''}
+    ${about?.model ? `<h3>How real is this?</h3>${soft(esc(about.model))}` : ''}`,
+  ];
+}
+const names = () => `<h3>Show</h3><div class="checks"><label><input type="checkbox" data-names ${scene.names.shown ? 'checked' : ''}>Names of the parts</label></div>`;
+
+function partCard(id, name, about, key, part) {
+  const near = Object.entries(about.parts)
+    .filter(([k]) => k !== key)
+    .map(([k, p]) => [len(sub(p.at, part.at)), k, p])
+    .sort((a, b) => a[0] - b[0])
+    .slice(0, 4);
+  return [
+    part.name,
+    `${back(esc(name))}<h2>${esc(part.name)}</h2>${soft(esc(part.what))}${story(...part.text)}
+    ${facts(plain(part.facts))}
+    <h3>Next to it</h3>${rows(near.map(([, k, p]) => [to(id, k), esc(p.name), '', esc(p.what)]))}${names()}`,
+  ];
+}

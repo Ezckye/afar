@@ -33,8 +33,9 @@ for (const key of Object.keys(BODIES)) UPS[key] ??= bodyTurn(key, Date.now()).ma
  */
 export const squash = (p, k, ms) => (k === 1 ? p : mul(p, (Math.max(len(p), 1) / len(earth(ms))) ** (k - 1)));
 
-/** Two axes to measure angles from, given which way is up. */
+/** Two axes to measure angles from, given which way is up. Next to a spacecraft all three are given. */
 const frame = up => {
+  if (up.z) return up;
   const x = unit(cross([0, 1, 0.0001], up));
   return { x, y: cross(up, x), z: up };
 };
@@ -156,9 +157,9 @@ export function crossing(a, b, gap) {
 
 /**
  * `where(focus, ms, k)` finds a thing to look at, `sizeOf(focus)` its radius, and `turnOf(focus, ms)` how far it has turned. `place()` is
- * where the visitor is.
+ * where the visitor is. `axesOf(name, ms)` gives the axes of a spacecraft, for when we count angles from those.
  */
-export function makeCamera(where, place, sizeOf = () => 0, turnOf = null) {
+export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf = () => null) {
   let view = BLANK.world,
     from = null, // the pose we are flying from, if we are
     began = 0,
@@ -168,6 +169,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null) {
     zoomed = -Infinity, // when it last moved closer or farther by enough to notice
     moment = 0; // the time in the last picture
 
+  const upOf = (name, ms) => UPS[name] ?? axesOf(name, ms) ?? UPS.earth;
   /** What a view means at a moment, in numbers that can be blended with another view's. */
   function poseOf(v, ms) {
     if (v.mode === 'sky') {
@@ -206,14 +208,15 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null) {
         r: 0,
       };
     }
-    const out = around(UPS[v.up], v.lon, v.lat),
+    const own = upOf(v.up, ms),
+      out = around(own, v.lon, v.lat),
       r = sizeOf(v.focus);
     return {
       base: where(v.focus, ms, v.k),
       back: mul(out, v.dist),
       dist: v.dist,
       fwd: mul(out, -1),
-      up: UPS[v.up],
+      up: own.z ?? own,
       fov: v.fov,
       k: v.k,
       sky: 0,
@@ -329,10 +332,12 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null) {
         way = !a.sky && !b.sky && gap > b.dist * 0.05 ? crossing(a.dist, b.dist, gap) : null,
         t = way?.long > 7 ? easeLong(x) : ease(x);
       let dist = blend(a.dist, b.dist, t),
-        base;
+        base,
+        left = 1,
+        done = 1;
       if (way) {
         const on = way.at(t);
-        dist = on.dist;
+        ({ dist, left, done } = on);
         base = on.done < 0.5 ? add(a.base, mul(sub(b.base, a.base), on.done)) : sub(b.base, mul(sub(b.base, a.base), on.left));
       } else base = mix(a.base, b.base, Math.abs(b.dist - a.dist) > 0.6 * Math.max(a.dist, b.dist) ? clamp((dist - a.dist) / (b.dist - a.dist)) : t);
       let turn = t,
@@ -346,10 +351,12 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null) {
         settle = ease(clamp(x / 0.55));
         fov = x < 0.3 ? blend(a.fov, wide, ease(x / 0.3)) : blend(wide, b.fov, ease((x - 0.3) / 0.7));
       }
+      const back = mul(slerp(unit(a.back), unit(b.back), t), dist),
+        lean = p => pitchOf(p, len(sub(add(base, back), p.base))); // by our height above that world, not above where we look
       return finish(
         {
           base,
-          back: mul(slerp(unit(a.back), unit(b.back), t), dist),
+          back,
           dist,
           fwd: slerp(a.level.fwd, b.fwd, turn),
           up: slerp(a.level.up, b.up, turn),
@@ -362,7 +369,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null) {
           turn: a.turn + apart(b.turn, a.turn) * t,
           r: 0,
         },
-        lerp(a.r ? pitchOf(a, dist) : a.pitch, pitchOf(b, dist), t),
+        lerp(a.r ? lean(a) * left : a.pitch, lean(b) * done, t),
       );
     },
     /** Follow a finger or the mouse, in pixels. `h` is the height of the picture, and `at` where the finger is now, from the middle. */

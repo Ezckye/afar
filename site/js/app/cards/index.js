@@ -10,6 +10,7 @@ import { morph } from './morph.js';
 import * as views from './views.js';
 import * as things from './things.js';
 import { sayEclipse } from './eclipse.js';
+import { sayBeside } from './beside.js';
 
 const inside = $('#card .inside'),
   grip = $('#card .grip'),
@@ -45,7 +46,7 @@ export const forget = () => {
 };
 /** Numbers in the card go stale. Look again now and then, sooner when time is racing. */
 export function keepFresh(now) {
-  const quick = state.pick?.sat !== undefined || state.pick?.hello || time.rate > 1;
+  const quick = state.pick?.sat !== undefined || state.pick?.beside || state.pick?.hello || time.rate > 1;
   if (now - shownAt > (quick ? 700 : 5000)) refresh(false);
 }
 
@@ -109,7 +110,7 @@ function speak() {
   scene.sky.aim = spot
     ? { dir: fromSky(spot.ra, spot.dec), text: visit.turning ? 'Webb was here' : 'Webb is looking here' }
     : null;
-  const text = state.eclipse ? sayEclipse(state.eclipse) : SAY[state.view](),
+  const text = state.eclipse ? sayEclipse(state.eclipse) : state.pick?.beside ? sayBeside(state.pick.beside) : SAY[state.view](),
     before = says.dataset.text ?? '';
   if (before === text) return;
   says.dataset.text = text;

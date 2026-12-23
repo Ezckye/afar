@@ -2,7 +2,7 @@
 //
 // Each ball is a single square facing us. For every pixel we work out exactly where the line of sight meets the surface, so the
 // edge is perfectly smooth however close we get.
-import { LENS } from './shared.js';
+import { LENS, FILM } from './shared.js';
 import { cross, unit, mul, len, dot, add } from '../math.js';
 
 /** vQ is measured in radii from the middle. uFrom runs from the eye to the middle, also in radii. */
@@ -88,13 +88,7 @@ vec3 leaning(vec3 b, float moreEast) {
   vec3 east = normalize(vec3(-b.y, b.x + 1e-5, 0.)); return normalize(b - (east * climb.x + cross(b, east) * climb.y) * 2. * uSteep);
 }
 
-vec3 linear(vec3 c) { return pow(c, vec3(2.2)); }
-/** From light to screen, the way film does it: bright things level off instead of turning flat white. A little grain hides the steps. */
-vec3 film(vec3 c) {
-  c = max(c, 0.); float top = max(c.r, max(c.g, c.b)), grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5;
-  vec3 each = 1. - exp(-1.2 * c), together = c * (1. - exp(-1.2 * top)) / max(top, 1e-5); // leveling each color by itself would bleach them
-  return pow(mix(each, together, .65), vec3(1. / 2.2)) + grain / 255.;
-}`;
+${FILM}`;
 
 /** The square a ball is drawn on: two axes across our line of sight, and one back toward us. */
 export function facing(centre, right) {

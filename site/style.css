@@ -49,10 +49,11 @@ a { color: inherit; }
 #labels .city { --m: 5px; font-size: 12.5px; } #labels .city::before { border-radius: 50%; background: #fff; }
 #labels .sight { --m: 8px; font-size: 12.5px; } #labels .sight::before { border-radius: 50%; border: 1.5px solid #fff; }
 #labels .landing { --m: 7px; font-size: 12.5px; } #labels .landing::before { border: 1.5px solid #fff; rotate: 45deg; }
+#labels .part { --m: 7px; font-size: 12.5px; } #labels .part::before { border-radius: 50%; border: 1.5px solid #fff; background: rgb(0 0 0 / .45); }
 /* These are written under their thing, so they have no marker. */
 #labels :is(.world, .constellation, .wind, .feature, .region) { margin: -3px 0 0; padding: 0; height: 26px; } #labels :is(.world, .constellation, .wind, .feature, .region)::before { display: none; }
 #labels .feature { font-size: 12.5px; } #labels .region { font-weight: 640; letter-spacing: .02em; }
-#labels :is(.city, .sight, .landing, .feature, .region).on { font-size: 16px; font-weight: 700; }
+#labels :is(.city, .sight, .landing, .part, .feature, .region).on { font-size: 16px; font-weight: 700; }
 #labels .world { font-weight: 700; }
 #labels .constellation { color: #8f8f8f; font-weight: 440; } #labels .constellation:hover { color: #fff; } #labels .chosen { color: #fff; font-weight: 640; }
 #labels .wind { font-size: 22px; font-weight: 700; font-stretch: 100%; letter-spacing: -.02em; pointer-events: none; } #labels .wind.small { color: #9a9a9a; font-size: 13px; font-weight: 480; font-stretch: 82%; letter-spacing: 0; }

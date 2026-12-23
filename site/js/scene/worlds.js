@@ -211,6 +211,7 @@ export function worldLayer(studio) {
         spot = f.screen(at),
         fade = f.space * w.fade * (key === 'moon' ? smooth(3e9, 3e6, f.dist) : 1);
       if (w.d < w.shown * 1.0005 || fade <= 0 || !(spot || size > 40)) return false;
+      if (key === 'sun' && f.by > 0.5) return false; // next to a spacecraft it is a blinding light, see gl/model.js
       drawWorld(f, key, { at, radius, sun: sunFrom(f, key), fade });
       const behind = key !== 'earth' && f.hidden(at),
         clear = MOONS[key] ? smooth(16, 34, f.pixels(reachOf(key), w.d)) : 1, // moons crowd around their planet from far away

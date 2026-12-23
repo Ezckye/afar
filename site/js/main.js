@@ -6,7 +6,7 @@ import { followEclipse } from './app/eclipse.js';
 import { openAddress } from './app/share.js';
 import { planPasses } from './app/tonight.js';
 import { showStorms } from './app/replay.js';
-import { learn } from './app/know.js';
+import { learn, known } from './app/know.js';
 import { nameStars } from './app/spots.js';
 import { nameGround, nearMoon } from './app/landmarks.js';
 import { useStrip, redraw } from './app/strip.js';
@@ -192,7 +192,10 @@ async function start() {
   Promise.all(loading.map(p => p.catch(e => console.warn('afar:', e.message)))).then(() => {
     opening.finish();
     changed();
-    learn().then(nameStars);
+    learn().then(() => {
+      nameStars();
+      for (const [id, { parts }] of Object.entries(known.about?.beside.UP_CLOSE ?? {})) scene.beside.parts[id] = parts ?? {};
+    });
     nameGround();
     setTimeout(begin, scene.calm || location.hash ? 200 : 1300);
     setTimeout(findNewPhotos, 6000);

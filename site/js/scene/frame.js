@@ -30,6 +30,8 @@ export function makeFrame(cam, { ms, seconds, px, calm, quality, cover }) {
     space: 1 - cam.sky, // 1 out in space, 0 when looking at the sky
     sway: calm ? 0 : 0.1,
     daylight: 0, // how much the Sun washes out the stars, for someone on the ground
+    glare: 0, // the same out in space, when the Sun shines right into the lens
+    by: 0, // 1 when we are right next to a spacecraft, and everything else is only its background
     view: {
       uView: [right, up, mul(fwd, -1)],
       uLens: [zoom / aspect, zoom],
@@ -78,6 +80,7 @@ export function makeFrame(cam, { ms, seconds, px, calm, quality, cover }) {
       return this.ground > 0.5 && dot(dir, this.zenith) < 0.08;
     },
     label(l) {
+      if (l.kind !== 'part') l.fade *= 1 - this.by;
       if (l.fade > 0.05) labels.push(l);
     },
   };

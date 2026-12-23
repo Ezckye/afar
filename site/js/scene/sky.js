@@ -89,7 +89,7 @@ export function skyLayer(studio) {
         [overhead, eclipsed] = f.air.uLit,
         photo = eclipsed ? 0 : smooth(34, 15, fov) * sky * (1 - 0.9 * f.daylight * f.ground),
         // Darker as we lean in, to match the photographs that take over from it.
-        dim = lerp(0.24, 0.95 * lerp(1, 0.4, smooth(36, 12, fov)), sky) * f.exposure ** 1.6;
+        dim = lerp(0.24, 0.95 * lerp(1, 0.4, smooth(36, 12, fov)), sky) * f.exposure ** 1.6 * (1 - 0.8 * f.glare);
       if (photo < 1 || tiles.sharp < 0.97)
         studio.backdrop.draw(f, { dim, fade: 1, sun: f.sun, zenith: [...f.zenith, f.ground], air: f.air });
       const near = open ? smooth(0.12, 0.5, open.sw / fov) : 0; // how much of the view the open photo fills
@@ -112,7 +112,7 @@ export function skyLayer(studio) {
         draw.drawStars(view, field, {
           uPx: px,
           // The brightest come first. Around a dark Sun a telescope finds more of them, like the ones that proved Einstein right.
-          uZoom: lean * 0.55 + sky * 0.3 - f.daylight * 5 - (1 - f.exposure) * 5 + (eclipsed ? 2.4 * smooth(0.25, 0.05, overhead) * smooth(20, 6, fov) : 0),
+          uZoom: lean * 0.55 + sky * 0.3 - f.daylight * 5 - f.glare * 3 - (1 - f.exposure) * 5 + (eclipsed ? 2.4 * smooth(0.25, 0.05, overhead) * smooth(20, 6, fov) : 0),
           uFade: fade,
           uTwinkle: f.calm ? 0 : f.ground,
           uBall: f.hideStars,

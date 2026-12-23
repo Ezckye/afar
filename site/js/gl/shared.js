@@ -76,3 +76,13 @@ vec3 air(vec3 d) {
   }
   return c * uLit.z;
 }`;
+
+/** From the colors of a picture to light, and from light to the screen. */
+export const FILM = `
+vec3 linear(vec3 c) { return pow(c, vec3(2.2)); }
+/** From light to screen, the way film does it: bright things level off instead of turning flat white. A little grain hides the steps. */
+vec3 film(vec3 c) {
+  c = max(c, 0.); float top = max(c.r, max(c.g, c.b)), grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5;
+  vec3 each = 1. - exp(-1.2 * c), together = c * (1. - exp(-1.2 * top)) / max(top, 1e-5); // leveling each color by itself would bleach them
+  return pow(mix(each, together, .65), vec3(1. / 2.2)) + grain / 255.;
+}`;

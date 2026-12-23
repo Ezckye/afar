@@ -45,7 +45,7 @@ export function program(gl, vertex, fragment, capture) {
     const s = gl.createShader(type);
     gl.shaderSource(
       s,
-      '#version 300 es\nprecision highp float; precision highp int; precision highp sampler2D;\n' + src,
+      '#version 300 es\nprecision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;\n' + src,
     );
     gl.compileShader(s);
     return s;
@@ -71,6 +71,7 @@ export function program(gl, vertex, fragment, capture) {
     [gl.FLOAT]: (l, x) => (typeof x === 'number' ? gl.uniform1f(l, x) : gl.uniform1fv(l, x)),
     [gl.INT]: (l, x) => gl.uniform1i(l, x),
     [gl.SAMPLER_2D]: (l, x) => gl.uniform1i(l, x),
+    [gl.SAMPLER_2D_SHADOW]: (l, x) => gl.uniform1i(l, x),
     [gl.BOOL]: (l, x) => gl.uniform1i(l, x ? 1 : 0),
     [gl.FLOAT_VEC2]: (l, x) => gl.uniform2fv(l, x),
     [gl.FLOAT_VEC3]: (l, x) => gl.uniform3fv(l, x),
@@ -87,7 +88,7 @@ export function program(gl, vertex, fragment, capture) {
         const l = where[k];
         if (!l) continue;
         let x = values[k];
-        if (kind[k].type === gl.SAMPLER_2D) {
+        if (kind[k].type === gl.SAMPLER_2D || kind[k].type === gl.SAMPLER_2D_SHADOW) {
           gl.activeTexture(gl.TEXTURE0 + unit);
           gl.bindTexture(gl.TEXTURE_2D, x);
           x = unit++;

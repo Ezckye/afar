@@ -23,6 +23,7 @@ import { askClouds } from './tonight.js';
 import { openSearch } from './search.js';
 import { sendHello, copyLink, updateAddress } from './share.js';
 import { watchEclipse, standAtHome, standInCity, standDeepest, playAgain } from './eclipse.js';
+import { watchSunup, upClose } from './beside.js';
 import { eclipseOn } from '../eclipses.js';
 import { startReplay, endReplay } from './replay.js';
 import { togglePhone, letGo, nudge } from './phone.js';
@@ -102,6 +103,8 @@ const DO = {
   site: key => choose({ site: key }),
   landmark: (world, name, ...at) => choose({ landmark: findLandmark(world, name, ...at.map(Number)) }),
   sunrise: ms => watchSunrise(+ms),
+  beside: (id, part) => choose({ beside: { id, part } }),
+  sunup: watchSunup,
   eclipse: key => choose({ eclipse: eclipseOn(key) }),
   under: i => standInCity(+i),
   underhome: () => standAtHome(state.pick.eclipse),
@@ -203,6 +206,7 @@ export function pressLabel(act) {
   const spot = spotFor(act),
     move = state.view !== 'ground'; // from the ground it is in plain view already
   if (spot) choose(spot, { move });
+  else if (act.part) choose({ beside: { id: state.pick.beside.id, part: act.part } });
   else if (act.inSky) findInSky(act.inSky, { move });
   else if (act.ground) lookUp();
   else if (act.aim) lookWithWebb();
@@ -317,6 +321,7 @@ const NAME = {
   sat: i => scene.satellites.nameOf(i),
   star: i => starName(i, ''),
   thing: i => scene.sky.things[i].name,
+  part: key => upClose(state.pick.beside.id).parts[key].name,
 };
 
 /** Where the mouse is, measured from the middle of the picture. */

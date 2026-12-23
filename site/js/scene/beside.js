@@ -1,0 +1,223 @@
+// Next to a spacecraft: where it is, which way it is turned, the light that falls on it, and the names of its parts.
+import { CLOSE, jointRows, sunlightAt, AIR, LONGER } from '../attitude.js';
+import { models, bathe } from '../gl/model.js';
+import { BODIES, earth, dayTurn, bodyTurn } from '../astro.js';
+import { add, sub, mul, dot, len, unit, apply, transpose, smooth, clamp, lerp } from '../math.js';
+
+/** How much light each world throws back, by color. */
+const TINT = { earth: [0.3, 0.36, 0.46] };
+/** A little light from nowhere, so that the dark side can be made out. The camera lets in more in Earth's shadow, and close to a part. */
+const FILL = [0.012, 0.0135, 0.016],
+  NIGHT = [0.05, 0.057, 0.07];
+/** What a camera looks at is called "by/" and the name of the craft, with the name of a part behind it if it looks at one. */
+export const beside = (id, part) => `by/${id}${part ? `/${part}` : ''}`;
+const read = focus => {
+  const [by, id, part] = focus.split('/');
+  return by === 'by' && CLOSE[id] ? { id, part } : null;
+};
+
+export function besideLayer(studio, { satellites, signals }) {
+  const gpu = models(studio.gl),
+    kept = new Map(); // models that are here or on their way: { model, share, since }
+  let now = null, // what the last frame worked out about the craft beside us
+    spots = []; // where its parts are on the screen
+
+  /** Where a craft is, in km from the Sun. Null while its orbit is still being worked out. */
+  function placeOf(id, ms) {
+    if (!/^\d/.test(id)) {
+      const c = signals.fleet?.byKey.get(id);
+      return c ? signals.at(c, ms) : null;
+    }
+    const i = satellites.list?.id.indexOf(+id) ?? -1,
+      p = i < 0 ? null : satellites.at(i, ms);
+    return p && add(earth(ms), apply(dayTurn(ms), p));
+  }
+  /** Where it is, and which way it is turned. The same answer for all who ask during one frame. */
+  function stateOf(id, ms) {
+    if (now?.id === id && now.ms === ms) return now;
+    const at = placeOf(id, ms);
+    if (!at) return null;
+    const before = placeOf(id, ms - 400) ?? at,
+      after = placeOf(id, ms + 400) ?? at,
+      from = sub(at, earth(ms)),
+      sun = unit(mul(at, -1)),
+      up = unit(from),
+      along = unit(sub(sub(after, earth(ms + 400)), sub(before, earth(ms - 400))));
+    now = { id, ms, at, from, sun, up, along, turn: CLOSE[id].turn({ up, along, sun, from, ms }) };
+    return now;
+  }
+  const entryOf = id => kept.get(CLOSE[id]?.model);
+  /** How far each joint has turned. */
+  const rowsOf = (s, model) => (s.rows ??= jointRows(model, CLOSE[s.id], s.sun, s.turn));
+  /** Where a part is, in meters from the middle of the craft, along the axes of the sky. */
+  function spotOn(s, { at, on }) {
+    const model = layer.modelOf(s.id),
+      j = on && model ? model.joints.findIndex(j => j.name === on) + 1 : 0;
+    if (!j) return apply(s.turn, at);
+    const m = rowsOf(s, model).subarray(j * 12);
+    return apply(s.turn, [0, 4, 8].map(i => m[i] * at[0] + m[i + 1] * at[1] + m[i + 2] * at[2] + m[i + 3]));
+  }
+
+  const layer = {
+    /** How much sunlight shone right into the lens in the last picture, from 0 to 1. */
+    glare: 0,
+    /** The parts of each craft that have a name, by the name of the craft. See about/beside.js. */
+    parts: {},
+    /** The model of a craft, if it has arrived. */
+    modelOf: id => entryOf(id)?.model ?? null,
+    /** How much of it has been downloaded, from 0 to 1. */
+    shareOf: id => entryOf(id)?.share ?? 0,
+    /** Start fetching a model, if that has not been done. */
+    fetch(id) {
+      const name = CLOSE[id].model;
+      if (kept.has(name)) return kept.get(name).ready;
+      gpu.ready();
+      const entry = { model: null, share: 0, since: 0 };
+      kept.set(name, entry);
+      entry.ready = download(`models/${name}.bin`, share => (entry.share = share))
+        .then(data => gpu.load(data, !studio.big))
+        .then(model => {
+          Object.assign(entry, { model, since: performance.now() });
+          studio.touch();
+          return model;
+        });
+      entry.ready.catch(() => kept.delete(name)); // try again next time
+      return entry.ready;
+    },
+    /** For the camera: where the thing it looks at is, and the axes that its angles are counted from. 0 is straight ahead of a craft. */
+    where(focus, ms) {
+      const { id, part } = read(focus),
+        s = stateOf(id, ms),
+        spot = layer.parts[id]?.[part];
+      return s && (spot ? add(s.at, mul(spotOn(s, spot), 1e-3)) : s.at);
+    },
+    axes(focus, ms) {
+      const s = read(focus) && stateOf(read(focus).id, ms);
+      if (!s) return null;
+      const [x, y, z] = transpose(s.turn);
+      return { x, y, z };
+    },
+    /** Which way the Sun is, in the axes of the craft. Null while we do not know where it is. */
+    sunFrom(id, ms) {
+      const s = stateOf(id, ms);
+      return s && apply(transpose(s.turn), s.sun);
+    },
+    /** How much sunlight reaches it: red, green and blue, from 0 to 1. */
+    sunlight(id, ms) {
+      const s = stateOf(id, ms);
+      return s && sunlightAt(s.from, s.sun);
+    },
+    /** How close and how far the camera may go, in km, if it is looking at a craft. */
+    reach(focus) {
+      const { id, part } = read(focus ?? '') ?? {};
+      return id && [layer.parts[id]?.[part] ? 0.004 : CLOSE[id].far * 0.0002, CLOSE[id].far * 0.02];
+    },
+    /** How close we are to a craft that we can see: 0 from afar, 1 next to it. */
+    nearness(f, focus) {
+      const model = focus && layer.modelOf(read(focus)?.id);
+      return model ? smooth(model.radius * 0.09, model.radius * 0.03, f.dist) : 0;
+    },
+
+    /** Draw it. `focus` is what the camera looks at, `maps` what the Earth looks like, and `chosen` the name of the part that is open. */
+    draw(f, focus, maps, chosen, named) {
+      const { id } = read(focus),
+        entry = entryOf(id),
+        model = entry?.model,
+        s = stateOf(id, f.ms);
+      spots = [];
+      layer.glare = 0;
+      if (!model || !s) return;
+      const at = mul(sub(s.at, f.eye), 1000), // meters
+        away = len(at);
+      if (away > model.radius * 90 || dot(at, f.fwd) < -model.radius) return;
+      const light = sunlightAt(s.from, s.sun),
+        bright = Math.max(...light),
+        world = {
+          at: mul(s.from, -1 / BODIES.earth.r),
+          tint: TINT.earth,
+          turn: bodyTurn('earth', f.ms),
+          map: maps?.map,
+          clouds: maps?.clouds,
+          air: AIR.map(k => k * LONGER),
+        },
+        shown = clamp((performance.now() - entry.since) / 700);
+      if (shown < 1) studio.touch();
+      const parts = findParts(f, s, at, chosen);
+      const wide = Math.asin(BODIES.sun.r / len(s.at));
+      layer.glare = gpu.draw(f, model, {
+        at,
+        turn: s.turn,
+        joints: rowsOf(s, model),
+        sun: s.sun,
+        light: light.map(v => v * 1.9),
+        around: bathe({ at: world.at, tint: world.tint, sun: s.sun, fill: FILL.map((v, i) => lerp(NIGHT[i], v, smooth(0, 0.3, bright) * smooth(0.1, 0.9, f.dist * 1000 / model.radius))) }),
+        world,
+        look: { at: mul(sub(f.base, s.at), 1000), dist: f.dist * 1000 },
+        // The middle of a part is inside it, so ask about a point on this side of it.
+        points: parts.map(({ key, part, p, d }) => ({ key: s.id + key, at: mul(p, 1 - Math.min(part.size / 2, 4) / d) })),
+        glare: { wide, color: bright ? mul(light, 1 / bright) : [0, 0, 0], power: bright },
+        fade: f.space * shown * smooth(model.radius * 90, model.radius * 60, away),
+      });
+      nameParts(f, s, parts, chosen, named);
+    },
+    /** The part under a finger or the mouse. */
+    pick(x, y, reach) {
+      let best = null,
+        least = 1;
+      for (const { key, on, size } of spots) {
+        const far = on ? Math.hypot(on.x - x, on.y - y) / Math.max(reach, Math.min(size * 0.35, 60)) : 1;
+        if (far < least) [best, least] = [key, far];
+      }
+      return best && { part: best };
+    },
+    spotOf: key => spots.find(s => s.key === key)?.on ?? null,
+  };
+
+  /** The parts in the picture, and where they are: `p` in meters from the eye, and `d` how far that is. */
+  function findParts(f, s, at, chosen) {
+    return Object.entries(layer.parts[s.id] ?? {})
+      .map(([key, part]) => {
+        const p = add(at, spotOn(s, part));
+        return { key, part, p, d: len(p), on: f.screen(p) };
+      })
+      .filter(({ key, d, on }) => on && (!chosen || key === chosen || d < f.dist * 1900)); // next to a part, what lies far behind it would only confuse
+  }
+  /** Write the names of the parts that can be seen. */
+  function nameParts(f, s, parts, chosen, named) {
+    for (const { key, part, d, on } of parts) {
+      const size = f.pixels(part.size / 2, d) * 2,
+        open = key === chosen;
+      if (!open && !gpu.seen.get(s.id + key)) continue;
+      spots.push({ key, on, size });
+      if (named || open)
+        f.label({
+          id: 'part' + key,
+          ...on,
+          text: part.name,
+          kind: 'part',
+          rank: open ? 25 : part.rank,
+          on: open,
+          act: { part: key },
+          fade: f.by * (open ? 1 : smooth(part.rank > 6 ? 14 : 50, part.rank > 6 ? 24 : 80, size) * (size > f.px.h / f.px.ratio * 1.2 ? 0 : 1)),
+        });
+    }
+  }
+  return layer;
+}
+
+/** Fetch a file, and say how much of it is here. */
+async function download(url, tell) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  const size = +r.headers.get('content-length') || 6e6,
+    pieces = [];
+  let here = 0;
+  for (const reader = r.body.getReader(); ; ) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    pieces.push(value);
+    here += value.length;
+    tell(clamp(here / size));
+  }
+  return new Blob(pieces).arrayBuffer();
+}

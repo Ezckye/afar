@@ -12,6 +12,8 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Overhead.** See 17,000 satellites where they really are. Find out when a space station crosses your sky, then stand on the ground and watch the pass before it happens. On a phone, hold it up and it shows you where to look. Find out if the northern lights could reach you tonight.
 
+**Fly up to the Space Station.** Stop a hundred meters away, in the sunlight it is in right now, with its wings turned to the Sun. Press any of 21 parts to go closer and read about it, or stay for a sunrise. There are 16 a day.
+
 **Out there.** See which spacecraft NASA's antennas are talking to this second, and how long the signal takes. Watch eruptions from the Sun cross the solar system, and see whether one is heading for Earth. Replay the great storm of May 2024. Send Voyager a hello at the speed of light and share a link that anyone can follow: it takes a day to get there.
 
 **Deep sky.** See what the Webb telescope is looking at this minute. Browse 2,700 Webb and Hubble photos, each pinned to the exact place it was taken, and zoom from the whole sky into any of them, down to the last pixel of the full-size picture. Switch to infrared or gamma rays.
@@ -52,6 +54,7 @@ The last row is not about this project. It is there because the page shows those
 - Nobody photographs the far side of the Sun, so that half borrows from the side we see.
 - The solar wind is what blew past Earth over the last 27 days, wrapped back around the Sun. It is an educated guess away from Earth.
 - Storms have the size, speed and direction NASA measured. Their texture is invented. So are the hills when you look up from the ground.
+- The Space Station is NASA's model of it. The ships that are docked today are left out, and the robot arm rests where the model has it.
 - An eclipse in the future shows today's Sun behind the Moon, and yesterday's clouds. The corona close to its edge is NOAA's latest photo. Its long streamers are invented.
 - Moonlight on Earth's night side comes from where the Moon really is, but it is brightened so you can see it.
 
@@ -88,6 +91,7 @@ Some parts that were fun to work out:
 - **Eruptions.** Each is a cone with a rounded front, slowed or carried by the wind around it. The drag is tuned so that it reaches Earth exactly when NASA's simulation says, or when its shock was really felt.
 - **Signals.** The waves on each line take exactly as long to cross as the real ones: a second from the Moon, a day from Voyager. A dish points at where its craft was when the signal left, and the check above allows for that.
 - **Air.** Earth's blue edge and the orange line of dusk are not painted on. For every pixel the shader adds up how much sunlight the air scatters toward you, blue six times as much as red, and how much it takes away.
+- **Next to a spacecraft.** NASA's model of the Station has 2.7 million triangles. A script takes out what is too small to see and packs the rest into 6 MB. Its wings turn to the Sun and its radiators keep their edges to it. The shadows, the blue light that comes up from the Earth and the red of a sunrise through the edge of the air are worked out for each picture.
 - **Ground.** The best photographs of the Moon were taken in low sunlight, which paints shadows into the map. Up close the page works out which side each piece was lit from, turns its light and dark back into slopes, and lets the Sun light those from where it is now.
 - **Names.** The closer you are, the smaller the things that get one. They stay put while you move, and never sit on top of each other.
 - **True colors.** Most maps of Mars are too orange and most Neptunes too blue. These were matched to how bright each planet is in red, green and blue light.
@@ -111,6 +115,7 @@ Some parts that were fun to work out:
 | Planet maps and heights | NASA, USGS, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0, Björn Jónsson and Askaniy Anpilogov, CC BY 3.0. [What came from where](site/THIRD-PARTY.txt) |
 | Maps of their moons | NASA, USGS, Paul Schenk, Ted Stryk, Phil Stooke, Gerald Eichstädt, Benoît Seignovert and others, through [Celestia](https://github.com/CelestiaProject/CelestiaContent) and [CosmoScout VR](https://github.com/cosmoscout/cosmoscout-vr), under several licenses. [What came from where](site/THIRD-PARTY.txt) |
 | Paths of their moons | Theories by Lainey, Vienne and Duriez, Laskar and Jacobson, Emelyanov and Samorodov, through [Stellarium](https://github.com/Stellarium/stellarium) and Celestia |
+| Spacecraft up close | [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources) |
 | Names on other worlds | International Astronomical Union, through [Celestia](https://github.com/CelestiaProject/CelestiaContent). Landing sites from [NASA](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html) and the [Planetary Data System](https://ode.rsl.wustl.edu/mars/pagehelp/Content/Missions_Instruments/Landing_Sites.htm) |
 | Stars, constellations, nebulae | [d3-celestial](https://github.com/ofrohn/d3-celestial), checked against SIMBAD |
 | Their distances, kinds and sizes | [HYG](https://www.astronexus.com/projects/hyg) and [OpenNGC](https://github.com/mattiaverga/OpenNGC), CC BY-SA 4.0, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Open Exoplanet Catalogue](https://github.com/OpenExoplanetCatalogue/open_exoplanet_catalogue) |

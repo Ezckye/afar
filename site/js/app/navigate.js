@@ -8,11 +8,13 @@ import { RAD, DEG, sub, mul, add, dot, len, unit, cross, clamp, angle, spin, app
 import { anglesOf, standing, UPS } from '../camera.js';
 import { photoRoll } from '../gl/tiles.js';
 import { radiusOf } from '../scene/worlds.js';
+import { beside as focusOf } from '../scene/beside.js';
 import { daylight, dayOf } from '../daylight.js';
 import { webbAt, spotOf, subjectOf } from './webb.js';
 import { planPasses, passesOf, askClouds, darkHours, isDark, wanderers } from './tonight.js';
 import { findJourney } from './journeys.js';
 import { watchEclipse, leaveEclipse } from './eclipse.js';
+import { flyBeside } from './beside.js';
 import { updateAddress } from './share.js';
 import { store } from './state.js';
 import { tidyTarget } from '../words.js';
@@ -125,6 +127,7 @@ const BELONGS = {
   landmark: ({ world }) => (world === 'earth' ? ['overhead'] : world === 'moon' ? ['out', 'overhead'] : ['out']),
   world: key => (key === 'earth' || key === 'moon' ? ['out', 'overhead'] : ['out']),
   eclipse: e => (e.kind === 'sun' ? ['out'] : ['sky']),
+  beside: ({ id }) => (/^\d/.test(id) ? ['overhead'] : ['out']),
 };
 const ARRIVE = {
   sat(i) {
@@ -140,6 +143,7 @@ const ARRIVE = {
   world: flyToWorld,
   landmark: flyToLandmark,
   eclipse: watchEclipse,
+  beside: flyBeside,
   site(key) {
     if (state.view === 'overhead') fly({ ...HOME.overhead(), ...above(SITES[key]) }, 2.6);
   },
@@ -172,13 +176,14 @@ const placeOf = s => lookToward(state.place, s.dir, time.ms);
 export function choose(pick, { move = true, quiet = false } = {}) {
   const [kind, value] = pick ? Object.entries(pick)[0] : [];
   leaveEclipse();
-  if (time.borrowed && time.borrowed !== (kind === 'world' ? value : value?.world)) goLive();
+  if (time.borrowed && time.borrowed !== (kind === 'world' ? value : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
     setView(BELONGS[kind](value)[0]);
     moved = true;
   }
   state.pick = pick;
+  showSpeeds();
   scene.chosen =
     !pick || kind === 'world'
       ? null
@@ -200,6 +205,8 @@ export function openCard(open = true) {
   $('#card').classList.toggle('open', open);
   $('#card .grip').setAttribute('aria-expanded', open);
 }
+/** From a part to the whole craft, and from there to where it is in the big picture. */
+const stepBack = ({ id, part }) => (part ? { beside: { id } } : /^\d/.test(id) ? { sat: state.data.satellites.id.indexOf(+id) } : { craft: id });
 /** Close whatever is open and step back to where the view starts. */
 export function back() {
   const was = state.pick,
@@ -210,6 +217,7 @@ export function back() {
     return updateAddress();
   }
   if (was?.hello) scene.signals.hello = null;
+  if (was?.beside) return choose(stepBack(was.beside));
   if (world && world !== 'earth') return choose({ world }, { move: false }); // stay, and choose another place there
   if (MOONS[was?.world]) return choose({ world: MOONS[was.world].of });
   choose(null);
@@ -514,7 +522,9 @@ const closest = key => CLOSEST[key] ?? (MOONS[key] ? 1.6 : 1.35);
 /** How close and how far each view lets you go. */
 export function limits() {
   const { view } = scene.camera,
-    r = radiusOf(view.focus) || 2e4,
+    near = scene.beside.reach(view.focus);
+  if (near) return { dist: near };
+  const r = radiusOf(view.focus) || 2e4,
     nearHome = view.focus === 'earth' && state.view === 'overhead';
   return { fov: view.mode === 'ground' ? [state.eclipse ? 1.3 : 9, 100] : [0.004, 85], dist: [r * closest(view.focus), nearHome ? 1.4e6 : 9e10] };
 }

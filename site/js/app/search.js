@@ -13,6 +13,7 @@ import { constellationAt } from './webb.js';
 import { everyLandmark, folded, nameGround } from './landmarks.js';
 import { nextEclipses, famousEclipses } from './eclipse.js';
 import { nameOfEclipse, nicknameOf, dayOfEclipse, whereEclipse } from './cards/eclipse.js';
+import { nameOf } from './cards/beside.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -42,6 +43,12 @@ export function search(text) {
     add(Math.max(fit(name.replace('The ', ''), typed), fits(fold(what), typed) - 1.5), 5 + clamp(Math.log10(BODIES[key].r) / 10), name, what, { world: key });
   }
   for (const c of scene.signals.fleet.list) add(fit(c.name, typed), 4, c.name, 'Spacecraft', { craft: c.key });
+  for (const [id, { whole, parts }] of Object.entries(known.about?.beside.UP_CLOSE ?? {})) {
+    const name = nameOf(id);
+    if (!name) continue;
+    add(fit(name, typed), 4.4, `${name}, up close`, 'Fly up to it', { beside: { id } });
+    for (const [part, p] of Object.entries(parts)) add(fit(p.name, typed), 3, p.name, `${p.what}. Part of ${whole}`, { beside: { id, part } });
+  }
   for (const { key, name, where } of Object.values(SITES))
     add(fit(name, typed), 4, name, `Antennas in ${where}`, { site: key });
   for (const [i, [name, code, kind, , , , mag]] of (state.data.objects ?? []).entries()) {
