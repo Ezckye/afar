@@ -1,9 +1,11 @@
 // Every asteroid that is known, more than a million and a half of them: its path, when and by whom it was found, and its size if anyone has
 // measured it. The orbits and the finders come from the Minor Planet Center, the sizes from NASA's Jet Propulsion Laboratory.
-import { get, lines, keep, kept, save, round } from '../lib.mjs';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { DATA, get, lines, keep, kept, save } from '../lib.mjs';
 import { DAY, planet } from '../../site/js/astro.js';
 import { RAD, DEG } from '../../site/js/math.js';
-import { CARD, FIRST, GROUPS, PATH, codeOf, nameOf, pack, rnd, whenOf, writeCard } from '../../site/js/rocks.js';
+import { CARD, FIRST, GROUPS, PATH, codeOf, nameOf, pack, readCard, rnd, whenOf, writeCard } from '../../site/js/rocks.js';
 
 const MPC = 'https://minorplanetcenter.net/iau',
   ORBITS = `${MPC}/MPCORB/MPCORB.DAT.gz`,
@@ -218,13 +220,35 @@ export async function gather({ orbits, finds, sizes, at, only = () => true }) {
   };
 }
 
+/** Look a few of them up the way the page does, and tell what comes out. */
+export async function lookUp(numbers) {
+  const [{ index }, ids, at, { names, finders }] = await Promise.all(
+    [FILES[0], FILES[2], FILES[3], FILES[4]].map(f => readFile(join(DATA, f)).then(b => (f.endsWith('.json') ? JSON.parse(b) : b))),
+  );
+  for (const number of numbers) {
+    const n = number <= index.numbers ? at.readUIntLE((number - 1) * 3, 3) - 1 : -1;
+    if (n < 0) {
+      console.log(`  ${number}: not on the list`);
+      continue;
+    }
+    const who = readCard(new DataView(ids.buffer, ids.byteOffset + n * CARD, CARD)),
+      day = new Date(FIRST + who.found * DAY).toISOString().slice(0, 10);
+    console.log(`  ${number}: ${names.split('\n')[n] || 'no name'}, ${nameOf(who.code)}, found ${day}${who.exactly ? '' : ' or so'}, ${finders.split('\n')[who.finder].replace('\t', ', ')}`);
+  }
+}
+const FAMOUS = [1, 99942, 98943, 486958, 514107, 614689, 706765];
+
 export async function asteroids() {
-  if (await kept('asteroids', FILES, OFTEN)) return { kept: true };
+  if (await kept('asteroids', FILES, OFTEN)) {
+    await lookUp(FAMOUS);
+    return { kept: true };
+  }
   const sizes = await get(SIZES, { as: 'json', timeout: 240e3 }).catch(e => console.warn(`  no sizes this time: ${e.message}`)),
     files = await gather({ orbits: lines(ORBITS), finds: lines(FINDS), sizes, at: Date.now() }),
     { count, named, measured, risks, groups } = files['asteroids.json'];
   if (count < 1.5e6 || named < 2e4) throw new Error(`only ${count} asteroids, ${named} with names`); // the list is not whole
   for (const [name, value] of Object.entries(files)) await save(name, value);
   if (sizes) await keep('asteroids', FILES); // without them, try again next time
+  await lookUp(FAMOUS);
   return { count, named, measured, risks, groups };
 }

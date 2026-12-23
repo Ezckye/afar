@@ -748,8 +748,17 @@ function strange(who, { a, e, i }, kind) {
   ].filter(Boolean);
 }
 
+/** The list has more than one way of writing these. */
+const SURVEYS = {
+  CSS: 'the Catalina Sky Survey',
+  'Mt. Lemmon Survey': 'the Mount Lemmon Survey',
+  'Mount Lemmon Survey': 'the Mount Lemmon Survey',
+  'Siding Spring Survey': 'the Siding Spring Survey',
+  'Sloan Digital Sky Survey': 'the Sloan Digital Sky Survey',
+};
 /** "G. Piazzi", "M. E. Brown, C. A. Trujillo and D. L. Rabinowitz", from the way the list has them, "Piazzi, G." */
 export function people(who) {
+  if (SURVEYS[who]) return SURVEYS[who];
   const out = [];
   for (const part of who.split(', ')) {
     if (/^(?:\p{Lu}\p{L}?\.[- ]?)+$/u.test(part) && out.length) out.push(`${part.trim()} ${out.pop()}`);
@@ -874,5 +883,12 @@ export function brightnessOf(H, sun, earth, angle) {
   return H + 5 * Math.log10(sun * earth) - 2.5 * Math.log10(0.85 * a + 0.15 * b);
 }
 
-/** Tells who found the most, in one line each. */
-export const finder = ([who, n]) => [people(who), num(n)];
+/** Who found the most, from pairs of a name and a number: the same pairs in words, the most first. */
+export function finders(top) {
+  const sums = new Map();
+  for (const [who, n] of top) {
+    const name = people(who).replace(/^the /, '');
+    sums.set(name, (sums.get(name) ?? 0) + n);
+  }
+  return [...sums].sort((a, b) => b[1] - a[1]).map(([name, n]) => [name, num(n)]);
+}

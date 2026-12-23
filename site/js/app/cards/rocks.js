@@ -70,7 +70,7 @@ function everyone(about, texts) {
     ${boxes(texts)}
     <h3>Worth a visit</h3>${members(texts.VISITS, texts)}
     ${texts.MORE.map(([title, list]) => `<h3>${title}</h3><p class="links">${list.map(who => link(esc(titleOf(who, texts)), `rocks:go:${who}`)).join('')}</p>`).join('')}
-    ${about.top.length ? `<h3>Who found the most</h3>${facts(escaped(about.top.slice(0, 7).map(texts.finder)))}${soft('Only those that have a number are counted here.')}` : ''}
+    ${about.top.length ? `<h3>Who found the most</h3>${facts(escaped(texts.finders(about.top).slice(0, 7)))}${soft('Only those that have a number are counted here.')}` : ''}
     ${lately > 100 ? `<p>About ${num(+lately.toPrecision(2))} of them were found in the last twelve months.</p>` : ''}
     <h3>How true this is</h3>
     <p>The dots are far too large, or you would see nothing at all. Today they are within about a million km of where the rocks really are. In other years they are less exact, because the pull of the planets is left out.</p>

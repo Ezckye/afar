@@ -309,6 +309,7 @@ test('the years in which they were found each have a line', () => {
 test('names, sizes and jumps are put in words', () => {
   assert.equal(rocks.people('Brown, M. E., Trujillo, C. A., Rabinowitz, D. L.'), 'M. E. Brown, C. A. Trujillo and D. L. Rabinowitz');
   assert.equal(rocks.people('LINEAR'), 'LINEAR');
+  assert.deepEqual(rocks.finders([['LINEAR', 120], ['Mount Lemmon Survey', 100], ['Mt. Lemmon Survey', 60], ['CSS', 7]]), [['Mount Lemmon Survey', '160'], ['LINEAR', '120'], ['Catalina Sky Survey', '7']]);
   assert.equal(rocks.wideWords({ from: 0.8, to: 1.9 }), '800 meters to 1.9 km');
   assert.equal(rocks.wideWords({ is: 939 }), '939 km');
   assert.equal(rocks.jump(1), 'You would never come down');
