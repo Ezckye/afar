@@ -148,4 +148,7 @@ test('the archive of storms is read right', () => {
     [Date.parse('2023-02-06T00:00Z'), -12, 115.8, 35],
     [Date.parse('2023-02-06T06:00Z'), -12.2, -106.4, 40],
   ]);
+  // The other place has every storm in one file.
+  const all = 'SID,SEASON,NAME,ISO_TIME,LAT,LON,USA_WIND\n ,Year, , ,degrees_north,degrees_east,kts\n1,2025,RAGASA,2025-09-18 06:00:00,14.2,132.4,35\n1,2025,RAGASA,2025-09-18 09:00:00,14.3,132.1, \n2,2025,NEOGURI,2025-09-18 06:00:00,20,160,45\n3,2021,RAGASA,2021-09-18 06:00:00,20,160,45\n';
+  assert.deepEqual(pathFrom(all, 'Ragasa', 2025), [[Date.parse('2025-09-18T06:00Z'), 14.2, 132.4, 35]]);
 });
