@@ -177,6 +177,7 @@ export async function createScene(canvas) {
     render,
     touch: studio.touch,
     setClouds: studio.setClouds,
+    sharpenSky: studio.sharpenSky,
     setSun: studio.setSun,
     setAurora(grid) {
       studio.globe.setAurora(grid);

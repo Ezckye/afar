@@ -315,5 +315,6 @@ function connect() {
         .catch(e => console.warn('afar: clouds:', e.message)),
     1200,
   );
+  setTimeout(() => scene.sharpenSky().catch(e => console.warn('afar: the Milky Way:', e.message)), 2500);
 }
 start();

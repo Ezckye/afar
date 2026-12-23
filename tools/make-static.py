@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
 """Builds the parts of the site that do not change from day to day: stars, constellations, nebulae, cities, magnetic latitude,
-and the pictures of the Milky Way and Earth. Run it once; the results are committed. The planets are in make-worlds.py.
+and the pictures of Earth. Run it once; the results are committed. The planets are in make-worlds.py and the Milky Way is in make-sky.py.
 
-    pip install opencv-python numpy OpenEXR aacgmv2
+    pip install opencv-python numpy aacgmv2
     python3 tools/make-static.py <folder with the downloads below>
 
   d3-celestial/data      https://github.com/ofrohn/d3-celestial (BSD-3)
   places.json            Natural Earth, ne_10m_populated_places (public domain)
-  sky/mw4k.exr           NASA SVS 4851, milkyway_2020_4k.exr (public domain, made from ESA Gaia data)
   sky/bm4k.jpg           NASA GIBS, BlueMarble_NextGeneration at 4096 x 2048 (public domain)
   sky/night4k.jpg        NASA GIBS, VIIRS_Black_Marble at 4096 x 2048 (public domain)
 """
 import datetime, json, logging, os, struct, sys
-import aacgmv2, cv2, numpy as np, OpenEXR
+import aacgmv2, cv2, numpy as np
 
 SRC, OUT = sys.argv[1], os.path.join(os.path.dirname(__file__), '..', 'site')
 source = lambda *path: os.path.join(SRC, *path)
@@ -123,19 +122,6 @@ def write(name, image, quality=84):
 def half(image):
     return cv2.resize(image, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
 
-
-# The Milky Way, from measurements that span a range of a thousand to one. Squeeze that into what a screen can show.
-channels = OpenEXR.File(source('sky/mw4k.exr')).channels()
-light = (channels['RGB'].pixels if 'RGB' in channels else np.stack([channels[c].pixels for c in 'RGB'], -1)).astype(np.float32)[..., ::-1]
-light = cv2.medianBlur(np.ascontiguousarray(light), 3)  # single stars are drawn separately
-crisp, calm = (cv2.GaussianBlur(light, (0, 0), sigma) for sigma in (1.1, 3.2))
-detail = np.clip((calm.mean(-1, keepdims=True) - 0.006) / 0.022, 0, 1)  # the faintest parts are mostly noise
-light = calm + (crisp - calm) * detail
-sky = np.arcsinh(np.maximum(light - 0.0048, 0) * 22) * 0.355
-gray = sky.mean(-1, keepdims=True)
-sky = (gray + (sky - gray) * 1.3) * 255
-write('sky', sky, 82)
-write('sky-2k', half(sky), 82)
 
 earth, night = (cv2.imread(source('sky', f)) for f in ('bm4k.jpg', 'night4k.jpg'))
 write('earth', earth)

@@ -43,7 +43,19 @@ export async function makeStudio(gl) {
     ]).then(([map, night, sea, relief]) => (earthMaps = { map, night, sea, relief })),
     sunReady = Promise.all([load('art/sun304.webp'), load('art/sun195.webp')]).then(two => ([hot, cool] = two));
   for (const p of [earthReady, sunReady]) p.catch(() => {}); // the opening reports it
-  const sky = await load(`art/sky${size}.webp`, WRAP); // enough to begin with
+  // Enough to begin with. The rest of the Milky Way can wait until the page is open.
+  const [sky, strip] = await Promise.all([
+      load('art/sky-2k.webp', WRAP),
+      big ? load('art/galaxy-4k.webp', WRAP).catch(() => null) : null,
+    ]),
+    galaxy = backdrop(gl, sky, strip);
+  async function sharpenSky() {
+    if (navigator.connection?.saveData) return;
+    const add = async (part, name) => galaxy.sharpen({ [part]: await load(`art/${name}.webp`, WRAP) });
+    if (!big) return add('strip', 'galaxy-4k');
+    if (gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192) await add('strip', 'galaxy');
+    await add('sky', 'sky');
+  }
 
   const maps = new Map(); // the planets' pictures, loaded when first needed, most recently used last
   function mapOf(name, options = WRAP) {
@@ -116,7 +128,8 @@ export async function makeStudio(gl) {
     big,
     pieces,
     globe: globes(gl),
-    backdrop: backdrop(gl, sky),
+    backdrop: galaxy,
+    sharpenSky,
     land: landscape(gl),
     flow: flows(gl),
     draw: marks(gl),
@@ -126,7 +139,7 @@ export async function makeStudio(gl) {
     lean,
     near: key => near[key],
     fresh() {
-      stale = false;
+      stale = galaxy.settling;
       near = {};
       closer.tidy();
     },

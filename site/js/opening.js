@@ -5,7 +5,7 @@ import { SIZES, fetchEarly } from './arrivals.js';
 /** Phones get pictures half the size. */
 export const roomy =
   Math.max(screen.width, screen.height) * (devicePixelRatio || 1) > 2000 && !matchMedia('(pointer: coarse)').matches;
-const wrongSize = roomy ? /-2k/ : /art\/(sky|earth|night|sea|earth-relief)\.webp/,
+const wrongSize = roomy ? /(earth|night|sea|relief)-2k/ : /galaxy|(earth|night|sea|relief)\.webp/,
   share = fetchEarly(Object.keys(SIZES).filter(url => !wrongSize.test(url)));
 
 const body = document.body,
@@ -21,13 +21,15 @@ const PASSED = [
 let done = false, // everything is here
   stuck = false,
   shown = 0,
+  last = 0,
   spoken = 0;
 
 function tick(now) {
   if (!body.classList.contains('opening')) return;
   requestAnimationFrame(tick);
   const real = done ? 1 : share();
-  shown = calm ? real : shown + (real - shown) * 0.09;
+  shown = calm ? real : shown + (real - shown) * (1 - Math.exp((last - now) / 180));
+  last = now;
   if (shown > 0.995) shown = 1;
   body.style.setProperty('--arrived', `${(shown * 100).toFixed(1)}%`);
   if (now - spoken < (calm ? 1000 : 90)) return;

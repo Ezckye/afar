@@ -48,11 +48,11 @@ vec2 cloudAt(vec2 at, vec4 finer, float noon) {
   return vec2(smoothstep(.30, .86, low) * (1. - smoothstep(.10, .30, high - low)) * smoothstep(.19, .34, noon) * uCloudy, low);
 }
 
-/** How steep the waves are. Wind ruffles the sea unevenly, in patches and long streaks. \`fine\` is how much of the ball a pixel covers. */
+/** How steep the waves are: .03 is a usual breeze. Wind ruffles the sea unevenly, in patches and long streaks. \`fine\` is how much of the ball a pixel covers. */
 float waves(vec3 b, float fine) {
   vec3 p = (b + (vec3(noise(b * 21.), noise(b * 21. + 40.), noise(b * 21. + 80.)) - .5) * .04) * vec3(.55, .55, 1.); float sum = 0., size = 9., weight = .42;
   for (int i = 0; i < 7; i++) { sum += (noise(p * size + float(i) * 9.) - .5) * weight * (1. - smoothstep(.2, .5, fine * size)); size *= 2.7; weight *= 1.02; }
-  return .0045 * pow(7., clamp(.5 + sum, 0., 1.));
+  return .012 * pow(5., clamp(.5 + sum, 0., 1.));
 }
 
 vec3 surface(vec3 up, vec3 b) {
@@ -65,10 +65,10 @@ vec3 surface(vec3 up, vec3 b) {
 
   float slope = max(0., dot(uTurn * leaning(b, 0.), uSun)) * smoothstep(-.03, .05, sun); vec3 sunlight = pow(through(0., sun), vec3(.8)), sky = vec3(.045, .075, .12) * smoothstep(-.12, .30, sun);
   vec3 ground = linear(land) + vec3(.001, .006, .020) * sea, c = ground * (slope * sunlight * (1. - shade * .62) + sky);
-  // Sunlight thrown back by waves. Their slopes are spread around level, so the bright patch is wide, and shows where the sea is calm.
+  // Sunlight thrown back by waves. Most are close to level and a few are steep, so there is a bright middle and a wide glow around it.
   vec3 half_ = normalize(uSun + toEye); float level = max(dot(up, half_), .05), tilt = (1. - level * level) / (level * level), fine = length(fwidth(b));
-  if (sea > .01 && tilt < .3 && sun > 0.) {
-    float rough = waves(b, fine), glint = (.02 + .98 * pow(1. - max(0., dot(half_, toEye)), 5.)) * exp(-tilt / rough) / (rough * 4. * seen * pow(level, 4.));
+  if (sea > .01 && tilt < .5 && sun > 0.) {
+    float rough = waves(b, fine), glint = (.02 + .98 * pow(1. - max(0., dot(half_, toEye)), 5.)) * pow(1. + tilt / rough, -2.) * smoothstep(.5, .3, tilt) / (rough * 4. * seen * pow(level, 4.));
     c += min(glint, 2.) * sea * (1. - shade * .8) * mix(sunlight, vec3(dot(sunlight, vec3(.33))), .4) * smoothstep(0., .08, sun);
   }
   // Clouds are high enough to catch the Sun a little before the ground does, and a little after.
