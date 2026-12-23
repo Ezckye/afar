@@ -31,7 +31,7 @@ void main() {
   uint id = uint(gl_VertexID); float village = floor(rnd(id, 2u) * 9.);
   float a = noise(vec3(village * 3.1, uSeed, 2.)) * 9. + village * .7 + (rnd(id, 3u) + rnd(id, 4u) + rnd(id, 5u) - 1.5) * .085;
   float h = hills(a, 1.) - .002 - pow(rnd(id, 6u), 1.6) * .030; gl_Position = lens(toward(a, h)); gl_PointSize = (1.8 + 3.4 * pow(rnd(id, 7u), 5.)) * uPx;
-  vColor = mix(vec3(1., .62, .22), vec3(1., .86, .62), rnd(id, 8u)) * (.35 + .65 * rnd(id, 9u)) * (1. - dayness()) * (.92 + .08 * sin(uTime * 3. + rnd(id, 10u) * 40.));
+  vColor = mix(vec3(1., .62, .22), vec3(1., .86, .62), rnd(id, 8u)) * (.35 + .65 * rnd(id, 9u)) * (1. - dayness() * (uLit.y > 0. ? smoothstep(.02, .22, uLit.x) : 1.)) * (.92 + .08 * sin(uTime * 3. + rnd(id, 10u) * 40.));
 }`;
 const LIGHTS_F = `in vec3 vColor; uniform float uFade; out vec4 color; void main() { float r = length(gl_PointCoord - .5) * 2.; color = vec4(vColor * smoothstep(1., .2, r) * uFade, 0.); }`;
 

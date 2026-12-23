@@ -43,6 +43,15 @@ bool hidden(vec3 p) {
  */
 export const AIR = `
 uniform vec3 uSun; uniform vec4 uZenith;
+/**
+ * During an eclipse: how much daylight is left overhead and toward eight points of the compass, from the north by way of the east. uLit has
+ * the first of these, whether there is an eclipse, and how much of all this light the lens lets in.
+ */
+uniform vec3 uLit, uNorthward; uniform float uAround[8];
+float lightToward(vec3 d) {
+  float a = atan(dot(d, cross(uNorthward, uZenith.xyz)), dot(d, uNorthward)) / 6.2831853 * 8. + 8., i = floor(a), f = a - i; f = f * f * (3. - 2. * f); int k = int(i);
+  return mix(uAround[k % 8], uAround[(k + 1) % 8], f);
+}
 float sunHeight() { return degrees(asin(clamp(dot(uSun, uZenith.xyz), -1., 1.))); }
 float dayness() { return smoothstep(-6., 4., sunHeight()); }
 float duskness() { return smoothstep(-17., -6., sunHeight()) * (1. - smoothstep(2., 12., sunHeight())); }
@@ -57,6 +66,13 @@ vec3 air(vec3 d) {
   vec3 dusk = mix(vec3(.018, .040, .110), vec3(.060, .130, .300), toward);
   dusk = mix(dusk, vec3(.42, .30, .34), low * .55 * (.25 + .75 * toward));
   dusk = mix(dusk, vec3(1., .42, .12), exp(-h * 13.) * glow * .95);
-  vec3 day = mix(vec3(.10, .28, .66), vec3(.62, .78, .92), exp(-h * 4.)) + vec3(1., .85, .6) * pow(max(0., dot(d, uSun)), 60.) * .6;
-  return mix(mix(night, dusk, duskness()), day, dayness());
+  float golden = smoothstep(15., 1., sunHeight()); // the last hour before sunset, and the first after sunrise
+  vec3 day = mix(vec3(.10, .28, .66), vec3(.62, .78, .92), exp(-h * 4.));
+  day = mix(day, vec3(1., .69, .36), exp(-h * 8.) * glow * golden * .8) + mix(vec3(1., .85, .6), vec3(1., .60, .24), golden) * pow(max(0., dot(d, uSun)), 60.) * .6;
+  vec3 c = mix(mix(night, dusk, duskness()), day, dayness());
+  if (uLit.y > 0.) { // under the Moon's shadow it is dusk overhead, with the light of places outside it all around the horizon
+    c = mix(vec3(.030, .046, .104) + vec3(.024, .026, .040) * low, c, uLit.x);
+    c += (vec3(1., .60, .24) * exp(-h * 13.) * 1.9 + vec3(.56, .27, .25) * exp(-h * 5.5) * .55) * lightToward(d) * pow(1. - uLit.x, 2.5);
+  }
+  return c * uLit.z;
 }`;

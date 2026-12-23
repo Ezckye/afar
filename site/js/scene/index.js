@@ -1,8 +1,8 @@
 // The whole picture. Works out where we are looking from, then lets each layer draw what it knows, from back to front.
 import { openGL } from '../gl/core.js';
-import { makeCamera, squash } from '../camera.js';
+import { makeCamera, squash, standing } from '../camera.js';
 import { BODIES, PLANETS, EARTH_R, planet, earth, moon, offset, bodyTurn, ground } from '../astro.js';
-import { DEG, add, sub, mul, mix, dot, len, unit, clamp, smooth, apply, fromSky } from '../math.js';
+import { RAD, DEG, add, sub, mul, mix, dot, len, unit, angle, clamp, lerp, smooth, apply, fromSky } from '../math.js';
 import { SITES } from '../dsn.js';
 import { makeStudio } from './studio.js';
 import { makeFrame } from './frame.js';
@@ -13,6 +13,11 @@ import { weatherLayer } from './weather.js';
 import { signalLayer } from './signals.js';
 import { groundLayer } from './ground.js';
 import { nameLayer } from './names.js';
+import { eclipseLayer } from './eclipse.js';
+import { skyLight, sunAndMoon } from '../eclipses.js';
+
+const ALL = new Array(8).fill(1);
+const siteOf = (place, ms) => standing(place, ms).site;
 
 export async function createScene(canvas) {
   const gl = openGL(canvas);
@@ -24,7 +29,8 @@ export async function createScene(canvas) {
     weather = weatherLayer(studio),
     signals = signalLayer(studio),
     land = groundLayer(studio),
-    names = nameLayer(studio);
+    names = nameLayer(studio),
+    eclipse = eclipseLayer(studio);
   const px = { w: 1, h: 1, ratio: 1 };
   let quality = 1,
     strain = 0,
@@ -57,15 +63,15 @@ export async function createScene(canvas) {
     studio.fresh();
     names.fresh();
     const f = makeFrame(camera.pose(ms), { ms, seconds, px, calm: scene.calm, quality, cover: scene.cover }),
-      { chosen, place } = scene;
+      { chosen } = scene,
+      place = camera.spot ?? scene.place;
     f.sun = unit(mul(earth(ms), -1));
     f.exposure = scene.exposure;
     f.zenith = [0, 0, 1];
     const here = f.ground > 0 && place ? land.look(f, place) : null;
-    if (here) {
-      f.zenith = here.up;
-      f.daylight = f.ground * smooth(-9, 4, Math.asin(clamp(dot(here.up, here.sun), -1, 1)) * DEG);
-    }
+    f.air = { uLit: [1, 0, 1], uNorthward: [0, 0, 1], uAround: ALL };
+    if (here) lightUp(f, here, place);
+    f.quiet = !!f.air.uLit[1] || chosen?.eclipse?.kind === 'moon'; // in an eclipse, only the brightest stars keep their names
     const world = worlds.place(f, where),
       observer = here ? here.site : earth(ms);
     worlds.leanIn(f, world, observer);
@@ -73,33 +79,53 @@ export async function createScene(canvas) {
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     chooseHiders(f, world, here);
-    if (scene.place && (here || f.dist < 1.6e6)) satellites.follow(ms, rate, place);
+    if (place && (here || f.dist < 1.6e6) && Math.abs(ms - Date.now()) < 9 * 864e5) satellites.follow(ms, rate, place);
 
     const { view } = camera,
       to = camera.flying && view.mode === 'sky' ? { dir: fromSky(view.ra, view.dec), fov: view.fov } : null;
     sky.draw(f, chosen, to);
     if (f.space > 0) drawSpace(f, world, chosen);
+    if (f.sky > 0.02 && !here && chosen?.eclipse?.kind === 'moon') eclipse.drawInSky(f, chosen.eclipse, f.sky);
     if (f.sky > 0.02)
       worlds.drawInSky(f, observer, chosen?.inSky, (key, ball, seenAt) => names.draw(f, key, ball, { fade: f.sky, chosen: chosen?.landmark, ms: seenAt }));
     if (here) {
-      satellites.draw(f, {
-        centre: here.centre,
-        sun: here.sun,
-        fade: f.ground,
-        chosen: chosen?.sat,
-        passing: land.pass?.i,
-      });
+      const lately = Math.abs(ms - Date.now()) < 9 * 864e5;
+      if (lately)
+        satellites.draw(f, {
+          centre: here.centre,
+          sun: here.sun,
+          fade: f.ground,
+          chosen: chosen?.sat,
+          passing: land.pass?.i,
+        });
       land.drawPass(f, here);
       land.draw(f, here);
-      atHome = { at: here.centre };
+      atHome = lately ? { at: here.centre } : null;
     }
     waiting = studio.pieces.pump();
     last = f;
   }
 
+  /** How bright the sky is for someone on the ground, by day, by night and during an eclipse. */
+  function lightUp(f, here, place) {
+    const high = Math.asin(clamp(dot(here.up, here.sun), -1, 1)) * DEG,
+      eclipsed = skyLight(place, f.ms, siteOf),
+      sight = eclipsed ?? sunAndMoon(here.site, f.ms),
+      day = smooth(-9, 4, high),
+      // Close in on the Sun, and the lens stops down until the Sun itself is no longer too bright. In the dark it opens up again.
+      near = smooth(0.8, 0.3, angle(f.fwd, here.sun) / (f.fov * RAD)),
+      stop = smooth(26, 9, f.fov) * near * lerp(0.4, 1, smooth(3, 24, high)) * smooth(-3, 1, high) * smooth(0.0004, 0.012, sight.left);
+    f.zenith = here.up;
+    f.daylight = f.ground * day * (eclipsed ? lerp(0.66, 1, smooth(0.12, 0.5, eclipsed.overhead)) : 1); // even then it is no darker than dusk
+    const lens = (1 - 0.94 * stop) * (eclipsed ? 1 - 0.72 * smooth(30, 8, f.fov) * (1 - eclipsed.overhead) : 1);
+    f.air = { uLit: [eclipsed?.overhead ?? 1, eclipsed ? 1 : 0, lens], uNorthward: here.north, uAround: eclipsed?.around ?? ALL };
+    f.daystar = { ...sight, stop, high };
+  }
+
   /** Stars and lines pass behind the ball we are circling, and behind its planet if it is a moon, or else the Sun. */
   function chooseHiders(f, world, here) {
     if (here && f.ground > 0.5) f.hide.set([...here.centre, EARTH_R * f.scale]);
+    f.hideStars = f.air.uLit[1] ? Float32Array.of(...f.hide.slice(0, 4), ...worlds.darkMoon(f)) : f.hide;
     if (f.space < 0.5) return;
     const focus = camera.view.mode === 'world' ? camera.view.focus : 'earth',
       set = (slot, key) => {
@@ -142,8 +168,11 @@ export async function createScene(canvas) {
   function drawAroundEarth(f, { at, radius }, chosen) {
     const turn = bodyTurn('earth', f.ms),
       near = f.space * smooth(1.6e6, 2.5e5, f.dist);
-    if (radius) studio.globe.aurora(f, { at, radius, turn, sun: f.sun, fade: f.space });
-    atHome = { at };
+    // Tonight's aurora and today's orbits say nothing about other weeks.
+    const lately = smooth(9, 6, Math.abs(f.ms - Date.now()) / 864e5);
+    if (radius && lately) studio.globe.aurora(f, { at, radius, turn, sun: f.sun, fade: f.space * lately });
+    if (radius && chosen?.eclipse?.kind === 'sun') eclipse.drawOnEarth(f, { at, radius }, chosen.eclipse, f.space);
+    atHome = lately ? { at } : null;
     if (near <= 0) return;
     const pin = (place, label) => {
       const lift = 1 + Math.min(0.004, (f.dist / EARTH_R - 1) * 0.002), // just clear of the ground
@@ -159,7 +188,7 @@ export async function createScene(canvas) {
       if (on || signals.linksAt(f.ms).some(l => l.site === s.key))
         pin(s, { id: 'site' + s.key, text: s.name, kind: 'site', rank: on ? 25 : 6, on, act: { site: s.key } });
     }
-    satellites.draw(f, { centre: at, sun: f.sun, fade: near, chosen: chosen?.sat });
+    if (lately) satellites.draw(f, { centre: at, sun: f.sun, fade: near * lately, chosen: chosen?.sat });
   }
 
   const scene = {
@@ -171,6 +200,7 @@ export async function createScene(canvas) {
     signals,
     land,
     names,
+    eclipse,
     place: null,
     /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site }, { landmark } or { inSky }. */
     chosen: null,

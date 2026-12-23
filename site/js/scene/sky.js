@@ -86,11 +86,12 @@ export function skyLayer(studio) {
       const { sky, fov, view } = f,
         open = chosen?.photo,
         lean = leanOf(f),
-        photo = smooth(34, 15, fov) * sky * (1 - 0.9 * f.daylight * f.ground),
+        [overhead, eclipsed] = f.air.uLit,
+        photo = eclipsed ? 0 : smooth(34, 15, fov) * sky * (1 - 0.9 * f.daylight * f.ground),
         // Darker as we lean in, to match the photographs that take over from it.
         dim = lerp(0.24, 0.95 * lerp(1, 0.4, smooth(36, 12, fov)), sky) * f.exposure ** 1.6;
       if (photo < 1 || tiles.sharp < 0.97)
-        studio.backdrop.draw(f, { dim, fade: 1, sun: f.sun, zenith: [...f.zenith, f.ground] });
+        studio.backdrop.draw(f, { dim, fade: 1, sun: f.sun, zenith: [...f.zenith, f.ground], air: f.air });
       const near = open ? smooth(0.12, 0.5, open.sw / fov) : 0; // how much of the view the open photo fills
       if (photo > 0 || to)
         tiles.draw(view, f, {
@@ -103,17 +104,18 @@ export function skyLayer(studio) {
           fade: photo,
           to,
         });
-      if (open || (sky > 0 && fov < 60))
+      if (open || (sky > 0 && fov < 60 && !f.quiet))
         drawPhotos(f, open, sky * (open ? smooth(60, 30, fov) : smooth(30, 20, fov)), !!to);
       if (field) {
         const px = f.px.ratio * clamp(f.px.h / f.px.ratio / 900, 0.7, 1.3),
           fade = (1 - photo * tiles.sharp) * lerp(0.85, 1, sky) * (1 - smooth(0.55, 1, f.daylight));
         draw.drawStars(view, field, {
           uPx: px,
-          uZoom: lean * 0.55 + sky * 0.3 - f.daylight * 5 - (1 - f.exposure) * 5, // the brightest come first
+          // The brightest come first. Around a dark Sun a telescope finds more of them, like the ones that proved Einstein right.
+          uZoom: lean * 0.55 + sky * 0.3 - f.daylight * 5 - (1 - f.exposure) * 5 + (eclipsed ? 2.4 * smooth(0.25, 0.05, overhead) * smooth(20, 6, fov) : 0),
           uFade: fade,
           uTwinkle: f.calm ? 0 : f.ground,
-          uBall: f.hide,
+          uBall: f.hideStars,
         });
       }
       if (sky > 0.3) nameThings(f, lean, chosen?.spot);
@@ -161,7 +163,7 @@ export function skyLayer(studio) {
   function nameThings(f, lean, spot) {
     const { sky, fov } = f,
       clear = (1 - smooth(0.3, 0.9, f.daylight)) * smooth(0.6, 1, f.exposure);
-    if (layer.constellations && layer.lines && fov > 6 && clear > 0) {
+    if (layer.constellations && layer.lines && fov > 6 && clear > 0 && !f.quiet) {
       const strength = sky * smooth(6, 18, fov) * clear,
         lines = lineBatch(f.px.ratio),
         reach = Math.cos(Math.min(3, f.reach * RAD + 0.5));
@@ -194,10 +196,10 @@ export function skyLayer(studio) {
         place(star.dir, { id: 'star' + i, text, kind: 'star', rank: rank - star.mag * 0.2, act: { star: i } });
     };
     if (layer.names && layer.stars && fov > 3 && clear > 0) {
-      for (const name of layer.names) nameStar(name, 1.3 + lean * 1.1, 3);
-      if (fov < 16) for (const letter of layer.letters) nameStar(letter, 2 + lean * 1.1, 2);
+      for (const name of layer.names) nameStar(name, f.quiet ? 1.5 : 1.3 + lean * 1.1, 3);
+      if (fov < 16 && !f.quiet) for (const letter of layer.letters) nameStar(letter, 2 + lean * 1.1, 2);
     }
-    if (clear > 0)
+    if (clear > 0 && !f.quiet)
       for (const t of layer.things ?? []) {
         const wide = widthOn(f, t);
         if (fov > CLOSER[t.level] || (f.ground && (t.level || t.mag > 4.6)) || wide > 260 || t.i === spot?.thing) continue;
@@ -215,7 +217,7 @@ export function skyLayer(studio) {
       const wide = widthOn(f, { size: spot.size ?? 0 });
       place(spot.dir, { id: 'found', text: spot.name, kind: 'found', rank: 17, fade: sky * smooth(150, 70, wide) });
     }
-    if (layer.aim && !f.ground) {
+    if (layer.aim && !f.ground && !f.quiet) {
       const at = f.screen(layer.aim.dir);
       if (at)
         f.label({

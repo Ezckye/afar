@@ -37,19 +37,29 @@ export function makeRibbon(root, { onMove }) {
     input = root.querySelector('input'),
     x = canvas.getContext('2d');
   let span = [-6 * HOUR, 18 * HOUR],
+    fixed = null,
     now = Date.now(),
     show = { bands: [], bars: [], marks: [], clock: null },
     drawn = '';
-  input.addEventListener('input', () => onMove(now + span[0] + ((span[1] - span[0]) * input.value) / 1000));
-  const place = (t, width) => ((t - now - span[0]) / (span[1] - span[0])) * width;
+  /** From when to when the strip reaches. */
+  const reach = () => fixed ?? [now + span[0], now + span[1]];
+  input.addEventListener('input', () => {
+    const [from, to] = reach();
+    onMove(from + ((to - from) * input.value) / 1000);
+  });
+  const place = (t, width) => {
+    const [from, to] = reach();
+    return ((t - from) / (to - from)) * width;
+  };
 
   function drawScale(w, y) {
-    const total = span[1] - span[0],
-      step = total > 5 * DAY ? DAY : total > 2 * DAY ? DAY / 2 : 3 * HOUR,
-      offset = new Date(now).getTimezoneOffset() * 6e4,
+    const [from, to] = reach(),
+      total = to - from,
+      step = total > 5 * DAY ? DAY : total > 2 * DAY ? DAY / 2 : total > 12 * HOUR ? 3 * HOUR : total > 4 * HOUR ? HOUR : HOUR / 2,
+      offset = new Date(from).getTimezoneOffset() * 6e4,
       middle = place(now, w);
     let edge = -99;
-    for (let t = Math.ceil((now + span[0] - offset) / step) * step + offset; t < now + span[1]; t += step) {
+    for (let t = Math.ceil((from - offset) / step) * step + offset; t < to; t += step) {
       const a = place(t, w),
         text = step >= DAY ? show.clock?.date(t + HOUR).split(',')[0] : show.clock?.time(t).replace(':00', '');
       x.fillStyle = LINE;
@@ -67,9 +77,10 @@ export function makeRibbon(root, { onMove }) {
   }
 
   return {
-    /** span: how far back and ahead of now it reaches, in ms. bands, bars and marks: what to draw. clock: how to write times. */
+    /** span: how far back and ahead of now it reaches, in ms. Or `fixed`: from when to when. bands, bars and marks: what to draw. clock: how to write times. */
     set(o) {
       if (o.span) span = o.span;
+      fixed = o.fixed ?? null;
       show = { bands: o.bands ?? [], bars: o.bars ?? [], marks: o.marks ?? [], clock: o.clock };
       drawn = '';
     },
@@ -119,8 +130,9 @@ export function makeRibbon(root, { onMove }) {
       x.fillRect(p - 1, 2, 2, y - 2);
       x.fillRect(p - 5, 0, 10, 6);
     },
-    get span() {
-      return span;
+    /** The last moment on it. */
+    get end() {
+      return reach()[1];
     },
   };
 }

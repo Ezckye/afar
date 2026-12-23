@@ -31,16 +31,21 @@ void meet(float size) {
 /** Straight up from the surface there. */
 vec3 upward() { return normalize(rounded(ball)); }
 
-/** Whatever stands between here and the Sun: balls, each with its middle and radius counted in radii of this one. The Sun looks uSunWide wide. */
-uniform vec4 uShade[4], uShadePole; uniform float uSunWide;
+/**
+ * Whatever stands between here and the Sun: balls, each with its middle and radius counted in radii of this one. uSunWide is how wide the
+ * Sun looks, as a slope, and one over how far away it is.
+ */
+uniform vec4 uShade[4], uShadePole; uniform vec2 uSunWide;
+float inside; // how deep in a full shadow that is, from 0 at its edge to 1 in the middle
 /** How much of the Sun can be seen from a point of this ball. */
 float sunlit(vec3 at) {
-  float left = 1.; vec3 sun = normalize(uSun + uShadePole.xyz * dot(uSun, uShadePole.xyz) * uShadePole.w);
+  float left = 1.; vec3 sun = normalize(uSun - at * uSunWide.y); sun = normalize(sun + uShadePole.xyz * dot(sun, uShadePole.xyz) * uShadePole.w); inside = 0.;
   for (int i = 0; i < 4; i++) {
     float r = uShade[i].w; if (r <= 0.) continue;
     vec3 to = uShade[i].xyz - at; to += uShadePole.xyz * dot(to, uShadePole.xyz) * uShadePole.w; float ahead = dot(to, sun); if (ahead <= 0.) continue;
-    float off = length(to - sun * ahead) / ahead, wide = r / ahead; // both as slopes, like uSunWide
-    left *= 1. - min(1., wide * wide / (uSunWide * uSunWide)) * (1. - smoothstep(abs(wide - uSunWide), wide + uSunWide, off));
+    float off = length(to - sun * ahead) / ahead, wide = r / ahead, full = wide - uSunWide.x; // all as slopes
+    left *= 1. - min(1., wide * wide / (uSunWide.x * uSunWide.x)) * (1. - smoothstep(abs(full), wide + uSunWide.x, off));
+    if (full > 0.) inside = max(inside, 1. - off / full);
   }
   return left;
 }
@@ -92,13 +97,13 @@ vec3 film(vec3 c) {
 }`;
 
 /** The square a ball is drawn on: two axes across our line of sight, and one back toward us. */
-function facing(centre, right) {
+export function facing(centre, right) {
   const z = unit(mul(centre, -1)),
     x = unit(add(right, mul(z, -dot(right, z))));
   return { uX: x, uY: cross(z, x), uZ: z };
 }
 
-const OPEN = { uShade: new Float32Array(16), uShadePole: [0, 0, 1, 0], uSunWide: 1 }; // nothing between it and the Sun
+const OPEN = { uShade: new Float32Array(16), uShadePole: [0, 0, 1, 0], uSunWide: [1, 0] }; // nothing between it and the Sun
 /**
  * What every ball needs. `at` and `radius` are in drawing units, measured from the eye. `flat` is how much of its height its spin takes
  * off, and `long` how much longer it is toward longitude 0 than across. `shade` is what stands in its light (see shadow.js), and `reach`

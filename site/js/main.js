@@ -2,6 +2,7 @@
 import { state, scene, setScene, changed, store, narrow, $ } from './app/state.js';
 import { time, clock, tick, setTime, setZone, showSpeeds, MIN, DAY } from './app/time.js';
 import { go, turnWithPass } from './app/navigate.js';
+import { followEclipse } from './app/eclipse.js';
 import { openAddress } from './app/share.js';
 import { planPasses } from './app/tonight.js';
 import { showStorms } from './app/replay.js';
@@ -50,13 +51,14 @@ function beat(now) {
   const gap = now - last,
     dt = Math.min(0.1, gap / 1000);
   last = now;
-  tick(dt, Date.now() + strip.span[1]);
+  tick(dt, strip.end);
   still = scene.busy || held() || time.rate > 1 ? 0 : still + dt;
   if (still > 4 && now - drawn < 46) return; // when nothing is happening, draw less often and save power
   drawn = now;
   scene.resize();
   makeRoom(dt);
   turnWithPass(held());
+  followEclipse(held());
   scene.camera.step(dt, view.clientHeight, held());
   if (scene.exposure < 1) {
     scene.exposure = begun ? Math.min(1, scene.exposure + dt * 1.5) : opening.exposure;
@@ -72,7 +74,7 @@ function beat(now) {
     rushing: scene.camera.rushing(now),
   });
   strip.draw(time.ms, Date.now());
-  const short = state.view === 'out' ? clock.date : clock.time, // a phone has room for less
+  const short = state.view === 'out' && !state.eclipse ? clock.date : clock.time, // a phone has room for less
     text = time.live || !narrow() ? clock.full(time.ms) : short(time.ms),
     face = $('.clock');
   if (face.textContent !== text) face.textContent = text;

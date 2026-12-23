@@ -42,9 +42,9 @@ export function backdrop(gl, sky, strip) {
     get settling() {
       return performance.now() - since < 700;
     },
-    draw(f, { dim, fade, sun, zenith }) {
+    draw(f, { dim, fade, sun, zenith, air }) {
       const stripped = strip ? Math.min(1, (performance.now() - since) / 600) : 0;
-      p.use({ ...f.view, uSky: sky, uStrip: strip ?? sky, uStripped: stripped, uDim: dim, uFade: fade, uSun: sun, uZenith: zenith });
+      p.use({ ...f.view, uSky: sky, uStrip: strip ?? sky, uStripped: stripped, uDim: dim, uFade: fade, uSun: sun, uZenith: zenith, ...air });
       gl.bindVertexArray(gl.empty);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },

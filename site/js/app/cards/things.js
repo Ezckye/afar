@@ -421,3 +421,4 @@ export function spot({ spot: s }) {
     ${near.length ? `<h3>Photos of it</h3>${thumbs(near)}` : ''}${state.view === 'sky' ? surveys() : ''}`,
   ];
 }
+export { eclipse } from './eclipse.js';

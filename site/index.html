@@ -25,6 +25,7 @@
 <link rel="modulepreload" href="js/craft.js">
 <link rel="modulepreload" href="js/daylight.js">
 <link rel="modulepreload" href="js/dsn.js">
+<link rel="modulepreload" href="js/eclipses.js">
 <link rel="modulepreload" href="js/eruption.js">
 <link rel="modulepreload" href="js/feeds.js">
 <link rel="modulepreload" href="js/labels.js">
@@ -40,6 +41,7 @@
 <link rel="modulepreload" href="js/words.js">
 <link rel="modulepreload" href="js/about/satellites.js">
 <link rel="modulepreload" href="js/app/controls.js">
+<link rel="modulepreload" href="js/app/eclipse.js">
 <link rel="modulepreload" href="js/app/journeys.js">
 <link rel="modulepreload" href="js/app/know.js">
 <link rel="modulepreload" href="js/app/landmarks.js">
@@ -58,6 +60,7 @@
 <link rel="modulepreload" href="js/gl/ball.js">
 <link rel="modulepreload" href="js/gl/closeup.js">
 <link rel="modulepreload" href="js/gl/core.js">
+<link rel="modulepreload" href="js/gl/daystar.js">
 <link rel="modulepreload" href="js/gl/earth.js">
 <link rel="modulepreload" href="js/gl/flow.js">
 <link rel="modulepreload" href="js/gl/globe.js">
@@ -66,6 +69,7 @@
 <link rel="modulepreload" href="js/gl/pieces.js">
 <link rel="modulepreload" href="js/gl/shared.js">
 <link rel="modulepreload" href="js/gl/tiles.js">
+<link rel="modulepreload" href="js/scene/eclipse.js">
 <link rel="modulepreload" href="js/scene/frame.js">
 <link rel="modulepreload" href="js/scene/ground.js">
 <link rel="modulepreload" href="js/scene/index.js">
@@ -79,6 +83,7 @@
 <link rel="modulepreload" href="js/scene/worlds.js">
 <link rel="modulepreload" href="js/vendor/astronomy.js">
 <link rel="modulepreload" href="js/vendor/satellite.js">
+<link rel="modulepreload" href="js/app/cards/eclipse.js">
 <link rel="modulepreload" href="js/app/cards/index.js">
 <link rel="modulepreload" href="js/app/cards/morph.js">
 <link rel="modulepreload" href="js/app/cards/parts.js">
@@ -137,6 +142,7 @@
     <p><b>Their moons</b> are maps too. Only one craft ever went to Uranus and Neptune, in 1986 and 1989, so half of each moon there is still a plain gray. The moons of Uranus are shown as they were lit on that day, because today the Sun shines on the side that nobody has seen.</p>
     <p><b>Up close</b>, Earth, the Moon, Mars and Mercury get finer photographs, straight from NASA, for the ground in view. Dots are 100 meters wide on the Moon, and 500 on Earth. Most photos of the Moon were taken in low sunlight, so the page turns their light and dark back into slopes, and lights those from where the Sun is now.</p>
     <p>Low sunlight would leave the ground too dark to see on a screen, so near it the picture is exposed longer, the way a camera would do it.</p>
+    <p><b>Eclipses</b> show today’s Sun behind the Moon. Close to its edge the corona is NOAA’s photo again, but nobody knows how it will look years from now, so its long streamers are invented. How red the Moon turns depends on the dust in our air. Here it is always the same. The clouds are yesterday’s, not those of that day.</p>
     <p><b>The Milky Way</b> comes from Europe’s Gaia telescope, which has measured nearly two billion stars.</p>
     <p><b>The solar wind</b> is what blew past Earth over the last 27 days, wrapped back around the Sun. Orange is fast, blue is slow. It assumes the Sun has changed little since, so the far side is an educated guess.</p>
     <p><b>Storms from the Sun</b> have the size, speed and direction NASA measured. Their texture is invented. So are the hills when you look up from the ground. The sky above them is not.</p>
@@ -145,6 +151,7 @@
     <p>The moons of other planets follow theories that astronomers fitted to a century of measurements. <span id="real-moons"></span></p>
     <p>Names on other worlds come from the official list of the International Astronomical Union. When you go to a place where it is night, the clock moves to its next or last daylight, and back again when you leave.</p>
     <p>Signals move at the true speed of light, which is why they seem to crawl. Speed up time to watch one cross.</p>
+    <p>Eclipses are worked out here, the way astronomers do it. Next to NASA’s tables the shadow is at most 5 seconds and 8 kilometers off, and the darkness lasts as long to the second. The Moon’s edge is taken as a smooth circle. Its mountains can change that by a second or two.</p>
     <h3>What’s stretched</h3>
     <p>Planets and the Sun are drawn larger than life until you get close. In <i>Out there</i>, far distances are squeezed so that Voyager fits on the same screen as Earth. You can switch that off and see how empty it really is.</p>
     <h3>What to be careful with</h3>
@@ -168,7 +175,7 @@
       <li>Maps of their moons <span>NASA, USGS, Paul Schenk, Ted Stryk, Phil Stooke, Gerald Eichstädt, Benoît Seignovert, <a href="https://github.com/CelestiaProject/CelestiaContent">Celestia</a> and <a href="https://github.com/cosmoscout/cosmoscout-vr">CosmoScout VR</a>, <a href="THIRD-PARTY.txt">in full here</a></span></li>
       <li>Paths of their moons <span>Theories by Lainey, Vienne, Duriez, Laskar, Jacobson, Emelyanov and Samorodov, through <a href="https://github.com/Stellarium/stellarium">Stellarium</a> and Celestia</span></li>
       <li>Names on other worlds <span>International Astronomical Union, through <a href="https://github.com/CelestiaProject/CelestiaContent">Celestia</a>. Landing sites: NASA</span></li>
-      <li>Cities and weather <span>Natural Earth, <a href="https://open-meteo.com/">Open-Meteo</a>, CC BY 4.0</span></li>
+      <li>Cities and weather <span>Natural Earth, <a href="https://open-meteo.com/">Open-Meteo</a>, CC BY 4.0, time zones from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></span></li>
     </ul>
     <p style="margin-top:18px">Made by <a href="https://ezcky.dev">Ezcky</a>. Free and open source: <a href="https://github.com/Ezckye/afar">read the code</a>.</p>
   </div>

@@ -99,7 +99,8 @@ const BLANK = {
     tilt: 0,
   },
   sky: { mode: 'sky', ra: 0, dec: 0, fov: 60, aside: 1, roll: 0 },
-  ground: { mode: 'ground', az: 180, alt: 24, fov: 62, aside: 1 },
+  /** `place` is where to stand, if that is not where the visitor is. */
+  ground: { mode: 'ground', place: null, az: 180, alt: 24, fov: 62, aside: 1 },
 };
 const ease = t => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 /** Without the rush in the middle, for long ways. */
@@ -188,7 +189,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null) {
       };
     }
     if (v.mode === 'ground') {
-      const s = standing(place(), ms);
+      const s = standing(v.place ?? place(), ms);
       return {
         base: s.site,
         back: mul(s.up, 2),
@@ -285,6 +286,10 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null) {
     },
     get flying() {
       return !!from;
+    },
+    /** Where on Earth we stand, or stood before we took off, if that is not where the visitor is. */
+    get spot() {
+      return (view.mode === 'ground' ? view : from?.home)?.place ?? null;
     },
     /** Is the view changing size? That is a bad moment for new names to turn up. */
     rushing: (now = performance.now()) => !!from || now - zoomed < 160,

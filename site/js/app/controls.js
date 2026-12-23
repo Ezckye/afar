@@ -21,7 +21,9 @@ import { spotFor, starName } from './spots.js';
 import { findLandmark } from './landmarks.js';
 import { askClouds } from './tonight.js';
 import { openSearch } from './search.js';
-import { sendHello, copyLink } from './share.js';
+import { sendHello, copyLink, updateAddress } from './share.js';
+import { watchEclipse, standAtHome, standInCity, standDeepest, playAgain } from './eclipse.js';
+import { eclipseOn } from '../eclipses.js';
 import { startReplay, endReplay } from './replay.js';
 import { togglePhone, letGo, nudge } from './phone.js';
 import { forget } from './cards/index.js';
@@ -53,6 +55,7 @@ const DO = {
   // time
   rate: r => setRate(+r),
   now() {
+    if (state.eclipse) return go(state.view === 'sky' ? 'sky' : 'out');
     endReplay();
     state.pass = scene.land.pass = null;
     goLive();
@@ -99,6 +102,16 @@ const DO = {
   site: key => choose({ site: key }),
   landmark: (world, name, ...at) => choose({ landmark: findLandmark(world, name, ...at.map(Number)) }),
   sunrise: ms => watchSunrise(+ms),
+  eclipse: key => choose({ eclipse: eclipseOn(key) }),
+  under: i => standInCity(+i),
+  underhome: () => standAtHome(state.pick.eclipse),
+  underdeep: () => standDeepest(state.pick.eclipse),
+  watcheclipse() {
+    watchEclipse(state.pick.eclipse);
+    changed(true);
+    updateAddress();
+  },
+  eclipseagain: playAgain,
   /** Look up from the place on Earth that is open. It is a visit, so your own place is not forgotten. */
   stand() {
     const { name, lat, lon } = state.pick.landmark;
@@ -186,7 +199,7 @@ document.addEventListener('input', e => {
 
 /** What a name on the picture does when pressed. */
 export function pressLabel(act) {
-  if (!act) return;
+  if (!act || state.eclipse?.stand) return; // under an eclipse, names are only there to read
   const spot = spotFor(act),
     move = state.view !== 'ground'; // from the ground it is in plain view already
   if (spot) choose(spot, { move });
@@ -204,7 +217,7 @@ const fingers = new Map();
 let spread = 0, // between two fingers
   leaning = false, // the right button, or Shift, turns the camera instead of moving it
   travelled = 0;
-export const held = () => fingers.size > 0;
+export const held = () => fingers.size;
 /** Set by the opening, which any touch cuts short. */
 export const onFirstTouch = { run() {} };
 

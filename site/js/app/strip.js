@@ -14,6 +14,24 @@ const NIGHT = 'rgb(255 255 255 / .2)',
 const WEBB = { Calibration: FAINT, Galaxy: BLUE, 'Solar System': RED };
 
 const SHOW = {
+  eclipse() {
+    const { e, stand, seen } = state.eclipse,
+      [part, whole] =
+        e.kind === 'moon'
+          ? [e.part, e.whole]
+          : stand
+            ? [[seen.start, seen.end], seen.whole && [seen.whole.start, seen.whole.end]]
+            : [e.span(), e.track() && [e.track().start, e.track().end]],
+      [from, to] = stand ? part : e.span(),
+      room = (to - from) * 0.05;
+    return {
+      fixed: [from - room, to + room],
+      bands: [
+        { from: part[0], to: part[1], color: NIGHT, h: 7 },
+        ...(whole ? [{ from: whole[0], to: whole[1], color: e.kind === 'moon' ? RED : AMBER, h: 14 }] : []),
+      ],
+    };
+  },
   overhead(now) {
     const passes = (state.passes ?? []).map(p => ({ t: p.top.ms, color: AMBER, shape: 'arc' }));
     return {
@@ -52,12 +70,14 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, live, data } = state,
+  const { view, place, passes, replay, eclipse, live, data } = state,
     key = [
       view,
       place.name,
       passes?.length,
       !!replay,
+      eclipse?.e.key,
+      eclipse?.stand?.name,
       live.kp?.length,
       scene.weather.storms.length,
       !!data.telescopes,
@@ -65,7 +85,7 @@ export function update() {
     ].join();
   if (key === drawn) return;
   drawn = key;
-  strip.set({ clock, ...SHOW[view](Date.now()) });
+  strip.set({ clock, ...SHOW[eclipse ? 'eclipse' : view](Date.now()) });
 }
 export const redraw = () => {
   drawn = '';

@@ -11,6 +11,8 @@ import { known } from './know.js';
 import { spotFor, starName, lettered } from './spots.js';
 import { constellationAt } from './webb.js';
 import { everyLandmark, folded, nameGround } from './landmarks.js';
+import { nextEclipses, famousEclipses } from './eclipse.js';
+import { nameOfEclipse, nicknameOf, dayOfEclipse, whereEclipse } from './cards/eclipse.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -85,6 +87,14 @@ export function search(text) {
       const { what } = known.about.landmarks.describe(m),
         fame = m.people ? 1 + Math.log10(m.people) / 10 : m.noted ? 2 : 0.5 + Math.min(0.4, m.km / 5000);
       add(score, fame, m.name, m.world === 'earth' ? what : `${what} on ${BODIES[m.world].name.replace('The ', 'the ')}`, { landmark: m });
+    }
+  if (typed.length > 2)
+    for (const [i, e] of [...nextEclipses(), ...famousEclipses()].entries()) {
+      const name = nameOfEclipse(e),
+        year = e.key.slice(0, 4),
+        sort = e.kind === 'sun' ? 'solar' : 'lunar',
+        ways = [name, nicknameOf(e) ?? '', `${sort} eclipse ${year}`, `eclipse ${year}`, `${e.type} ${sort} eclipse`, e.kind === 'moon' && e.type === 'total' ? 'red moon, blood moon' : 'eclipse of the sun'];
+      add(Math.max(...ways.map(way => fit(way, typed))), 3 - i * 0.1, nicknameOf(e) ?? name, [dayOfEclipse(e), whereEclipse(e)].filter(Boolean).join('. '), { eclipse: e });
     }
   if (typed.length > 3)
     for (const p of (state.data.photos?.photos ?? []).filter(p => p.dir && fit(p.title, typed)).slice(0, 12))

@@ -1,8 +1,8 @@
 // The Sun, the planets and their moons: from out in space, and as the points of light they are from Earth.
 import { AU, C, BODIES, PLANETS, planet, earth, moon, offset, sighted, bodyTurn } from '../astro.js';
 import { MOONS, moonsOf, moonPath, reachOf } from '../moons.js';
-import { shadeOn, shineOn, sunLeft } from '../shadow.js';
-import { add, sub, mul, dot, len, unit, angle, clamp, lerp, smooth } from '../math.js';
+import { shadeOn, shineOn, sunLeft, moonExposure } from '../shadow.js';
+import { RAD, add, sub, mul, dot, len, unit, angle, clamp, lerp, smooth } from '../math.js';
 import { MakeTime, Illumination, Body } from '../vendor/astronomy.js';
 import { LOOK, LEAST, SHINE, AS_STAR, AS_BRIGHT } from './looks.js';
 import { lineBatch } from './frame.js';
@@ -34,6 +34,11 @@ export function shownRadius(f, key, d) {
     least = leastOf(f, key);
   return f.pixels(real, d) >= least ? real : f.radiusFor(least, d);
 }
+
+/** Points of light are drawn a little larger on a large screen. */
+const growth = f => clamp(f.px.h / f.px.ratio / 900, 0.75, 1.25);
+/** The Sun and the Moon look tiny in a wide view of the sky, so there they are larger than life. In CSS pixels. */
+const largeEnough = (f, real) => Math.max(real, 11 * growth(f));
 
 /** The Moon's light on Earth: which way it comes from, and how strong it is next to a full Moon. Half a Moon gives an eighth. */
 function moonlight(ms) {
@@ -88,7 +93,7 @@ export function worldLayer(studio) {
       if (maps) globe.sun(f, turned, maps);
     } else if (key === 'earth') {
       const maps = studio.earthMaps();
-      if (maps) globe.earth(f, turned, { ...maps, moon: moonlight(ms), near: studio.near(key) });
+      if (maps) globe.earth(f, { ...turned, shade: shadeOn(key, ms) }, { ...maps, moon: moonlight(ms), near: studio.near(key) });
     } else {
       const look = LOOK[key],
         size = f.pixels(ball.radius, len(ball.at)),
@@ -97,10 +102,11 @@ export function worldLayer(studio) {
         worn = plain && size < 12 ? plain : (wear(key, size * f.px.ratio) ?? plain); // a moon as small as a dot needs no map
       if (!worn) return;
       Object.assign(turned, { flat: look.flat, long: look.long });
-      if (MOONS[key] || size > 20) turned.shade = shadeOn(key, ms);
+      if (BODIES[key].of || size > 20) turned.shade = shadeOn(key, ms);
       const real = radiusOf(key) * f.scale,
         larger = smooth(1.2, 4, ball.radius / real), // drawn as a sign rather than a place, so its night side should show too
-        open = aperture(f, turned),
+        longer = key === 'moon' ? moonExposure(ms) : 1,
+        open = aperture(f, turned) * longer,
         dress = { ...look, ...worn },
         near = MOONS[key] && shineOn(key, ms);
       globe.planet(f, turned, {
@@ -108,13 +114,29 @@ export function worldLayer(studio) {
         ringMap,
         gain: mul(dress.gain, open),
         haze: look.haze && mul(look.haze, open),
-        glow: 0.0015 + 0.22 * larger,
+        glow: (0.0015 + 0.22 * larger) / longer,
+        aired: key === 'moon' ? 1 : 0,
         near: studio.near(key),
         shine: near && { ...near, color: mul(SHINE[MOONS[key].of], near.power * open) },
         veiled: lerp(0.12, 0.96, smooth(Math.log(1000), Math.log(50), Math.log(size))),
       });
       if (ringMap) globe.rings(f, turned, ringMap);
     }
+  }
+
+  /** The Sun from the ground, in the light that eyes see. Low down, the air makes it yellow and then red. */
+  function drawDaystar(f, ball) {
+    const maps = studio.sunMaps(),
+      { toMoon, wide, size, left, stop, high } = f.daystar,
+      air = 1 / Math.max(0.03, Math.sin((Math.max(high, 0) + 1.5) * RAD));
+    if (!maps) return;
+    globe.daystar(f, { ...ball, fade: ball.fade * f.ground }, maps, {
+      moon: { dir: toMoon, size, wide },
+      left,
+      stop,
+      north: bodyTurn('sun', f.ms).map(row => row[2]),
+      tint: [0.012, 0.045, 0.11].map(k => Math.exp(-k * (air - 1))),
+    });
   }
 
   /** Is this world big enough on the screen for finer ground to show? Then get it ready. `size` is its radius in CSS pixels. */
@@ -211,11 +233,16 @@ export function worldLayer(studio) {
         });
       return true;
     },
+    /** Where the Moon stands in front of the Sun, as a ball that hides the stars behind it. */
+    darkMoon(f) {
+      const { toSun, toMoon, wide, size } = f.daystar,
+        radius = f.radiusFor(largeEnough(f, f.pixels(wide, 1)), 1);
+      return [...unit(add(toSun, mul(sub(toMoon, toSun), radius / wide))), radius * size];
+    },
     /** The Sun, Moon and planets where they are in the sky, seen from Earth. `also` is called for those big enough to show their ground. */
     drawInSky(f, observer, chosen, also) {
       inSky.length = 0;
       const points = [],
-        grow = clamp(f.px.h / f.px.ratio / 900, 0.75, 1.25),
         all = WORLDS.filter(key => key !== 'earth').map(key => ({ ...seen(f, key, observer), fade: 1 }));
       // Zoom in on a planet, and its moons come into view.
       for (const home of [...all])
@@ -227,30 +254,39 @@ export function worldLayer(studio) {
       for (const w of all.sort((a, b) => b.d - a.d)) {
         const { key, at, d, ms, sun, fade, home } = w;
         if (f.hidden(at, true)) continue;
+        if (key === 'moon' && f.daystar && angle(at, f.daystar.toSun) < 0.05) continue; // a new Moon is lost in sunlight, or in front of the Sun
         const real = f.pixels(radiusOf(key), d),
           spot = f.screen(at),
           big = key === 'sun' || key === 'moon',
           mag = big ? 0 : brightness(key, f.ms);
         if (!spot && real < 200) continue;
-        const size = big ? Math.max(real, 11 * grow) : real,
+        const size = big ? largeEnough(f, real) : real,
           round = big || real > (home ? 0.9 : 4),
           apart = home ? angle(at, home.at) : 1,
           behind = home && d > home.d && apart < radiusOf(home.key) / home.d;
         if (round) {
-          const radius = f.radiusFor(size, 1);
-          drawWorld(f, key, { at, radius, sun, fade: f.sky * f.exposure * fade }, ms);
+          const radius = f.radiusFor(size, 1),
+            ball = { at, radius, sun, fade: f.sky * f.exposure * fade };
+          if (key === 'sun' && f.daystar) {
+            drawDaystar(f, ball);
+            ball.fade *= 1 - f.ground;
+          }
+          if (ball.fade > 0) drawWorld(f, key, ball, ms);
           if (real > 200) also(key, { at, radius }, ms);
         } else if (!behind && !(home && sunLeft(key, ms) < 0.1)) points.push(...at, ...(AS_STAR[key] ?? [1, 1, 1]), mag + 5 * (1 - fade));
         const faint = mag > 5,
           visible = spot && !behind && (big || (faint || home ? f.fov < 25 : f.daylight < 0.75)) && !f.behindHills(at);
         if (visible) inSky.push({ key, ...spot, size });
         // A moon gets its name when it stands clear of its planet.
-        const clear = home ? smooth(10, 24, f.pixels(apart, 1) - f.pixels(radiusOf(home.key), home.d)) : 1;
-        if (visible && clear && key !== 'pluto')
+        const clear = home ? smooth(10, 24, f.pixels(apart, 1) - f.pixels(radiusOf(home.key), home.d)) : 1,
+          // In an eclipse, a planet just over the Sun has its name above it, clear of the corona.
+          dark = visible && f.air.uLit[1] && f.screen(f.daystar.toSun),
+          lift = dark && dark.y > spot.y && dark.y - spot.y < 110 && Math.abs(dark.x - spot.x) < 80;
+        if (visible && clear && key !== 'pluto' && !(key === 'sun' && f.air.uLit[1]))
           f.label({
             id: 'sky' + key,
             x: spot.x,
-            y: spot.y + (round ? size + 3 : 9),
+            y: spot.y + (lift ? -28 : round ? size + 3 : 9),
             text: nameOf(key).replace('The ', ''),
             kind: 'world',
             rank: chosen === key ? 18 : home ? 3 + Math.min(1, radiusOf(key) / 2000) : faint ? 2 : 11,
@@ -261,9 +297,9 @@ export function worldLayer(studio) {
       if (points.length) {
         const uZoom = Math.max(0, Math.log2(45 / f.fov)) * 0.55 + 0.6 - f.daylight * 3.4;
         draw.drawMoving(f.view, points, {
-          uPx: f.px.ratio * grow,
+          uPx: f.px.ratio * growth(f),
           uZoom,
-          uFade: f.sky * f.exposure,
+          uFade: f.sky * f.exposure * (1 - smooth(0.74, 0.92, f.daylight)) * (1 - (f.daystar?.stop ?? 0)),
           uTwinkle: 0,
           uBall: f.hide,
         });

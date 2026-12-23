@@ -55,6 +55,13 @@ float waves(vec3 b, float fine) {
   return .012 * pow(5., clamp(.5 + sum, 0., 1.));
 }
 
+/**
+ * How much of the Sun shows from the ground there. The Moon's shadow is so narrow that it matters that the Earth is a little flat: maps are
+ * drawn for that, though we draw it round.
+ */
+float left;
+float moonPast(vec3 b) { return sunlit(uTurn * (b * vec3(1., 1., .99330562)) / sqrt(1. - .00669438 * b.z * b.z)); }
+
 vec3 surface(vec3 up, vec3 b) {
   vec4 finer = onSheet(uLandSheet, uSheets.x); vec3 land = read(uMap).rgb * (1. - finer.a) + finer.rgb, sunny = transpose(uTurn) * uSun; float sun = dot(up, uSun), seen = max(dot(up, toEye), .02);
   float water = read(uSea).r, sea = mix(water * (1. - smoothstep(.20, .45, land.g)), smoothstep(.08, .55, water) * (1. - smoothstep(.07, .14, land.g - land.b * .3)), finer.a), noon = 1.5708 - abs(asin(clamp(b.z, -1., 1.)) - asin(clamp(sunny.z, -1., 1.)));
@@ -63,7 +70,7 @@ vec3 surface(vec3 up, vec3 b) {
   vec4 over = vec4(0.); if (uSheets.y > 0.) { vec4 p = lens(uFrom + uTurn * ahead); over = texture(uCloudSheet, p.xy / p.w * .5 + .5); }
   float shade = cloudAt(vec2(.5 + atan(ahead.y, ahead.x) / (2. * PI), .5 - asin(clamp(ahead.z, -1., 1.)) / PI), over, noon).x;
 
-  float slope = max(0., dot(uTurn * leaning(b, 0.), uSun)) * smoothstep(-.03, .05, sun); vec3 sunlight = pow(through(0., sun), vec3(.8)), sky = vec3(.045, .075, .12) * smoothstep(-.12, .30, sun);
+  float slope = max(0., dot(uTurn * leaning(b, 0.), uSun)) * smoothstep(-.03, .05, sun); vec3 sunlight = pow(through(0., sun), vec3(.8)) * left, sky = vec3(.045, .075, .12) * smoothstep(-.12, .30, sun) * left;
   vec3 ground = linear(land) + vec3(.001, .006, .020) * sea, c = ground * (slope * sunlight * (1. - shade * .62) + sky);
   // Sunlight thrown back by waves. Most are close to level and a few are steep, so there is a bright middle and a wide glow around it.
   vec3 half_ = normalize(uSun + toEye); float level = max(dot(up, half_), .05), tilt = (1. - level * level) / (level * level), fine = length(fwidth(b));
@@ -73,9 +80,9 @@ vec3 surface(vec3 up, vec3 b) {
   }
   // Clouds are high enough to catch the Sun a little before the ground does, and a little after.
   float puff = clamp(1. + (cloud.x - shade) * 1.3 * (1. - .55 * max(sun, 0.)), .5, 1.6);
-  vec3 white = mix(vec3(.62, .65, .70), vec3(.88), smoothstep(.45, .95, cloud.y)) * (max(0., sun * .97 + .03) * through(.9, sun) * puff + sky * 1.4);
+  vec3 white = mix(vec3(.62, .65, .70), vec3(.88), smoothstep(.45, .95, cloud.y)) * (max(0., sun * .97 + .03) * through(.9, sun) * puff * left + sky * 1.4);
   // Straight down, cameras are set to see through the haze. Toward the edge nothing can.
-  float veil = mix(.22, 1., pow(1. - seen, 1.6)); c = mix(c, white, cloud.x) * pow(through(0., seen), vec3(veil)) + airlight(true) * veil;
+  float veil = mix(.22, 1., pow(1. - seen, 1.6)); c = mix(c, white, cloud.x) * pow(through(0., seen), vec3(veil)) + airlight(true) * veil * left;
 
   finer = onSheet(uNightSheet, uSheets.z); vec3 night = read(uNight).rgb * (1. - finer.a) + finer.rgb; float dark = 1. - smoothstep(-.12, .04, sun), city = pow(max(0., night.r - .20) / .80, 1.35);
   vec3 late = (vec3(1., .60, .24) * city * 1.8 + linear(night) * vec3(.26, .36, .60) * .45) * (1. - cloud.x * .8);
@@ -85,11 +92,12 @@ vec3 surface(vec3 up, vec3 b) {
 
 void main() {
   meet(1.); vec3 up = upward(), b = transpose(uTurn) * up; findOnMap(b); if (past - 1. > uAir * 8. && past > 1.022) discard;
+  left = uShade[0].w > 0. ? moonPast(b) : 1.;
   vec3 c = edge > 0. ? film(surface(up, b)) * edge : vec3(0.);
   if (edge < 1.) {
     float glow = 0.; // close up, on the night side: a thin layer of air 95 km high glows faintly by itself
     if (uAir < .0013) { for (int i = 0; i < 3; i++) { float low = 1.0132 + float(i) * .0006; glow += sqrt(max(0., pow(low + .0016, 2.) - past * past)) - sqrt(max(0., low * low - past * past)); } glow *= glow * smoothstep(.10, -.22, dot(normalize(across), uSun)); }
-    c += film(airlight(false) * SUNLIGHT + vec3(.42, 1., .40) * glow * .45) * (1. - edge);
+    c += film(airlight(false) * SUNLIGHT * left + vec3(.42, 1., .40) * glow * .45) * (1. - edge);
   }
   color = vec4(c * uFade, edge * uFade);
 }`;

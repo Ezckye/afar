@@ -15,6 +15,8 @@ export const time = {
   until: null,
   /** Set when the page moved the clock by itself, to show a place by day. It puts that right again when you leave. */
   borrowed: false,
+  /** Instead of a steady rate: how fast to go at each moment. */
+  pace: null,
 };
 /** Times written the way people in the chosen place write them. */
 export let clock = clockIn();
@@ -28,26 +30,28 @@ const SPEEDS = [
   [3600, '1 hour a second'],
   [21600, '6 hours a second'],
 ];
+/** An eclipse is over in a few hours. */
+const SHORT = [SPEEDS[0], SPEEDS[1], [600, '10 minutes a second']];
 export function showSpeeds() {
-  const list = state.view === 'out' ? SPEEDS : SPEEDS.slice(0, state.view === 'ground' ? 2 : 3);
+  const list = state.eclipse ? SHORT : state.view === 'out' ? SPEEDS : SPEEDS.slice(0, state.view === 'ground' ? 2 : 3);
   $('.speeds').innerHTML = list
     .map(
-      ([rate, text]) => `<button data-do="rate:${rate}" aria-pressed="${time.rate === rate}">${text}</button>`,
+      ([rate, text]) => `<button data-do="rate:${rate}" aria-pressed="${!time.pace && time.rate === rate}">${text}</button>`,
     )
     .join('');
   $('.now').hidden = time.live;
 }
 
-export function setTime(ms, rate = time.rate, until = null, borrowed = false) {
-  Object.assign(time, { ms, rate, until, borrowed, live: false });
+export function setTime(ms, rate = time.rate, until = null, borrowed = false, pace = null) {
+  Object.assign(time, { ms, rate, until, borrowed, pace, live: false });
   showSpeeds();
 }
 export function goLive() {
-  Object.assign(time, { ms: Date.now(), rate: 1, until: null, borrowed: false, live: true });
+  Object.assign(time, { ms: Date.now(), rate: 1, until: null, borrowed: false, pace: null, live: true });
   showSpeeds();
 }
 export function setRate(rate) {
-  Object.assign(time, { rate, until: null, borrowed: false });
+  Object.assign(time, { rate, until: null, borrowed: false, pace: null });
   time.live = rate === 1 && Math.abs(time.ms - Date.now()) < 5e3;
   showSpeeds();
 }
@@ -58,6 +62,7 @@ export function tick(dt, end) {
     time.ms = Date.now();
     return;
   }
+  if (time.pace && time.rate) time.rate = time.pace(time.ms);
   const step = dt * 1000 * time.rate;
   time.ms += step;
   // Playing forward through the present: stay there.
@@ -66,7 +71,7 @@ export function tick(dt, end) {
   if (time.ms > stop && time.ms - step <= stop && step > 0) {
     time.ms = stop;
     time.rate = 0;
-    time.until = null;
+    time.until = time.pace = null;
     showSpeeds();
   }
 }

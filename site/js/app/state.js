@@ -2,7 +2,7 @@
 export const state = {
   /** 'overhead' (Earth from space), 'ground' (your own sky), 'out' (the solar system) or 'sky' (deep space). */
   view: 'overhead',
-  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { hello } or null. */
+  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { eclipse }, { hello } or null. */
   pick: null,
   place: null,
   /** Everything loaded from data/. */
@@ -18,6 +18,8 @@ export const state = {
   pass: null,
   /** Set while replaying May 2024. */
   replay: null,
+  /** The eclipse being watched: { e, stand, … }. See eclipse.js. */
+  eclipse: null,
   trueDistances: false,
   photosShown: 6,
 };

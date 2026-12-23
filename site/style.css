@@ -115,7 +115,7 @@ dialog form { display: flex; gap: 14px; padding: 13px 22px; border-bottom: 1px s
 .arriving .here { margin-top: 12px; font-size: 16px; } .arriving .here span { animation: appear .6s; } .arriving button { font-weight: 660; text-decoration: underline; text-underline-offset: 3px; pointer-events: auto; }
 @keyframes appear { from { opacity: 0; } }
 .opening .name { font-size: calc((100vw - var(--edge) * 2) / 3.25); font-stretch: 200%; translate: 0 calc(100vh - 100% - var(--edge) - 12px); position: absolute; left: var(--edge); top: 0; padding: 0; line-height: .82; }
-nav, .maker, .tools, #card, #time, #says, #labels { transition: opacity .7s .55s; } .opening :is(nav, .maker, .tools, #card, #time, #says, #labels) { opacity: 0; pointer-events: none; transition-delay: 0s; }
+nav, .maker, .tools, #card, #time, #says, #labels { animation: appear .7s .55s backwards; } .opening :is(nav, .maker, .tools, #card, #time, #says, #labels) { opacity: 0; pointer-events: none; animation: none; }
 .opening #labels button { pointer-events: none; }
 
 @media (max-width: 1180px) { .speeds { display: none; } #time { grid-template-columns: 1fr auto auto; } }
@@ -134,4 +134,4 @@ nav, .maker, .tools, #card, #time, #says, #labels { transition: opacity .7s .55s
   #time { gap: 14px; } .clock { min-width: 0; font-size: 14px; } .ribbon { height: 46px; } .now span { display: none; } #labels .wind { font-size: 18px; }
 }
 @media (max-height: 560px) and (min-width: 761px) { #says { font-size: 26px; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01s !important; transition-delay: 0s !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01s !important; transition-delay: 0s !important; animation-duration: .01s !important; animation-delay: 0s !important; } }

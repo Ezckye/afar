@@ -9,6 +9,7 @@ import { webbAt, spotOf, subjectOf } from '../webb.js';
 import { morph } from './morph.js';
 import * as views from './views.js';
 import * as things from './things.js';
+import { sayEclipse } from './eclipse.js';
 
 const inside = $('#card .inside'),
   grip = $('#card .grip'),
@@ -108,7 +109,7 @@ function speak() {
   scene.sky.aim = spot
     ? { dir: fromSky(spot.ra, spot.dec), text: visit.turning ? 'Webb was here' : 'Webb is looking here' }
     : null;
-  const text = SAY[state.view](),
+  const text = state.eclipse ? sayEclipse(state.eclipse) : SAY[state.view](),
     before = says.dataset.text ?? '';
   if (before === text) return;
   says.dataset.text = text;

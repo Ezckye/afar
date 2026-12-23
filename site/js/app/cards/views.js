@@ -10,6 +10,7 @@ import { num, count, lasting, stop, tidyTarget } from '../../words.js';
 import { auroraTonight, cloudsAt, darkHours, describePass, describeWanderer, wanderers } from '../tonight.js';
 import { webbAt, webbNext, spotOf, subjectOf, constellationAt } from '../webb.js';
 import { esc, soft, link, button, rows, thumbs, surveys } from './parts.js';
+import { eclipseList } from './eclipse.js';
 
 const placeForm =
   () => `<div class="field"><input id="where" placeholder="Type a city" autocomplete="off" aria-label="Your city"></div>
@@ -162,6 +163,7 @@ export function out() {
     ${wind && live ? soft(`The solar wind is ${pace(wind.v)}: ${num(wind.v)} km a second.${wind.hits > Date.now() ? ` What is being measured now reaches us in ${lasting((wind.hits - Date.now()) / 1000)}.` : ''}`) : ''}
     ${trouble && live ? `<p>${trouble.length ? `<span class="warn">Now: ${trouble.join(', ')}.</span> Some GPS and long-range radio may be affected.` : 'GPS and radio are clear of space weather.'}</p>` : ''}
     ${button('Replay the great storm of May 2024', 'replay')}
+    ${eclipseList()}
     <h3>Distances</h3><div class="checks">
       <label><input type="radio" name="true" data-true="0" ${state.trueDistances ? '' : 'checked'}>Squeezed, so everything fits</label>
       <label><input type="radio" name="true" data-true="1" ${state.trueDistances ? 'checked' : ''}>True</label></div>

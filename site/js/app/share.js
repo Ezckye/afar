@@ -4,6 +4,8 @@ import { goLive, DAY } from './time.js';
 import { choose, go, lookUp, openCard, findInSky } from './navigate.js';
 import { spotAt } from './spots.js';
 import { findLandmark, nameGround, pathTo } from './landmarks.js';
+import { standAt } from './eclipse.js';
+import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
 import { fromSky } from '../math.js';
 
@@ -19,6 +21,7 @@ const ADDRESS = {
   landmark: m => `ground/${pathTo(m).map(encodeURIComponent).join('/')}`,
   spot: s => (s.key ? `sky/${s.key}` : `sky/${s.ra.toFixed(4)}/${s.dec.toFixed(4)}/${encodeURIComponent(s.name)}`),
   hello: () => helloAddress(scene.signals.hello),
+  eclipse: e => `eclipse/${e.key}${state.eclipse?.stand ? `/${encodeURIComponent(state.eclipse.spot)}` : ''}`,
 };
 const isWorld = key => Object.hasOwn(BODIES, key);
 const VIEW = { overhead: '', ground: 'tonight', out: 'out', sky: 'sky' };
@@ -49,6 +52,12 @@ export function openAddress() {
     tonight: () => lookUp(),
     craft: () => fleet.byKey.has(a) && choose({ craft: a }),
     world: () => isWorld(a) && choose({ world: a }),
+    eclipse() {
+      const e = eclipseOn(a);
+      if (!e) return false;
+      choose({ eclipse: e });
+      if (b && e.kind === 'sun') standAt(e, b);
+    },
     photo() {
       const p = state.data.photos?.photos.find(p => p.tel === a && p.id === b);
       return p && choose({ photo: p });

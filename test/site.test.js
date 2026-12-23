@@ -150,6 +150,23 @@ test('everything the page needs to start is asked for at once', () => {
   assert.deepEqual([...listed, ...run].sort(), [...needed].sort());
 });
 
+test('whatever a script asks of another is there', () => {
+  // One missing name, and the page would not start at all.
+  const offered = path => {
+    const code = read(path),
+      names = [...code.matchAll(/^export (?:async )?(?:function\*?|const|let|class) ([\w$]+)/gm)].map(m => m[1]);
+    for (const [, more] of code.matchAll(/^export const .*,\n((?: {2}\w+ = .*[,;].*\n)+)/gm)) names.push(...[...more.matchAll(/^ {2}(\w+) = /gm)].map(m => m[1]));
+    for (const [, list] of code.matchAll(/^export \{([^}]+)\}/gm)) names.push(...list.split(',').map(n => n.trim().split(/\s+as\s+/).pop()));
+    return new Set(names);
+  };
+  for (const path of scripts)
+    for (const [, list, from] of read(path).matchAll(/^(?:import|export) \{([^}]+)\} from '(\.[^']+)'/gm)) {
+      const there = join(dirname(path), from);
+      if (there.includes('vendor')) continue;
+      for (const name of list.split(',').map(n => n.trim().split(/\s+as\s+/)[0]).filter(Boolean)) assert.ok(offered(there).has(name), `${path} wants ${name} from ${there}`);
+    }
+});
+
 test('the opening knows how big its files are, so its progress is honest', async () => {
   const { SIZES } = await import('../site/js/arrivals.js');
   for (const [path, [, unpacked]] of Object.entries(SIZES)) {

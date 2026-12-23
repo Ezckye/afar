@@ -2,6 +2,7 @@
 import { program } from './core.js';
 import { BALL, BALL_V, ballSetUp } from './ball.js';
 import { earthDrawer } from './earth.js';
+import { daystar } from './daystar.js';
 import { LENS, NOISE_MAP } from './shared.js';
 import { dot, unit, mul, clamp } from '../math.js';
 
@@ -11,7 +12,12 @@ uniform sampler2D uRingMap;
 vec4 ringAt(float r, float soft) { return textureLod(uRingMap, vec2((r - 1.24) / 1.03, .5), log2(max(soft / 1.03 * float(textureSize(uRingMap, 0).x), 1.))); }`;
 
 const PLANET = `${BALL}${RINGS}
-uniform sampler2D uMap, uSheet; uniform float uVivid, uGrazing, uRinged, uGlow, uCloudy, uGrit; uniform vec3 uGain, uHaze, uFalloff, uShine; uniform vec4 uShineFrom, uVeil;
+uniform sampler2D uMap, uSheet; uniform float uVivid, uGrazing, uRinged, uGlow, uCloudy, uGrit; uniform vec3 uGain, uHaze, uFalloff, uShine; uniform vec4 uShineFrom, uVeil; uniform float uAired;
+/**
+ * Air bends some sunlight into the Earth's shadow. It has crossed the air of every place where the Sun is just rising or setting, so it is
+ * red, and there is less of it deeper in.
+ */
+vec3 duskLight() { return inside > 0. ? vec3(2.2e-3, 1.0e-3, .85e-3) * exp(-inside * vec3(2.4, 4.6, 5.6)) * uAired : vec3(0.); }
 void main() {
   meet(1.); vec3 spot = unrounded(ball), b = transpose(uTurn) * (uLong.w == 0. ? ball : normalize(spot)); findOnMap(b); vec3 up = upward(); if (edge <= 0.) discard;
   vec3 c = linear(readEven(uMap, mapAt, vec2(.8)).rgb); c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, uVivid) * uGain; float sun = dot(up, uSun), seen = max(dot(up, toEye), 0.); vec3 day;
@@ -26,7 +32,7 @@ void main() {
     vec3 n = uSteep > 0. ? uTurn * leaning(b, grit * from * uGrit) : up; float s = max(0., dot(n, uSun)), v = max(.05, dot(n, toEye));
     day = vec3(mix(s, 2. * s / (s + v), uGrazing) * smoothstep(-.03, .035, sun));
   }
-  float left = sunlit(spot); day *= left;
+  float left = sunlit(spot); day *= left + duskLight();
   if (uRinged > 0.) { // the rings throw their shadow on the ball, and light up its night a little
     float down = dot(uSun, uPole), t = -dot(spot, uPole) / down, r = length(spot + uSun * t);
     float soft = fwidth(r), under = step(0., t) * smoothstep(1.24 - soft, 1.24 + soft, r) * (1. - smoothstep(2.27 - soft, 2.27 + soft, r));
@@ -117,13 +123,15 @@ export function globes(gl) {
   };
   return {
     earth: earthDrawer(gl),
+    daystar: daystar(gl),
     /**
      * `falloff` says how a cloudy world dims toward its edge, in red, green and blue. Worlds without it are bare ground, and `steep`
      * is how much their slopes are drawn. `gain` is how long we expose for, in red, green and blue, and `vivid` how much of the map's
      * own color to use. `glow` is how much light the night side gets, and `shine` what a planet nearby adds to it: { color, from, wide }.
-     * `veil` is the color of a haze that hides the ground, and `veiled` how well it does. `near` is a sheet of finer ground.
+     * `veil` is the color of a haze that hides the ground, and `veiled` how well it does. `near` is a sheet of finer ground. `aired` is 1 if
+     * the world that shades this one has air, which lets some red light through.
      */
-    planet(f, ball, { map, relief, steep = 0, gain = [1, 1, 1], vivid = 1, falloff, haze = [0, 0, 0], ringMap, glow, near, shine, veil, veiled }) {
+    planet(f, ball, { map, relief, steep = 0, gain = [1, 1, 1], vivid = 1, falloff, haze = [0, 0, 0], ringMap, glow, near, shine, veil, veiled, aired = 0 }) {
       planet.use({
         ...ballSetUp(f, ball, 1.01),
         uMap: map,
@@ -143,6 +151,7 @@ export function globes(gl) {
         uShine: shine?.color ?? [0, 0, 0],
         uShineFrom: shine ? [...shine.from, shine.wide] : [0, 0, 1, 0],
         uVeil: veil ? [...veil, veiled] : [0, 0, 0, 0],
+        uAired: aired,
       });
       square();
     },

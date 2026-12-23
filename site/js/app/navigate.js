@@ -12,13 +12,14 @@ import { daylight, dayOf } from '../daylight.js';
 import { webbAt, spotOf, subjectOf } from './webb.js';
 import { planPasses, passesOf, askClouds, darkHours, isDark, wanderers } from './tonight.js';
 import { findJourney } from './journeys.js';
+import { watchEclipse, leaveEclipse } from './eclipse.js';
 import { updateAddress } from './share.js';
 import { store } from './state.js';
 import { tidyTarget } from '../words.js';
 
 const seconds = s => (scene.calm ? 0 : s);
 /** Fly somewhere, in this many seconds. `onto` points from the middle of a world to the spot to look at. */
-const fly = (view, s = 3, onto) => scene.camera.go(view, { seconds: seconds(s), ms: time.ms, onto });
+export const fly = (view, s = 3, onto) => scene.camera.go(view, { seconds: seconds(s), ms: time.ms, onto });
 const squeeze = () => (state.trueDistances ? 1 : 0.42);
 const sunward = (key, ms) => unit(key === 'sun' ? earth(ms) : mul(planet(key, ms), -1));
 
@@ -48,7 +49,7 @@ const HOME = {
       roll: narrow() ? 0 : -14,
     };
   },
-  ground: () => ({ mode: 'ground', ...bestDirection() }),
+  ground: () => ({ mode: 'ground', place: null, ...bestDirection() }),
   out() {
     const { lon } = anglesOf(UPS.sun, unit(earth(time.ms)));
     return {
@@ -87,7 +88,7 @@ function bestDirection() {
 }
 
 /** Change view without moving the camera or closing the card. */
-function setView(view) {
+export function setView(view) {
   state.view = view;
   document.body.dataset.view = view;
   const tab = view === 'ground' ? 'overhead' : view;
@@ -123,6 +124,7 @@ const BELONGS = {
   site: () => ['overhead', 'out'],
   landmark: ({ world }) => (world === 'earth' ? ['overhead'] : world === 'moon' ? ['out', 'overhead'] : ['out']),
   world: key => (key === 'earth' || key === 'moon' ? ['out', 'overhead'] : ['out']),
+  eclipse: e => (e.kind === 'sun' ? ['out'] : ['sky']),
 };
 const ARRIVE = {
   sat(i) {
@@ -137,6 +139,7 @@ const ARRIVE = {
   craft: flyToCraft,
   world: flyToWorld,
   landmark: flyToLandmark,
+  eclipse: watchEclipse,
   site(key) {
     if (state.view === 'overhead') fly({ ...HOME.overhead(), ...above(SITES[key]) }, 2.6);
   },
@@ -168,6 +171,7 @@ const placeOf = s => lookToward(state.place, s.dir, time.ms);
 /** Open something, and go and look at it. `null` closes the card. */
 export function choose(pick, { move = true, quiet = false } = {}) {
   const [kind, value] = pick ? Object.entries(pick)[0] : [];
+  leaveEclipse();
   if (time.borrowed && time.borrowed !== (kind === 'world' ? value : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
@@ -200,6 +204,11 @@ export function openCard(open = true) {
 export function back() {
   const was = state.pick,
     world = was?.landmark?.world;
+  if (state.eclipse?.stand) {
+    watchEclipse(was.eclipse);
+    changed(true);
+    return updateAddress();
+  }
   if (was?.hello) scene.signals.hello = null;
   if (world && world !== 'earth') return choose({ world }, { move: false }); // stay, and choose another place there
   if (MOONS[was?.world]) return choose({ world: MOONS[was.world].of });
@@ -507,5 +516,5 @@ export function limits() {
   const { view } = scene.camera,
     r = radiusOf(view.focus) || 2e4,
     nearHome = view.focus === 'earth' && state.view === 'overhead';
-  return { fov: view.mode === 'ground' ? [9, 100] : [0.004, 85], dist: [r * closest(view.focus), nearHome ? 1.4e6 : 9e10] };
+  return { fov: view.mode === 'ground' ? [state.eclipse ? 1.3 : 9, 100] : [0.004, 85], dist: [r * closest(view.focus), nearHome ? 1.4e6 : 9e10] };
 }
