@@ -31,8 +31,8 @@ const DAY = 864e5,
 
 /** From a day count in astronomers' time to our clock, which has run 69.184 seconds behind it since the last leap second. */
 const msOf = jd => (jd - 2440587.5) * DAY - 69184;
-/** How far off each moon is, in km, on every date asked for. */
-async function errors(key, from, to) {
+/** Where JPL puts a moon on every date asked for: the time, then x, y and z in km from the middle of its planet. */
+async function places(key, from, to) {
   const { of } = MOONS[key],
     day = ms => new Date(ms).toISOString().slice(0, 10),
     q = new URLSearchParams({
@@ -60,7 +60,7 @@ async function errors(key, from, to) {
     .split('\n')
     .map(line => {
       const [jd, , ...at] = line.split(',').map(s => s.trim());
-      return len(sub(offset(key, msOf(+jd)), at.slice(0, 3).map(Number)));
+      return [msOf(+jd), at.slice(0, 3).map(Number)];
     });
 }
 
@@ -69,8 +69,10 @@ export async function moonScore(now = Date.now()) {
   const from = Date.parse(`${new Date(now).getUTCFullYear()}-01-01`),
     all = [];
   for (const key of Object.keys(MOONS)) {
-    const off = await errors(key, from, from + 3650 * DAY);
-    all.push({ key, km: Math.max(...off), dates: off.length });
+    const theirs = await places(key, from, from + 3650 * DAY),
+      km = Math.max(...theirs.map(([ms, at]) => len(sub(offset(key, ms), at))));
+    all.push({ key, km, dates: theirs.length });
+    if (km > 0.008 * reachOf(key)) console.log('  moon check:', key, 'by JPL:', JSON.stringify(theirs.map(([ms, at]) => [ms, ...at.map(Math.round)])));
     await sleep(250);
   }
   const shares = all.map(({ key, km }) => km / reachOf(key)),
