@@ -1,0 +1,52 @@
+# Fetches fresh data four times a day and publishes the site. Nothing is committed: the data goes straight into the published copy.
+name: Refresh and publish
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 1,7,13,19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Test
+        run: npm test
+
+      # What was fetched lately is kept between runs, so the same thing is not asked for twice.
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: sources-${{ github.run_id }}
+          restore-keys: sources-
+      - name: Fetch today's data
+        run: npm run update
+        continue-on-error: true # each source falls back to its last good copy, so publish anyway
+      - name: Check today's data
+        run: node --test test/site.test.js
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: publish
+        uses: actions/deploy-pages@v5
