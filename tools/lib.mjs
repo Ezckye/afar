@@ -89,3 +89,7 @@ export async function published(files) {
   await Promise.all(files.map((f, i) => writeFile(join(DATA, f), theirs[i])));
   return true;
 }
+
+/** What the live site has of a JSON file, or else the copy here. Null if there is neither. */
+export const lastCopy = name =>
+  get(`${LIVE}/data/${name}`, { as: 'json', tries: 2, timeout: 30e3 }).catch(() => readFile(join(DATA, name)).then(JSON.parse, () => null));

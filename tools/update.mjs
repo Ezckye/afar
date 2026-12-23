@@ -8,6 +8,9 @@ import { telescopes } from './sources/telescopes.mjs';
 import { photos } from './sources/photos.mjs';
 import { storms } from './sources/storms.mjs';
 import { wind } from './sources/wind.mjs';
+import { earth } from './sources/earth.mjs';
+import { fires } from './sources/fires.mjs';
+import { cyclones } from './sources/cyclones.mjs';
 import { accuracy } from './accuracy.mjs';
 
 /** Each job, and the files it writes. Accuracy goes last because it checks the others. */
@@ -19,6 +22,9 @@ const JOBS = {
   photos: [photos, 'photos.json'],
   storms: [storms, 'storms.json'],
   wind: [wind, 'wind.json'],
+  earth: [earth, 'earth.json'],
+  fires: [fires, 'fires.json', 'fires.bin'],
+  cyclones: [cyclones, 'cyclones.json'],
   accuracy: [accuracy, 'accuracy.json'],
 };
 
