@@ -48,7 +48,7 @@ export function overhead() {
     `<h2>Over ${name}</h2>
     <p>${scene.satellites.above ? `<b>${num(scene.satellites.above)}</b> satellites are above your horizon right now, day or night.` : 'Counting the satellites above you…'} ${link('Change place', 'place')}</p>
     ${state.editingPlace ? placeForm() : ''}
-    ${button('Look up from the ground', 'ground')}
+    ${button('Look up from the ground', 'ground')}${button('Look down from orbit', 'orbit', true)}
     <h3>Next to see with your own eyes</h3>${passList(3)}
     <h3>${state.place.lat < 0 ? 'Southern' : 'Northern'} lights tonight?</h3>${auroraLine()}
     ${kinds()}`,

@@ -103,32 +103,9 @@ export const SURVEYS = {
   },
 };
 
-const down = new Map(); // servers that aren't answering, and when to try them again
-/** Fetch a picture from the first address that has it. */
-async function load(addresses) {
-  const host = a => new URL(a).host,
-    answering = addresses.filter(a => !(down.get(host(a)) > performance.now()));
-  let trouble;
-  for (const address of answering.length ? answering : addresses)
-    try {
-      const r = await fetch(address, { signal: AbortSignal.timeout(9e3) });
-      if (r.ok) return await createImageBitmap(await r.blob());
-      trouble = new Error(r.status);
-      if (r.status >= 500) down.set(host(address), performance.now() + 60e3);
-    } catch (e) {
-      trouble = e;
-      down.set(host(address), performance.now() + 60e3);
-    }
-  throw trouble;
-}
-
-export function skyTiles(gl, { changed = () => {} } = {}) {
-  const prog = program(gl, V, F),
-    cache = new Map(),
-    most = matchMedia('(pointer: coarse)').matches ? 130 : 280; // each takes about 1.4 MB of graphics memory
-  let busy = 0,
-    clock = 0;
-  const queue = new Map();
+/** `store` keeps the pieces. */
+export function skyTiles(gl, store) {
+  const prog = program(gl, V, F);
   const mesh = (points, uvs, k) => {
     const mid = unit(points[Math.floor(points.length / 2)]),
       d = new Float32Array(points.length * 5),
@@ -155,68 +132,16 @@ export function skyTiles(gl, { changed = () => {} } = {}) {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    return { mid, vao, b, e, n: idx.length };
-  };
-  const tex = image => {
-    const t = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    for (const [k, v] of [
-      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-      [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR],
-      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-    ])
-      gl.texParameteri(gl.TEXTURE_2D, k, v);
-    image.close?.();
-    return t;
-  };
-  const drop = o => {
-    if (o.map) gl.deleteTexture(o.map);
-    if (o.mesh) {
-      gl.deleteVertexArray(o.mesh.vao);
-      gl.deleteBuffer(o.mesh.b);
-      gl.deleteBuffer(o.mesh.e);
-    }
-  };
-  const pump = () => {
-    while (busy < 12 && queue.size) {
-      const [key, job] = [...queue].sort((a, b) => b[1].rank - a[1].rank)[0];
-      queue.delete(key);
-      busy++;
-      const o = cache.get(key);
-      if (!o) {
-        busy--;
-        continue;
-      }
-      load(job.addresses)
-        .then(i => {
-          o.map = tex(i);
-          o.born = performance.now();
-          o.state = 'ready';
-          changed();
-        })
-        .catch(() => {
-          o.state = 'missing';
-          o.retry = performance.now() + 30000;
-        })
-        .finally(() => {
-          busy--;
-          pump();
-        });
-    }
-  };
-  const want = (key, addresses, rank, make) => {
-    let o = cache.get(key);
-    if (!o || (o.state === 'missing' && performance.now() > o.retry)) {
-      o = o ?? { mesh: make() };
-      o.state = 'waiting';
-      cache.set(key, o);
-      queue.set(key, { addresses, rank });
-    } else if (o.state === 'waiting' && queue.has(key)) queue.get(key).rank = rank;
-    o.used = clock;
-    return o;
+    return {
+      mid,
+      vao,
+      n: idx.length,
+      free() {
+        gl.deleteVertexArray(vao);
+        gl.deleteBuffer(b);
+        gl.deleteBuffer(e);
+      },
+    };
   };
   const tileMesh = t => {
     const k = t.side <= 8 ? 8 : t.side <= 32 ? 4 : 2,
@@ -229,26 +154,37 @@ export function skyTiles(gl, { changed = () => {} } = {}) {
       }
     return mesh(p, uv, k);
   };
+  const photoMesh = p => {
+    const k = 8,
+      pts = [],
+      uv = [];
+    for (let j = 0; j <= k; j++)
+      for (let i = 0; i <= k; i++) {
+        pts.push(photoPoint(p, i / k, j / k));
+        uv.push([i / k, j / k]);
+      }
+    return mesh(pts, uv, k);
+  };
+  const making = shape => image => ({ ...store.keep(image), ...shape() });
   /** `soft` blurs the edges. `calm` holds back what is bright: old survey plates are burnt out around the big nebulae. */
   const put = (view, eye, o, fade, { soft = 0, gain = 1, calm = 0 } = {}) => {
-    if (o?.state !== 'ready') return false;
-    const age = clamp((performance.now() - o.born) / 450);
-    if (age < 1) changed();
-    const m = o.mesh.mid;
+    const shown = store.shown(o);
+    if (!shown) return false;
+    const m = o.mid;
     prog.use({
       uView: view.uView,
       uLens: view.uLens,
       uShift: view.uShift,
       uMid: [dot(eye.right, m), dot(eye.up, m), -dot(eye.fwd, m)],
       uMap: o.map,
-      uFade: fade * age,
+      uFade: fade * shown,
       uSoft: soft,
       uGain: gain,
       uCalm: calm,
     });
-    gl.bindVertexArray(o.mesh.vao);
-    gl.drawElements(gl.TRIANGLES, o.mesh.n, gl.UNSIGNED_SHORT, 0);
-    return age >= 1;
+    gl.bindVertexArray(o.vao);
+    gl.drawElements(gl.TRIANGLES, o.n, gl.UNSIGNED_SHORT, 0);
+    return shown >= 1;
   };
   /** The level of detail that suits a view: 3 covers the sky in 768 tiles, and each one after has four times as many. */
   const levelFor = (fov, h, survey) =>
@@ -257,11 +193,11 @@ export function skyTiles(gl, { changed = () => {} } = {}) {
   const ask = (survey, t, rank) => {
     const { from, ext } = SURVEYS[survey],
       path = `/Norder${t.order}/Dir${Math.floor(t.pix / 10000) * 10000}/Npix${t.pix}.${ext}`;
-    return want(
+    return store.want(
       nameOf(survey, t),
       from.map(server => server + path),
       rank,
-      () => tileMesh(tileSquare(t.order, t.pix)),
+      making(() => tileMesh(tileSquare(t.order, t.pix))),
     );
   };
   /** About to fly to `to`: ask for every other level we will pass on the way down, so they are there when we get to them. */
@@ -280,11 +216,10 @@ export function skyTiles(gl, { changed = () => {} } = {}) {
      * pixels. `to` is where we are flying, if we are: { dir, fov }.
      */
     draw(view, eye, { fov, reach, h, survey, fade, gain = 1, calm = 0, to }) {
-      clock++;
       if (to && to.fov < fov) prepare(survey, to, (reach * to.fov) / fov, h);
       if (fade <= 0) {
         sharp = 0;
-        return 0;
+        return;
       }
       let order = levelFor(fov, h, survey);
       if (to) {
@@ -294,60 +229,23 @@ export function skyTiles(gl, { changed = () => {} } = {}) {
       }
       const orders = [...new Set([3, Math.max(3, order - 2), order])],
         lists = orders.map(o => tilesIn(o, eye.fwd, reach * RAD));
-      let missing = 0;
       lists.forEach((list, i) => {
-        for (const t of list)
-          if (ask(survey, t, (i === 0 ? 2 : i === orders.length - 1 ? 1 : 0.5) + t.near).state === 'waiting')
-            missing++;
+        for (const t of list) ask(survey, t, (i === 0 ? 2 : i === orders.length - 1 ? 1 : 0.5) + t.near);
       });
-      const solid = lists.at(-1).every(t => {
-        const o = cache.get(nameOf(survey, t));
-        return o?.state === 'ready' && performance.now() - o.born > 450;
-      });
+      const solid = lists.at(-1).every(t => store.shown(store.get(nameOf(survey, t))) >= 1);
       sharp += ((solid ? 1 : 0) - sharp) * 0.12;
       // Until the sharp ones are here, coarser ones stand in. The coarsest are only a blur by then, so hold them back.
       for (const list of solid ? [lists.at(-1)] : lists) {
         const blur = list.length > 0 && order - list[0].order > 3,
           look = blur ? { gain: gain * 0.6, calm: Math.max(calm, 3) } : { gain, calm };
-        for (const t of list) put(view, eye, cache.get(nameOf(survey, t)), fade, look);
+        for (const t of list) put(view, eye, store.get(nameOf(survey, t)), fade, look);
       }
-      return missing;
     },
     photo(view, eye, p, url, fade, rank = 5) {
-      const o = want(url, [url], rank, () => photoMesh(p));
+      const o = store.want(url, [url], rank, making(() => photoMesh(p)));
       return put(view, eye, o, fade, { soft: 0.012 }) ? 'ready' : o.state;
     },
-    pump() {
-      // Forget requests that nobody is waiting for any more.
-      for (const k of queue.keys())
-        if (cache.get(k)?.used < clock - 20) {
-          queue.delete(k);
-          drop(cache.get(k));
-          cache.delete(k);
-        }
-      pump();
-      if (cache.size > most)
-        for (const [k, o] of [...cache]
-          .sort((a, b) => a[1].used - b[1].used)
-          .slice(0, cache.size - most * 0.85))
-          if (o.used < clock - 5 && o.state !== 'waiting') {
-            drop(o);
-            cache.delete(k);
-          }
-      return busy + queue.size;
-    },
   };
-  function photoMesh(p) {
-    const k = 8,
-      pts = [],
-      uv = [];
-    for (let j = 0; j <= k; j++)
-      for (let i = 0; i <= k; i++) {
-        pts.push(photoPoint(p, i / k, j / k));
-        uv.push([i / k, j / k]);
-      }
-    return mesh(pts, uv, k);
-  }
 }
 
 /** Where a spot in a telescope picture (0 to 1 from its top left) is on the sky. */

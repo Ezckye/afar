@@ -40,9 +40,9 @@ vec4 read(sampler2D map) { return textureGrad(map, mapAt, stepX * .8, stepY * .8
 
 uniform sampler2D uRelief; uniform float uSteep;
 /** Which way is up once the ground leans. The picture has two halves: how it climbs toward the east, and toward the north. */
-vec3 leaning(vec3 b) {
+vec3 leaning(vec3 b, float moreEast) {
   vec2 half_ = vec2(1., .5); vec2 at = vec2(mapAt.x, clamp(mapAt.y, .002, .998) * .5);
-  vec2 climb = vec2(textureGrad(uRelief, at, stepX * half_, stepY * half_).r, textureGrad(uRelief, at + vec2(0., .5), stepX * half_, stepY * half_).r) - 128. / 255.;
+  vec2 climb = vec2(textureGrad(uRelief, at, stepX * half_, stepY * half_).r, textureGrad(uRelief, at + vec2(0., .5), stepX * half_, stepY * half_).r) - 128. / 255.; climb.x += moreEast;
   vec3 east = normalize(vec3(-b.y, b.x + 1e-5, 0.)); return normalize(b - (east * climb.x + cross(b, east) * climb.y) * 2. * uSteep);
 }
 
@@ -64,13 +64,14 @@ function facing(centre, right) {
 /** What every ball needs. `at` and `radius` are in drawing units, measured from the eye. `reach` is how far around it we draw. */
 export function ballSetUp(f, { at, radius, turn, sun, fade, flat = 0 }, reach) {
   const near = radius / len(at),
-    rim = 1 / Math.sqrt(Math.max(1 - near * near, 1e-4));
+    // From close by we see less than half of the ball, and need a wider square to cover it.
+    rim = r => r / Math.sqrt(Math.max(1 - (near * r) ** 2, 1e-4));
   return {
     ...f.view,
     ...facing(at, f.right),
     uFrom: mul(at, 1 / radius),
     uRadius: radius,
-    uReach: rim * reach,
+    uReach: rim(reach),
     uTurn: turn,
     uPole: turn.map(row => row[2]),
     uFlat: flat / (1 - flat),

@@ -26,9 +26,8 @@ const levelOf = ([, code, , , , size, mag]) =>
 
 export function skyLayer(studio) {
   const { draw } = studio,
-    tiles = skyTiles(studio.gl, { changed: studio.touch });
-  let field = null,
-    waiting = 0;
+    tiles = skyTiles(studio.gl, studio.pieces);
+  let field = null;
   const layer = {
     stars: null,
     names: null,
@@ -42,9 +41,6 @@ export function skyLayer(studio) {
     lines: true,
     /** Something to point out, like where Webb is looking: { dir, text }. */
     aim: null,
-    get waiting() {
-      return waiting;
-    },
     /** Eight bytes a star: right ascension, declination, brightness, color. */
     setStars(buffer) {
       const v = new DataView(buffer),
@@ -95,10 +91,9 @@ export function skyLayer(studio) {
         dim = lerp(0.24, 0.95 * lerp(1, 0.4, smooth(36, 12, fov)), sky) * f.exposure ** 1.6;
       if (photo < 1 || tiles.sharp < 0.97)
         studio.backdrop.draw(f, { dim, fade: 1, sun: f.sun, zenith: [...f.zenith, f.ground] });
-      let loading = 0;
       const near = open ? smooth(0.12, 0.5, open.sw / fov) : 0; // how much of the view the open photo fills
       if (photo > 0 || to)
-        loading = tiles.draw(view, f, {
+        tiles.draw(view, f, {
           fov,
           reach: f.reach,
           h: f.px.h,
@@ -122,11 +117,6 @@ export function skyLayer(studio) {
         });
       }
       if (sky > 0.3) nameThings(f, lean, chosen?.spot);
-      waiting = loading;
-    },
-    /** Fetch the pictures this frame asked for. */
-    fetch() {
-      waiting += tiles.pump();
     },
     /** What is at this point of the picture: { star } or { thing }, or null. */
     pick(f, x, y, reach) {

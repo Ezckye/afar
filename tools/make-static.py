@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds the parts of the site that do not change from day to day: stars, constellations, nebulae, cities, magnetic latitude,
-and the pictures the planets wear. Run it once; the results are committed.
+and the pictures of the Milky Way and Earth. Run it once; the results are committed. The planets are in make-worlds.py.
 
     pip install opencv-python numpy OpenEXR aacgmv2
     python3 tools/make-static.py <folder with the downloads below>
@@ -10,8 +10,6 @@ and the pictures the planets wear. Run it once; the results are committed.
   sky/mw4k.exr           NASA SVS 4851, milkyway_2020_4k.exr (public domain, made from ESA Gaia data)
   sky/bm4k.jpg           NASA GIBS, BlueMarble_NextGeneration at 4096 x 2048 (public domain)
   sky/night4k.jpg        NASA GIBS, VIIRS_Black_Marble at 4096 x 2048 (public domain)
-  sky/tex/Pluto.jpg      NASA 3D Resources (public domain)
-  sss/*                  https://www.solarsystemscope.com/textures (CC BY 4.0), 2k maps and saturn_ring_alpha as ring.png
 """
 import datetime, json, logging, os, struct, sys
 import aacgmv2, cv2, numpy as np, OpenEXR
@@ -144,8 +142,3 @@ write('earth', earth)
 write('earth-2k', half(earth))
 write('night', night)
 write('night-2k', half(night))
-for name in ('mercury', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'moon'):
-    write(name, cv2.imread(source('sss', f'2k_{name}.jpg')))
-write('venus', cv2.imread(source('sss/2k_venus_atmosphere.jpg')))
-write('pluto', cv2.resize(cv2.imread(source('sky/tex/Pluto.jpg')), (1024, 512), interpolation=cv2.INTER_AREA))
-write('ring', cv2.resize(cv2.imread(source('sss/ring.png'), cv2.IMREAD_UNCHANGED), (1024, 4), interpolation=cv2.INTER_AREA), 92)

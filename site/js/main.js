@@ -23,7 +23,7 @@ import { makeRibbon } from './ribbon.js';
 import { makeLabels } from './labels.js';
 import * as places from './place.js';
 import { satelliteName, num } from './words.js';
-import { opening } from './opening.js';
+import { opening, roomy } from './opening.js';
 
 const view = $('#view');
 let labels, strip;
@@ -303,7 +303,11 @@ function connect() {
     30,
     () => {},
   );
-  const clouds = back => scene.setClouds(live.earth(back));
+  const clouds = async back => {
+    const date = live.cloudDate(back);
+    await scene.setClouds(live.earth(date, 2048), date);
+    if (roomy) await scene.setClouds(live.earth(date, 4096), date); // that was quick, this is sharp
+  };
   setTimeout(
     () =>
       clouds(1)

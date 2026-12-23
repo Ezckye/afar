@@ -73,17 +73,31 @@ def contrast(light, by):
     return light * ((level / mean) ** (by - 1))[..., None]
 
 
-def tinted(name, color, width):
-    """Only the light and dark of a picture, in one color."""
+def shade(name, mean, width=WIDE):
+    """Only the light and dark of a picture, as bright as `mean` on average."""
     level = gray(linear(load(name, width)))[..., None]
-    return level / middle(level).mean() * np.float32(color)
+    return np.repeat(level / middle(level).mean() * mean, 3, axis=-1)
+
+
+def pale(light, vivid=1, soft=9):
+    """
+    A map without its average color, which LOOK in site/js/scene/worlds.js puts back. WebP rounds colors off roughly, and close up that
+    shows as pink and green patches. So the differences in color are blurred here, because eyes don't see fine detail in color, and
+    then made `vivid` times as strong, which the page undoes.
+    """
+    level = gray(light)[..., None]
+    average = middle(light).reshape(-1, 3).mean(0) / middle(level).mean()
+    own = blur(light, soft) / np.maximum(blur(gray(light), soft), 1e-4)[..., None] / average
+    own /= gray(own)[..., None]
+    print('average color', np.round(average, 3).tolist())
+    return level * np.maximum(1 + (own - 1) * vivid, 0)
 
 
 # --- Color ----------------------------------------------------------------------------------------------------------------
 
 
 def moon():
-    both('moon', load('lroc_color_poles_8k.jpg'))
+    both('moon', screen(pale(linear(load('lroc_color_poles_8k.jpg')), 4)), 90)
 
 
 def mars():
@@ -94,16 +108,17 @@ def mars():
     how, *_ = np.linalg.lstsq(terms(a), b, rcond=None)  # the color that belongs to each color
     out = contrast(linear(terms(sharp) @ how.astype(np.float32)), 1.5) * 1.75
     ice = np.clip((sharp[..., 2] - 0.42) / 0.3, 0, 1)[..., None]  # the rule above never saw anything white
-    both('mars', screen(out + (np.float32([0.80, 0.77, 0.72]) * linear(sharp[..., 1:2]) ** 0.4 - out) * ice))
+    out = out + (np.float32([0.80, 0.77, 0.72]) * linear(sharp[..., 1:2]) ** 0.4 - out) * ice
+    both('mars', screen(pale(out) * 0.6), 88)  # leaves room for the ice, which is much bluer than the rest
 
 
 def mercury():
-    both('mercury', screen(contrast(tinted('celestia/mercury.jpg', [0.27, 0.251, 0.229], WIDE), 2)))
+    both('mercury', screen(contrast(shade('celestia/mercury.jpg', 0.2535), 2)), 86)
 
 
 def venus():
     """To the eye Venus is almost blank and almost white. Its streaks belong to ultraviolet photographs, so only a trace stays."""
-    save('venus', screen(contrast(tinted('sss/4k_venus_atmosphere.jpg', [0.755, 0.71, 0.63], SMALL), 0.4)), 86)
+    save('venus', screen(contrast(shade('sss/4k_venus_atmosphere.jpg', 0.7138, SMALL), 0.4)), 90)
 
 
 def jupiter():
@@ -115,12 +130,12 @@ def saturn():
 
 
 def uranus():
-    save('uranus', screen(contrast(tinted('sss/2k_uranus.jpg', [0.45, 0.665, 0.735], 1024), 0.7)), 92)
+    save('uranus', screen(contrast(shade('sss/2k_uranus.jpg', 0.6242, 1024), 0.7)), 94)
 
 
 def neptune():
     """Not much bluer than Uranus. The famous deep blue came from stretching the contrast of Voyager's pictures."""
-    save('neptune', screen(contrast(tinted('sss/2k_neptune.jpg', [0.375, 0.585, 0.75], SMALL), 0.25)), 90)
+    save('neptune', screen(contrast(shade('sss/2k_neptune.jpg', 0.5519, SMALL), 0.25)), 94)
 
 
 def pluto():

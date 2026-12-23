@@ -6,6 +6,7 @@ import { RAD, sub, len, unit, dot, clamp, mix, toSky } from '../../math.js';
 import { SITES, dishSize } from '../../dsn.js';
 import { photoPage } from '../../photos.js';
 import { nameOf } from '../../scene/worlds.js';
+import { SHARP } from '../../gl/closeup.js';
 import {
   num,
   plural,
@@ -210,7 +211,8 @@ export function world({ world: key }) {
       ...plain(about?.facts ?? []),
     ])}
     ${here.length ? `<h3>There now</h3>${rows(here.map(c => [`craft:${c.key}`, esc(c.name), scene.signals.linksAt(ms).some(l => l.craft === c) ? 'Talking' : '', esc(c.what)]))}` : ''}
-    ${key !== 'earth' && key !== 'sun' ? button('Find it in the sky', `insky:${key}`) : ''}`,
+    ${key !== 'earth' && key !== 'sun' ? button('Find it in the sky', `insky:${key}`) : ''}
+    ${SHARP.includes(key) ? soft('Zoom all the way in for NASA’s sharpest maps. Down there, drag with the right button or with two fingers to turn, or to look up at the horizon.') : ''}`,
   ];
 }
 

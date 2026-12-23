@@ -9,6 +9,7 @@ import {
   limits,
   setPlace,
   lookUp,
+  lookDown,
   watchPass,
   watchWanderer,
   lookWithWebb,
@@ -96,6 +97,7 @@ const DO = {
   site: key => choose({ site: key }),
   // your sky
   ground: lookUp,
+  orbit: lookDown,
   space() {
     letGo();
     if (!time.live) goLive();
@@ -189,6 +191,7 @@ export function pressLabel(act) {
 // --- On the picture itself ----------------------------------------------------------------------------------------------
 const fingers = new Map();
 let spread = 0, // between two fingers
+  leaning = false, // the right button, or Shift, turns the camera instead of moving it
   travelled = 0;
 export const held = () => fingers.size > 0;
 /** Set by the opening, which any touch cuts short. */
@@ -197,6 +200,7 @@ export const onFirstTouch = { run() {} };
 view.addEventListener('pointerdown', e => {
   view.setPointerCapture(e.pointerId);
   fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  leaning = e.button === 2 || e.shiftKey;
   travelled = 0;
   scene.camera.still();
   view.classList.add('held');
@@ -214,17 +218,27 @@ view.addEventListener('pointermove', e => {
   travelled += Math.abs(dx) + Math.abs(dy);
   if (fingers.size === 1) {
     if (state.holding) nudge((-dx * scene.camera.view.fov) / view.clientHeight);
-    else scene.camera.drag(dx, dy, view.clientHeight);
+    else if (!(leaning && scene.camera.lean(dx, dy)))
+      scene.camera.drag(dx, dy, view.clientHeight, fromMiddle(e));
   } else {
+    // Two fingers: apart or together to zoom, around each other to turn, and up or down side by side to see the horizon.
     const [a, b] = [...fingers.values()],
-      now = Math.hypot(a[0] - b[0], a[1] - b[1]);
-    if (spread) scene.camera.zoom(spread / now, limits());
+      now = Math.hypot(a[0] - b[0], a[1] - b[1]),
+      other = a[0] === e.clientX && a[1] === e.clientY ? b : a,
+      before = [e.clientX - dx - other[0], e.clientY - dy - other[1]],
+      after = [e.clientX - other[0], e.clientY - other[1]],
+      turned = Math.atan2(before[0] * after[1] - before[1] * after[0], before[0] * after[0] + before[1] * after[1]),
+      middle = fromMiddle({ offsetX: (a[0] + b[0]) / 2, offsetY: (a[1] + b[1]) / 2 });
+    if (spread) {
+      scene.camera.lean((-turned * 180) / Math.PI / 0.3, Math.abs(dy) > 2 * Math.abs(now - spread) ? dy / 2 : 0);
+      scene.camera.zoom(spread / now, limits(), middle);
+    }
     spread = now;
   }
   scene.touch();
 });
 function lift(e) {
-  const tapped = e.type === 'pointerup' && fingers.size === 1 && travelled < 7;
+  const tapped = e.type === 'pointerup' && e.button !== 2 && fingers.size === 1 && travelled < 7;
   fingers.delete(e.pointerId);
   spread = 0;
   if (!fingers.size) view.classList.remove('held');
@@ -232,6 +246,7 @@ function lift(e) {
   const found = scene.pick(e.offsetX, e.offsetY, e.pointerType === 'mouse' ? 12 : 22);
   pressLabel(found);
 }
+view.addEventListener('contextmenu', e => e.preventDefault()); // the right button is for turning
 view.addEventListener('pointerup', lift);
 view.addEventListener('pointercancel', lift);
 view.addEventListener('pointerleave', () => {

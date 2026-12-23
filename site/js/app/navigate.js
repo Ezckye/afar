@@ -1,7 +1,7 @@
 // Moving around: which view we are in, what is chosen, and the flights between them.
 import { state, scene, changed, narrow, $ } from './state.js';
 import { time, clock, setTime, goLive, setZone, showSpeeds, MIN, DAY } from './time.js';
-import { SUN_R, MOON_R, PLANETS, planet, earth, moon, lookToward } from '../astro.js';
+import { SUN_R, MOON_R, EARTH_R, PLANETS, planet, earth, moon, lookToward } from '../astro.js';
 import { SITES } from '../dsn.js';
 import { RAD, DEG, sub, mul, add, len, unit, cross, clamp, fromSky, toSky } from '../math.js';
 import { anglesOf, standing, UPS } from '../camera.js';
@@ -280,6 +280,26 @@ export function lookUp() {
   }
   go('ground');
 }
+/** Look down on your place from as high as the Space Station flies. The camera leans, so it hangs a little south of there. */
+export function lookDown() {
+  const { lon, lat } = anglesOf(UPS.earth, standing(state.place, time.ms).up);
+  if (state.pick) choose(null, { quiet: true });
+  if (narrow()) openCard(false); // clear the view
+  fly(
+    {
+      mode: 'world',
+      focus: 'earth',
+      up: 'earth',
+      dist: EARTH_R + 420,
+      lon,
+      lat: Math.max(lat - 5, -85),
+      fov: 42,
+      aside: 1,
+      roll: 0,
+    },
+    4.5,
+  );
+}
 /** Watch a pass from the ground, a minute every second. */
 export function watchPass(pass) {
   if (!pass) return;
@@ -397,10 +417,12 @@ export function setPlace(place, { save = true } = {}) {
   scene.touch();
 }
 
+/** How close you can come to each world, in radii from its middle. The first four have maps fine enough for it. (See closeup.js.) */
+const CLOSEST = { earth: 1.06, moon: 1.06, mars: 1.09, mercury: 1.08, sun: 1.25 };
 /** How close and how far each view lets you go. */
 export function limits() {
   const { view } = scene.camera,
     r = view.focus === 'sun' ? SUN_R : view.focus === 'moon' ? MOON_R : (PLANETS[view.focus]?.r ?? 2e4),
     nearHome = view.focus === 'earth' && state.view === 'overhead';
-  return { fov: view.mode === 'ground' ? [9, 100] : [0.004, 85], dist: [r * 1.25, nearHome ? 1.4e6 : 9e10] };
+  return { fov: view.mode === 'ground' ? [9, 100] : [0.004, 85], dist: [r * (CLOSEST[view.focus] ?? 1.35), nearHome ? 1.4e6 : 9e10] };
 }

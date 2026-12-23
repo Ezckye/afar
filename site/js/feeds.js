@@ -118,9 +118,11 @@ export const live = {
     return d;
   },
   sun: w => `${NOAA}/images/animations/suvi/primary/${w}/latest.png`,
-  /** Yesterday's Earth, stitched from a day of satellite passes. */
-  earth: (back = 1) =>
-    `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&SRS=EPSG:4326&BBOX=-180,-90,180,90&WIDTH=2048&HEIGHT=1024&FORMAT=image/jpeg&LAYERS=VIIRS_NOAA20_CorrectedReflectance_TrueColor&TIME=${new Date(Date.now() - back * 864e5 - 6 * 36e5).toISOString().slice(0, 10)}`,
+  /** A day whose clouds are complete: yesterday, or longer ago. */
+  cloudDate: back => new Date(Date.now() - back * 864e5 - 6 * 36e5).toISOString().slice(0, 10),
+  /** The whole Earth on that day, stitched from a day of satellite passes. */
+  earth: (date, wide) =>
+    `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&SRS=EPSG:4326&BBOX=-180,-90,180,90&WIDTH=${wide}&HEIGHT=${wide / 2}&FORMAT=image/jpeg&LAYERS=VIIRS_NOAA20_CorrectedReflectance_TrueColor&TIME=${date}`,
   clouds: ({ lat, lon }) =>
     json(
       `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(1)}&longitude=${lon.toFixed(1)}&hourly=cloud_cover&forecast_days=3&timeformat=unixtime&timezone=UTC`,

@@ -6,14 +6,19 @@ import { LENS, NOISE_MAP } from './shared.js';
 import { dot, unit, mul, clamp } from '../math.js';
 
 const PLANET = `${BALL}
-uniform sampler2D uMap, uRingMap; uniform float uGain, uGrazing, uRinged, uGlow, uCloudy; uniform vec3 uHaze, uFalloff;
+uniform sampler2D uMap, uRingMap, uSheet; uniform float uVivid, uGrazing, uRinged, uGlow, uCloudy, uGrit; uniform vec3 uGain, uHaze, uFalloff;
 void main() {
   meet(1.); vec3 b = transpose(uTurn) * ball; findOnMap(b); vec3 up = upward(); if (edge <= 0.) discard;
-  vec3 c = linear(read(uMap).rgb) * uGain; float sun = dot(up, uSun), seen = max(dot(up, toEye), 0.); vec3 day;
+  vec3 c = linear(read(uMap).rgb); c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, uVivid) * uGain; float sun = dot(up, uSun), seen = max(dot(up, toEye), 0.); vec3 day;
   if (uCloudy > 0.) day = pow(vec3(max(sun, 1e-4)), uFalloff) * pow(vec3(max(seen, .06)), uFalloff - 1.) * smoothstep(-.03, .10, sun); // deep clouds grow dim toward the edge, and blue light does so least
   else {
+    // Close up, photographs show finer ground than we have measured. What is light and dark in them is mostly slopes in low sunlight, so
+    // turn it back into slopes, and let the Sun light those from wherever it is now. (See closeup.js.) Right under the Sun slopes hardly
+    // show, so there we let the photograph be.
+    float grit = 0., from = 0.; if (uGrit > 0.) { vec4 s = texelFetch(uSheet, ivec2(gl_FragCoord.xy), 0); if (s.a > 0.) { grit = s.r * 2. - s.a; from = s.g / s.a * 2. - 1.; } }
+    c *= max(.1, 1. + grit * mix(1., mix(.25, .85, smoothstep(.3, .9, sun)), abs(from)));
     // Dusty ground sends light back the way it came, so a full Moon looks flat rather than round. Low sunlight picks out every slope.
-    vec3 n = uSteep > 0. ? uTurn * leaning(b) : up; float s = max(0., dot(n, uSun)), v = max(.05, dot(n, toEye));
+    vec3 n = uSteep > 0. ? uTurn * leaning(b, grit * from * uGrit) : up; float s = max(0., dot(n, uSun)), v = max(.05, dot(n, toEye));
     day = vec3(mix(s, 2. * s / (s + v), uGrazing) * smoothstep(-.03, .035, sun));
   }
   if (uRinged > 0.) { // the rings throw their shadow on the ball, and light up its night a little
@@ -103,9 +108,10 @@ export function globes(gl) {
     earth: earthDrawer(gl),
     /**
      * `falloff` says how a cloudy world dims toward its edge, in red, green and blue. Worlds without it are bare ground, and `steep`
-     * is how much their slopes are drawn. `glow` is how much light the night side gets.
+     * is how much their slopes are drawn. `gain` is how long we expose for, in red, green and blue, and `vivid` how much of the map's
+     * own color to use. `glow` is how much light the night side gets. `near` is a sheet of finer ground.
      */
-    planet(f, ball, { map, relief = null, steep = 0, gain = 1, falloff = null, haze = [0, 0, 0], ringMap = null, glow }) {
+    planet(f, ball, { map, relief, steep = 0, gain = [1, 1, 1], vivid = 1, falloff, haze = [0, 0, 0], ringMap, glow, near }) {
       planet.use({
         ...ballSetUp(f, ball, 1.01),
         uMap: map,
@@ -113,7 +119,10 @@ export function globes(gl) {
         uSteep: relief ? steep : 0,
         uRingMap: ringMap ?? map,
         uRinged: ringMap ? 1 : 0,
+        uSheet: near ?? map,
+        uGrit: near ? 0.55 : 0, // how steep the ground is where its photographs are twice as light
         uGain: gain,
+        uVivid: vivid,
         uCloudy: falloff ? 1 : 0,
         uFalloff: falloff ?? [1, 1, 1],
         uGrazing: grazing((Math.acos(clamp(dot(ball.sun, unit(mul(ball.at, -1))), -1, 1)) * 180) / Math.PI),

@@ -17,6 +17,7 @@ export function openGL(canvas) {
   gl.empty = gl.createVertexArray();
   gl.noise = noisePicture(gl);
   gl.slant = gl.getExtension('EXT_texture_filter_anisotropic'); // keeps pictures sharp where they lean away from us
+  gl.mostSlant = gl.slant && Math.min(8, gl.getParameter(gl.slant.MAX_TEXTURE_MAX_ANISOTROPY_EXT));
   return gl;
 }
 
@@ -117,10 +118,7 @@ export function fill(gl, t, source, { wrap = false, mip = true, gray = false, fo
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
   if (!mip) return;
   gl.generateMipmap(gl.TEXTURE_2D);
-  if (gl.slant) {
-    const { TEXTURE_MAX_ANISOTROPY_EXT: how, MAX_TEXTURE_MAX_ANISOTROPY_EXT: most } = gl.slant;
-    gl.texParameterf(gl.TEXTURE_2D, how, Math.min(8, gl.getParameter(most)));
-  }
+  if (gl.slant) gl.texParameterf(gl.TEXTURE_2D, gl.slant.TEXTURE_MAX_ANISOTROPY_EXT, gl.mostSlant);
 }
 
 export async function picture(url, options) {

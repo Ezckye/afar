@@ -5,6 +5,8 @@ import { globes } from '../gl/globe.js';
 import { landscape } from '../gl/land.js';
 import { flows } from '../gl/flow.js';
 import { marks } from '../gl/marks.js';
+import { pieceStore } from '../gl/pieces.js';
+import { closeUps, BARE } from '../gl/closeup.js';
 import { AU, earth, bodyTurn } from '../astro.js';
 import { len, times } from '../math.js';
 import { sunAxes } from '../storm.js';
@@ -26,7 +28,10 @@ export async function makeStudio(gl) {
     return t;
   };
   const big = roomy && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096,
-    size = big ? '' : '-2k';
+    size = big ? '' : '-2k',
+    ours = big ? 4096 : 2048, // how many pixels our own maps have all the way around
+    pieces = pieceStore(gl, () => (stale = true)),
+    closer = closeUps(gl, pieces);
   let earthMaps = null,
     hot,
     cool;
@@ -74,6 +79,26 @@ export async function makeStudio(gl) {
       maps.delete(name);
     }
   }
+  /** What is on the screen of a world, finer than our own maps of it. Worked out before the rest of the frame is drawn. */
+  let near = {},
+    cloudDate = '';
+  const slopes = new Map(); // bare worlds' measured ground, as plain pictures
+  function slopesOf(name) {
+    if (!slopes.has(name)) {
+      slopes.set(name, null);
+      picture(`art/${name}-relief.webp`).then(
+        image => slopes.set(name, image),
+        () => slopes.delete(name),
+      );
+    }
+    return slopes.get(name);
+  }
+  function lean(f, key, ball) {
+    const lay = (name, more) => closer.lay(name, f, ball, { ours, ...more });
+    if (key === 'earth')
+      near[key] = { land: lay('land'), clouds: cloudDate ? lay('clouds', { date: cloudDate }) : null, night: lay('night') };
+    else if (BARE.includes(key) && slopesOf(key)) near[key] = lay(key, { slopes: slopesOf(key) });
+  }
   let clouds = null,
     sunTaken = Date.now(),
     sunLook = 0.305, // the Sun's radius, as a share of the width of its photograph
@@ -89,6 +114,7 @@ export async function makeStudio(gl) {
   return {
     gl,
     big,
+    pieces,
     globe: globes(gl),
     backdrop: backdrop(gl, sky),
     land: landscape(gl),
@@ -96,6 +122,14 @@ export async function makeStudio(gl) {
     draw: marks(gl),
     mapOf,
     wear,
+    /** Get finer ground ready for a ball that we are close to. Do this first: it can't be done while a frame is being drawn. */
+    lean,
+    near: key => near[key],
+    fresh() {
+      stale = false;
+      near = {};
+      closer.tidy();
+    },
     earthReady,
     sunReady,
     /** Null until they have arrived. */
@@ -107,13 +141,12 @@ export async function makeStudio(gl) {
     get stale() {
       return stale;
     },
-    fresh() {
-      stale = false;
-    },
-    async setClouds(url) {
+    /** Clouds from a picture of the whole Earth, taken over one day. */
+    async setClouds(url, date) {
       const image = await picture(url);
       if (clouds) fill(gl, clouds, image, WRAP);
       else clouds = texture(gl, image, WRAP);
+      cloudDate = date;
       stale = true;
     },
     /** Use the latest photographs of the Sun. The caption along the bottom is blacked out first. */

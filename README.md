@@ -16,6 +16,8 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Deep sky.** See what the Webb telescope is looking at this minute. Browse 2,700 Webb and Hubble photos, each pinned to the exact place it was taken, and zoom from the whole sky into any of them. Switch to infrared or gamma rays.
 
+**Come down.** Zoom in on Earth, the Moon, Mars or Mercury and NASA's sharpest maps load for the ground below you, with yesterday's clouds in 250 meter dots. The camera tips up as you descend, until you see the horizon.
+
 **Press anything.** All 17,000 satellites, 26,000 stars, 88 constellations and 670 nebulae, clusters and galaxies have a short description: what it is, how far, and what was happening on Earth when its light set out.
 
 ## How right is it?
@@ -74,6 +76,7 @@ Some parts that were fun to work out:
 - **Eruptions.** Each is a cone with a rounded front, slowed or carried by the wind around it. The drag is tuned so that it reaches Earth exactly when NASA's simulation says, or when its shock was really felt.
 - **Signals.** The waves on each line take exactly as long to cross as the real ones: a second from the Moon, a day from Voyager. A dish points at where its craft was when the signal left, and the check above allows for that.
 - **Air.** Earth's blue edge and the orange line of dusk are not painted on. For every pixel the shader adds up how much sunlight the air scatters toward you, blue six times as much as red, and how much it takes away.
+- **Ground.** The best photographs of the Moon were taken in low sunlight, which paints shadows into the map. Up close the page works out which side each piece was lit from, turns its light and dark back into slopes, and lets the Sun light those from where it is now.
 - **True colors.** Most maps of Mars are too orange and most Neptunes too blue. These were matched to how bright each planet is in red, green and blue light.
 - **Sky photographs.** Three surveys and a gamma-ray map, cut into tiles on the HEALPix grid, with the telescope photos laid on top using the coordinates in their records.
 - **What you can see tonight.** A satellite counts only if it is above the horizon, still in sunlight, and your ground is dark.
@@ -90,7 +93,8 @@ Some parts that were fun to work out:
 | Telescope photos | [ESA/Webb](https://esawebb.org/) and [ESA/Hubble](https://esahubble.org/), CC BY 4.0. Each photo's card names its makers. |
 | Sky surveys | DSS, 2MASS, WISE and Fermi, through [CDS Strasbourg](https://cds.unistra.fr/) and Caltech/IPAC |
 | Milky Way | NASA SVS, from ESA Gaia data |
-| Earth and its clouds | NASA GIBS |
+| Earth and its clouds | [NASA GIBS](https://www.earthdata.nasa.gov/gibs), part of ESDIS |
+| The Moon, Mars and Mercury up close | NASA's Solar System Treks, with mosaics from LROC, Viking and MESSENGER |
 | Planet maps and heights | NASA, USGS, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0, Björn Jónsson and Askaniy Anpilogov, CC BY 3.0. [What came from where](site/THIRD-PARTY.txt) |
 | Stars, constellations, nebulae | [d3-celestial](https://github.com/ofrohn/d3-celestial), checked against SIMBAD |
 | Their distances, kinds and sizes | [HYG](https://www.astronexus.com/projects/hyg) and [OpenNGC](https://github.com/mattiaverga/OpenNGC), CC BY-SA 4.0, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Open Exoplanet Catalogue](https://github.com/OpenExoplanetCatalogue/open_exoplanet_catalogue) |

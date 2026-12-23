@@ -51,12 +51,14 @@
 <link rel="modulepreload" href="js/app/webb.js">
 <link rel="modulepreload" href="js/gl/backdrop.js">
 <link rel="modulepreload" href="js/gl/ball.js">
+<link rel="modulepreload" href="js/gl/closeup.js">
 <link rel="modulepreload" href="js/gl/core.js">
 <link rel="modulepreload" href="js/gl/earth.js">
 <link rel="modulepreload" href="js/gl/flow.js">
 <link rel="modulepreload" href="js/gl/globe.js">
 <link rel="modulepreload" href="js/gl/land.js">
 <link rel="modulepreload" href="js/gl/marks.js">
+<link rel="modulepreload" href="js/gl/pieces.js">
 <link rel="modulepreload" href="js/gl/shared.js">
 <link rel="modulepreload" href="js/gl/tiles.js">
 <link rel="modulepreload" href="js/scene/frame.js">
@@ -77,7 +79,7 @@
 <link rel="modulepreload" href="js/app/cards/views.js">
 </head>
 <body class="opening" data-view="overhead">
-<canvas id="view" tabindex="0" role="application" aria-label="A live view of space. Drag to look around, scroll to move closer. The panel beside it says the same things in words."></canvas>
+<canvas id="view" tabindex="0" role="application" aria-label="A live view of space. Drag to look around, scroll to move closer. Close to the ground, drag with the right button to turn. The panel beside it says the same things in words."></canvas>
 <div class="shade" aria-hidden="true"></div>
 <div id="labels" aria-hidden="true"></div>
 
@@ -125,6 +127,7 @@
     <p><b>The Sun</b> is NOAA’s latest satellite photo, in ultraviolet light that eyes can’t see. The dark patches are holes in its atmosphere where wind escapes. Nobody has a camera on the far side, so that half borrows from this one.</p>
     <p><b>Earth</b> is a cloudless map from NASA wearing yesterday’s real clouds. Its blue edge, the orange of dusk and the shine on the sea are worked out from the way air and water throw sunlight around. Its night side is lit by city lights and by the Moon, in its real place and phase, but brightened so you can see it.</p>
     <p><b>The planets</b> are maps made from spacecraft photos, in colors close to what you would see through a window. That makes Mars browner and Neptune paler than in most pictures. The slopes on the Moon, Mars and Mercury were measured from orbit. Nobody has photographed the south of Pluto, so it is left blank.</p>
+    <p><b>Up close</b>, Earth, the Moon, Mars and Mercury get finer photographs, straight from NASA, for the ground in view. Dots are 100 meters wide on the Moon, and 500 on Earth. Most photos of the Moon were taken in low sunlight, so the page turns their light and dark back into slopes, and lights those from where the Sun is now.</p>
     <p><b>The Milky Way</b> comes from Europe’s Gaia telescope, which has measured nearly two billion stars.</p>
     <p><b>The solar wind</b> is what blew past Earth over the last 27 days, wrapped back around the Sun. Orange is fast, blue is slow. It assumes the Sun has changed little since, so the far side is an educated guess.</p>
     <p><b>Storms from the Sun</b> have the size, speed and direction NASA measured. Their texture is invented. So are the hills when you look up from the ground. The sky above them is not.</p>
@@ -148,7 +151,8 @@
       <li>Stars, nebulae and constellations <span>XHIP and <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>, checked against SIMBAD</span></li>
       <li>How far and how bright they are <span><a href="https://www.astronexus.com/projects/hyg">HYG</a> and <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a>, CC BY-SA 4.0, <a href="https://github.com/CelestiaProject/CelestiaContent">Celestia</a>, Open Exoplanet Catalogue</span></li>
       <li>Milky Way <span>NASA SVS, with data from ESA/Gaia/DPAC</span></li>
-      <li>Earth and its clouds <span>NASA GIBS</span></li>
+      <li>Earth and its clouds <span>NASA’s Global Imagery Browse Services (GIBS), part of its Earth Science Data and Information System (ESDIS)</span></li>
+      <li>The Moon, Mars and Mercury up close <span>NASA’s Solar System Treks: NASA/GSFC/Arizona State University, NASA/JPL/USGS, NASA/JHUAPL/Carnegie Institution</span></li>
       <li>Planet maps <span>NASA, USGS, <a href="https://github.com/CelestiaProject/CelestiaContent">Celestia</a>, <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, CC BY 4.0, Björn Jónsson and Askaniy Anpilogov, CC BY 3.0</span></li>
       <li>Cities and weather <span>Natural Earth, <a href="https://open-meteo.com/">Open-Meteo</a>, CC BY 4.0</span></li>
     </ul>

@@ -12,6 +12,7 @@ import {
   mix,
   lerp,
   clamp,
+  smooth,
   slerp,
   fromSky,
   apply,
@@ -76,6 +77,7 @@ export function standing(place, ms) {
 /**
  * `aside` says how far to slide the picture clear of the card, from 0 (not at all) to 1 (to the middle of what is left).
  * `roll` leans the camera, in degrees, so that horizons and orbits cut across the picture.
+ * `turn` is the way we face, in degrees clockwise from north, and `tilt` how much more we look toward the horizon than usual.
  */
 const BLANK = {
   world: {
@@ -88,6 +90,9 @@ const BLANK = {
     fov: 42,
     k: 0.42,
     aside: 0.4,
+    roll: 0,
+    turn: 0,
+    tilt: 0,
   },
   sky: { mode: 'sky', ra: 0, dec: 0, fov: 60, aside: 1 },
   ground: { mode: 'ground', az: 180, alt: 24, fov: 62, aside: 1 },
@@ -95,15 +100,32 @@ const BLANK = {
 const ease = t => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 /** Blend sizes the way zooming feels: by ratio, not by difference. */
 const blend = (a, b, t) => Math.exp(lerp(Math.log(a), Math.log(b), t));
+/** The difference between two bearings, from -180 to 180. */
+const apart = (a, b) => ((a - b + 540) % 360) - 180;
 
-/** `where(focus, ms, k)` finds a thing to look at. `place()` is where the visitor is. */
-export function makeCamera(where, place) {
+/**
+ * From far away we look straight at a world. On the last part of the way down the camera leans, until the horizon comes into view.
+ * `high` is our height above the ground, counted in radii. The answer is 0 for straight down and 1 for straight at the horizon.
+ */
+const LEAN = 0.82;
+const leanAt = high => LEAN * smooth(Math.log(0.8), Math.log(0.06), Math.log(Math.max(high, 1e-3)));
+/** How far to look up from straight down, in radians, for a pose around a ball of radius r. */
+function pitchOf({ r, tilt }, dist) {
+  if (!r) return 0;
+  const high = Math.max(dist / r - 1, 1e-3);
+  return clamp(leanAt(high) + tilt * smooth(1.6, 0.8, high), 0, 1.12) * Math.asin(1 / (1 + high));
+}
+
+/** `where(focus, ms, k)` finds a thing to look at, and `sizeOf(focus)` its radius. `place()` is where the visitor is. */
+export function makeCamera(where, place, sizeOf = () => 0) {
   let view = BLANK.world,
     from = null, // the pose we are flying from, if we are
     began = 0,
     span = 0,
     glide = [0, 0],
-    zoomed = -Infinity; // when it last moved closer or farther by enough to notice
+    grip, // where on the picture the last finger was
+    zoomed = -Infinity, // when it last moved closer or farther by enough to notice
+    moment = 0; // the time in the last picture
 
   /** What a view means at a moment, in numbers that can be blended with another view's. */
   function poseOf(v, ms) {
@@ -121,6 +143,8 @@ export function makeCamera(where, place) {
         ground: 0,
         aside: v.aside,
         roll: 0,
+        turn: 0,
+        r: 0,
       };
     }
     if (v.mode === 'ground') {
@@ -137,9 +161,12 @@ export function makeCamera(where, place) {
         ground: 1,
         aside: v.aside,
         roll: 0,
+        turn: 0,
+        r: 0,
       };
     }
-    const out = around(UPS[v.up], v.lon, v.lat);
+    const out = around(UPS[v.up], v.lon, v.lat),
+      r = sizeOf(v.focus);
     return {
       base: where(v.focus, ms, v.k),
       back: mul(out, v.dist),
@@ -151,13 +178,42 @@ export function makeCamera(where, place) {
       sky: 0,
       ground: 0,
       aside: v.aside,
-      roll: v.roll,
+      roll: r ? v.roll * (1 - leanAt(v.dist / r - 1) / LEAN) : v.roll, // close to the ground, horizons are level
+      turn: v.turn,
+      tilt: v.tilt,
+      r,
     };
   }
-  function finish(p) {
-    const flat = unit(cross(p.fwd, p.up)),
-      right = p.roll ? spin(flat, p.fwd, p.roll * RAD) : flat;
-    return { ...p, eye: add(p.base, p.back), right, up: cross(right, p.fwd) };
+  /** Turn around, look up and lean over, in that order. `level` keeps how things were before, to fly on from. */
+  function finish(p, pitch = pitchOf(p, p.dist)) {
+    const across = unit(cross(p.fwd, p.up)),
+      flat = p.turn ? spin(across, p.fwd, p.turn * RAD) : across,
+      fwd = pitch ? add(mul(p.fwd, Math.cos(pitch)), mul(cross(flat, p.fwd), Math.sin(pitch))) : p.fwd,
+      right = p.roll ? spin(flat, fwd, p.roll * RAD) : flat;
+    return { ...p, eye: add(p.base, p.back), fwd, right, up: cross(right, fwd), pitch, level: { fwd: p.fwd, up: p.up } };
+  }
+  /** Where the ground is under a point of the picture, x and y pixels from its middle: a direction from the middle of the ball. */
+  function groundAt(x, y, h) {
+    const p = finish(poseOf(view, moment)),
+      s = (2 * Math.tan((view.fov * RAD) / 2)) / h,
+      ray = unit(add(p.fwd, add(mul(p.right, x * s), mul(p.up, -y * s)))),
+      ahead = -dot(p.back, ray),
+      below = p.r ** 2 - dot(p.back, p.back) + ahead ** 2;
+    return ahead > 0 && below > 0 ? anglesOf(UPS[view.up], unit(add(p.back, mul(ray, ahead - Math.sqrt(below))))) : null;
+  }
+  /** Our height above the ground, in radii. */
+  const height = () => {
+    const r = sizeOf(view.focus);
+    return view.mode === 'world' && r ? view.dist / r - 1 : Infinity;
+  };
+  const moveTo = (lon, lat) => (view = { ...view, lon, lat: clamp(lat, -88, 88) });
+  /** Move so that a spot on the ground comes to be under a point of the picture. Every round gets closer. */
+  function bring(spot, x, y, h) {
+    for (let i = 0; i < 4; i++) {
+      const there = groundAt(x, y, h);
+      if (!there) return;
+      moveTo(view.lon + apart(spot.lon, there.lon), view.lat + spot.lat - there.lat);
+    }
   }
 
   const camera = {
@@ -176,13 +232,14 @@ export function makeCamera(where, place) {
     go(next, { seconds = 2.4, now = performance.now(), ms } = {}) {
       const start = camera.pose(ms, now),
         mode = next.mode ?? view.mode;
-      view = mode === view.mode ? { ...view, ...next } : { ...BLANK[mode], ...next };
+      view = mode === view.mode ? { ...view, turn: 0, tilt: 0, ...next } : { ...BLANK[mode], ...next };
       glide = [0, 0];
       from = seconds > 0 ? start : null;
       began = now;
       span = seconds * 1000;
     },
     pose(ms, now = performance.now()) {
+      moment = ms;
       const b = poseOf(view, ms);
       if (!from) return finish(b);
       const x = clamp((now - began) / span);
@@ -199,30 +256,35 @@ export function makeCamera(where, place) {
       let turn = t,
         fov = blend(a.fov, b.fov, t),
         settle = t;
-      const apart = angle(a.fwd, b.fwd) * DEG;
-      if (b.sky && !b.ground && apart > Math.max(a.fov, b.fov) * 0.4) {
+      const gone = angle(a.level.fwd, b.fwd) * DEG;
+      if (b.sky && !b.ground && gone > Math.max(a.fov, b.fov) * 0.4) {
         // Somewhere else in the sky: pull back, turn to it, then dive in. Otherwise we would race over empty sky at full zoom.
-        const wide = Math.max(a.fov, b.fov, Math.min(apart * 0.7, 75));
+        const wide = Math.max(a.fov, b.fov, Math.min(gone * 0.7, 75));
         turn = ease(clamp(x / 0.6));
         settle = ease(clamp(x / 0.55));
         fov = x < 0.3 ? blend(a.fov, wide, ease(x / 0.3)) : blend(wide, b.fov, ease((x - 0.3) / 0.7));
       }
-      return finish({
-        base: mix(a.base, b.base, slide),
-        back: mul(slerp(unit(a.back), unit(b.back), t), dist),
-        dist,
-        fwd: slerp(a.fwd, b.fwd, turn),
-        up: slerp(a.up, b.up, turn),
-        fov,
-        k: lerp(a.k, b.k, t),
-        sky: lerp(a.sky, b.sky, settle),
-        ground: lerp(a.ground, b.ground, settle),
-        aside: lerp(a.aside, b.aside, t),
-        roll: lerp(a.roll, b.roll, t),
-      });
+      return finish(
+        {
+          base: mix(a.base, b.base, slide),
+          back: mul(slerp(unit(a.back), unit(b.back), t), dist),
+          dist,
+          fwd: slerp(a.level.fwd, b.fwd, turn),
+          up: slerp(a.level.up, b.up, turn),
+          fov,
+          k: lerp(a.k, b.k, t),
+          sky: lerp(a.sky, b.sky, settle),
+          ground: lerp(a.ground, b.ground, settle),
+          aside: lerp(a.aside, b.aside, t),
+          roll: lerp(a.roll, b.roll, t),
+          turn: a.turn + apart(b.turn, a.turn) * t,
+          r: 0,
+        },
+        lerp(a.r ? pitchOf(a, dist) : a.pitch, pitchOf(b, dist), t),
+      );
     },
-    /** Follow a finger or the mouse, in pixels. h is the height of the picture. */
-    drag(dx, dy, h) {
+    /** Follow a finger or the mouse, in pixels. `h` is the height of the picture, and `at` where the finger is now, from the middle. */
+    drag(dx, dy, h, at) {
       if (from) return;
       const s = view.fov / h;
       if (view.mode === 'sky') {
@@ -236,26 +298,50 @@ export function makeCamera(where, place) {
         const c = Math.max(0.15, Math.cos(view.alt * RAD));
         view = { ...view, az: (view.az - (dx * s) / c + 360) % 360, alt: clamp(view.alt + dy * s, -12, 89) };
       } else {
-        // A leaning camera still follows the finger.
-        const c = Math.cos(view.roll * RAD),
-          s = Math.sin(view.roll * RAD);
-        view = {
-          ...view,
-          lon: view.lon - (dx * c - dy * s) * 0.28,
-          lat: clamp(view.lat + (dy * c + dx * s) * 0.28, -88, 88),
-        };
+        // A leaning camera still follows the finger, and so does one that faces another way.
+        const c = Math.cos((view.roll + view.turn) * RAD),
+          s = Math.sin((view.roll + view.turn) * RAD),
+          { x, y } = at ?? { x: dx / 2, y: dy / 2 },
+          high = height(),
+          free = 0.28 * clamp(high / 2.2);
+        let lon = (dx * c - dy * s) * free,
+          lat = (dy * c + dx * s) * free;
+        // Close by, the ground itself does. From farther away it runs ahead, or it would take many drags to see the other side.
+        const spot = high < 12 && groundAt(x - dx, y - dy, h);
+        if (spot && groundAt(x, y, h)) {
+          const was = view;
+          bring(spot, x, y, h);
+          const quick = lerp(1, 2, smooth(0.4, 2.5, high)),
+            most = 0.28 * Math.hypot(dx, dy);
+          lon = apart(was.lon, view.lon) * quick;
+          lat = (view.lat - was.lat) * quick;
+          view = was;
+          const much = Math.hypot(lon * Math.cos(view.lat * RAD), lat);
+          if (much > most) [lon, lat] = [(lon * most) / much, (lat * most) / much];
+        }
+        moveTo(view.lon - lon, view.lat + lat);
       }
       glide = [dx, dy];
+      grip = at;
     },
     still() {
       glide = [0, 0];
+    },
+    /** Close to the ground: turn around, or look up toward the horizon. In pixels too. Says whether it did. */
+    lean(dx, dy) {
+      if (from || height() > 1.2) return false;
+      view = { ...view, turn: (view.turn + dx * 0.3 + 360) % 360, tilt: clamp(view.tilt - dy * 0.004, -LEAN, 0.4) };
+      return true;
     },
     /** Zoom by a factor. `at` is the pixel, from the middle, that should stay put. */
     zoom(factor, limits, at) {
       if (from) return;
       if (Math.abs(Math.log(factor)) > 0.004) zoomed = performance.now();
       if (view.mode === 'world') {
-        view = { ...view, dist: clamp(view.dist * factor, limits.dist[0], limits.dist[1]) };
+        const r = sizeOf(view.focus),
+          spot = at && height() < 2 ? groundAt(at.x, at.y, at.h) : null; // from farther away, keep the world in the middle instead
+        view = { ...view, dist: clamp(r + (view.dist - r) * factor, limits.dist[0], limits.dist[1]) };
+        if (spot) bring(spot, at.x, at.y, at.h);
         return;
       }
       const fov = clamp(view.fov * factor, limits.fov[0], limits.fov[1]);
@@ -279,7 +365,7 @@ export function makeCamera(where, place) {
         glide = [0, 0];
         return;
       }
-      camera.drag(g[0] * dt * 54, g[1] * dt * 54, h);
+      camera.drag(g[0] * dt * 54, g[1] * dt * 54, h, grip);
       glide = [g[0] * f, g[1] * f];
     },
   };

@@ -7,19 +7,20 @@ import { lineBatch } from './frame.js';
 const DAY = 864e5,
   YEAR = 365.2564 * DAY;
 /**
- * How each world is lit. `gain` is how long we expose for, `steep` how much its measured slopes show, `falloff` how a cloudy world
- * dims toward its edge, `haze` the color of its air seen edge on, and `flat` how much its spin has flattened it.
+ * How each world is lit. `gain` is how long we expose for, in red, green and blue: some maps are stored without their average color, and
+ * this puts it back. `vivid` undoes how much stronger the differences in color are in the map. `steep` is how much measured slopes show,
+ * `falloff` how a cloudy world dims toward its edge, `haze` the color of its air seen edge on, and `flat` how much its spin flattens it.
  */
 const LOOK = {
-  mercury: { gain: 1.35, steep: 0.5 },
-  venus: { gain: 1, falloff: [0.95, 0.95, 0.96] },
-  moon: { gain: 1.75, steep: 0.62 },
-  mars: { gain: 1.45, steep: 0.42, haze: [0.05, 0.05, 0.052] },
-  jupiter: { gain: 0.95, falloff: [0.98, 0.95, 0.88], flat: 0.0649 },
-  saturn: { gain: 0.95, falloff: [0.97, 0.94, 0.86], flat: 0.098 },
-  uranus: { gain: 1.1, falloff: [0.86, 0.8, 0.77], flat: 0.0229 },
-  neptune: { gain: 1.05, falloff: [0.86, 0.8, 0.77], flat: 0.0171 },
-  pluto: { gain: 1.9, haze: [0.01, 0.014, 0.02] },
+  mercury: { gain: [1.44, 1.34, 1.22], steep: 0.5 },
+  venus: { gain: [1.06, 0.995, 0.885], falloff: [0.95, 0.95, 0.96] },
+  moon: { gain: [1.79, 1.75, 1.62], vivid: 0.25, steep: 0.62 },
+  mars: { gain: [3.73, 2.17, 1.05], steep: 0.42, haze: [0.05, 0.05, 0.052] },
+  jupiter: { gain: [0.95, 0.95, 0.95], falloff: [0.98, 0.95, 0.88], flat: 0.0649 },
+  saturn: { gain: [0.95, 0.95, 0.95], falloff: [0.97, 0.94, 0.86], flat: 0.098 },
+  uranus: { gain: [0.79, 1.17, 1.295], falloff: [0.86, 0.8, 0.77], flat: 0.0229 },
+  neptune: { gain: [0.71, 1.11, 1.425], falloff: [0.86, 0.8, 0.77], flat: 0.0171 },
+  pluto: { gain: [1.9, 1.9, 1.9], haze: [0.01, 0.014, 0.02] },
 };
 /** The smallest each world is drawn out in space, as a radius in CSS pixels. */
 const LEAST = {
@@ -97,7 +98,7 @@ export function worldLayer(studio) {
       if (maps) globe.sun(f, turned, maps);
     } else if (key === 'earth') {
       const maps = studio.earthMaps();
-      if (maps) globe.earth(f, turned, { ...maps, moon: moonlight(f.ms) });
+      if (maps) globe.earth(f, turned, { ...maps, moon: moonlight(f.ms), near: studio.near(key) });
     } else {
       const ringMap = key === 'saturn' ? mapOf('ring') : null,
         worn = wear(key, f.pixels(ball.radius, len(ball.at)) * f.px.ratio);
@@ -105,9 +106,14 @@ export function worldLayer(studio) {
       turned.flat = LOOK[key].flat ?? 0;
       const real = radiusOf(key) * f.scale,
         larger = smooth(1.2, 4, ball.radius / real); // drawn as a sign rather than a place, so its night side should show too
-      globe.planet(f, turned, { ...worn, ringMap, ...LOOK[key], glow: 0.0015 + 0.22 * larger });
+      globe.planet(f, turned, { ...worn, ringMap, ...LOOK[key], glow: 0.0015 + 0.22 * larger, near: studio.near(key) });
       if (ringMap) globe.rings(f, turned, ringMap);
     }
+  }
+
+  /** Is this world big enough on the screen for finer ground to show? Then get it ready. `size` is its radius in CSS pixels. */
+  function lean(f, key, size, ball) {
+    if (size * f.px.ratio > 330) studio.lean(f, key, { ...ball, turn: bodyTurn(key, f.ms) });
   }
 
   const inSky = []; // what the last frame had, for pointing at: { key, x, y, size }
@@ -122,6 +128,18 @@ export function worldLayer(studio) {
           shown = shownRadius(f, key, d);
         return { key, d, p, at: mul(q, f.scale), shown, radius: shown * f.scale, size: f.pixels(shown, d) };
       });
+    },
+    /** Get finer ground ready for whatever we are close to. This comes before any drawing. `observer` is where the sky is seen from. */
+    leanIn(f, world, observer) {
+      if (f.space > 0)
+        for (const w of world) lean(f, w.key, w.size, { at: w.at, radius: w.radius, sun: unit(mul(w.p, -1)) });
+      if (f.sky > 0.02 && f.fov < 8)
+        for (const key of ['moon', 'mars', 'mercury']) {
+          const p = key === 'moon' ? moon(f.ms) : planet(key, f.ms),
+            v = sub(p, observer),
+            size = f.pixels(radiusOf(key), len(v));
+          lean(f, key, size, { at: unit(v), radius: f.radiusFor(size, 1), sun: unit(mul(p, -1)) });
+        }
     },
     drawOrbits(f, fade) {
       const lines = lineBatch(f.px.ratio);

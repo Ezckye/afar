@@ -27,6 +27,7 @@ export async function createScene(canvas) {
   let quality = 1,
     strain = 0,
     last = null,
+    waiting = 0, // pictures that are still on their way
     atHome = null; // Earth, as last drawn: { at, radius }
 
   /** Where anything is, on a map where k squeezes far distances. Things close to home keep their true places. */
@@ -45,6 +46,7 @@ export async function createScene(canvas) {
   const camera = makeCamera(
     (key, ms, k) => where(key, ms, k) ?? earth(ms),
     () => scene.place,
+    radiusOf,
   );
 
   function render(ms, rate, seconds) {
@@ -59,10 +61,12 @@ export async function createScene(canvas) {
       f.zenith = here.up;
       f.daylight = f.ground * smooth(-9, 4, Math.asin(clamp(dot(here.up, here.sun), -1, 1)) * DEG);
     }
+    const world = worlds.place(f, where),
+      observer = here ? here.site : earth(ms);
+    worlds.leanIn(f, world, observer);
     gl.viewport(0, 0, px.w, px.h);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    const world = worlds.place(f, where);
     chooseHiders(f, world, here);
     if (scene.place && (here || f.dist < 1.6e6)) satellites.follow(ms, rate, place);
 
@@ -70,7 +74,7 @@ export async function createScene(canvas) {
       to = camera.flying && view.mode === 'sky' ? { dir: fromSky(view.ra, view.dec), fov: view.fov } : null;
     sky.draw(f, chosen, to);
     if (f.space > 0) drawSpace(f, world, chosen);
-    if (f.sky > 0.02) worlds.drawInSky(f, here ? here.site : earth(ms), chosen?.inSky);
+    if (f.sky > 0.02) worlds.drawInSky(f, observer, chosen?.inSky);
     if (here) {
       satellites.draw(f, {
         centre: here.centre,
@@ -83,7 +87,7 @@ export async function createScene(canvas) {
       land.draw(f, here);
       atHome = { at: here.centre };
     }
-    sky.fetch();
+    waiting = studio.pieces.pump();
     last = f;
   }
 
@@ -128,7 +132,8 @@ export async function createScene(canvas) {
     atHome = { at };
     if (near <= 0) return;
     const pin = (place, label) => {
-      const p = add(at, mul(apply(turn, ground(place.lat, place.lon)), f.scale * 1.004)),
+      const lift = 1 + Math.min(0.004, (f.dist / EARTH_R - 1) * 0.002), // just clear of the ground
+        p = add(at, mul(apply(turn, ground(place.lat, place.lon)), f.scale * lift)),
         onOurSide = dot(sub(p, at), p) < radius * radius * -0.02,
         on = onOurSide && f.screen(p);
       if (on) f.label({ ...on, fade: near, ...label });
@@ -164,7 +169,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || sky.waiting > 0;
+      return studio.stale || camera.moving || waiting > 0;
     },
     get quality() {
       return quality;
