@@ -1,5 +1,5 @@
 // Moving around: which view we are in, what is chosen, and the flights between them.
-import { state, scene, changed, narrow, $ } from './state.js';
+import { state, scene, changed, narrow, whereWeStand, $ } from './state.js';
 import { time, clock, setTime, goLive, setZone, showSpeeds, MIN, DAY } from './time.js';
 import { BODIES, EARTH_R, planet, earth, offset, sighted, bodyTurn, lookToward, compass } from '../astro.js';
 import { MOONS, reachOf } from '../moons.js';
@@ -20,6 +20,7 @@ import { watchShower, leaveShower } from './showers.js';
 import { showBerg, showCyclone, showNow, showPlate, showQuake, topicOf, turnTo } from './restless.js';
 import { updateAddress } from './share.js';
 import { flyToShape, flyToStar, leaveStars, setYears } from './among.js';
+import { leaveBorn, readOn, showBorn } from './born.js';
 import { store } from './state.js';
 import { LY } from '../stars.js';
 import { tidyTarget } from '../words.js';
@@ -157,6 +158,8 @@ const BELONGS = {
   berg: () => ['overhead'],
   star: () => ['stars'],
   shape: () => ['stars'],
+  /** The day can be asked for over whatever is on the picture. */
+  born: page => (page === 'light' ? ['stars'] : page === 'night' ? ['ground'] : ['stars', 'overhead', 'ground', 'out', 'sky']),
 };
 const ARRIVE = {
   sat(i) {
@@ -182,6 +185,7 @@ const ARRIVE = {
   berg: showBerg,
   star: flyToStar,
   shape: flyToShape,
+  born: showBorn,
   site(key) {
     if (state.view === 'overhead') fly({ ...HOME.overhead(), ...above(SITES[key]) }, 2.6);
   },
@@ -200,7 +204,7 @@ const ARRIVE = {
   spot(s) {
     if (state.view === 'ground') {
       const { az, el } = placeOf(s);
-      return fly({ mode: 'ground', az, ...frameFor(el) }, 2.4);
+      return fly({ mode: 'ground', az, ...frameBeside(el) }, 2.4);
     }
     const { view } = scene.camera,
       wide = s.con !== undefined || s.fov < 1; // these have a size of their own. Next to a star, stay as close as we are
@@ -208,7 +212,7 @@ const ARRIVE = {
   },
 };
 /** Where a spot in the sky is from the ground now. */
-const placeOf = s => lookToward(state.place, s.dir, time.ms);
+const placeOf = s => lookToward(whereWeStand(), s.dir, time.ms);
 
 /** Open something, and go and look at it. `null` closes the card. */
 export function choose(pick, { move = true, quiet = false } = {}) {
@@ -216,6 +220,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveEclipse();
   leaveYears();
   leaveShower(kind === 'spot' && state.view === 'ground');
+  leaveBorn(kind);
   leaveStars();
   turnTo(kind, value);
   if (time.borrowed && time.borrowed !== (kind === 'world' ? value : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
@@ -240,7 +245,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || !(['shower', 'star', 'shape'].includes(kind) || state.days)); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || !(['shower', 'star', 'shape'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -259,6 +264,8 @@ export function back() {
     return updateAddress();
   }
   if (was?.hello) scene.signals.hello = null;
+  if (state.born && was && was.born !== 'light') return readOn(was.born ? 'light' : state.born.page);
+  if (was?.born === 'ask') return choose(null);
   if (was?.beside) return choose(stepBack(was.beside));
   if (was?.shower) return lookUp();
   if (state.shake) return choose({ quake: was.quake });
@@ -501,6 +508,8 @@ function frameFor(height) {
     down = Math.tan(alt * RAD) / 0.6;
   return { alt, fov: clamp(2 * Math.atan(Math.max(up, down)) * DEG, 56, 90) };
 }
+/** The same with the card open. On a phone that leaves only a strip of sky, so look straight at it. */
+const frameBeside = height => (narrow() ? { alt: clamp(height, 7, 85), fov: 60 } : frameFor(height));
 const toMark = p => ({ az: p.az, alt: p.el });
 /** Turn to a planet or the Moon when it is highest tonight. */
 export function watchWanderer(key) {
@@ -510,7 +519,7 @@ export function watchWanderer(key) {
   setTime(w.best.ms, 1);
   setView('ground');
   findInSky(key, { move: false });
-  fly({ mode: 'ground', az: w.best.az, ...frameFor(w.best.el) }, 2.4);
+  fly({ mode: 'ground', az: w.best.az, ...frameBeside(w.best.el) }, 2.4);
 }
 
 // --- Places in the sky --------------------------------------------------------------------------------------------------

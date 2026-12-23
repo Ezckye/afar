@@ -79,14 +79,15 @@ function plan(pick) {
       here = storm.wide && lookToward(place, shower.from, ms).el > 12 && sunHeight(place, ms) < -12,
       stand = here ? null : storm.place,
       from = stand ?? place;
-    return { pick, storm, shower, stand, best: { ms, ...lookToward(from, shower.from, ms) }, peak: ms, perHour: t => seenFrom(from, shower, stormAt(storm, t), t) };
+    return { pick, storm, shower, stand, best: { ms, ...lookToward(from, shower.from, ms) }, dark: { start: ms - 5 * HOUR, end: ms + 2 * HOUR }, peak: ms, perHour: t => seenFrom(from, shower, stormAt(storm, t), t) };
   }
   const peak = nextPeak(shower.key),
     own = bestNear(place, shower.key, peak),
     // If its spot never gets above the horizon here, go to where it does.
     stand = own?.el > 6 ? null : { ...nearest(state.data.places, clamp(shower.dec, -42, 45), place.lon) },
     from = stand ?? place;
-  return { pick, shower, stand, best: stand ? bestNear(stand, shower.key, peak) : own, peak, perHour: t => seenFrom(from, shower, strength(shower.key, t, peak), t) };
+  const best = stand ? bestNear(stand, shower.key, peak) : own;
+  return { pick, shower, stand, best, dark: best.dark, peak, perHour: t => seenFrom(from, shower, strength(shower.key, t, peak), t) };
 }
 /** From when to when to play, and how fast. A shower starts when its spot is well up, and takes under a minute. A storm ends at its worst. */
 function span({ storm, shower, stand, best }) {

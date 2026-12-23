@@ -20,6 +20,7 @@ import { nextPeak } from './showers.js';
 import { SHOWERS, STORMS } from '../meteors.js';
 import { greatOnes } from './restless.js';
 import { inWords, kindOf, peakOf, whereAt } from '../cyclones.js';
+import { openOwn } from './born.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -114,6 +115,14 @@ export function search(text) {
       'Out of the solar system, to the stars around us',
       { view: 'stars' },
     );
+  if (typed.length > 2)
+    add(
+      Math.max(...['Birthday star', 'Your birthday', 'Birth star', 'The day you were born', 'My birthday', 'How old am I on Mars', 'Age on other planets', 'Light of your birthday', 'Horoscope'].map(way => fit(way, typed))),
+      2.4,
+      'Your birthday star',
+      'Whose light set out when you were born, and how far yours has come',
+      { born: 'light' },
+    );
   const satellites = state.data.satellites;
   if (satellites && typed.length > 1) {
     let n = 0;
@@ -191,6 +200,7 @@ function open(i) {
   dialog.close();
   const { pick } = found[i];
   if (pick.view) go(pick.view);
+  else if (pick.born) openOwn();
   else choose(pick);
 }
 export function openSearch() {

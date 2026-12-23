@@ -4,23 +4,27 @@ import { LENS, BEHIND } from './shared.js';
 
 const STAR_V = `${LENS}${BEHIND}
 layout(location=0) in vec3 aDir; layout(location=1) in vec4 aLook; layout(location=2) in float aFar; layout(location=3) in vec3 aWay;
-uniform float uPx, uZoom, uFade, uTwinkle, uTime, uYears; uniform vec3 uEye; uniform vec2 uFaint; uniform vec4 uSkip; out vec3 vC; out float vCore;
+uniform float uPx, uZoom, uFade, uTwinkle, uTime, uYears; uniform vec3 uEye; uniform vec2 uFaint, uLight; uniform vec4 uSkip; out vec3 vC; out float vCore;
 void main() {
   // aFar is how far it is from the Sun, in light-years, if we know that. Then it moves and brightens as we fly past, and wanders off with the years.
   vec3 to = aFar > 0. ? aDir * aFar + aWay * uYears - uEye : aDir; float away = length(to), seen = aLook.w; vec3 dir = to / away;
   if (aFar > 0.) { // up to uFaint.x away, faint ones are lifted toward the brightness uFaint.y
     seen += 2.17147 * log(away / aFar); if (uFaint.x > 0.) seen = min(seen, mix(uFaint.y + (seen - uFaint.y) * .3, seen, smoothstep(.4, 1., away / uFaint.x)));
   }
+  // Some light is on its way out from the Sun, and has come uLight.x light-years. It wakes the stars that it gets to, and the others wait in the dark.
+  float past = uLight.x - aFar, reached = uLight.y > 0. && aFar > 0. ? step(0., past) : 1., fresh = uLight.y > 0. ? reached * exp(-max(past, 0.) / uLight.y) : 0.;
+  if (uLight.y > 0.) seen += mix(.8, -1.6, reached) - fresh * 2.4;
   // Every step of brightness is two and a half times the light. Faint stars get dimmer, bright ones get bigger.
   float mag = max(seen - uZoom, -2.2), light = pow(10., -.4 * (mag - 4.5)), core = clamp(.70 * pow(light, .19), .80, 3.), reach = clamp(2.5 * pow(light, .47), core * 1.7 + .5, 30.);
   float shimmer = 1. - uTwinkle * .35 * (.5 + .5 * sin(uTime * (5. + 6. * fract(aDir.x * 71.)) + aDir.y * 900.));
-  vC = mix(vec3(dot(aLook.rgb, vec3(.33))), aLook.rgb, 1.25) * min(1., pow(light, .56) * 1.1) * uFade * shimmer; vCore = core / reach;
+  vC = mix(vec3(dot(aLook.rgb, vec3(.33))), aLook.rgb, 1.25) * min(1., pow(light, .56) * 1.1) * uFade * shimmer * mix(.6, 1., reached); vCore = core / reach;
   vec4 p = lens(dir); gl_Position = hidden(dir * 1e6) || max(vC.r, max(vC.g, vC.b)) < .012 || any(equal(uSkip, vec4(gl_VertexID))) ? vec4(2., 2., 0., 1.) : p; gl_PointSize = 2. * reach * uPx;
 }`;
 /** How many numbers each star has: direction, color, brightness, distance, and how it moves. */
 const WIDE = 11,
   MOST = 160, // that drawMoving can take at once
-  NOBODY = [-1, -1, -1, -1];
+  NOBODY = [-1, -1, -1, -1],
+  NO_LIGHT = [0, 0];
 const STAR_F = `in vec3 vC; in float vCore; out vec4 color;
 void main() {
   float r = length(gl_PointCoord * 2. - 1.); if (r > 1.) discard;
@@ -115,13 +119,13 @@ export function marks(gl) {
       moving ??= buffer(new Float32Array(7 * MOST), [3, 4]);
       gl.bindBuffer(gl.ARRAY_BUFFER, moving.b);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(data));
-      star.use({ ...view, uSkip: NOBODY, ...u });
+      star.use({ ...view, uSkip: NOBODY, uLight: NO_LIGHT, ...u });
       gl.bindVertexArray(moving.vao);
       gl.drawArrays(gl.POINTS, 0, data.length / 7);
     },
-    /** `uEye` is where we are, in light-years from the Sun, and `uSkip` up to four stars to leave out. */
+    /** `uEye` is where we are, in light-years from the Sun, and `uSkip` up to four stars to leave out. For `uLight` see the shader. */
     drawStars(view, o, u) {
-      star.use({ ...view, uSkip: NOBODY, ...u });
+      star.use({ ...view, uSkip: NOBODY, uLight: NO_LIGHT, ...u });
       gl.bindVertexArray(o.vao);
       gl.drawArrays(gl.POINTS, 0, o.n);
     },

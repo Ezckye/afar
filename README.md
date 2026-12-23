@@ -22,6 +22,8 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Go to the stars.** Scroll out of the solar system and keep going, until the Sun is [one of 26,000 stars](https://afar.ezcky.dev/#stars), each at its real distance. Fly to any of them, like [Betelgeuse](https://afar.ezcky.dev/#star/betelgeuse), which would swallow Mars, or [something that is almost a star](https://afar.ezcky.dev/#star/wise-0855-0714) and as cold as the inside of a refrigerator, and look back at the Sun. See [Orion from the side](https://afar.ezcky.dev/#stars/orion), where it falls apart, or [watch the Great Bear](https://afar.ezcky.dev/#stars/ursa-major/ages) lose its shape over 200,000 years.
 
+**Find your birthday star.** [Say when you were born](https://afar.ezcky.dev/#born), and see how far the light of that day has come: a bubble around the Sun that passes one star after another. The one it gets to about now is yours, because its light set out for you when you were born. Then watch the night of that day over your city, with the Moon and the planets where they stood, and find out how old you are on Mars. Your birthday stays in your browser. Or try [the day of the first Moon landing](https://afar.ezcky.dev/#born/1969-07-20).
+
 **Come down.** Zoom in on Earth, the Moon, Mars or Mercury and NASA's sharpest maps load for the ground below you, with yesterday's clouds in 250 meter dots. The camera tips up as you descend, until you see the horizon.
 
 **Visit the moons.** Fly to any of 20 moons of other planets, from Phobos to Charon, and watch them go around. They pass through the shadows of their planets when the real ones do, and throw shadows of their own.
@@ -78,6 +80,7 @@ The last row is not about this project. It is there because the page shows those
 - Storms, volcanoes and icebergs are marked with signs that are much larger than they are. The clouds are yesterday's, so when you open a storm or an iceberg, the clock goes back to when they were photographed.
 - There is one photograph of the whole Earth for each day of a great storm, and none in between, so one day dissolves into the next. The satellite of 2005 left gaps near the equator, between one strip and the next.
 - The surfaces of other stars are made up from how hot and how large each one is. Of the faint stars only those within 65 light-years are on the map, and they are drawn much brighter than they would look. Where the stars will be in 100,000 years assumes that each goes straight ahead, and for more than half of those that are too faint for the naked eye, our lists don't say whether they are coming or going.
+- The light of your birthday is out there, but nobody can see light from the side as it flies past. The golden bubble only shows how far it has come. A birthday star fits to within half a year, or a whole one if you are over 80, because there are only so many that you can see.
 - Moonlight on Earth's night side comes from where the Moon really is, but it is brightened so you can see it.
 
 For anything that matters, use [NOAA's Space Weather Prediction Center](https://www.swpc.noaa.gov/).
@@ -94,7 +97,7 @@ npm run update    # fetch fresh data into site/data, which takes a few minutes
 
 ## How it works
 
-The site is plain HTML, CSS and JavaScript modules, drawn with WebGL 2. No framework, no build step, no accounts, no cookies and no tracking. Your location stays in your browser.
+The site is plain HTML, CSS and JavaScript modules, drawn with WebGL 2. No framework, no build step, no accounts, no cookies and no tracking. Your location and your birthday stay in your browser.
 
 ```
 site/js/           the math: orbits, planets, storms, light time, places, wording

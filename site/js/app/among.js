@@ -1,6 +1,6 @@
 // Among the stars: out of the solar system, over to other suns, and through the ages.
 import { state, scene, changed, narrow, onChange, $ } from './state.js';
-import { showSpeeds } from './time.js';
+import { time, showSpeeds } from './time.js';
 import { choose, fly, setView } from './navigate.js';
 import { known } from './know.js';
 import { starFacts, starName, byLetter } from './spots.js';
@@ -113,7 +113,7 @@ export function watchShape(i) {
 
 /** Out of the solar system or back into it, without stopping: the same view, but now it belongs to another page. */
 function crossOver(to) {
-  const { eye } = scene.last,
+  const { eye } = scene.camera.pose(time.ms),
     { focus } = scene.camera.view;
   endReplay();
   choose(null, { quiet: true });
@@ -166,7 +166,7 @@ export function nearness() {
   }));
 }
 onChange(() => {
-  if (state.days || state.view !== 'stars') return;
+  if (state.days || state.view !== 'stars' || state.pick?.born === 'light') return;
   const play = $('.play');
   play.hidden = !known.moves;
   play.textContent = playing ? 'Stop' : 'Play';
@@ -191,7 +191,7 @@ export function followStars(dt, fingers) {
     if (go(dt) === true) next ??= go;
   }
   if (camera.flying || view.mode !== 'world') return (rested = 0);
-  const far = scene.last ? len(scene.last.eye) : 0;
+  const far = len(camera.pose(time.ms).eye); // the last frame may still have been drawn from somewhere else
   if (state.view === 'out' && far > OUT) return crossOver('stars');
   if (state.view === 'stars' && view.focus === 'sun' && far < IN) return crossOver('out');
   if (state.view !== 'stars') return;
@@ -200,7 +200,7 @@ export function followStars(dt, fingers) {
     if (years >= AGES) playing = false;
     setYears(years, true);
   }
-  rested = fingers || camera.moving || camera.rushing() ? 0 : rested + dt;
+  rested = fingers || camera.moving || camera.rushing() || state.born?.playing ? 0 : rested + dt;
   // Turning is what shows which stars are near and which are far.
   if (rested > REST && !scene.calm && !next) camera.circle(dt * 0.6 * smooth(REST, REST + 3, rested));
 }

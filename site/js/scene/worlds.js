@@ -289,7 +289,10 @@ export function worldLayer(studio) {
             drawDaystar(f, ball);
             ball.fade *= 1 - f.ground;
           }
-          if (ball.fade > 0) drawWorld(f, key, ball, ms);
+          if (ball.fade > 0) {
+            drawWorld(f, key, ball, ms);
+            if (f.ground && key !== 'sun') globe.haze(f, ball);
+          }
           if (real > 200) also(key, { at, radius }, ms);
         } else if (!behind && !(home && sunLeft(key, ms) < 0.1)) points.push(...at, ...(AS_STAR[key] ?? [1, 1, 1]), mag + 5 * (1 - fade));
         const faint = mag > 5,

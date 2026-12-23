@@ -14,6 +14,7 @@ import { eclipseList } from './eclipse.js';
 import { nextShower, shootingStars } from './showers.js';
 import { flyUps } from './beside.js';
 import { lately } from './restless.js';
+import { starButton } from './born.js';
 
 const placeForm =
   () => `<div class="field"><input id="where" placeholder="Type a city" autocomplete="off" aria-label="Your city"></div>
@@ -53,7 +54,7 @@ export function overhead() {
     `<h2>Over ${name}</h2>
     <p>${scene.satellites.above ? `<b>${num(scene.satellites.above)}</b> satellites are above your horizon right now, day or night.` : 'Counting the satellites above you…'} ${link('Change place', 'place')}</p>
     ${state.editingPlace ? placeForm() : ''}
-    ${button('Look up from the ground', 'ground')}${button('Look down from orbit', 'orbit', true)}${button('Fly up to the space station', 'beside:25544', true)}${button('Watch the sky fill up', 'years', true)}
+    ${button('Look up from the ground', 'ground')}${button('Look down from orbit', 'orbit', true)}${button('Fly up to the space station', 'beside:25544', true)}${button('Watch the sky fill up', 'years', true)}${starButton(true)}
     <h3>Next to see with your own eyes</h3>${passList(3)}
     ${nextShower()}
     <h3>${state.place.lat < 0 ? 'Southern' : 'Northern'} lights tonight?</h3>${auroraLine()}

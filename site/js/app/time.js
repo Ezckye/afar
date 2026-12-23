@@ -33,7 +33,7 @@ const SPEEDS = [
 /** An eclipse is over in a few hours, and so is a night. */
 const SHORT = [SPEEDS[0], SPEEDS[1], [600, '10 minutes a second']];
 export function showSpeeds() {
-  const list = state.eclipse || state.shower || state.shake || state.pick?.beside ? SHORT : state.view === 'out' ? SPEEDS : SPEEDS.slice(0, state.view === 'ground' ? 2 : 3);
+  const list = state.eclipse || state.shower || state.shake || state.pick?.beside || state.pick?.born === 'night' ? SHORT : state.view === 'out' ? SPEEDS : SPEEDS.slice(0, state.view === 'ground' ? 2 : 3);
   const ages = state.view === 'stars'; // the clock doesn't matter there. See among.js
   $('.speeds').hidden = !!state.days || ages; // a storm goes by whole days
   $('.speeds').innerHTML = list

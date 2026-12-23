@@ -19,6 +19,7 @@ import { sayCyclone } from './cyclones.js';
 import { sayVolcano } from './volcanoes.js';
 import { sayBerg } from './ice.js';
 import { sayShape, sayStar, sayStars } from './among.js';
+import { sayBorn } from './born.js';
 import { years } from '../years.js';
 
 const inside = $('#card .inside'),
@@ -124,6 +125,7 @@ const SAY_OF = {
   berg: sayBerg,
   star: sayStar,
   shape: sayShape,
+  born: sayBorn,
   landmark: m => (m.number ? sayVolcano(m) : ''),
 };
 function sayFor(pick) {
@@ -142,7 +144,7 @@ export function speak() {
   const text = sayFor(state.pick),
     before = says.dataset.text ?? '';
   if (before === text) return;
-  says.ariaLive = (state.pick?.years && years().playing) || state.shake || state.days?.playing || state.years ? 'off' : 'polite'; // nobody wants to hear every number read out
+  says.ariaLive = (state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {
     says.textContent = text;

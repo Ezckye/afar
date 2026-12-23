@@ -9,6 +9,7 @@ import { pins } from '../gl/pins.js';
 import { seams } from '../gl/seams.js';
 import { embers } from '../gl/embers.js';
 import { suns } from '../gl/suns.js';
+import { bubble } from '../gl/bubble.js';
 import { pieceStore } from '../gl/pieces.js';
 import { closeUps, BARE } from '../gl/closeup.js';
 import { AU, earth, bodyTurn } from '../astro.js';
@@ -162,6 +163,7 @@ export async function makeStudio(gl) {
     seams: seams(gl),
     embers: embers(gl),
     suns: suns(gl),
+    bubble: bubble(gl),
     /** One white dot, for things that are all one color. */
     white: texture(gl, { data: new Uint8Array(4).fill(255), width: 1, height: 1 }, { mip: false, format: [gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE] }),
     mapOf,

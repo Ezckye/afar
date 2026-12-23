@@ -1,10 +1,10 @@
 // The Sun, the planets and the Moon, wearing real pictures and lit by the real Sun. Earth has a file of its own.
 import { program } from './core.js';
-import { BALL, BALL_V, ballSetUp } from './ball.js';
+import { BALL, BALL_V, ballSetUp, facing } from './ball.js';
 import { earthDrawer } from './earth.js';
 import { daystar } from './daystar.js';
 import { shakes } from './shake.js';
-import { LENS, NOISE_MAP } from './shared.js';
+import { AIR, LENS, NOISE_MAP } from './shared.js';
 import { dot, unit, mul, clamp } from '../math.js';
 
 /** A cut through Saturn's rings, from 1.24 to 2.27 times its radius. `soft` is how much of that one pixel covers. */
@@ -107,6 +107,14 @@ void main() {
   color = vec4(pow(1. - exp(-1.2 * c), vec3(1. / 2.2)) * a, a);
 }`;
 
+/** The air between the Moon and someone on the ground. It shines as brightly in front of the Moon as next to it, and by day it drowns out half of it. */
+const HAZE = `
+in vec2 vQ; out vec4 color; uniform vec3 uFrom, uX, uY; uniform float uFade; ${AIR}
+void main() {
+  float r = length(vQ), edge = clamp((1. - r) / max(fwidth(r), 1e-6) + .5, 0., 1.), dim = dayness() * .5 * edge;
+  color = vec4(air(normalize(uFrom + uX * vQ.x + uY * vQ.y)) * (1. - (1. - edge) * (1. - dim)), dim) * uFade; // so that the dark part of the Moon is just as bright as the sky
+}`;
+
 /** How much a dusty world shines evenly rather than like a chalk ball, by the angle between the Sun and us (McEwen 1996). */
 const grazing = degrees => clamp(1 - 0.019 * degrees + 2.42e-4 * degrees ** 2 - 1.46e-6 * degrees ** 3);
 
@@ -115,6 +123,7 @@ export function globes(gl) {
     sun = program(gl, BALL_V, SUN),
     aurora = program(gl, BALL_V, AURORA),
     ring = program(gl, RING_V, RING_F),
+    haze = program(gl, BALL_V, HAZE),
     grid = gl.createTexture();
   let haveAurora = false;
 
@@ -155,6 +164,12 @@ export function globes(gl) {
         uVeil: veil ? [...veil, veiled] : [0, 0, 0, 0],
         uAired: aired,
       });
+      square();
+    },
+    /** The air in front of something in the sky, for someone on the ground. */
+    haze(f, { at, radius, fade }) {
+      const { uX, uY } = facing(at, f.right);
+      haze.use({ ...f.view, ...f.air, uFrom: mul(at, 1 / radius), uX, uY, uRadius: radius, uReach: 1.1, uFade: fade * f.ground, uSun: f.sun, uZenith: [...f.zenith, 1] });
       square();
     },
     sun(f, ball, { hot, cool, face, look }) {

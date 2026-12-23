@@ -52,12 +52,9 @@ test('every file the page asks for exists', () => {
 });
 
 test('the page never asks for an id that is not there', () => {
+  const all = page + scripts.filter(s => s.includes('app/cards/')).map(read).join('\n');
   for (const s of scripts)
-    for (const [, id] of read(s).matchAll(/\$\('#([\w-]+)[ ']/g))
-      assert.ok(
-        page.includes(`id="${id}"`) || read('js/app/cards/views.js').includes(`id="${id}"`),
-        `${s} looks for #${id}`,
-      );
+    for (const [, id] of read(s).matchAll(/\$\('#([\w-]+)[ ']/g)) assert.ok(all.includes(`id="${id}"`), `${s} looks for #${id}`);
 });
 
 test('satellites: every column is the same length', () => {

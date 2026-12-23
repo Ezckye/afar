@@ -63,7 +63,7 @@ const WANDERERS = {
 };
 const toBody = (key, ms) => unit(sub(key === 'moon' ? moon(ms) : planet(key, ms), earth(ms)));
 /** Planets and the Moon that get well clear of the horizon while it is dark, with when each is highest. */
-export function wanderers(night) {
+export function wanderers(night, place = state.place) {
   if (!night) return [];
   const out = [];
   for (const [key, name] of Object.entries(WANDERERS)) {
@@ -73,7 +73,7 @@ export function wanderers(night) {
       first = null,
       last = null;
     for (let t = night.start; t <= night.end; t += 15 * MIN) {
-      const look = lookToward(state.place, toBody(key, t), t);
+      const look = lookToward(place, toBody(key, t), t);
       if (look.el < 8) continue;
       first ??= t;
       last = t;

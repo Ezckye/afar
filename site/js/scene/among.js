@@ -17,7 +17,9 @@ const RINGS = [
 const NEXT_DOOR = 17;
 const PLANE = [0, 1].map(i => (i ? cross(UPS.galaxy, unit(cross(UPS.galaxy, [0, 0, 1]))) : unit(cross(UPS.galaxy, [0, 0, 1])))),
   PALE = [0.8, 0.88, 1],
-  SUNNY = [1, 0.96, 0.86];
+  SUNNY = [1, 0.96, 0.86],
+  /** Sunlight that the Earth has thrown back. */
+  SUNLIT = [1, 0.86, 0.6];
 
 /** Red, green and blue: the wavelengths, in nanometers, that stand for each. */
 const WAVES = [612, 549, 465];
@@ -55,7 +57,7 @@ export function lookOf({ letter, kelvin = 5000, giant = 0, radius, flat = 0 }) {
 }
 
 export function amongLayer(studio, sky) {
-  const { draw, suns } = studio;
+  const { draw, suns, bubble } = studio;
   /** Which star each corner of a constellation's lines is. Worked out once, when the stars first come apart. */
   let shapes = null;
   function findShapes() {
@@ -80,6 +82,8 @@ export function amongLayer(studio, sky) {
       return { rays, stars: corners.sort((a, b) => sky.stars[a].ly - sky.stars[b].ly), usual, reach, middle: mul(unit(corners.reduce((sum, i) => add(sum, sky.stars[i].dir), c.dir)), reach * 0.52) };
     });
   }
+  /** How long a star that the light has just passed goes on shining brighter: for so many more light-years. */
+  const flashOf = ({ whole }) => Math.max(whole * 0.022, 0.05);
   const corner = ({ dir, i }, usual) => sky.at(i) ?? mul(dir, usual);
   let left = false; // whether we set out from the Sun's own place, as if it and its planets weren't there
   const lifted = new Map(); // how bright the stars around us are drawn, where that is brighter than they would look
@@ -91,6 +95,12 @@ export function amongLayer(studio, sky) {
     names: [],
     /** Draw the constellations all the time. Otherwise they are only there near the Sun, where they still have their shapes. */
     lines: false,
+    /**
+     * Light on its way out from the Earth: { reach, whole, marks, rings }. `reach` is how many light-years it has come so far, and `whole` how many
+     * it will. `marks` are the stars to name once it has passed them: { i, ly, text }, and `rings` circles to measure it by: [light-years, text].
+     * Null if there is none. See app/born.js.
+     */
+    light: null,
     shapeOf: i => (shapes ??= findShapes())[i],
     /** Things in space whose names start with "star:" or "shape:": where they are, in km, and how large. */
     where(key) {
@@ -129,6 +139,7 @@ export function amongLayer(studio, sky) {
         uFaint: [f.among * (1 - near) * Math.min(wide, 200) * 2.4, lerp(2.2, 8, smooth(40, 200, wide))],
         uZoom: 0.35 + 1.5 * Math.log2(1 + wide / 260) - 1.6 * near,
         uSkip: [0, 1, 2, 3].map(n => f.visits[n]?.i ?? -1),
+        uLight: layer.light ? [layer.light.reach, flashOf(layer.light)] : [0, 0],
       };
       f.next = near; // to a star
       f.eyeAt = eye;
@@ -143,8 +154,9 @@ export function amongLayer(studio, sky) {
       lifted.clear();
       if (open > 0.02) {
         const lines = lineBatch(f.px.ratio);
-        drawRings(f, lines, eye, open * (chosen?.shape === undefined ? 1 : 0.4));
-        drawNeighbors(f, lines, chosen?.shape === undefined ? open * smooth(110, 40, wide) : 0, smooth(80, 34, wide) * smooth(6, 14, wide));
+        if (layer.light) drawLight(f, lines, eye, open);
+        else drawRings(f, lines, eye, open * (chosen?.shape === undefined ? 1 : 0.4));
+        drawNeighbors(f, lines, chosen?.shape === undefined ? open * smooth(110, 40, wide) : 0, layer.light ? 0 : smooth(80, 34, wide) * smooth(6, 14, wide));
         drawShapes(f, lines, eye, open, chosen?.shape);
         draw.drawLines(f, lines.list);
       }
@@ -186,26 +198,40 @@ export function amongLayer(studio, sky) {
     },
   };
 
-  /** Circles in the plane of the Galaxy, brighter on our side of the Sun. */
-  function drawRings(f, lines, eye, fade) {
-    const away = len(eye),
-      n = 180,
-      // The numbers stand on our side, a little to the right.
+  /** A circle around the Sun in the plane of the Galaxy, brighter on our side of it. Its text stands there too, a little to the right. */
+  function drawRing(f, lines, eye, r, strong, { text, color = PALE, width = 1 }) {
+    const n = 180,
       flat = sub(eye, mul(UPS.galaxy, dot(eye, UPS.galaxy))),
       toward = spin(unit(len(flat) ? flat : PLANE[0]), UPS.galaxy, 0.5);
+    let last = null;
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * 2 * Math.PI,
+        p = mul(add(mul(PLANE[0], Math.cos(a)), mul(PLANE[1], Math.sin(a))), r),
+        at = f.rel(mul(p, LY));
+      if (last) lines.add(last, at, [...color, strong * lerp(0.13, 0.42, smooth(-0.9, 0.9, dot(p, toward) / r))], { width });
+      last = at;
+    }
+    const on = text && f.screen(sub(mul(toward, r), eye));
+    if (on) f.label({ id: `ring${r}`, ...on, text, kind: 'ring', rank: 8, fade: strong });
+  }
+  function drawRings(f, lines, eye, fade) {
+    const away = len(eye);
     for (const [r, text] of RINGS) {
       const strong = fade * smooth(0.1, 0.2, r / away) * smooth(2.4, 1.1, r / away);
-      if (strong < 0.02) continue;
-      let last = null;
-      for (let i = 0; i <= n; i++) {
-        const a = (i / n) * 2 * Math.PI,
-          p = mul(add(mul(PLANE[0], Math.cos(a)), mul(PLANE[1], Math.sin(a))), r),
-          at = f.rel(mul(p, LY));
-        if (last) lines.add(last, at, [...PALE, strong * lerp(0.13, 0.42, smooth(-0.9, 0.9, dot(p, toward) / r))], { width: 1 });
-        last = at;
-      }
-      const on = f.screen(sub(mul(toward, r), eye));
-      if (on) f.label({ id: `ring${r}`, ...on, text, kind: 'ring', rank: 8, fade: strong });
+      if (strong > 0.02) drawRing(f, lines, eye, r, strong, { text });
+    }
+  }
+  /** The light of a day long ago, and circles to measure it by. */
+  function drawLight(f, lines, eye, fade) {
+    const { reach, rings } = layer.light,
+      away = len(eye);
+    if (reach > 1e-6) {
+      bubble(f, { eye: mul(eye, 1 / reach), color: SUNLIT, fade, rim: 0.9 * f.px.ratio, glow: 0.07 });
+      drawRing(f, lines, eye, reach, fade * 1.25, { color: SUNLIT, width: 1.1 });
+    }
+    for (const [r, text] of rings) {
+      const strong = fade * smooth(0.02, 0.07, r / away) * smooth(1.6, 0.9, r / away) * (r <= reach ? 1 : 0.42);
+      if (strong > 0.02) drawRing(f, lines, eye, r, strong, { text });
     }
   }
   /** The stars around us, brighter than they would be, and a line from each to the plane through the Sun, which shows how far above or below it they are. */
@@ -219,7 +245,9 @@ export function amongLayer(studio, sky) {
         hue = color.map(v => v ** 2),
         strong = fade * smooth(NEXT_DOOR, NEXT_DOOR * 0.8, away),
         bright = Math.min(-2.4 + 0.25 * seenFrom(mag, ly, 32.6), 2.6); // next to others at the same distance
-      points.push(...unit(f.rel(mul(p, LY))), ...hue.map(v => v * strong), bright);
+      const past = layer.light ? layer.light.reach - ly : 0,
+        lit = past < 0 ? 0.3 : 1; // the light on its way has not come there yet
+      points.push(...unit(f.rel(mul(p, LY))), ...hue.map(v => v * strong * lit), bright - (layer.light && past >= 0 ? 0.3 + 1.6 * Math.exp(-past / flashOf(layer.light)) : 0));
       if (strong > 0.3) lifted.set(i, bright);
       const foot = sub(p, mul(UPS.galaxy, dot(p, UPS.galaxy)));
       if (away > 13.5 || feet.some(other => len(sub(other, foot)) < 0.05)) continue; // two that belong together share theirs
@@ -271,6 +299,7 @@ export function amongLayer(studio, sky) {
   }
   /** Names for the stars that are bright from here, and for those next to what we look at. */
   function nameThem(f, eye, wide, near, fade, chosen) {
+    if (layer.light) return nameMarks(f, eye, fade);
     const middle = add(eye, mul(f.fwd, wide)),
       shape = chosen?.shape !== undefined && layer.shapeOf(chosen.shape),
       mine = shape ? new Set(shape.stars) : null,
@@ -293,6 +322,18 @@ export function amongLayer(studio, sky) {
       const on = !f.hidden(to, true) && f.screen(to);
       if (on) f.label({ id: 'star' + i, ...on, text, kind: 'star', rank: 3 + score, fade: fade * lerp(0.55, 1, clamp(score / 2)), act: { star: i } });
     }
+  }
+  /** Names for the stars that some light has passed on its way, and for the one that it gets to next. */
+  function nameMarks(f, eye, fade) {
+    const { reach, marks, whole } = layer.light;
+    marks.forEach(({ i, ly, text, next }, n) => {
+      const past = reach - ly;
+      if (next ? reach < whole : past < 0) return;
+      const to = sub(sky.at(i), eye),
+        on = !f.hidden(to, true) && f.screen(to);
+      // The newest comes first, and doesn't wait for anything.
+      if (on) f.label({ id: 'star' + i, ...on, text, kind: next ? 'star' : 'star lit', rank: 14 + 8 * Math.exp((-past / whole) * 9) - n * 0.01, fade: fade * (next ? 0.6 : 1), act: { star: i } });
+    });
   }
   return layer;
 }

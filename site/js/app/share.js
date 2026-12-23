@@ -11,6 +11,7 @@ import { findQuake, watchWaves } from './restless.js';
 import { natureHere } from './nature.js';
 import { known, learn } from './know.js';
 import { deepen, watchShape } from './among.js';
+import { openDay, openOwn } from './born.js';
 import { daysHere, watchDays } from './cyclones.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
@@ -38,6 +39,8 @@ const ADDRESS = {
   berg: b => `iceberg/${b.id}`,
   star: i => `star/${starPath(i)}`,
   shape: i => `stars/${plain(scene.sky.constellations[i].name)}${state.fromEarth ? '/ages' : ''}`,
+  /** The visitor's own birthday is nobody else's business, so it isn't in the address. */
+  born: page => `born${state.born && !state.born.own && page !== 'ask' ? `/${state.born.day}` : ''}${page === 'night' ? '/night' : ''}`,
   plate: code => (known.plates ? `plate/${known.plates.byCode.get(code).key}` : 'now/earthquakes'),
   quake: q => `quake/${q.id}${state.shake ? (state.shake.cut ? '/inside' : '/waves') : ''}`,
   eclipse: e => `eclipse/${e.key}${state.eclipse?.stand ? `/${encodeURIComponent(state.eclipse.spot)}` : ''}`,
@@ -131,6 +134,11 @@ export function openAddress() {
         const i = starAt(a);
         return i >= 0 && choose({ star: i });
       });
+    },
+    born() {
+      if (!a) return openOwn();
+      if (a === 'night') return openOwn('night');
+      return openDay(a, b === 'night' ? 'night' : 'light');
     },
     tonight: () => lookUp(),
     years: () => choose({ years: true }),

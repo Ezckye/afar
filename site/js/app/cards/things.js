@@ -1,5 +1,5 @@
 // What the card says about one thing: a craft, a satellite, a world, a storm, a photograph, a spot in the sky.
-import { state, scene } from '../state.js';
+import { state, scene, whereWeStand } from '../state.js';
 import { time, clock, MIN, HOUR, DAY } from '../time.js';
 import { C, AU, BODIES, planet, earth, sighted, lightTrip, lookToward } from '../../astro.js';
 import { MOONS, moonsOf, monthOf, reachOf } from '../../moons.js';
@@ -36,6 +36,7 @@ import { constellationAt } from '../webb.js';
 import { esc, soft, story, link, button, back, rows, facts, thumbs, surveys, toLandmark } from './parts.js';
 import { volcanoNotes } from './volcanoes.js';
 import { out, windNow } from './views.js';
+import { bornSeen } from './born.js';
 
 /** "Halfway up in the south", or that it is below the horizon. */
 const lookAt = look => (look.el > 0 ? upper(placeInSky(look)) : 'Below the horizon');
@@ -43,7 +44,7 @@ const lookAt = look => (look.el > 0 ? upper(placeInSky(look)) : 'Below the horiz
 const the = key => BODIES[key].name.replace('The ', 'the ');
 /** Our own facts are plain text, and go on the card as they are. */
 const plain = pairs => pairs.filter(p => p && p[1]).map(([name, value]) => [name, esc(value)]);
-const fromHere = look => [`From ${esc(state.place.name)}`, lookAt(look)];
+const fromHere = (dir, ms) => [`From ${esc(whereWeStand().name)}`, lookAt(lookToward(whereWeStand(), dir, ms))];
 
 /** How far away a spacecraft is: how many seconds its signal takes, and one from us, or null if only its direction is known. */
 export function farAway(c, ms) {
@@ -229,7 +230,7 @@ export function world({ world: key }) {
     ${facts([
       key !== 'earth' && ['Distance from Earth', distance(away)],
       key !== 'earth' && ['At the speed of light', lasting(away / C)],
-      key !== 'earth' && now && fromHere(lookToward(state.place, unit(v), ms)),
+      key !== 'earth' && now && fromHere(unit(v), ms),
       key === 'moon' && ['Lit', `${Math.round(places.moonSky(state.place, ms).lit * 100)}%`],
       key === 'sun' && wind && ['Wind reaching Earth', `${num(wind.v)} km a second`],
       flare && ['Biggest flare this week', `${esc(flare.kind)}, ${clock.day(flare.peak)}`],
@@ -406,7 +407,7 @@ function about(s) {
   const { stars, objects, constellations, worlds, directory } = known.about ?? {};
   if (s.star !== undefined) return stars?.describe(starFacts(s.star));
   if (s.thing !== undefined) return objects?.describe(state.data.objects[s.thing]);
-  if (s.con !== undefined) return constellations?.describe(scene.sky.constellations[s.con], { lat: state.place.lat });
+  if (s.con !== undefined) return constellations?.describe(scene.sky.constellations[s.con], { lat: whereWeStand().lat });
   if (s.key) return worlds?.WORLDS[s.key];
   return s.type ? directory?.describe(s) : null;
 }
@@ -426,13 +427,13 @@ export function spot({ spot: s }) {
     inside = s.con === undefined ? [] : thingsIn(s.con);
   return [
     title,
-    `${back()}<h2>${esc(title)}</h2>${story(s.what, ...told.text)}
+    `${back()}<h2>${esc(title)}</h2>${story(s.what, ...told.text, s.star !== undefined && bornSeen(scene.sky.stars[s.star].ly))}
     ${facts([
       letter && letter !== title && ['Also called', letter],
       ...plain(told.facts),
       first >= 0 && first !== false && ['Brightest star', link(esc(starName(first)), `star:${first}`)],
       s.con === undefined && ['Constellation', where.i >= 0 ? link(esc(where.latin), `con:${where.i}`) : esc(where.latin)],
-      fromHere(lookToward(state.place, dir, time.ms)),
+      fromHere(dir, time.ms),
     ])}
     ${state.view === 'ground' ? button('Fly closer', 'closer') : ''}
     ${known.moves && s.star !== undefined && scene.sky.stars[s.star].ly ? button('Fly there', `visit:${s.star}`) : ''}
@@ -450,3 +451,4 @@ export { quake, plate } from './quakes.js';
 export { cyclone } from './cyclones.js';
 export { berg } from './ice.js';
 export { star, shape } from './among.js';
+export { born } from './born.js';

@@ -25,7 +25,9 @@ export const distance = km =>
     ? `${num(km < 1e4 ? Math.round(km) : Math.round(km / 100) * 100)} km`
     : km < 1e9
       ? `${(km / 1e6).toFixed(km < 1e7 ? 1 : 0)} million km`
-      : `${(km / 1e9).toFixed(km < 1e10 ? 2 : 1)} billion km`;
+      : km < 1e12
+        ? `${(km / 1e9).toFixed(km < 1e10 ? 2 : 1)} billion km`
+        : `${(km / 1e12).toFixed(2)} trillion km`;
 /** How long light takes: "21 minutes", "1 day 28 minutes". */
 export function lasting(s) {
   if (s < 1) return 'under a second';

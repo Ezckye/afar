@@ -29,6 +29,7 @@ import { goToYear, pressYears } from './years.js';
 import { pressDays, stepDays } from './cyclones.js';
 import { watchAgain } from './showers.js';
 import { pressAges, setYears } from './among.js';
+import { ON_BORN, pressBorn, tellDay } from './born.js';
 import { greatOnes, lookCloser, watchWaves } from './restless.js';
 import { known } from './know.js';
 import { eclipseOn } from '../eclipses.js';
@@ -65,6 +66,7 @@ const DO = {
   rate: r => setRate(+r),
   now() {
     if (state.view === 'stars') return setYears(0);
+    if (state.shower || state.born?.there) return lookUp();
     if (state.eclipse) return go(state.view === 'sky' ? 'sky' : 'out');
     if (state.days) return back();
     endReplay();
@@ -126,7 +128,7 @@ const DO = {
   happening: (topic = 'all') => choose({ now: topic }),
   cyclone: id => choose({ cyclone: [...known.storms, ...(state.nature?.storms ?? [])].find(c => c.id === id) }),
   days: replayDays,
-  playdays: () => (state.view === 'stars' ? pressAges() : pressDays()),
+  playdays: () => (state.pick?.born === 'light' ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
   daybefore: () => stepDays(-1),
   dayafter: () => stepDays(1),
   berg: id => choose({ berg: state.nature.ice.find(b => b.id === id) }),
@@ -155,6 +157,7 @@ const DO = {
     setPlace({ ...places.nearest(state.data.places, lat, lon), name }, { save: false });
     lookUp();
   },
+  born: (what = 'open', ...more) => ON_BORN[what](...more),
   // your sky
   ground: lookUp,
   orbit: lookDown,
@@ -202,19 +205,21 @@ document.addEventListener('click', e => {
   DO[what]?.(...rest);
 });
 document.addEventListener('submit', e => {
-  if (!e.target.matches('[data-hello]')) return;
+  const { target } = e;
+  if (!target.matches('[data-hello], [data-born]')) return;
   e.preventDefault();
-  sendHello();
+  if (target.matches('[data-born]')) tellDay($('input', target).value);
+  else sendHello();
 });
 document.addEventListener('input', e => {
   const { dataset, id, value, checked } = e.target;
-  if (id === 'where') {
+  if (id === 'where' || id === 'birthplace') {
     const { places: all } = state.data;
     $('.choices').innerHTML = places
       .search(all, value)
       .map(
         p =>
-          `<button data-do="city:${all.indexOf(p)}">${esc(p[0])}<span class="soft">, ${esc(p[1] && p[1] !== p[0] ? p[1] + ', ' : '')}${esc(p[2])}</span></button>`,
+          `<button data-do="${id === 'where' ? 'city' : 'born:city'}:${all.indexOf(p)}">${esc(p[0])}<span class="soft">, ${esc(p[1] && p[1] !== p[0] ? p[1] + ', ' : '')}${esc(p[2])}</span></button>`,
       )
       .join('');
     return;

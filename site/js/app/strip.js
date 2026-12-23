@@ -8,6 +8,8 @@ import { noticed } from '../quakes.js';
 import { known } from './know.js';
 import { showLasts } from './restless.js';
 import { age, nearness } from './among.js';
+import { starsOf } from './born.js';
+import { YEAR } from '../born.js';
 
 let strip = null,
   drawn = '';
@@ -81,6 +83,28 @@ const SHOW = {
     ticks: [-1e5, -75e3, -5e4, -25e3, 0, 25e3, 5e4, 75e3, 1e5].map(y => [y, age(y).replace(/^In (.+) years$/, '+$1').replace(/^(.+) years ago$/, '−$1').replace('Now', 'now')]),
     bars: nearness().map(b => ({ ...b, color: FAINT })),
   }),
+  /** From someone's birthday until now, with a stick for each star that the light of that day has passed. */
+  light() {
+    const { born } = state,
+      { ms, whole, own } = born,
+      found = starsOf(born),
+      { stars } = scene.sky,
+      step = [1 / 52, 1 / 12, 0.25, 1, 2, 5, 10, 20, 25, 50].find(s => whole / s <= 8),
+      year = by => String(new Date(ms + by * YEAR).getUTCFullYear()),
+      name = by => (own ? (by < 1 ? `${Math.round(by * (step < 1 / 12 ? 52 : 12))} ${step < 1 / 12 ? 'wk' : 'mo'}` : `${Math.round(by)}`) : year(by)),
+      stick = (s, color) => ({ from: ms + s.ly * YEAR, to: ms + s.ly * YEAR, v: clamp((7 - s.mag) / 8, 0.12, 1), color });
+    return {
+      fixed: [ms, ms + whole * YEAR],
+      clock: { full: at => clock.month(at) },
+      ticks: [[ms, own ? 'Born' : year(0)], ...Array.from({ length: Math.floor(whole / step) }, (_, n) => [ms + (n + 1) * step * YEAR, name((n + 1) * step)])],
+      bars: found ? [...stars.filter(s => s.ly && s.ly <= whole && s.mag <= 6.5).map(s => stick(s, FAINT)), ...found.passed.map(i => stick(stars[i], '#fff'))] : [],
+    };
+  },
+  /** One night, from an hour before it gets dark until an hour after. */
+  night() {
+    const { start, end } = state.born?.there ? state.born.dark : state.shower.dark;
+    return { fixed: [start - 1.2 * HOUR, end + 1.2 * HOUR], bands: [{ from: start, to: end, color: NIGHT, h: 7 }] };
+  },
   sky: () => ({
     span: [-2 * DAY, 5 * DAY],
     bands: (state.data.telescopes?.webb ?? []).map(v => ({
@@ -99,7 +123,8 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data } = state,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick } = state,
+    special = eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -110,6 +135,9 @@ export function update() {
       shake?.q.id,
       shake?.cut,
       days?.c.id,
+      special,
+      born?.ms,
+      shower?.pick,
       live.kp?.length,
       scene.weather.storms.length,
       !!data.telescopes,
@@ -118,7 +146,7 @@ export function update() {
     ].join();
   if (key === drawn) return;
   drawn = key;
-  strip.set({ clock, ...SHOW[eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : view](Date.now()) });
+  strip.set({ clock, ...SHOW[special ?? view](Date.now()) });
 }
 export const redraw = () => {
   drawn = '';

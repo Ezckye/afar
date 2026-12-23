@@ -2,7 +2,7 @@
 export const state = {
   /** 'overhead' (Earth from space), 'ground' (your own sky), 'out' (the solar system), 'stars' (those around the Sun) or 'sky' (deep space). */
   view: 'overhead',
-  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { eclipse }, { beside }, { years }, { shower }, { now }, { quake }, { cyclone }, { berg }, { plate }, { star }, { shape }, { hello } or null. */
+  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { eclipse }, { beside }, { years }, { shower }, { now }, { quake }, { cyclone }, { berg }, { plate }, { star }, { shape }, { born }, { hello } or null. */
   pick: null,
   place: null,
   /** Everything loaded from data/. */
@@ -32,6 +32,8 @@ export const state = {
   fires: null,
   /** The storm that is being shown day by day, in the photographs of its days. See cyclones.js. */
   days: null,
+  /** The birthday that is being looked at, also while something that belongs to it is open. See born.js. */
+  born: null,
   /** How many years from now it is among the stars. */
   years: 0,
   /** Whether the constellation that is open is seen from Earth, and not from the side. */
@@ -45,6 +47,8 @@ export let scene = null;
 export const setScene = s => {
   scene = s;
 };
+/** The place whose sky is on the picture. An eclipse, a meteor shower or a birthday can take us to another one than the visitor's own. */
+export const whereWeStand = () => (state.view === 'ground' && scene.camera.spot) || state.place;
 
 const listeners = new Set();
 export const onChange = f => listeners.add(f);

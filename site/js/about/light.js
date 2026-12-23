@@ -97,7 +97,8 @@ const YEARS = `
 2023 India landed near the Moon’s south pole
 2024 a total eclipse crossed North America
 `;
-const thatYear = year => YEARS.match(new RegExp(`^${year} (.+)$`, 'm'))?.[1];
+/** What a year is remembered for, to follow "the year": "Voyager 1 passed Saturn". Undefined before 1944 and after 2024. */
+export const thatYear = year => YEARS.match(new RegExp(`^${year} (.+)$`, 'm'))?.[1];
 
 /** Things that happened, to give older light a face. Years; negative ones are BC. */
 const HISTORY = [

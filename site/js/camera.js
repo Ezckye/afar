@@ -431,9 +431,9 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
     still() {
       glide = [0, 0];
     },
-    /** Go around what we look at, by so many degrees. */
-    circle(by) {
-      if (!from && view.mode === 'world') view = { ...view, lon: view.lon + by };
+    /** Go around what we look at, by so many degrees, and closer or farther if need be. Whatever a finger is doing goes on. */
+    circle(by, dist = view.dist) {
+      if (!from && view.mode === 'world') view = { ...view, lon: view.lon + by, dist };
     },
     /** Close to the ground: turn around, or look up toward the horizon. In pixels too. Says whether it did. */
     lean(dx, dy) {

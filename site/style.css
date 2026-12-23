@@ -43,6 +43,7 @@ a { color: inherit; }
 #labels .year { --m: 5px; gap: 5px; color: #d9d9d9; font-size: 12px; } #labels .year::before { background: #fff; }
 #labels .aim { --m: 26px; font-weight: 700; } #labels .aim::before { border: 1.6px solid #fff; }
 #labels .star { --m: 0px; gap: 9px; color: #cfcfcf; font-weight: 480; font-size: 12.5px; }
+#labels .lit { color: #fff; font-weight: 600; font-size: 13px; }
 #labels .thing { --m: 9px; gap: 6px; color: #cfcfcf; font-weight: 480; font-size: 12.5px; } #labels .thing::before { border: 1.3px solid #cfcfcf; border-radius: 50%; } #labels :is(.star, .thing):hover { color: #fff; }
 #labels .found { --m: 30px; font-weight: 700; font-size: 15px; } #labels .found::before { border: 1.6px solid #fff; border-radius: 50%; }
 #labels .photo { --m: 11px; padding: 0 10px; } #labels .photo::before { border: 1.4px solid var(--amber); } #labels .hubble::before { border-color: var(--blue); } #labels .photo:hover::before { background: #fff; }
@@ -107,7 +108,7 @@ nav { grid-column: 2; }
 .years > div { position: relative; height: 116px; margin-top: 9px; border-bottom: 1px solid var(--rule); } .years svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #fff; opacity: .24; } .years svg + svg { opacity: 1; clip-path: inset(0 calc(100% - var(--at)) 0 0); } .years i { position: absolute; inset: 0 auto 0 var(--at); width: 1px; background: #fff; }
 .years input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; } .years > div:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; } #card .years > p:last-child { position: relative; height: 1.5em; margin-top: 4px; color: var(--soft); font-size: 13px; } .years > p:last-child span { position: absolute; }
 .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: 10px -22px 0; } .photos button { aspect-ratio: 1; background: #181818 center / cover; } .photos button:hover { outline: 3px solid #fff; outline-offset: -3px; }
-.field { display: flex; margin-top: 10px; border-bottom: 1.5px solid #fff; } .field input { flex: 1; min-width: 0; padding: 7px 0; outline: none; font-size: 17px; } ::placeholder { color: #7d7d7d; opacity: 1; }
+.field { display: flex; margin-top: 10px; border-bottom: 1.5px solid #fff; } .field input { flex: 1; min-width: 0; padding: 7px 0; outline: none; font-size: 17px; } ::placeholder { color: #7d7d7d; opacity: 1; } .field input[type=date] { color-scheme: dark; min-height: 40px; font-variant-numeric: tabular-nums; } #card form .act { margin-top: 14px; }
 #card .choices button { display: block; width: 100%; padding: 8px 0; border-bottom: 1px solid var(--rule); } #card .choices button:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 #time { position: absolute; inset: auto 0 0; height: calc(var(--foot) + env(safe-area-inset-bottom)); padding: 0 var(--edge) env(safe-area-inset-bottom); display: flex; gap: 24px; align-items: center; background: var(--panel); border-top: 1px solid var(--rule); } #time [hidden] { display: none; }
