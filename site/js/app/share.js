@@ -24,6 +24,7 @@ const ADDRESS = {
   spot: s => (s.key ? `sky/${s.key}` : `sky/${s.ra.toFixed(4)}/${s.dec.toFixed(4)}/${encodeURIComponent(s.name)}`),
   hello: () => helloAddress(scene.signals.hello),
   beside: ({ id, part }) => `close/${id}${part ? `/${part}` : ''}`,
+  years: () => 'years',
   eclipse: e => `eclipse/${e.key}${state.eclipse?.stand ? `/${encodeURIComponent(state.eclipse.spot)}` : ''}`,
 };
 const isWorld = key => Object.hasOwn(BODIES, key);
@@ -53,6 +54,7 @@ export function openAddress() {
   const open = {
     out: () => go('out'),
     tonight: () => lookUp(),
+    years: () => choose({ years: true }),
     craft: () => fleet.byKey.has(a) && choose({ craft: a }),
     world: () => isWorld(a) && choose({ world: a }),
     eclipse() {

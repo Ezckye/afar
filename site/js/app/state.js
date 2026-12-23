@@ -2,7 +2,7 @@
 export const state = {
   /** 'overhead' (Earth from space), 'ground' (your own sky), 'out' (the solar system) or 'sky' (deep space). */
   view: 'overhead',
-  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { eclipse }, { beside }, { hello } or null. */
+  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { eclipse }, { beside }, { years }, { hello } or null. */
   pick: null,
   place: null,
   /** Everything loaded from data/. */

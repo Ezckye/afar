@@ -95,6 +95,7 @@ export function search(text) {
         fame = m.people ? 1 + Math.log10(m.people) / 10 : m.noted ? 2 : 0.5 + Math.min(0.4, m.km / 5000);
       add(score, fame, m.name, m.world === 'earth' ? what : `${what} on ${BODIES[m.world].name.replace('The ', 'the ')}`, { landmark: m });
     }
+  add(Math.max(...['The sky filling up', 'Launches', 'History of satellites', 'Satellites by year'].map(way => fit(way, typed))), 2.5, 'The sky filling up', 'Every satellite, on the day it was launched', { years: true });
   if (typed.length > 2)
     for (const [i, e] of [...nextEclipses(), ...famousEclipses()].entries()) {
       const name = nameOfEclipse(e),

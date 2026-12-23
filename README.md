@@ -14,6 +14,8 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Fly up to the Space Station.** Stop a hundred meters away, in the sunlight it is in right now, with its wings turned to the Sun. Press any of 21 parts to go closer and read about it, or stay for a sunrise. There are 16 a day.
 
+**Watch the sky fill up.** Every satellite on today's list appears on the day it was launched, from two metal balls in 1964 to last week's Starlinks. It takes twenty seconds, and half of them come in the last three.
+
 **Out there.** See which spacecraft NASA's antennas are talking to this second, and how long the signal takes. Watch eruptions from the Sun cross the solar system, and see whether one is heading for Earth. Replay the great storm of May 2024. Send Voyager a hello at the speed of light and share a link that anyone can follow: it takes a day to get there.
 
 **Deep sky.** See what the Webb telescope is looking at this minute. Browse 2,700 Webb and Hubble photos, each pinned to the exact place it was taken, and zoom from the whole sky into any of them, down to the last pixel of the full-size picture. Switch to infrared or gamma rays.

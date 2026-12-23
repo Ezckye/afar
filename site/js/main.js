@@ -3,6 +3,7 @@ import { state, scene, setScene, changed, store, narrow, $ } from './app/state.j
 import { time, clock, tick, setTime, setZone, showSpeeds, MIN, DAY } from './app/time.js';
 import { go, turnWithPass } from './app/navigate.js';
 import { followEclipse } from './app/eclipse.js';
+import { followYears } from './app/years.js';
 import { openAddress } from './app/share.js';
 import { planPasses } from './app/tonight.js';
 import { showStorms } from './app/replay.js';
@@ -10,10 +11,11 @@ import { learn, known } from './app/know.js';
 import { nameStars } from './app/spots.js';
 import { nameGround, nearMoon } from './app/landmarks.js';
 import { useStrip, redraw } from './app/strip.js';
-import { keepFresh } from './app/cards/index.js';
+import { keepFresh, speak } from './app/cards/index.js';
+import { moveYears } from './app/cards/years.js';
 import { pressLabel, nameHovered, held, onFirstTouch } from './app/controls.js';
 import { createScene } from './scene/index.js';
-import { FAMOUS } from './scene/satellites.js';
+import { FAMOUS, EARLY } from './scene/satellites.js';
 import { KINDS } from './about/satellites.js';
 import { local, live, repeat, json } from './feeds.js';
 import { makeFleet, addLoopers, stranger, aimOf } from './craft.js';
@@ -59,6 +61,10 @@ function beat(now) {
   makeRoom(dt);
   turnWithPass(held());
   followEclipse(held());
+  if (followYears(dt)) {
+    moveYears();
+    speak();
+  }
   scene.camera.step(dt, view.clientHeight, held());
   if (scene.exposure < 1) {
     scene.exposure = begun ? Math.min(1, scene.exposure + dt * 1.5) : opening.exposure;
@@ -245,7 +251,9 @@ async function useSatellites(d) {
   const names = [];
   satellites.nameOf = i => (names[i] ??= FAMOUS.find(f => f[0] === d.id[i])?.[1] ?? satelliteName(d.name[i]));
   await satellites.load(d);
-  satellites.named = FAMOUS.map(([id, name]) => ({ i: d.id.indexOf(id), name })).filter(s => s.i >= 0);
+  const named = list => list.map(([id, name]) => ({ i: d.id.indexOf(id), name })).filter(s => s.i >= 0);
+  satellites.named = named(FAMOUS);
+  satellites.early = named(EARLY);
   state.kindCounts = KINDS.map((_, k) => d.sorted.filter(s => s.kind === k).length);
   addLoopers(signals.fleet, d);
   planPasses();

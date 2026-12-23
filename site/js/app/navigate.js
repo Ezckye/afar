@@ -15,6 +15,7 @@ import { planPasses, passesOf, askClouds, darkHours, isDark, wanderers } from '.
 import { findJourney } from './journeys.js';
 import { watchEclipse, leaveEclipse } from './eclipse.js';
 import { flyBeside } from './beside.js';
+import { watchYears, leaveYears } from './years.js';
 import { updateAddress } from './share.js';
 import { store } from './state.js';
 import { tidyTarget } from '../words.js';
@@ -128,6 +129,7 @@ const BELONGS = {
   world: key => (key === 'earth' || key === 'moon' ? ['out', 'overhead'] : ['out']),
   eclipse: e => (e.kind === 'sun' ? ['out'] : ['sky']),
   beside: ({ id }) => (/^\d/.test(id) ? ['overhead'] : ['out']),
+  years: () => ['overhead'],
 };
 const ARRIVE = {
   sat(i) {
@@ -144,6 +146,7 @@ const ARRIVE = {
   landmark: flyToLandmark,
   eclipse: watchEclipse,
   beside: flyBeside,
+  years: watchYears,
   site(key) {
     if (state.view === 'overhead') fly({ ...HOME.overhead(), ...above(SITES[key]) }, 2.6);
   },
@@ -176,6 +179,7 @@ const placeOf = s => lookToward(state.place, s.dir, time.ms);
 export function choose(pick, { move = true, quiet = false } = {}) {
   const [kind, value] = pick ? Object.entries(pick)[0] : [];
   leaveEclipse();
+  leaveYears();
   if (time.borrowed && time.borrowed !== (kind === 'world' ? value : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {

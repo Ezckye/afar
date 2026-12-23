@@ -36,10 +36,11 @@ function auroraLine() {
   const a = auroraTonight();
   return a ? `<p><b>${a.line}</b> ${a.more}</p>` : soft('Loading the forecast…');
 }
-const kinds = () =>
+/** Which kinds of satellites to show, and how many there are of each. */
+export const kinds = (counts = state.kindCounts) =>
   `<h3>Show</h3><div class="checks">${KINDS.map(
     (kind, i) =>
-      `<label><input type="checkbox" data-kind="${i}" ${scene.satellites.shown[i] ? 'checked' : ''}><i style="background:rgb(${COLOR[i].map(c => Math.round(c * 255))})"></i>${kind}<small>${num(state.kindCounts?.[i] ?? 0)}</small></label>`,
+      `<label><input type="checkbox" data-kind="${i}" ${scene.satellites.shown[i] ? 'checked' : ''}><i style="background:rgb(${COLOR[i].map(c => Math.round(c * 255))})"></i>${kind}<small>${num(counts?.[i] ?? 0)}</small></label>`,
   ).join('')}</div>`;
 
 export function overhead() {
@@ -49,7 +50,7 @@ export function overhead() {
     `<h2>Over ${name}</h2>
     <p>${scene.satellites.above ? `<b>${num(scene.satellites.above)}</b> satellites are above your horizon right now, day or night.` : 'Counting the satellites above you…'} ${link('Change place', 'place')}</p>
     ${state.editingPlace ? placeForm() : ''}
-    ${button('Look up from the ground', 'ground')}${button('Look down from orbit', 'orbit', true)}${button('Fly up to the space station', 'beside:25544', true)}
+    ${button('Look up from the ground', 'ground')}${button('Look down from orbit', 'orbit', true)}${button('Fly up to the space station', 'beside:25544', true)}${button('Watch the sky fill up', 'years', true)}
     <h3>Next to see with your own eyes</h3>${passList(3)}
     <h3>${state.place.lat < 0 ? 'Southern' : 'Northern'} lights tonight?</h3>${auroraLine()}
     ${kinds()}`,

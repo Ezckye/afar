@@ -24,6 +24,7 @@ import { openSearch } from './search.js';
 import { sendHello, copyLink, updateAddress } from './share.js';
 import { watchEclipse, standAtHome, standInCity, standDeepest, playAgain } from './eclipse.js';
 import { watchSunup, upClose } from './beside.js';
+import { goToYear, pressYears } from './years.js';
 import { eclipseOn } from '../eclipses.js';
 import { startReplay, endReplay } from './replay.js';
 import { togglePhone, letGo, nudge } from './phone.js';
@@ -105,6 +106,8 @@ const DO = {
   sunrise: ms => watchSunrise(+ms),
   beside: (id, part) => choose({ beside: { id, part } }),
   sunup: watchSunup,
+  years: () => (state.pick?.years ? pressYears() : choose({ years: true })),
+  year: y => goToYear(+y),
   eclipse: key => choose({ eclipse: eclipseOn(key) }),
   under: i => standInCity(+i),
   underhome: () => standAtHome(state.pick.eclipse),
@@ -185,6 +188,7 @@ document.addEventListener('input', e => {
       .join('');
     return;
   }
+  if ('year' in dataset) return goToYear(+value);
   if (dataset.kind) scene.satellites.shown[dataset.kind] = checked ? 1 : 0;
   else if (dataset.survey) {
     scene.sky.survey = dataset.survey;

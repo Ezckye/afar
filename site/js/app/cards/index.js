@@ -11,6 +11,8 @@ import * as views from './views.js';
 import * as things from './things.js';
 import { sayEclipse } from './eclipse.js';
 import { sayBeside } from './beside.js';
+import { sayYears } from './years.js';
+import { years } from '../years.js';
 
 const inside = $('#card .inside'),
   grip = $('#card .grip'),
@@ -27,7 +29,7 @@ function refresh(fresh) {
   speak();
   if (html === shown) return;
   const active = inside.contains(document.activeElement) ? document.activeElement : null;
-  if (active?.matches('input:not([type=checkbox], [type=radio])') && !fresh) return; // never pull the page out from under someone typing
+  if (active?.matches('input:not([type=checkbox], [type=radio], [type=range])') && !fresh) return; // never pull the page out from under someone typing
   const [focus] = [...(active?.attributes ?? [])]
     .filter(a => a.name.startsWith('data-'))
     .map(({ name, value }) => ({ name, value }));
@@ -46,7 +48,7 @@ export const forget = () => {
 };
 /** Numbers in the card go stale. Look again now and then, sooner when time is racing. */
 export function keepFresh(now) {
-  const quick = state.pick?.sat !== undefined || state.pick?.beside || state.pick?.hello || time.rate > 1;
+  const quick = state.pick?.sat !== undefined || state.pick?.beside || state.pick?.years || state.pick?.hello || time.rate > 1;
   if (now - shownAt > (quick ? 700 : 5000)) refresh(false);
 }
 
@@ -104,15 +106,18 @@ const SAY = {
 };
 let speaking;
 const wording = text => text.replace(/\d[\d,.]*/g, '#');
-function speak() {
+const sayFor = pick => (state.eclipse ? sayEclipse(state.eclipse) : pick?.beside ? sayBeside(pick.beside) : pick?.years ? sayYears() : SAY[state.view]());
+/** Put the right sentence on the picture. */
+export function speak() {
   const visit = webbAt(time.ms),
     spot = visit && spotOf(visit);
   scene.sky.aim = spot
     ? { dir: fromSky(spot.ra, spot.dec), text: visit.turning ? 'Webb was here' : 'Webb is looking here' }
     : null;
-  const text = state.eclipse ? sayEclipse(state.eclipse) : state.pick?.beside ? sayBeside(state.pick.beside) : SAY[state.view](),
+  const text = sayFor(state.pick),
     before = says.dataset.text ?? '';
   if (before === text) return;
+  says.ariaLive = state.pick?.years && years().playing ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {
     says.textContent = text;

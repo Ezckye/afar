@@ -3,6 +3,7 @@ import { EARTH_R, earthTurn, dayTurn, ground, compass } from '../astro.js';
 import { DEG, add, sub, mul, dot, len, clamp, times, transpose, apply } from '../math.js';
 import { lineBatch } from './frame.js';
 import { sort } from '../about/satellites.js';
+import { launchesOf } from '../launches.js';
 
 /** A color for each kind, in the order of KINDS. */
 export const COLOR = [
@@ -21,6 +22,11 @@ export const FAMOUS = [
   [48274, 'Tiangong'],
   [20580, 'Hubble'],
 ];
+/** The oldest ones that have a story. They get a name while the sky fills up. */
+export const EARLY = [
+  [900, 'Calsphere 1'],
+  [7530, 'OSCAR 7'],
+];
 /** The famous ones are drawn bigger, so the graphics card gets them as a kind of their own. */
 const SEEN = COLOR.length;
 
@@ -31,6 +37,7 @@ export function satelliteLayer(studio) {
   let lastId = 0,
     swarm = null,
     list = null,
+    born = null, // the year each one was launched
     now = null, // the two moments being drawn
     next = null, // the two after that, ready before they are needed
     busy = false,
@@ -65,8 +72,16 @@ export function satelliteLayer(studio) {
     shown: COLOR.map(() => 1),
     /** From the ground, whether to draw the ones too faint to see. */
     faint: false,
+    /** Show only those that were launched before this year. And for how many years after that they stand out as new. */
+    until: Infinity,
+    fresh: 0,
+    /** When there are only a few, draw them larger: from 0, as usual, to 1. */
+    bold: 0,
+    /** What the list says about when they were launched. See launches.js. */
+    launches: null,
     above: 0,
     named: [],
+    early: [],
     nameOf: () => '',
     get list() {
       return list;
@@ -78,7 +93,9 @@ export function satelliteLayer(studio) {
       d.sorted = d.name.map(sort);
       const looks = new Float32Array(d.count * 4);
       d.sorted.forEach(({ kind }, i) => looks.set([...COLOR[kind], isSeen(i) ? SEEN : kind], i * 4));
-      swarm = draw.swarm(d.count, looks);
+      layer.launches = launchesOf(d, Date.now());
+      ({ born } = layer.launches);
+      swarm = draw.swarm(d.count, looks, born);
       studio.touch();
     },
     /** Keep positions ready around a moment. At high speed the two moments are farther apart. */
@@ -162,10 +179,12 @@ export function satelliteLayer(studio) {
           uScale: f.scale,
           uT: along,
           uStep: (now.b - now.a) / 1000,
+          uBold: layer.bold,
           uPx: f.px.ratio * clamp(f.px.h / f.px.ratio / 900, 0.75, 1.4),
           uFade: fade,
           uSize: 1.5,
           uShow: new Float32Array(visible(f)),
+          uYears: [Math.min(layer.until, 1e4), layer.fresh],
           uBall: f.hide,
         });
       const spot = p => add(centre, mul(apply(day, p), f.scale));
@@ -177,6 +196,7 @@ export function satelliteLayer(studio) {
         draw.drawLines(f, lines.list);
       }
       const name = (i, text, look) => {
+        if (born[i] > layer.until) return;
         const p = layer.at(i, f.ms),
           at = p && spot(p),
           on = at && f.screen(at);
@@ -192,7 +212,7 @@ export function satelliteLayer(studio) {
           });
       };
       if (layer.shown[0])
-        for (const s of layer.named)
+        for (const s of layer.until < Infinity ? [...layer.named, ...layer.early] : layer.named)
           if (s.i === passing) name(s.i, s.name, { rank: 20, kind: 'passing' });
           else if (s.i !== chosen) name(s.i, s.name, { rank: 12 });
       if (chosen !== undefined) name(chosen, layer.nameOf(chosen), { rank: 25, on: true });
@@ -212,7 +232,7 @@ export function satelliteLayer(studio) {
         least = reach;
       for (let i = 0; i < list.count; i++) {
         const { kind } = list.sorted[i];
-        if (!show[kind] && !(kind === 0 && isSeen(i) && show[SEEN])) continue;
+        if (born[i] > layer.until || (!show[kind] && !(kind === 0 && isSeen(i) && show[SEEN]))) continue;
         const p = layer.at(i, f.ms);
         if (!p) continue;
         const at = add(centre, mul(apply(day, p), f.scale)),
