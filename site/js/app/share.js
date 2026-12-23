@@ -10,6 +10,7 @@ import { isShower } from './showers.js';
 import { findQuake, watchWaves } from './restless.js';
 import { natureHere } from './nature.js';
 import { known, learn } from './know.js';
+import { daysHere, watchDays } from './cyclones.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
 import { TOPICS } from '../scene/signs.js';
@@ -31,7 +32,7 @@ const ADDRESS = {
   years: () => 'years',
   shower: key => `shower/${key}`,
   now: topic => (topic === 'all' ? 'now' : `now/${topic}`),
-  cyclone: c => `cyclone/${c.id}`,
+  cyclone: c => `cyclone/${c.id}${state.days && !c.great ? '/days' : ''}`,
   berg: b => `iceberg/${b.id}`,
   plate: code => (known.plates ? `plate/${known.plates.byCode.get(code).key}` : 'now/earthquakes'),
   quake: q => `quake/${q.id}${state.shake ? (state.shake.cut ? '/inside' : '/waves') : ''}`,
@@ -49,13 +50,13 @@ export function updateAddress() {
 }
 
 /** Open one of the storms or icebergs, as soon as we have heard of them. Until then, and if it is gone, show the page about all of them. */
-function fromNature(topic, list, id, pickOf) {
+function fromNature(topic, list, id, openIt) {
   choose({ now: topic });
   const { pick } = state;
   natureHere.then(() => {
     if (state.pick !== pick) return;
     const one = state.nature[list].find(o => o.id === id);
-    if (one) choose(pickOf(one));
+    if (one) openIt(one);
     else updateAddress();
   });
 }
@@ -85,8 +86,22 @@ export function openAddress() {
       if (!Object.hasOwn(TOPICS, topic)) return false;
       choose({ now: topic });
     },
-    cyclone: () => fromNature('storms', 'storms', a, c => ({ cyclone: c })),
-    iceberg: () => fromNature('icebergs', 'ice', a, b => ({ berg: b })),
+    cyclone() {
+      if (!/^[a-z]/.test(a))
+        return fromNature('storms', 'storms', a, c => {
+          choose({ cyclone: c });
+          if (b === 'days' && daysHere(c).length > 1) replayDays();
+        });
+      choose({ now: 'storms' }); // the great ones of the past come with the texts
+      const { pick } = state;
+      learn().then(() => {
+        if (state.pick !== pick) return;
+        const great = known.storms.find(c => c.id === a);
+        if (great) choose({ cyclone: great });
+        else updateAddress();
+      });
+    },
+    iceberg: () => fromNature('icebergs', 'ice', a, b => choose({ berg: b })),
     plate() {
       choose({ now: 'earthquakes' });
       const { pick } = state;
@@ -177,6 +192,12 @@ export function sendHello() {
   const box = $('[data-hello] input'),
     text = clean(box.value.trim() || box.placeholder);
   startHello(state.pick.craft, Date.now(), text);
+}
+/** The storm that is open, from its first day on. */
+export function replayDays() {
+  watchDays(state.pick.cyclone);
+  changed(true);
+  updateAddress();
 }
 export async function copyLink() {
   try {

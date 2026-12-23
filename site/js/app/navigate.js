@@ -218,7 +218,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(kind !== 'shower' || !narrow()); // on a phone, the sky comes first
+  if (pick) openCard(!narrow() || !(kind === 'shower' || state.days)); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -240,6 +240,7 @@ export function back() {
   if (was?.beside) return choose(stepBack(was.beside));
   if (was?.shower) return lookUp();
   if (state.shake) return choose({ quake: was.quake });
+  if (state.days && !was.cyclone.great) return choose({ cyclone: was.cyclone });
   if (was?.now && was.now !== 'all') return choose({ now: 'all' });
   const topic = was && !was.now && topicOf(...Object.entries(was)[0]);
   if (topic) return choose({ now: topic });

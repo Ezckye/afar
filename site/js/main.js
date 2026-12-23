@@ -6,6 +6,7 @@ import { followEclipse } from './app/eclipse.js';
 import { followYears } from './app/years.js';
 import { followShower } from './app/showers.js';
 import { followWaves, showLate } from './app/restless.js';
+import { followDays } from './app/cyclones.js';
 import { renew, useNature } from './app/nature.js';
 import { openAddress } from './app/share.js';
 import { planPasses } from './app/tonight.js';
@@ -67,7 +68,7 @@ function beat(now) {
     dt = Math.min(0.1, gap / 1000);
   last = now;
   tick(dt, strip.end);
-  still = scene.busy || held() || time.rate > 1 ? 0 : still + dt;
+  still = scene.busy || held() || time.rate > 1 || state.days?.playing ? 0 : still + dt;
   if (still > 4 && now - drawn < 46) return; // when nothing is happening, draw less often and save power
   drawn = now;
   scene.resize();
@@ -76,6 +77,7 @@ function beat(now) {
   followEclipse(held());
   followShower();
   followWaves(held());
+  followDays(dt, held());
   if (followYears(dt)) {
     moveYears();
     speak();
@@ -94,8 +96,8 @@ function beat(now) {
     now,
     rushing: scene.camera.rushing(now),
   });
-  strip.draw(time.ms, Date.now());
-  const short = state.view === 'out' && !state.eclipse ? clock.date : clock.time, // a phone has room for less
+  strip.draw(state.days?.playing && state.days.goal === null ? scene.restless.story.ms : time.ms, Date.now());
+  const short = state.days || (state.view === 'out' && !state.eclipse) ? clock.date : clock.time, // a phone has room for less
     text = time.live || !narrow() ? clock.full(time.ms) : short(time.ms),
     face = $('.clock');
   if (face.textContent !== text) face.textContent = text;

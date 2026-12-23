@@ -22,10 +22,11 @@ import { findLandmark } from './landmarks.js';
 import { askClouds } from './tonight.js';
 import { openSearch } from './search.js';
 import { keepPicture } from './keep.js';
-import { sendHello, copyLink, updateAddress } from './share.js';
+import { sendHello, copyLink, replayDays, updateAddress } from './share.js';
 import { watchEclipse, standAtHome, standInCity, standDeepest, playAgain } from './eclipse.js';
 import { watchSunup, upClose } from './beside.js';
 import { goToYear, pressYears } from './years.js';
+import { pressDays, stepDays } from './cyclones.js';
 import { watchAgain } from './showers.js';
 import { greatOnes, lookCloser, watchWaves } from './restless.js';
 import { known } from './know.js';
@@ -63,6 +64,7 @@ const DO = {
   rate: r => setRate(+r),
   now() {
     if (state.eclipse) return go(state.view === 'sky' ? 'sky' : 'out');
+    if (state.days) return back();
     endReplay();
     state.pass = scene.land.pass = null;
     goLive();
@@ -116,7 +118,11 @@ const DO = {
   shower: key => choose({ shower: key }),
   showeragain: watchAgain,
   happening: (topic = 'all') => choose({ now: topic }),
-  cyclone: id => choose({ cyclone: state.nature.storms.find(c => c.id === id) }),
+  cyclone: id => choose({ cyclone: [...known.storms, ...(state.nature?.storms ?? [])].find(c => c.id === id) }),
+  days: replayDays,
+  playdays: pressDays,
+  daybefore: () => stepDays(-1),
+  dayafter: () => stepDays(1),
   berg: id => choose({ berg: state.nature.ice.find(b => b.id === id) }),
   nearer: lookCloser,
   quake: id => choose({ quake: state.quakes?.find(q => q.id === id) ?? greatOnes().find(q => q.id === id) }),
@@ -382,6 +388,7 @@ view.addEventListener('keydown', e => {
     scene.camera.still();
   } else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
   else if (e.key === '-') scene.camera.zoom(1.25, limits());
+  else if (e.key === ' ' && state.days) pressDays();
   else if (e.key === ' ') {
     time.live = false;
     time.rate = time.rate ? 0 : 1;

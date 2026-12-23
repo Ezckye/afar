@@ -264,8 +264,8 @@ export function closeUps(gl, store) {
   return {
     /**
      * Lay out a map as the ball will be drawn: `f` is the view, `ball` where it is. `photo` says which photograph, for maps that have more
-     * than one. The tiles of `next` are fetched too, and laid over those as far as `share` says, from 0 to 1. Returns the sheet, or null
-     * if there is nothing to add to our own map.
+     * than one, and is null if there is none to show. The tiles of `next` are fetched too, and laid over those as far as `share` says, from
+     * 0 to 1. Returns the sheet, or null if there is nothing to add to our own map.
      */
     lay(name, f, ball, { ours, photo = '', next, share = 0, slopes }) {
       const map = MAPS[name],
@@ -277,6 +277,7 @@ export function closeUps(gl, store) {
         above = (t, by) => patch(map, t.z - by, t.x >> by, t.y >> by);
       /** The tiles to lay for one photograph, and whether all of them are here. `later` is for the next one: it can wait, and comes in all at once. */
       function gather(photo, later) {
+        if (photo === null) return { laid: [], all: true };
         const nameOf = t => `${name}${photo}/${t.z}/${t.x}/${t.y}`,
           ask = (t, rank) => store.want(nameOf(t), [map.at(t.z, t.x, t.y, photo)], later ? rank - 2 : rank, image => store.keep(image, map.bare)),
           laid = new Map();

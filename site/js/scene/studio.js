@@ -115,12 +115,25 @@ export async function makeStudio(gl) {
     const lay = (name, more) => closer.lay(name, f, ball, { ours, ...more });
     if (key === 'earth') {
       const { now, next, share } = skies();
-      near[key] = { land: lay('land'), clouds: now ? lay('clouds', { photo: now.photo, next: next?.photo, share }) : null, night: lay('night') };
-    }
-    else if (BARE.includes(key) && slopesOf(key)) near[key] = lay(key, { slopes: slopesOf(key) });
+      near[key] = { land: lay('land'), clouds: now ? lay('clouds', { photo: now.photo, next: next?.photo, share, ours: Math.min(ours, now.wide, next?.wide ?? ours) }) : null, night: lay('night') };
+      leaned = true;
+    } else if (BARE.includes(key) && slopesOf(key)) near[key] = lay(key, { slopes: slopesOf(key) });
   }
-  /** Clouds come from photographs of the whole Earth, one for each day: { photo, map }. See days.js. */
-  let latest = null, // the last whole day, for whenever we look at the Earth of today
+  /** Clouds come from photographs of the whole Earth, one for each day: { photo, map, wide }, so many pixels wide. See days.js. */
+  const CLEAR = { photo: null, wide: ours, map: texture(gl, { data: new Uint8Array(4), width: 1, height: 1 }, { mip: false, format: [gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE] }) };
+  /** Where the satellite didn't look, or didn't work, its picture is black. This is how much of it is, from 0 to 1, for 12 degrees around a place. */
+  function gapsAround({ lat, lon }, image) {
+    const n = 16,
+      side = image.width / 30,
+      x = new OffscreenCanvas(n, n).getContext('2d');
+    x.drawImage(image, ((lon + 180) / 360) * image.width - side / 2, ((90 - lat) / 180) * image.height - side / 2, side, side, 0, 0, n, n);
+    const { data } = x.getImageData(0, 0, n, n);
+    let black = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] + data[i + 1] + data[i + 2] < 20) black++;
+    return black / (n * n);
+  }
+  let leaned = false, // were we close to the Earth in the last picture?
+    latest = null, // the last whole day, for whenever we look at the Earth of today
     passing = null; // the days of a storm that is being shown again: { now, next, share }
   const skies = () => passing ?? { now: latest, next: null, share: 0 };
   let sunTaken = Date.now(),
@@ -156,6 +169,7 @@ export async function makeStudio(gl) {
     near: key => near[key],
     fresh() {
       stale = galaxy.settling;
+      leaned = false;
       near = {};
       closer.tidy();
     },
@@ -178,22 +192,29 @@ export async function makeStudio(gl) {
       const image = await picture(url);
       if (latest) fill(gl, latest.map, image, WRAP);
       else latest = { map: texture(gl, image, WRAP) };
-      latest.photo = photo;
+      Object.assign(latest, { photo, wide: image.width });
       stale = true;
     },
-    /** The clouds of some other day, to be shown with `showDays` and let go with `dropDay`. */
-    async dayOf(photo, url) {
-      const image = await picture(url);
-      return { photo, map: texture(gl, image, WRAP) };
+    /** The clouds of some other day, to be shown with `showDays` and let go with `dropDay`. `gaps` says how much is missing around a place. */
+    async dayOf(photo, url, place) {
+      const image = await picture(url, { signal: AbortSignal.timeout(20e3) });
+      return { photo, wide: image.width, gaps: gapsAround(place, image), map: texture(gl, image, WRAP) };
     },
-    dropDay: day => gl.deleteTexture(day.map),
+    dropDay(day) {
+      if (day !== CLEAR && day !== latest) gl.deleteTexture(day.map);
+    },
+    /** A day without clouds, for when there is no photograph of one. */
+    clearSky: CLEAR,
+    /** The clouds that the Earth wears today, or null. */
+    today: () => latest,
     /** Show the clouds of other days: { now, next, share }, with `share` going from 0 to 1 while the next one takes over. Null for today's. */
     showDays(days) {
+      if (days && passing && days.now === passing.now && days.next === passing.next && days.share === passing.share) return;
       passing = days;
       stale = true;
     },
     /** Is all of a day here that we can see from where we are? Only for the one that was last shown as the next. */
-    wholeDay: day => closer.whole(day.photo),
+    wholeDay: day => !leaned || !day.photo || closer.whole(day.photo),
     /** Use the latest photographs of the Sun. The caption along the bottom is blacked out first. */
     async setSun(hotUrl, coolUrl, taken) {
       const [images] = await Promise.all([Promise.all([picture(hotUrl), picture(coolUrl)]), sunReady]);

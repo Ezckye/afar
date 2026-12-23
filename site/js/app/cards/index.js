@@ -138,7 +138,7 @@ export function speak() {
   const text = sayFor(state.pick),
     before = says.dataset.text ?? '';
   if (before === text) return;
-  says.ariaLive = (state.pick?.years && years().playing) || state.shake ? 'off' : 'polite'; // nobody wants to hear every number read out
+  says.ariaLive = (state.pick?.years && years().playing) || state.shake || state.days?.playing ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {
     says.textContent = text;

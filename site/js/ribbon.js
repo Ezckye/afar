@@ -39,6 +39,7 @@ export function makeRibbon(root, { onMove }) {
   let span = [-6 * HOUR, 18 * HOUR],
     fixed = null,
     now = Date.now(),
+    shown = now, // the moment under the hand
     show = { bands: [], bars: [], marks: [], clock: null },
     drawn = '';
   /** From when to when the strip reaches. */
@@ -46,6 +47,14 @@ export function makeRibbon(root, { onMove }) {
   input.addEventListener('input', () => {
     const [from, to] = reach();
     onMove(from + ((to - from) * input.value) / 1000);
+  });
+  input.addEventListener('keydown', e => {
+    const way = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+    if (!way || !show.ticks) return;
+    e.preventDefault(); // from one mark to the next
+    const times = show.ticks.map(([t]) => t),
+      next = way > 0 ? times.find(t => t > shown + HOUR) : times.findLast(t => t < shown - HOUR);
+    if (next) onMove(next);
   });
   const place = (t, width) => {
     const [from, to] = reach();
@@ -60,6 +69,19 @@ export function makeRibbon(root, { onMove }) {
       { since } = show,
       middle = place(now, w);
     let edge = -99;
+    if (show.ticks) {
+      for (const [t, text] of show.ticks) {
+        const a = place(t, w),
+          half = x.measureText(text).width / 2;
+        x.fillStyle = LINE;
+        x.fillRect(a - 0.5, y, 1, 4);
+        if (a - half < Math.max(0, edge + 10) || a + half > w) continue;
+        x.fillStyle = TEXT;
+        x.fillText(text, a - half, y + 17);
+        edge = a + half;
+      }
+      return;
+    }
     // Either times of day, or minutes since something happened.
     const [first, every] = since === undefined ? [Math.ceil((from - offset) / step) * step + offset, step] : [since, total > HOUR ? HOUR / 4 : HOUR / 12];
     for (let t = first; t < to; t += every) {
@@ -80,16 +102,20 @@ export function makeRibbon(root, { onMove }) {
   }
 
   return {
-    /** span: how far back and ahead of now it reaches, in ms. Or `fixed`: from when to when, with minutes counted from `since` if that is given. bands, bars and marks: what to draw. clock: how to write times. */
+    /**
+     * span: how far back and ahead of now it reaches, in ms. Or `fixed`: from when to when, with minutes counted from `since` if that is
+     * given, or with a mark at each of `ticks`: [time, text]. bands, bars and marks: what to draw. clock: how to write times.
+     */
     set(o) {
       if (o.span) span = o.span;
       fixed = o.fixed ?? null;
-      show = { bands: o.bands ?? [], bars: o.bars ?? [], marks: o.marks ?? [], clock: o.clock, since: o.since };
+      show = { bands: o.bands ?? [], bars: o.bars ?? [], marks: o.marks ?? [], clock: o.clock, since: o.since, ticks: o.ticks };
       drawn = '';
     },
     /** `at` is the time being shown, `real` the time it really is. */
     draw(at, real) {
       now = real;
+      shown = at;
       const w = canvas.clientWidth,
         h = canvas.clientHeight,
         ratio = Math.min(devicePixelRatio || 1, 2),

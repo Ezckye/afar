@@ -35,7 +35,7 @@ export const GREAT = [
       'On October 7, 2024, it turned from a hurricane like many others into one of the strongest that the Atlantic has ever seen, with an eye only 7 km wide.',
       'It had lost some of that by the time it reached Florida, but it brought at least 46 tornadoes, more than the state had ever had in one day.',
     ],
-    days: { '2024-10-07': 'No storm in the Gulf of Mexico has ever grown faster than this one today.', '2024-10-09': 'Tonight it comes ashore in Florida.' },
+    days: { '2024-10-07': 'No storm in the Gulf has ever grown this fast.', '2024-10-09': 'Tonight it comes ashore in Florida.' },
   },
   {
     key: 'bebinca-2024',
@@ -99,7 +99,7 @@ export const GREAT = [
       'It went straight over the small island of Barbuda, and left nineteen out of twenty buildings there damaged or destroyed. Then it followed the coast of Cuba, and turned north to Florida.',
       'It had company. From September 6 to 9, two more hurricanes turned beside it: Jose out in the Atlantic, and Katia in the Gulf of Mexico.',
     ],
-    days: { '2017-09-06': 'This morning it went over Barbuda.', '2017-09-08': 'Three hurricanes at once: Jose is behind it, and Katia is in the Gulf.', '2017-09-10': 'It reaches Florida.' },
+    days: { '2017-09-06': 'This morning it went over Barbuda.', '2017-09-08': 'Three hurricanes at once, with Jose and Katia.', '2017-09-10': 'It reaches Florida.' },
   },
   {
     key: 'katrina-2005',

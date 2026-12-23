@@ -1,7 +1,7 @@
 // The restless Earth: storms, earthquakes, volcanoes, icebergs and fires, as they are now. The plates of its crust, the waves of one
 // earthquake on their way around it and through it, and great storms of the past on their way across the sea.
 import { EARTH_R, bodyTurn, compass } from '../astro.js';
-import { add, apply, clamp, cross, dot, lerp, mul, slerp, smooth, sub, transpose, unit, DEG } from '../math.js';
+import { add, angle, apply, clamp, cross, dot, lerp, mul, slerp, smooth, sub, transpose, unit, DEG } from '../math.js';
 import { ANGLES, CORE, DEPTHS, INNER_CORE, arrival, wavesFrom } from '../inside.js';
 import { SLOW } from '../quakes.js';
 import { whereAt } from '../cyclones.js';
@@ -41,7 +41,7 @@ export function restlessLayer(studio) {
     },
     /** Dates along the way of the storm or iceberg that is open: { id, up, text }. */
     dates: [],
-    /** A great storm that is being shown again: { path, name }. */
+    /** A storm that is being shown again, and the moment it is at: { path, name, ms }. See app/cyclones.js. */
     story: null,
     /** The place under the mouse has its name on the map already. */
     pointed: null,
@@ -252,30 +252,40 @@ export function restlessLayer(studio) {
       if (spot) f.label({ id: 'date' + id, ...spot, text, kind: 'date', rank: 8, fade });
     }
   }
+  const upAt = ({ lat, lon }) => compass(lat, lon).up;
   const onGround = ({ at, radius, turn }, up) => add(at, mul(apply(turn, up), radius * 1.0016));
   /** The way of a storm, in the color of how strong it was. `end` is where it is now. */
   function track(lines, ball, path, end, alpha, width) {
     const points = [...path.map(([, lat, lon, knots]) => ({ lat, lon, knots })), ...(end ? [end] : [])];
     points.slice(1).forEach((b, i) => {
       const a = points[i];
-      lines.add(onGround(ball, compass(a.lat, a.lon).up), onGround(ball, compass(b.lat, b.lon).up), [...tint((a.knots + b.knots) / 2), alpha], { width });
+      lines.add(onGround(ball, upAt(a)), onGround(ball, upAt(b)), [...tint((a.knots + b.knots) / 2), alpha], { width });
     });
   }
-  /** A great storm of the past: its whole way, and a ring around it, so that nothing hides the clouds. */
+  /** A storm on its way, from its first day to its last. A ring goes around it, so that nothing hides the clouds. */
   function story(f, ball) {
-    const { path, name } = layer.story,
-      now = whereAt(path, f.ms),
+    const { path, name, ms } = layer.story,
+      now = whereAt(path, ms),
       lines = lineBatch(f.px.ratio),
       { at, turn } = ball,
-      up = compass(now.lat, now.lon).up,
+      up = upAt(now),
       way = apply(turn, up),
-      far = Math.hypot(...add(at, mul(way, ball.radius)));
-    track(lines, ball, path.filter(p => p[0] >= f.ms), null, 0.28 * ball.fade, 1.6); // where it is going
-    track(lines, ball, path.filter(p => p[0] <= f.ms), now, 0.95 * ball.fade, 2.6);
+      far = Math.hypot(...add(at, mul(way, ball.radius))),
+      ring = f.radiusFor(36, far),
+      /** Its way up to the ring, or from there on. */
+      part = sign => {
+        let t = ms;
+        while (t > path[0][0] && t < path.at(-1)[0] && angle(upAt(whereAt(path, t)), up) < (ring * 0.8) / ball.radius) t += sign * HOUR;
+        const rest = path.filter(p => (p[0] - t) * sign > 0),
+          { lat, lon, knots } = whereAt(path, t);
+        return (rest.length && (sign < 0 ? [...rest, [t, lat, lon, knots]] : [[t, lat, lon, knots], ...rest])) || [];
+      };
+    track(lines, ball, part(1), null, 0.28 * ball.fade, 1.6);
+    track(lines, ball, part(-1), null, 0.95 * ball.fade, 2.6);
     marks.drawLines(f, lines.list);
-    pins(f, { at, radius: ball.radius, pole: turn.map(row => row[2]) }, [...way, f.radiusFor(36, far), 1, 1, 1, 0.8 * ball.fade, RING, 0, 0, 0]);
+    pins(f, { at, radius: ball.radius, pole: turn.map(row => row[2]) }, [...way, ring, 1, 1, 1, 0.8 * ball.fade, RING, 0, 0, 0]);
     const spot = spotOn(f, up);
-    if (spot) f.label({ id: 'story', ...spot, text: name, kind: 'sign', rank: 26, on: true, fade: ball.fade, room: 8 });
+    if (spot) f.label({ id: 'story', ...spot, text: name, kind: 'sign', rank: 26, on: true, fade: ball.fade, room: 26 });
     for (const { id, up, text } of layer.dates) {
       const there = spotOn(f, up);
       if (there) f.label({ id: 'date' + id, ...there, text, kind: 'date', rank: 8, fade: ball.fade });

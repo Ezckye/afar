@@ -19,7 +19,7 @@ import { nameOfStorm } from './cards/showers.js';
 import { nextPeak } from './showers.js';
 import { SHOWERS, STORMS } from '../meteors.js';
 import { greatOnes } from './restless.js';
-import { inWords, whereAt } from '../cyclones.js';
+import { inWords, kindOf, peakOf, whereAt } from '../cyclones.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -31,7 +31,7 @@ let found = [],
 /** The pages about the restless Earth: what each is called, what it is about, and what else people may type for it. */
 const PAGES = {
   all: ['Happening on Earth', 'Storms, earthquakes, volcanoes, icebergs and fires', 'Natural disasters'],
-  storms: ['Storms', 'Hurricanes, typhoons and cyclones, right now', 'Hurricanes', 'Typhoons', 'Cyclones', 'Tropical storms'],
+  storms: ['Storms', 'Hurricanes, typhoons and cyclones, right now', 'Hurricanes', 'Typhoons', 'Cyclones', 'Tropical storms', 'Great storms'],
   earthquakes: ['Earthquakes', 'Where the Earth has shaken this week, and why there', 'Seismic waves', 'Tectonic plates'],
   volcanoes: ['Volcanoes', 'Which are erupting, and all the others', 'Eruptions'],
   icebergs: ['Icebergs', 'The giants that drift around Antarctica'],
@@ -115,6 +115,7 @@ export function search(text) {
   if (typed.length > 2) {
     for (const [topic, [name, what, ...ways]] of Object.entries(PAGES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.6, name, what, { now: topic });
     for (const c of state.nature?.storms ?? []) add(Math.max(fit(c.name, typed), fit(`Storm ${c.name}`, typed) - 0.5), c.over ? 2 : 3, c.name, c.over ? 'A tropical storm that ended lately' : upper(inWords(whereAt(c.path, Date.now()))), { cyclone: c });
+    for (const c of known.storms) add(Math.max(...[c.name, `${kindOf(whereAt(c.path, peakOf(c.path)[0]))} ${c.name}`, `${c.name} ${c.season}`].map(way => fit(way, typed))), 2.3, `${c.name}, ${c.season}`, `A great storm, day by day. ${c.line}`, { cyclone: c });
     for (const b of state.nature?.ice ?? []) add(Math.max(fit(b.name, typed), fit(b.name.replace(/^./, '$&-'), typed), fit(`Iceberg ${b.name}`, typed) - 0.5), 1.5 + (b.area ?? 0) / 1e4, b.name, 'Iceberg', { berg: b });
     for (const q of [...greatOnes(), ...(state.quakes ?? [])]) {
       const year = new Date(q.ms).getUTCFullYear();

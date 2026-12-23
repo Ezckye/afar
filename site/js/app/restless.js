@@ -6,6 +6,7 @@ import { fly, openCard } from './navigate.js';
 import { updateAddress } from './share.js';
 import { known, learn } from './know.js';
 import { askFires } from './nature.js';
+import { leaveDays, watchDays } from './cyclones.js';
 import { anglesOf, UPS } from '../camera.js';
 import { EARTH_R, bodyTurn, compass, planet } from '../astro.js';
 import { live } from '../feeds.js';
@@ -21,8 +22,9 @@ export const topicOf = (kind, value) =>
   kind === 'now' ? value : ({ quake: 'earthquakes', plate: 'earthquakes', cyclone: 'storms', berg: 'icebergs' }[kind] ?? (kind === 'landmark' && value.number ? 'volcanoes' : null));
 const GAP = 62 * RAD; // from the middle of the gap to its sides, as in scene/restless.js
 
-const upAt = place => compass(place.lat, place.lon).up;
-const turned = way => apply(bodyTurn('earth', time.ms), way);
+export const upAt = place => compass(place.lat, place.lon).up;
+/** The same, as the Earth is turned now. */
+export const turned = way => apply(bodyTurn('earth', time.ms), way);
 /** Straight along the ground from one place toward another, as a direction square to the way up at the first. */
 const toward = (from, to) => {
   const flat = sub(to, mul(from, dot(from, to)));
@@ -30,7 +32,7 @@ const toward = (from, to) => {
 };
 
 /** Come down over the ground, with a place in the middle. */
-const over = (way, radii, s, tilt = 0) => fly({ mode: 'world', focus: 'earth', up: 'earth', dist: EARTH_R * radii * (narrow() ? 1.5 : 1), ...anglesOf(UPS.earth, way), fov: 42, k: 0.42, aside: 1, roll: 0, tilt }, s);
+export const over = (way, radii, s, tilt = 0) => fly({ mode: 'world', focus: 'earth', up: 'earth', dist: EARTH_R * radii * (narrow() ? 1.5 : 1), ...anglesOf(UPS.earth, way), fov: 42, k: 0.42, aside: 1, roll: 0, tilt }, s);
 /** Where most of it burns, as the way up there: the place with the most fires around it. */
 function thickest(cells) {
   const wide = 10,
@@ -73,6 +75,7 @@ function asPhotographed(path) {
   setTime(ms, 1, null, 'earth');
 }
 export function showCyclone(c) {
+  if (c.great) return watchDays(c);
   asPhotographed(c.path);
   over(turned(upAt(whereAt(c.path, time.ms))), 1.7, 3);
   scene.restless.dates = datesAlong(c.path, DAY);
@@ -173,6 +176,7 @@ export function followWaves(fingers) {
 /** Something else is open now: `kind` and `value` say what. Stop the waves, and show the signs that belong to it. */
 export function turnTo(kind, value) {
   const { restless } = scene;
+  leaveDays();
   state.shake = null;
   restless.stop();
   restless.dates = [];

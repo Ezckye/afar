@@ -55,6 +55,7 @@
 <link rel="modulepreload" href="js/about/satellites.js">
 <link rel="modulepreload" href="js/app/beside.js">
 <link rel="modulepreload" href="js/app/controls.js">
+<link rel="modulepreload" href="js/app/cyclones.js">
 <link rel="modulepreload" href="js/app/eclipse.js">
 <link rel="modulepreload" href="js/app/journeys.js">
 <link rel="modulepreload" href="js/app/keep.js">
@@ -157,6 +158,7 @@
 
 <footer id="time">
   <div class="speeds" role="group" aria-label="Speed of time"></div>
+  <button class="play" data-do="playdays" hidden></button>
   <div class="ribbon"><canvas aria-hidden="true"></canvas><input type="range" min="0" max="1000" step="1" aria-label="Move through time"></div>
   <output class="clock"></output>
   <button class="now" data-do="now" aria-label="Back to now" hidden><span>Back to </span>now</button>
@@ -184,7 +186,7 @@
     <p><b>Eclipses</b> show today’s Sun behind the Moon. Close to its edge the corona is NOAA’s photo again, but nobody knows how it will look years from now, so its long streamers are invented. How red the Moon turns depends on the dust in our air. Here it is always the same. The clouds are yesterday’s, not those of that day.</p>
     <p><b>Shooting stars</b> are made up one by one. How many there are, how bright, how fast and from where is measured. It is what one person would see from a dark place, with the Moon’s light taken into account, but a shower can always surprise you. The thin lines they leave are there to show that they all come from one spot. When the clock races through a great storm, only some of them are drawn.</p>
     <p><b>Earthquakes</b> are this week’s, as the US Geological Survey reports them. When their waves get to a place follows from IASP91, a model of the inside of the Earth that seismologists use. The real ones can be a few seconds early or late, because the Earth is not the same everywhere. They are drawn far longer than they are. The colors of the inside are ours, since nobody has seen it.</p>
-    <p><b>Storms, volcanoes and icebergs</b> are marked with signs that are much larger than they are. The clouds are yesterday’s, so when you open a storm or an iceberg, the clock goes back to when they were photographed. Get close to an iceberg and the sign makes room for the real one, if there are no clouds over it. The dates and winds of storms can still be corrected later.</p>
+    <p><b>Storms, volcanoes and icebergs</b> are marked with signs that are much larger than they are. The clouds are yesterday’s, so when you open a storm or an iceberg, the clock goes back to when they were photographed. Get close to an iceberg and the sign makes room for the real one, if there are no clouds over it. The dates and winds of storms can still be corrected later. Great storms of the past are shown in real photographs, one for each day. There are none in between, so one day dissolves into the next.</p>
     <p><b>Fires</b> are spots of heat that satellites saw in the last full day. A large fire counts many times, and one under clouds or smoke may not count at all.</p>
     <p><b>The Milky Way</b> comes from Europe’s Gaia telescope, which has measured nearly two billion stars.</p>
     <p><b>The solar wind</b> is what blew past Earth over the last 27 days, wrapped back around the Sun. Orange is fast, blue is slow. It assumes the Sun has changed little since, so the far side is an educated guess.</p>
@@ -223,7 +225,7 @@
       <li>Earthquakes <span><a href="https://earthquake.usgs.gov/">US Geological Survey</a></span></li>
       <li>The inside of the Earth <span>IASP91, Kennett and Engdahl (1991)</span></li>
       <li>Plates of its crust <span><a href="https://doi.org/10.1029/2001GC000252">Peter Bird (2003)</a>, through <a href="https://github.com/fraxen/tectonicplates">Hugo Ahlenius, Nordpil</a>, ODC-By</span></li>
-      <li>Tropical storms <span>US National Hurricane Center and Joint Typhoon Warning Center, through <a href="https://eonet.gsfc.nasa.gov/">NASA EONET</a></span></li>
+      <li>Tropical storms <span>US National Hurricane Center and Joint Typhoon Warning Center, through <a href="https://eonet.gsfc.nasa.gov/">NASA EONET</a>. Those of the past: NOAA’s <a href="https://www.ncei.noaa.gov/products/international-best-track-archive">IBTrACS</a> and HURDAT2</span></li>
       <li>Volcanoes <span><a href="https://volcano.si.edu/">Global Volcanism Program</a>, Smithsonian Institution, with the US Geological Survey</span></li>
       <li>Icebergs <span><a href="https://usicecenter.gov/">US National Ice Center</a>, NASA EONET</span></li>
       <li>Fires <span>NASA’s Fire Information for Resource Management System (<a href="https://earthdata.nasa.gov/firms">FIRMS</a>), part of its Earth Observing System Data and Information System (EOSDIS)</span></li>

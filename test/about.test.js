@@ -234,6 +234,7 @@ test('every volcano has a description', () => {
 
 test('storms, icebergs and fires have something to say', () => {
   for (const { key, line, text, days } of cyclones.GREAT) for (const t of [line, ...text, ...Object.values(days)]) reads(t, key);
+  for (const { days } of cyclones.GREAT) for (const line of Object.values(days)) assert.ok(line.length < 60, `too long to be written over the picture: ${line}`);
   for (const t of [...cyclones.STORMS, ...cyclones.MEANS]) reads(t, 'storms');
   assert.equal(cyclones.MEANS.length, 6); // a tropical storm, and five steps of the scale
   for (const [name, text] of Object.entries(icebergs.STORIES)) {

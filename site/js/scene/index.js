@@ -255,6 +255,8 @@ export async function createScene(canvas) {
     dropDay: studio.dropDay,
     showDays: studio.showDays,
     wholeDay: studio.wholeDay,
+    clearSky: studio.clearSky,
+    today: studio.today,
     sharpenSky: studio.sharpenSky,
     setSun: studio.setSun,
     setAurora(grid) {
