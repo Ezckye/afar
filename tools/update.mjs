@@ -40,5 +40,8 @@ for (const [name, [job, ...files]] of Object.entries(JOBS)) {
   }
 }
 await tidy();
-if (failed.length) console.warn(`\nCould not refresh: ${failed.join(', ')}`);
+if (failed.length) {
+  const note = `Could not refresh: ${failed.join(', ')}. The last good copy is being used.`;
+  console.warn(process.env.GITHUB_ACTIONS ? `::warning::${note}` : `\n${note}`); // shows on the run's page
+}
 if (failed.length === (wanted.length || Object.keys(JOBS).length)) process.exit(1);
