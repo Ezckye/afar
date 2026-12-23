@@ -13,7 +13,11 @@ import { sayEclipse } from './eclipse.js';
 import { sayBeside } from './beside.js';
 import { sayYears } from './years.js';
 import { sayShower } from './showers.js';
-import { sayNow, sayQuake } from './restless.js';
+import { sayNow } from './restless.js';
+import { sayQuake } from './quakes.js';
+import { sayCyclone } from './cyclones.js';
+import { sayVolcano } from './volcanoes.js';
+import { sayBerg } from './ice.js';
 import { years } from '../years.js';
 
 const inside = $('#card .inside'),
@@ -108,7 +112,22 @@ const SAY = {
 };
 let speaking;
 const wording = text => text.replace(/\d[\d,.]*/g, '#');
-const sayFor = pick => (state.eclipse ? sayEclipse(state.eclipse) : state.shower ? sayShower(state.shower) : pick?.beside ? sayBeside(pick.beside) : pick?.years ? sayYears() : pick?.now ? sayNow() : pick?.quake ? sayQuake(pick.quake) : SAY[state.view]());
+/** For some of the things that can be open. The rest leave it to the view that they are in. */
+const SAY_OF = {
+  beside: sayBeside,
+  years: sayYears,
+  now: sayNow,
+  quake: sayQuake,
+  cyclone: sayCyclone,
+  berg: sayBerg,
+  landmark: m => (m.number ? sayVolcano(m) : ''),
+};
+function sayFor(pick) {
+  if (state.eclipse) return sayEclipse(state.eclipse);
+  if (state.shower) return sayShower(state.shower);
+  const [kind, value] = pick ? Object.entries(pick)[0] : [];
+  return (SAY_OF[kind] ?? SAY[state.view])(value);
+}
 /** Put the right sentence on the picture. */
 export function speak() {
   const visit = webbAt(time.ms),

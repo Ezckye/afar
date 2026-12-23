@@ -1,17 +1,24 @@
-// The restless Earth: the plates of its crust, this week's earthquakes, and the waves of one of them on their way around the Earth and through it.
+// The restless Earth: its storms, earthquakes, volcanoes, icebergs and fires, the plates of its crust, and the waves of one earthquake on their
+// way around it and through it.
 import { state, scene, changed, narrow } from './state.js';
-import { time, setTime, MIN } from './time.js';
+import { time, clock, setTime, DAY, MIN } from './time.js';
 import { fly, openCard } from './navigate.js';
 import { updateAddress } from './share.js';
 import { known, learn } from './know.js';
+import { askFires } from './nature.js';
 import { anglesOf, UPS } from '../camera.js';
 import { EARTH_R, bodyTurn, compass, planet } from '../astro.js';
 import { live } from '../feeds.js';
 import { SLOW, quakeFrom } from '../quakes.js';
-import { RAD, apply, cross, dot, len, mul, slerp, smooth, spin, sub, transpose, unit } from '../math.js';
+import { passOver, whereAt } from '../cyclones.js';
+import { RAD, add, apply, cross, dot, len, mul, slerp, smooth, spin, sub, transpose, unit } from '../math.js';
 
-/** What can be open while the Earth itself is what we look at, instead of the satellites. */
-const HERE = new Set(['now', 'quake', 'plate']);
+/**
+ * What is open belongs to a page about the Earth itself, or to none. While it does, we look at the Earth and not at the satellites, and see
+ * the signs of that page. The pages are in scene/signs.js.
+ */
+export const topicOf = (kind, value) =>
+  kind === 'now' ? value : ({ quake: 'earthquakes', plate: 'earthquakes', cyclone: 'storms', berg: 'icebergs' }[kind] ?? (kind === 'landmark' && value.number ? 'volcanoes' : null));
 const GAP = 62 * RAD; // from the middle of the gap to its sides, as in scene/restless.js
 
 const upAt = place => compass(place.lat, place.lon).up;
@@ -24,12 +31,77 @@ const toward = (from, to) => {
 
 /** Come down over the ground, with a place in the middle. */
 const over = (way, radii, s, tilt = 0) => fly({ mode: 'world', focus: 'earth', up: 'earth', dist: EARTH_R * radii * (narrow() ? 1.5 : 1), ...anglesOf(UPS.earth, way), fov: 42, k: 0.42, aside: 1, roll: 0, tilt }, s);
-/** All of this week's, as seen from over the visitor's place. */
-export function showNow() {
+/** Where most of it burns, as the way up there: the place with the most fires around it. */
+function thickest(cells) {
+  const wide = 10,
+    bins = new Map();
+  for (const { lat, lon, count } of cells) {
+    const key = `${Math.floor(lat / wide)},${Math.floor(lon / wide)}`;
+    bins.set(key, (bins.get(key) ?? 0) + count);
+  }
+  const list = [...bins].map(([key, count]) => {
+      const [lat, lon] = key.split(',').map(v => (+v + 0.5) * wide);
+      return { up: upAt({ lat, lon }), count };
+    }),
+    around = up => list.reduce((sum, b) => sum + b.count * Math.max(0, dot(up, b.up) - 0.4), 0);
+  const best = list.reduce((a, b) => (around(b.up) > around(a.up) ? b : a));
+  return unit(list.filter(b => dot(b.up, best.up) > 0.75).reduce((sum, b) => add(sum, mul(b.up, b.count)), [0, 0, 0]));
+}
+/** What to look at on each page: the way up there, and from how many radii. Without one we start from over the visitor's place. */
+const LOOK = {
+  storms() {
+    const [c] = state.nature?.storms ?? [];
+    return c && [upAt(whereAt(c.path, time.ms)), 3];
+  },
+  icebergs: () => [upAt({ lat: -76, lon: state.place.lon }), 2.7],
+  fires: () => state.fires && [thickest(state.fires.cells), 3],
+};
+export function showNow(topic) {
+  const [up, radii] = LOOK[topic]?.() ?? [];
+  if (up) return over(turned(up), radii, 3);
   const { lon, lat } = anglesOf(UPS.earth, turned(upAt(state.place)));
   fly({ mode: 'world', focus: 'earth', up: 'earth', dist: EARTH_R * (narrow() ? 5.6 : 3.3), lon, lat: lat * 0.5, fov: 42, k: 0.42, aside: 1, roll: 0 }, 3);
 }
+/** Look again, now that what the page is about has arrived. */
+export const showLate = topic => state.pick?.now === topic && showNow(topic);
 export const showQuake = q => over(turned(upAt(q)), 2.7, 3);
+/** Back to when a satellite photographed a storm or an iceberg, early in the afternoon there. Then it is where its picture shows it. */
+function asPhotographed(path) {
+  const day = Date.parse(live.cloudDate(1));
+  let ms = day + DAY / 2;
+  for (let i = 0; i < 4; i++) ms = passOver(day, whereAt(path, ms).lon); // it moves while we look for it
+  setTime(ms, 1, null, 'earth');
+}
+export function showCyclone(c) {
+  asPhotographed(c.path);
+  over(turned(upAt(whereAt(c.path, time.ms))), 1.7, 3);
+  scene.restless.dates = datesAlong(c.path, DAY);
+}
+export function showBerg(b) {
+  const long = b.path.at(-1)[0] - b.path[0][0],
+    now = upAt(whereAt(b.path, time.ms)),
+    before = upAt(whereAt(b.path, time.ms - 400 * DAY)); // leave room for some of its way
+  asPhotographed(b.path);
+  over(turned(unit(add(mul(now, 2), before))), 1.75, 3);
+  scene.restless.dates = datesAlong(b.path, long > 500 * DAY ? null : 30 * DAY);
+}
+/** Go down to the iceberg that is open, low enough to see it in yesterday's photograph. */
+export function lookCloser() {
+  const place = whereAt(state.pick.berg.path, time.ms);
+  if (time.live) asPhotographed(state.pick.berg.path);
+  fly({ mode: 'world', focus: 'earth', up: 'earth', dist: EARTH_R * (narrow() ? 1.18 : 1.12), fov: 42, k: 0.42, aside: 1, roll: 0, turn: place.lat < -72 ? 180 : 0 }, 4, turned(upAt(place)));
+}
+/** Dates to write along a path: every day at noon, or every new year if `step` is null. */
+function datesAlong(path, step) {
+  const [first] = path[0],
+    [last] = path.at(-1),
+    dates = [],
+    put = (ms, text) => dates.push({ id: String(ms), up: upAt(whereAt(path, ms)), text });
+  if (step) for (let ms = Math.ceil(first / DAY) * DAY + DAY / 2; ms < last - step / 3; ms += step) put(ms, clock.short(ms));
+  else
+    for (let year = new Date(first).getUTCFullYear() + 1, ms; (ms = Date.UTC(year)) < last; year++) put(ms, String(year));
+  return dates;
+}
 /** A plate, from high enough to see all of it, and straight down, where the camera would lean toward the horizon. */
 export async function showPlate(code) {
   const { pick } = state;
@@ -98,8 +170,12 @@ export function followWaves(fingers) {
   ride(0);
   Object.assign(w, { at: time.ms, last: [camera.view.lon, camera.view.lat] });
 }
-export function leaveWaves(kind) {
+/** Something else is open now: `kind` and `value` say what. Stop the waves, and show the signs that belong to it. */
+export function turnTo(kind, value) {
+  const { restless } = scene;
   state.shake = null;
-  scene.restless.stop();
-  scene.restless.on = HERE.has(kind);
+  restless.stop();
+  restless.dates = [];
+  restless.topic = topicOf(kind, value);
+  if (restless.topic === 'all' || restless.topic === 'fires') askFires(() => showLate('fires'));
 }

@@ -207,6 +207,24 @@ Those of Jupiter come from Stellarium too, Copyright (C) 2018 Fabien Chereau, GP
 https://github.com/CelestiaProject/Celestia, GPL-2.0-or-later.
 
 
+=== Volcanoes (site/data/volcanoes.json and volcano-texts.json, and the weekly report in earth.json) ===
+Global Volcanism Program, Smithsonian Institution, https://volcano.si.edu/, CC0. The lists were read from the R package volcanoes 0.1.1,
+https://github.com/moderndive/volcanoes, Copyright (c) 2026 Chester Ismay, MIT License, and are shortened by tools/make-volcanoes.py.
+The weekly report is made by the Smithsonian and the US Geological Survey.
+
+
+=== Storms, icebergs and fires (site/data/earth.json, cyclones.json, fires.json and fires.bin) ===
+Storms and the ways of icebergs: NASA's Earth Observatory Natural Event Tracker (EONET), https://eonet.gsfc.nasa.gov/, which has them from
+the US National Hurricane Center, the Joint Typhoon Warning Center and the US National Ice Center, https://usicecenter.gov/, where the
+sizes of the icebergs are from.
+Fires: We acknowledge the use of data from NASA's Fire Information for Resource Management System (FIRMS)
+(https://earthdata.nasa.gov/firms), part of NASA's Earth Observing System Data and Information System (EOSDIS).
+Great storms of the past: HURDAT2, US National Hurricane Center, https://www.nhc.noaa.gov/data/#hurdat, public domain, and IBTrACS,
+https://www.ncei.noaa.gov/products/international-best-track-archive, by K. R. Knapp, M. C. Kruk, D. H. Levinson, H. J. Diamond and
+C. J. Neumann, 2010, https://doi.org/10.1175/2009BAMS2755.1, and J. Gahtan, K. R. Knapp, C. J. Schreck, H. J. Diamond, J. P. Kossin and
+M. C. Kruk, 2024, version 4r01, https://doi.org/10.25921/82ty-9e16.
+
+
 === Spacecraft up close (site/models) ===
 NASA 3D Resources, https://github.com/nasa/NASA-3D-Resources, free to use and without copyright, under NASA's guidelines for images and
 media, https://www.nasa.gov/nasa-brand-center/images-and-media. Reduced and packed by tools/make-models.mjs.

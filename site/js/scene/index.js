@@ -20,7 +20,8 @@ import { restlessLayer } from './restless.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 
 const ALL = new Array(8).fill(1);
-const siteOf = (place, ms) => standing(place, ms).site;
+const siteOf = (place, ms) => standing(place, ms).site,
+  isCity = m => m.kind === 'city';
 
 export async function createScene(canvas) {
   const gl = openGL(canvas);
@@ -178,7 +179,7 @@ export async function createScene(canvas) {
       else {
         const there = worlds.draw(f, t, far);
         worlds.drawPaths(f, t);
-        names.only = t.key === 'earth' && restless.on ? 'city' : null;
+        names.only = t.key === 'earth' && restless.on ? isCity : null;
         if (there && t.size > 200 && named(t)) names.draw(f, t.key, t, { fade: f.space * (t.key === 'earth' ? 1 - restless.open : 1), chosen: chosen?.landmark });
         if (there && t.key === 'earth' && t.size > 60) drawAroundEarth(f, t, chosen);
       }
@@ -196,6 +197,7 @@ export async function createScene(canvas) {
     if (radius && chosen?.eclipse?.kind === 'sun') eclipse.drawOnEarth(f, { at, radius }, chosen.eclipse, f.space);
     atHome = lately ? { at } : null;
     if (near <= 0) return;
+    restless.pointed = names.pointed;
     if (radius) restless.draw(f, { at, radius }, { chosen, fade: near });
     const plenty = 1 - restless.fade, // when the Earth itself is what we look at, the satellites make way
       pin = (place, label) => {
@@ -229,7 +231,7 @@ export async function createScene(canvas) {
     beside,
     restless,
     place: null,
-    /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site }, { landmark }, { beside }, { quake }, { plate } or { inSky }. */
+    /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site }, { landmark }, { beside }, { quake }, { cyclone }, { berg }, { plate } or { inSky }. */
     chosen: null,
     /** How much of the picture the card hides, as shares of its width and height. */
     cover: { right: 0, bottom: 0 },
@@ -249,6 +251,10 @@ export async function createScene(canvas) {
     render,
     touch: studio.touch,
     setClouds: studio.setClouds,
+    dayOf: studio.dayOf,
+    dropDay: studio.dropDay,
+    showDays: studio.showDays,
+    wholeDay: studio.wholeDay,
     sharpenSky: studio.sharpenSky,
     setSun: studio.setSun,
     setAurora(grid) {
@@ -299,8 +305,8 @@ export async function createScene(canvas) {
     pick(x, y, reach) {
       if (!last || camera.flying) return null;
       if (last.by > 0.5) return beside.pick(x, y, reach);
-      const shaken = last.space > 0.9 && restless.pick(last, x, y, reach);
-      if (shaken) return shaken;
+      const sign = last.space > 0.9 && restless.pick(last, x, y, reach);
+      if (sign) return sign;
       if (atHome && restless.fade < 0.5 && (last.ground > 0.9 || (last.space > 0.9 && last.dist < 4e5))) {
         const i = satellites.pick(last, atHome.at, x, y, reach);
         if (i !== null) return { sat: i };
@@ -329,11 +335,11 @@ export async function createScene(canvas) {
     },
     /** Where something that was picked is on the screen now, with its radius if it is a ball. Null if it can't be seen. */
     spotOf(picked) {
-      const { sat, world, inSky, landmark, part, quake, plate } = picked;
+      const { sat, world, inSky, landmark, part, quake, cyclone, berg, plate } = picked;
       if (!last || camera.flying) return null;
       if (part) return beside.spotOf(part);
       if (landmark) return names.spotOf(last, landmark);
-      if (quake || plate) return restless.spotOf(last, picked);
+      if (quake || cyclone || berg || plate) return restless.spotOf(last, picked);
       if (sat !== undefined) return atHome && satellites.spotOf(last, atHome.at, sat);
       if (inSky) return worlds.inSky.find(w => w.key === inSky) ?? null;
       if (world === undefined) return last.sky > 0.9 ? sky.spotOf(last, picked) : null;

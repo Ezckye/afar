@@ -147,6 +147,8 @@ export const compassWord = az =>
   ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'][
     Math.round(az / 45) % 8
   ];
+/** "1st", "22nd", "113th" */
+export const ordinal = n => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 /** Finish a sentence, unless it already ends in "p.m." */
 export const stop = text => (text.endsWith('.') ? text : text + '.');
 export const upper = text => text[0].toUpperCase() + text.slice(1);

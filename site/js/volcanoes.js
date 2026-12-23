@@ -1,8 +1,11 @@
 // Volcanoes: what the Smithsonian's lists and weekly reports say about them.
 
-/** What tools/make-volcanoes.py packed, a row for each. `high` is in meters, and years before Christ are negative. */
+/**
+ * What tools/make-volcanoes.py packed, a row for each: how `high` it is in meters, or how deep under the sea with a minus, the year it `last`
+ * erupted, and the `largest` eruption that we know of, on a scale to 8, with its year. Years before Christ are negative.
+ */
 export const volcanoesFrom = ({ volcanoes }) =>
-  volcanoes.map(([number, name, where, lat, lon, high, kind, last, size, year]) => ({ number, name, where, lat, lon, high, kind, last, size, year }));
+  volcanoes.map(([number, name, where, lat, lon, high, form, last, largest, largestIn]) => ({ number, name, where, lat, lon, high, form, last, largest, largestIn }));
 
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: '’', nbsp: ' ', deg: '°', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ndash: '–', mdash: ', ' },
   decode = s => s.replace(/&(#x?)?(\w+);/g, (all, code, name) => (code ? String.fromCodePoint(parseInt(name, code === '#' ? 10 : 16)) : (NAMED[name] ?? all)));
@@ -20,6 +23,15 @@ export function beginning(text, most) {
     out = `${out} ${sentence}`.trim();
   }
   return out;
+}
+
+/** When that was, in a sentence: “in 1707”, “around the year 850” or “about 7,700 years ago”. */
+export function yearWords(year, now = new Date().getUTCFullYear()) {
+  if (year > 1500) return `in ${year}`;
+  if (year > 100) return `around the year ${year}`;
+  const ago = now - year,
+    step = ago > 1000 ? 100 : 10;
+  return `about ${(Math.round(ago / step) * step).toLocaleString('en')} years ago`;
 }
 
 /** The Smithsonian's weekly report: which volcanoes did something, and what. `until` is the last day of that week. */

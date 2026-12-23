@@ -5,7 +5,8 @@ import { go, turnWithPass } from './app/navigate.js';
 import { followEclipse } from './app/eclipse.js';
 import { followYears } from './app/years.js';
 import { followShower } from './app/showers.js';
-import { followWaves } from './app/restless.js';
+import { followWaves, showLate } from './app/restless.js';
+import { renew, useNature } from './app/nature.js';
 import { openAddress } from './app/share.js';
 import { planPasses } from './app/tonight.js';
 import { showStorms } from './app/replay.js';
@@ -22,6 +23,7 @@ import { KINDS } from './about/satellites.js';
 import { local, live, repeat, json } from './feeds.js';
 import { LOOPERS, makeFleet, addLoopers, stranger, aimOf } from './craft.js';
 import { isConnected } from './dsn.js';
+import { photosOf, wholeEarth } from './days.js';
 import { rememberOwners } from './orbits.js';
 import { mergePhotos } from './photos.js';
 import { windMap } from './storm.js';
@@ -330,8 +332,13 @@ function connect() {
     scene.setAurora(d.grid);
   });
   feed('earthquakes', live.quakes, 5, d => {
-    state.quakes = scene.restless.quakes = d;
-    scene.touch();
+    state.quakes = renew(state.quakes, d);
+    scene.restless.set('quakes', state.quakes);
+  });
+  feed('news from Earth', local.earth, 60, d => {
+    const late = !state.nature;
+    useNature(d);
+    if (late) showLate('storms');
   });
   feed('eruptions', live.storms, 90, d => {
     const all = new Map([...state.storms, ...d].map(s => [s.id, s]));
@@ -345,9 +352,9 @@ function connect() {
     () => {},
   );
   const clouds = async back => {
-    const date = live.cloudDate(back);
-    await scene.setClouds(live.earth(date, 2048), date);
-    if (roomy) await scene.setClouds(live.earth(date, 4096), date); // that was quick, this is sharp
+    const [photo] = photosOf(live.cloudDate(back));
+    await scene.setClouds(photo, wholeEarth(photo, 2048));
+    if (roomy) await scene.setClouds(photo, wholeEarth(photo, 4096)); // that was quick, this is sharp
   };
   setTimeout(
     () =>

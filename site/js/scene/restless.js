@@ -1,15 +1,18 @@
-// The restless Earth: the plates of its crust, where it has shaken lately, and the waves of one earthquake on their way around it and through it.
-import { bodyTurn, compass } from '../astro.js';
+// The restless Earth: storms, earthquakes, volcanoes, icebergs and fires, as they are now. The plates of its crust, the waves of one
+// earthquake on their way around it and through it, and great storms of the past on their way across the sea.
+import { EARTH_R, bodyTurn, compass } from '../astro.js';
 import { add, apply, clamp, cross, dot, lerp, mul, slerp, smooth, sub, transpose, unit, DEG } from '../math.js';
 import { ANGLES, CORE, DEPTHS, INNER_CORE, arrival, wavesFrom } from '../inside.js';
 import { SLOW } from '../quakes.js';
+import { whereAt } from '../cyclones.js';
 import { gapAlong } from '../gl/shake.js';
+import { RING } from '../gl/pins.js';
+import { lineBatch } from './frame.js';
+import { SIGNS, TOPICS, tint } from './signs.js';
 
 const R = 6371,
   HOUR = 36e5,
-  OPEN = (62 * Math.PI) / 180, // how far the gap opens to either side
-  FRESH = [1, 0.36, 0.16],
-  OLDER = [1, 0.72, 0.4];
+  OPEN = (62 * Math.PI) / 180; // how far the gap opens to either side
 /** The edges of the plates, by what they do there: move apart, slide past each other, or push together. */
 export const EDGES = [
   [0.36, 0.72, 1],
@@ -18,20 +21,30 @@ export const EDGES = [
 ];
 
 export function restlessLayer(studio) {
-  const { globe, pins, seams } = studio;
+  const { globe, pins, seams, embers, draw: marks } = studio;
   let last = null, // where the Earth was in the last picture: { at, radius, turn }
     before = 0,
     signs = 1, // the marks on the ground, which make way for the waves
     numbers = new Map(), // of the plates, for the graphics card
     names = []; // of the large ones: { code, text, up }
+  const things = Object.fromEntries(Object.keys(SIGNS).map(kind => [kind, []])), // of each kind, the most important first: { what, i, up }
+    fades = {}; // how far each kind has faded in, from 0 to 1
 
   const layer = {
-    /** Shown instead of the satellites. `fade` follows it, from 0 to 1. */
-    on: false,
+    /** Which page about the Earth itself we are on, shown instead of the satellites. See TOPICS in signs.js. `fade` follows it, from 0 to 1. */
+    topic: null,
     fade: 0,
-    quakes: [],
-    /** What is on the ground: { quakes, edges }. */
-    shown: { quakes: true, edges: true },
+    /** What the visitor wants to see, on the page that shows a little of everything, and whether to draw the edges of the plates. */
+    shown: { quakes: true, edges: true, storms: true, volcanoes: true, ice: true, fires: true },
+    get on() {
+      return !!layer.topic;
+    },
+    /** Dates along the way of the storm or iceberg that is open: { id, up, text }. */
+    dates: [],
+    /** A great storm that is being shown again: { path, name }. */
+    story: null,
+    /** The place under the mouse has its name on the map already. */
+    pointed: null,
     /** See plates.js. Null until they are here. */
     plates: null,
     /** The one whose waves we are watching: { q, up, middle, toward, cut }. All its directions are in the Earth's own axes. */
@@ -46,6 +59,16 @@ export function restlessLayer(studio) {
       numbers = new Map([...plates.byCode.keys()].map((code, i) => [code, i]));
       names = Object.entries(spots).map(([code, [lat, lon]]) => nameOf(code, compass(lat, lon).up));
       seams.set(plates.edges.flatMap(e => e.points.slice(1).flatMap((p, i) => [...e.points[i], ...p, e.kind, numbers.get(e.left), numbers.get(e.right)])));
+      studio.touch();
+    },
+    /** All there is of one kind, the most important first. */
+    set(kind, list) {
+      things[kind] = list.map((what, i) => ({ what, i, up: SIGNS[kind].moves ? null : SIGNS[kind].up(what) }));
+      studio.touch();
+    },
+    /** Fires, as { lat, lon, heat }. */
+    setFires(cells) {
+      embers.set(cells.flatMap(({ lat, lon, heat }) => [...compass(lat, lon).up, heat]));
       studio.touch();
     },
     /** Start the waves of an earthquake. `side` points to the middle of the gap and `toward` to the visitor, both square to the way up there. */
@@ -79,11 +102,16 @@ export function restlessLayer(studio) {
       const dt = f.calm ? 1 : clamp(f.seconds - before, 0, 0.1);
       before = f.seconds;
       const ease = (now, to, pace) => (Math.abs(to - now) < 0.002 ? to : now + (to - now) * Math.min(1, dt * pace)),
-        was = [layer.fade, layer.open, signs];
+        all = () => [layer.fade, layer.open, signs, ...Object.values(fades)],
+        was = all();
       layer.fade = ease(layer.fade, layer.on ? 1 : 0, 4);
       layer.open = ease(layer.open, layer.show?.cut ? 1 : 0, 2.4);
-      signs = ease(signs, layer.show ? 0 : 1, 5);
-      if (was.some((v, i) => v !== [layer.fade, layer.open, signs][i])) studio.touch();
+      signs = ease(signs, layer.show || layer.story ? 0 : 1, 5);
+      for (const kind of TOPICS.all.concat('edges')) {
+        const wanted = layer.shown[kind] || (layer.topic !== 'all' && kind !== 'edges'); // a page of its own is about nothing else
+        fades[kind] = ease(fades[kind] ?? 0, TOPICS[layer.topic]?.includes(kind) && wanted ? 1 : 0, 4);
+      }
+      if (all().some((v, i) => v !== was[i])) studio.touch();
     },
     /** `at` and `radius` are the Earth's in this frame, in drawing units. `chosen` is what is open in the card. */
     draw(f, { at, radius }, { chosen, fade }) {
@@ -92,26 +120,34 @@ export function restlessLayer(studio) {
       last = { at, radius, turn };
       if (fade <= 0) return;
       const there = fade * layer.fade * signs;
-      if (there > 0 && layer.shown.edges && layer.plates) edges(f, ball, chosen?.plate, there);
-      if (there > 0 && layer.shown.quakes) shaken(f, ball, chosen?.quake, there);
+      if (there > 0) {
+        if (fades.edges > 0 && layer.plates) edges(f, ball, chosen?.plate, there * fades.edges);
+        if (fades.fires > 0) embers.draw(f, ball, there * fades.fires * (isOwn('fires') ? 1 : 0.6)); // there are thousands, so among the rest they stay quiet
+        paths(f, ball, chosen, there);
+        for (const kind of Object.keys(SIGNS)) if (fades[kind] > 0) putDown(f, kind, chosen, there * fades[kind]);
+        pins(f, { at, radius, pole: turn.map(row => row[2]) }, list);
+        list = [];
+      }
       if (layer.show) waves(f, ball);
+      if (layer.story) story(f, ball);
     },
-    /** What is under a point of the picture: an earthquake, or the ground of a plate. */
+    /** What is under a point of the picture: a storm, an earthquake, a volcano or an iceberg. */
     pick(f, x, y, reach) {
-      if (!last || layer.fade < 0.5 || layer.show) return null;
+      if (!last || layer.fade < 0.5 || layer.show || layer.story) return null;
       let best = null,
         least = reach;
-      if (layer.shown.quakes)
-        for (const q of layer.quakes) {
-          const on = spotOn(f, compass(q.lat, q.lon).up),
-            off = on && Math.hypot(on.x - x, on.y - y) - sizeOf(q) * 0.25;
-          if (on && off < least) [best, least] = [q, off];
-        }
-      return best && { quake: best };
+      for (const [kind, { size, solid, opens }] of Object.entries(SIGNS))
+        if (fades[kind] > 0.5)
+          for (const thing of things[kind]) {
+            const on = isHere(kind, thing) && spotOn(f, upOf(kind, thing, f.ms)),
+              off = on && Math.hypot(on.x - x, on.y - y) - size(thing.what, f.ms) * solid * 0.6;
+            if (on && off < least) [best, least] = [opens(thing.what), off];
+          }
+      return best;
     },
     /** The plate under a point of the picture. */
     pickPlate(f, x, y) {
-      if (!last || layer.fade < 0.5 || layer.show || !layer.shown.edges || !layer.plates) return null;
+      if (!last || layer.show || !(fades.edges > 0.5) || !layer.plates) return null;
       const { at, radius, turn } = last,
         ray = f.ray(x, y),
         ahead = dot(at, ray),
@@ -122,10 +158,11 @@ export function restlessLayer(studio) {
       return { plate: layer.plates.under({ lat: Math.asin(c) * DEG, lon: Math.atan2(b, a) * DEG }) };
     },
     pressed: null, // where that was
-    /** Where an earthquake is on the screen, or the ground that was pointed at. */
-    spotOf(f, { quake, plate }) {
+    /** Where one of these things is on the screen, or the ground that was pointed at. */
+    spotOf(f, { quake, cyclone, berg, plate }) {
       if (!last) return null;
-      if (quake) return spotOn(f, compass(quake.lat, quake.lon).up);
+      const what = quake ?? cyclone ?? berg;
+      if (what) return spotOn(f, SIGNS[quake ? 'quakes' : cyclone ? 'storms' : 'ice'].up(what, f.ms));
       const on = plate && layer.pressed && spotOn(f, layer.pressed);
       return on && { ...on, size: 14 };
     },
@@ -138,9 +175,6 @@ export function restlessLayer(studio) {
       p = add(at, mul(way, radius));
     return dot(p, way) < -0.1 * Math.hypot(...p) ? f.screen(p) : null;
   }
-  /** Half the width of an earthquake's sign, in CSS pixels. Its ring is 0.4 times that. */
-  const sizeOf = q => 9 + 9 * Math.max(0, q.mag - 4) ** 1.5;
-
   const nameOf = (code, up) => ({ code, text: `${layer.plates.byCode.get(code).name} Plate`, up });
   function edges(f, ball, chosen, fade) {
     seams.draw(f, ball, { colors: EDGES, chosen: numbers.get(chosen) ?? -1, fade });
@@ -151,23 +185,101 @@ export function restlessLayer(studio) {
       if (on) f.label({ id: 'plate' + code, ...on, text, kind: 'plate', rank: mine ? 25 : 3.4, on: mine, fade: fade * (chosen && !mine ? 0.7 : 1), act: { plate: code } });
     }
   }
-  function shaken(f, { at, radius, turn }, chosen, fade) {
-    const now = Date.now(),
-      list = [];
-    for (const [i, q] of layer.quakes.entries()) {
-      const up = compass(q.lat, q.lon).up,
+  const isHere = (kind, { what }) => SIGNS[kind].here?.(what, isOwn(kind)) ?? true,
+    /** Is this the page about them? */
+    isOwn = kind => layer.topic !== 'all' && !!TOPICS[layer.topic]?.includes(kind),
+    upOf = (kind, thing, ms) => thing.up ?? SIGNS[kind].up(thing.what, ms),
+    /** Is this what is open in the card? */
+    isOpen = (chosen, what) => !!chosen && Object.values(chosen).includes(what);
+  let list = []; // what goes to pins.js
+  /** Put down all signs of one kind, with their names. */
+  function putDown(f, kind, chosen, fade) {
+    const { at, radius, turn } = last,
+      { kind: sign, size, solid, real, look, name, rank, id, opens } = SIGNS[kind],
+      own = isOwn(kind),
+      when = { ms: f.ms, now: Date.now(), seconds: f.calm ? 0.8 : f.seconds },
+      close = own && f.dist < 1.3 * EARTH_R, // there is room for every name
+      { quake } = chosen ?? {},
+      old = kind === 'quakes' && quake && !things.quakes.some(t => t.what === quake); // one from the history books
+    let alive = false;
+    for (const thing of old ? [{ what: quake, i: 0 }, ...things.quakes] : things[kind]) {
+      if (!isHere(kind, thing)) continue;
+      const { what, i } = thing,
+        up = upOf(kind, thing, f.ms),
         way = apply(turn, up),
-        far = Math.hypot(...add(at, mul(way, radius))),
-        fresh = clamp(1.15 - (now - q.ms) / HOUR / 30),
-        beat = f.calm ? 0.35 : (f.seconds * 0.45 + q.lon * 0.37 + 100) % 1,
-        color = OLDER.map((v, i) => lerp(v, FRESH[i], fresh)),
-        strong = clamp((q.mag - 4.4) / 1.6);
-      list.push(...way, f.radiusFor(sizeOf(q), far), ...color, fade * lerp(0.5, 1, Math.max(strong, fresh)) * (q === chosen ? 1 : 0.92), 0, fresh, beat, 0);
-      const on = (q === chosen || q.mag >= 5.5 || i < 8) && spotOn(f, up);
-      if (on) f.label({ id: 'quake' + q.id, ...on, text: `${q.mag.toFixed(1)} ${q.name}`, kind: 'quake', rank: q === chosen ? 26 : 4 + q.mag, on: q === chosen, fade, room: Math.max(0, sizeOf(q) * 0.4 - 5), act: { quake: q } });
+        p = add(at, mul(way, radius)),
+        far = Math.hypot(...p);
+      if (dot(p, way) > -0.02 * far) continue; // on the far side
+      const mine = isOpen(chosen, what),
+        half = size(what, f.ms),
+        itself = real ? (real(what) / EARTH_R) * radius : 0,
+        wide = f.pixels(itself, far),
+        ring = wide > half * 1.5,
+        { color, alpha = 1, fresh = 0, pulse = 0, turn: turned = 0 } = look(what, { ...when, i });
+      alive ||= fresh > 0 || (turned !== 0 && kind === 'storms');
+      const ground = kind === 'volcanoes'; // seen up close, there is something to see there
+      if (ring) list.push(...way, itself / 0.8, ...color, fade * alpha, RING, 0, 0, 0);
+      else if (!(mine && ground)) list.push(...way, f.radiusFor(half, far), ...color, fade * alpha, sign, fresh, pulse, turned);
+      const text = mine || name(what, own, i, close),
+        on = text && !(ground && (mine || what === layer.pointed)) && spotOn(f, up); // the map writes the name of a place that is open
+      if (on) f.label({ id: id(what), ...on, text: mine ? name(what, true, 0, true) : text, kind: 'sign', rank: mine ? 26 : rank(what, i), on: mine, fade, room: Math.max(0, (ring ? wide : half * solid) - 5), act: opens(what) });
     }
-    pins(f, { at, radius, pole: turn.map(row => row[2]) }, list);
-    if (layer.quakes.some(q => now - q.ms < 34 * HOUR) && !f.calm) studio.touch(); // their rings keep spreading
+    if (alive && !f.calm) studio.touch(); // something in them moves
+  }
+  /** Where storms and icebergs came from. */
+  function paths(f, ball, chosen, fade) {
+    const lines = lineBatch(f.px.ratio),
+      open = chosen?.cyclone ?? chosen?.berg;
+    if (fades.storms > 0)
+      for (const { what } of things.storms) {
+        if (!isHere('storms', { what })) continue;
+        const mine = what === open;
+        track(lines, ball, what.path.filter(p => p[0] <= f.ms && (isOwn('storms') || p[0] > f.ms - 60 * HOUR)), whereAt(what.path, f.ms), fade * fades.storms * (mine ? 1 : open ? 0.35 : isOwn('storms') ? 0.8 : 0.45), mine ? 3 : 2);
+      }
+    if (fades.ice > 0 && isOwn('ice'))
+      for (const { what } of things.ice) {
+        const mine = what === open;
+        lines.path(
+          what.path.map(([, lat, lon]) => onGround(ball, compass(lat, lon).up)),
+          t => [0.72, 0.9, 1, fade * fades.ice * (mine ? lerp(0.35, 1, t) : open ? 0.12 : lerp(0.05, 0.5, t))],
+          { width: mine ? 2.4 : 1.4 },
+        );
+      }
+    marks.drawLines(f, lines.list);
+    if (!open) return;
+    for (const { id, up, text } of layer.dates) {
+      const spot = spotOn(f, up);
+      if (spot) f.label({ id: 'date' + id, ...spot, text, kind: 'date', rank: 8, fade });
+    }
+  }
+  const onGround = ({ at, radius, turn }, up) => add(at, mul(apply(turn, up), radius * 1.0016));
+  /** The way of a storm, in the color of how strong it was. `end` is where it is now. */
+  function track(lines, ball, path, end, alpha, width) {
+    const points = [...path.map(([, lat, lon, knots]) => ({ lat, lon, knots })), ...(end ? [end] : [])];
+    points.slice(1).forEach((b, i) => {
+      const a = points[i];
+      lines.add(onGround(ball, compass(a.lat, a.lon).up), onGround(ball, compass(b.lat, b.lon).up), [...tint((a.knots + b.knots) / 2), alpha], { width });
+    });
+  }
+  /** A great storm of the past: its whole way, and a ring around it, so that nothing hides the clouds. */
+  function story(f, ball) {
+    const { path, name } = layer.story,
+      now = whereAt(path, f.ms),
+      lines = lineBatch(f.px.ratio),
+      { at, turn } = ball,
+      up = compass(now.lat, now.lon).up,
+      way = apply(turn, up),
+      far = Math.hypot(...add(at, mul(way, ball.radius)));
+    track(lines, ball, path.filter(p => p[0] >= f.ms), null, 0.28 * ball.fade, 1.6); // where it is going
+    track(lines, ball, path.filter(p => p[0] <= f.ms), now, 0.95 * ball.fade, 2.6);
+    marks.drawLines(f, lines.list);
+    pins(f, { at, radius: ball.radius, pole: turn.map(row => row[2]) }, [...way, f.radiusFor(36, far), 1, 1, 1, 0.8 * ball.fade, RING, 0, 0, 0]);
+    const spot = spotOn(f, up);
+    if (spot) f.label({ id: 'story', ...spot, text: name, kind: 'sign', rank: 26, on: true, fade: ball.fade, room: 8 });
+    for (const { id, up, text } of layer.dates) {
+      const there = spotOn(f, up);
+      if (there) f.label({ id: 'date' + id, ...there, text, kind: 'date', rank: 8, fade: ball.fade });
+    }
   }
 
   /** The names of the waves, each at its front on the way to where the visitor is. */

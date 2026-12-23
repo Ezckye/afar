@@ -8,9 +8,11 @@ import { standAt } from './eclipse.js';
 import { canFlyUp, upClose } from './beside.js';
 import { isShower } from './showers.js';
 import { findQuake, watchWaves } from './restless.js';
+import { natureHere } from './nature.js';
 import { known, learn } from './know.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
+import { TOPICS } from '../scene/signs.js';
 import { fromSky } from '../math.js';
 
 /** Strip anything invisible or text-reversing from words that came from a link. */
@@ -28,8 +30,10 @@ const ADDRESS = {
   beside: ({ id, part }) => `close/${id}${part ? `/${part}` : ''}`,
   years: () => 'years',
   shower: key => `shower/${key}`,
-  now: () => 'now',
-  plate: code => (known.plates ? `plate/${known.plates.byCode.get(code).key}` : 'now'),
+  now: topic => (topic === 'all' ? 'now' : `now/${topic}`),
+  cyclone: c => `cyclone/${c.id}`,
+  berg: b => `iceberg/${b.id}`,
+  plate: code => (known.plates ? `plate/${known.plates.byCode.get(code).key}` : 'now/earthquakes'),
   quake: q => `quake/${q.id}${state.shake ? (state.shake.cut ? '/inside' : '/waves') : ''}`,
   eclipse: e => `eclipse/${e.key}${state.eclipse?.stand ? `/${encodeURIComponent(state.eclipse.spot)}` : ''}`,
 };
@@ -44,6 +48,17 @@ export function updateAddress() {
   ours = false;
 }
 
+/** Open one of the storms or icebergs, as soon as we have heard of them. Until then, and if it is gone, show the page about all of them. */
+function fromNature(topic, list, id, pickOf) {
+  choose({ now: topic });
+  const { pick } = state;
+  natureHere.then(() => {
+    if (state.pick !== pick) return;
+    const one = state.nature[list].find(o => o.id === id);
+    if (one) choose(pickOf(one));
+    else updateAddress();
+  });
+}
 /** Open whatever the address asks for. Returns false if it asks for nothing we know. */
 export function openAddress() {
   const [kind, a, b, c, d] = location.hash
@@ -65,9 +80,15 @@ export function openAddress() {
       const key = b ? `${a}/${b}` : a;
       return isShower(key) && choose({ shower: key });
     },
-    now: () => choose({ now: true }),
+    now() {
+      const topic = a || 'all';
+      if (!Object.hasOwn(TOPICS, topic)) return false;
+      choose({ now: topic });
+    },
+    cyclone: () => fromNature('storms', 'storms', a, c => ({ cyclone: c })),
+    iceberg: () => fromNature('icebergs', 'ice', a, b => ({ berg: b })),
     plate() {
-      choose({ now: true });
+      choose({ now: 'earthquakes' });
       const { pick } = state;
       learn().then(() => {
         const code = known.plates?.find(a)?.code;
@@ -76,7 +97,7 @@ export function openAddress() {
     },
     quake() {
       if (!a) return false;
-      choose({ now: true }); // the list comes a little after the page
+      choose({ now: 'earthquakes' }); // the list comes a little after the page
       const { pick } = state;
       learn()
         .then(() => findQuake(a))

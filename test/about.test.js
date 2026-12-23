@@ -11,6 +11,10 @@ import * as directory from '../site/js/about/directory.js';
 import * as landmarks from '../site/js/about/landmarks.js';
 import * as quakes from '../site/js/about/quakes.js';
 import { MOVES, PLATES } from '../site/js/about/plates.js';
+import * as volcanoes from '../site/js/about/volcanoes.js';
+import * as icebergs from '../site/js/about/icebergs.js';
+import * as cyclones from '../site/js/about/cyclones.js';
+import { FIRES } from '../site/js/about/fires.js';
 import { WORLDS } from '../site/js/about/worlds.js';
 import { lightLeft } from '../site/js/about/light.js';
 import { LOOPERS } from '../site/js/craft.js';
@@ -18,6 +22,8 @@ import { SITES } from '../site/js/dsn.js';
 import { BODIES } from '../site/js/astro.js';
 import { MOONS } from '../site/js/moons.js';
 import { parseSesame } from '../site/js/feeds.js';
+import { readName } from '../site/js/bergs.js';
+import { volcanoesFrom } from '../site/js/volcanoes.js';
 import { satelliteName } from '../site/js/words.js';
 
 const file = name => readFileSync(new URL(`../site/data/${name}`, import.meta.url)),
@@ -210,4 +216,31 @@ test('every great earthquake, wave, layer and plate has a description', () => {
   }
   allTold(PLATES, new Set(Object.keys(plates)));
   assert.equal(MOVES.length, 3);
+});
+
+test('every volcano has a description', () => {
+  const list = volcanoesFrom(data('volcanoes')),
+    numbers = new Set(list.map(v => String(v.number))),
+    { STORIES, ALSO, FAMOUS, FORMS, WHY } = volcanoes;
+  for (const v of list) {
+    const [name = null, story] = STORIES[v.number] ?? [],
+      { what, text } = volcanoes.describe({ ...v, story });
+    assert.match(what, /^Volcano (under the sea )?(in|on) \S[^.]*$/, v.name);
+    describes({ text, facts: [] }, name ?? v.name);
+  }
+  for (const some of [STORIES, ALSO, Object.fromEntries(FAMOUS.map(n => [n, 1]))]) allTold(some, numbers);
+  for (const text of [...WHY, ...FORMS.map(f => f[1]).filter(Boolean)]) reads(text, 'volcanoes');
+});
+
+test('storms, icebergs and fires have something to say', () => {
+  for (const { key, line, text, days } of cyclones.GREAT) for (const t of [line, ...text, ...Object.values(days)]) reads(t, key);
+  for (const t of [...cyclones.STORMS, ...cyclones.MEANS]) reads(t, 'storms');
+  assert.equal(cyclones.MEANS.length, 6); // a tropical storm, and five steps of the scale
+  for (const [name, text] of Object.entries(icebergs.STORIES)) {
+    assert.ok(readName(name), name);
+    reads(text, name);
+  }
+  for (const t of [...icebergs.ICE, ...icebergs.NAMES]) reads(t, 'icebergs');
+  for (const [area, like] of [[3037, 'a little larger than Samoa'], [1151, 'about as large as Hong Kong'], [20, 'less than half the size of the city of Paris'], [9000, 'twice the size of the island of Mallorca']]) assert.equal(icebergs.compare(area), like);
+  for (const t of FIRES) reads(t, 'fires');
 });

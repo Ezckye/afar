@@ -1,13 +1,14 @@
-// Places on the ground with a name: craters, seas and mountains on other worlds, landing sites, and cities and sights on this one.
+// Places on the ground with a name: craters, seas and mountains on other worlds, landing sites, and cities, volcanoes and sights on this one.
 // They are gathered once the page is open, and handed to the picture to write on the map.
 import { state, scene, changed } from './state.js';
 import { known, learn } from './know.js';
 import { local } from '../feeds.js';
 import { compass } from '../astro.js';
-import { angle, clamp } from '../math.js';
+import { angle, clamp, dot } from '../math.js';
 import { fold } from '../place.js';
 import { radiusOf } from '../scene/worlds.js';
 import { dayOf, nextSunrise } from '../daylight.js';
+import { markVolcanoes } from './nature.js';
 
 /** Things with an outline are named below it. The rest, like seas and valleys, have their name written across them. */
 const OUTLINED = new Set(['AA', 'PE', 'MO', 'TH', 'LG', 'MN']),
@@ -45,8 +46,19 @@ function gather() {
     }
     lists.set(world, list);
   }
+  const { STORIES } = known.about.volcanoes,
+    sights = new Set(EARTH.map(([, , , , , , number]) => number));
   lists.set('earth', [
-    ...EARTH.map(([name, lat, lon, km, what, text]) => ({ world: 'earth', name, lat, lon, km, what, text, noted: true, kind: 'sight', size: km, rank: 4 })),
+    ...EARTH.map(([name, lat, lon, km, what, text, number]) => ({
+      ...known.volcanoes.find(v => v.number === number),
+      ...{ world: 'earth', name, lat, lon, km, what, text, noted: true, kind: 'sight', size: km, rank: 4 },
+    })),
+    ...known.volcanoes
+      .filter(v => !sights.has(v.number))
+      .map(v => {
+        const [name, story, lat, lon] = STORIES[v.number] ?? [];
+        return { ...v, world: 'earth', name: name ?? v.name, also: v.name, story, lat: lat ?? v.lat, lon: lon ?? v.lon, noted: !!story, kind: 'volcano', size: story ? 26 : 9, rank: story ? 3.8 : 1.2 };
+      }),
     ...state.data.places.map(([name, region, country, lat, lon, tz, people]) => ({
       world: 'earth',
       name,
@@ -77,6 +89,7 @@ export const nameGround = () =>
   (gathering ??= learn().then(() => {
     if (known.about) {
       gather();
+      markVolcanoes();
       changed();
     } else gathering = null;
   }));
@@ -116,6 +129,15 @@ export const nearby = (m, most = 4) =>
     .sort((a, b) => a.far - b.far)
     .slice(0, most);
 
+/** The name of a country in the middle of a sentence. */
+export const inCountry = country => known.about?.landmarks.inside(country) ?? country;
+/** The city closest to somewhere out at sea, and how far it is in km. Null until we know any. */
+export function cityNear({ lat, lon }, people = 1e5) {
+  const { up } = compass(lat, lon),
+    near = landmarksOn('earth').reduce((best, m) => (m.people >= people && (!best || dot(m.up, up) > dot(best.up, up)) ? m : best), null);
+  return near && { m: near, far: angle(near.up, up) * radiusOf('earth') };
+}
+
 let rising = {};
 /** When the Sun next comes up over a landmark, or null if it won't for a long time. The card asks again and again, so remember. */
 export function sunrise(m, ms) {
@@ -126,6 +148,7 @@ export function sunrise(m, ms) {
 
 /** For searching: names with their accents and capitals taken off, worked out the first time. */
 export function folded(m) {
-  const { inEnglish } = known.about.landmarks;
-  return (m.folded ??= [m.name, inEnglish(m)].filter(Boolean).map(fold));
+  const { inEnglish } = known.about.landmarks,
+    others = () => (m.also ? [m.also, `Mount ${m.also}`, known.about.volcanoes.ALSO[m.number]] : [inEnglish(m)]);
+  return (m.folded ??= [m.name, ...others()].filter(Boolean).map(fold));
 }

@@ -2,7 +2,7 @@
 export const state = {
   /** 'overhead' (Earth from space), 'ground' (your own sky), 'out' (the solar system) or 'sky' (deep space). */
   view: 'overhead',
-  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { eclipse }, { beside }, { years }, { shower }, { now }, { quake }, { plate }, { hello } or null. */
+  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { eclipse }, { beside }, { years }, { shower }, { now }, { quake }, { cyclone }, { berg }, { plate }, { hello } or null. */
   pick: null,
   place: null,
   /** Everything loaded from data/. */
@@ -26,6 +26,12 @@ export const state = {
   quakes: null,
   /** The earthquake whose waves are being watched: { q, cut, … }. See restless.js. */
   shake: null,
+  /** What else is happening on Earth: { storms, ice, erupting, at }. Null until it is here. */
+  nature: null,
+  /** Yesterday's fires: { day, count, countries, cells }. Fetched when they are first needed. */
+  fires: null,
+  /** The storm that is being shown day by day, in the photographs of its days. See cyclones.js. */
+  days: null,
   trueDistances: false,
   photosShown: 6,
   quakesShown: 6,

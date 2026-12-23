@@ -7,7 +7,7 @@ import { SITES } from '../dsn.js';
 import { clamp, fromSky } from '../math.js';
 import { fold } from '../place.js';
 import { live } from '../feeds.js';
-import { esc } from '../words.js';
+import { esc, upper } from '../words.js';
 import { known } from './know.js';
 import { spotFor, starName, lettered } from './spots.js';
 import { constellationAt } from './webb.js';
@@ -19,6 +19,7 @@ import { nameOfStorm } from './cards/showers.js';
 import { nextPeak } from './showers.js';
 import { SHOWERS, STORMS } from '../meteors.js';
 import { greatOnes } from './restless.js';
+import { inWords, whereAt } from '../cyclones.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -26,6 +27,16 @@ const dialog = $('#find'),
 let found = [],
   chosen = 0,
   asking;
+
+/** The pages about the restless Earth: what each is called, what it is about, and what else people may type for it. */
+const PAGES = {
+  all: ['Happening on Earth', 'Storms, earthquakes, volcanoes, icebergs and fires', 'Natural disasters'],
+  storms: ['Storms', 'Hurricanes, typhoons and cyclones, right now', 'Hurricanes', 'Typhoons', 'Cyclones', 'Tropical storms'],
+  earthquakes: ['Earthquakes', 'Where the Earth has shaken this week, and why there', 'Seismic waves', 'Tectonic plates'],
+  volcanoes: ['Volcanoes', 'Which are erupting, and all the others', 'Eruptions'],
+  icebergs: ['Icebergs', 'The giants that drift around Antarctica'],
+  fires: ['Fires', 'What burned in the last day, seen from space', 'Wildfires', 'Forest fires', 'Bushfires'],
+};
 
 /** How well a name fits what was typed: the whole of it, its start, the start of a word, or anywhere. */
 const fit = (name, typed) => fits(fold(name), typed);
@@ -97,13 +108,14 @@ export function search(text) {
       const score = Math.max(...folded(m).map(n => fits(n, typed)));
       if (score < 2) continue;
       const { what } = known.about.landmarks.describe(m),
-        fame = m.people ? 1 + Math.log10(m.people) / 10 : m.noted ? 2 : 0.5 + Math.min(0.4, m.km / 5000);
+        fame = m.people ? 1 + Math.log10(m.people) / 10 : m.noted ? 2 : 0.5 + Math.min(0.4, (m.km ?? 0) / 5000);
       add(score, fame, m.name, m.world === 'earth' ? what : `${what} on ${BODIES[m.world].name.replace('The ', 'the ')}`, { landmark: m });
     }
   add(Math.max(...['The sky filling up', 'Launches', 'History of satellites', 'Satellites by year'].map(way => fit(way, typed))), 2.5, 'The sky filling up', 'Every satellite, on the day it was launched', { years: true });
   if (typed.length > 2) {
-    const shaking = Math.max(...['Earthquakes', 'Seismic waves', 'Happening on Earth', 'Tectonic plates'].map(way => fit(way, typed)));
-    add(shaking, 2.6, 'Earthquakes this week', 'Where the Earth has shaken, and why there', { now: true });
+    for (const [topic, [name, what, ...ways]] of Object.entries(PAGES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.6, name, what, { now: topic });
+    for (const c of state.nature?.storms ?? []) add(Math.max(fit(c.name, typed), fit(`Storm ${c.name}`, typed) - 0.5), c.over ? 2 : 3, c.name, c.over ? 'A tropical storm that ended lately' : upper(inWords(whereAt(c.path, Date.now()))), { cyclone: c });
+    for (const b of state.nature?.ice ?? []) add(Math.max(fit(b.name, typed), fit(b.name.replace(/^./, '$&-'), typed), fit(`Iceberg ${b.name}`, typed) - 0.5), 1.5 + (b.area ?? 0) / 1e4, b.name, 'Iceberg', { berg: b });
     for (const q of [...greatOnes(), ...(state.quakes ?? [])]) {
       const year = new Date(q.ms).getUTCFullYear();
       add(Math.max(fit(q.name, typed) - (q.text ? 0 : 0.5), fit(`earthquake ${q.name} ${year}`, typed) - 0.5), q.text ? 2 : q.mag / 10, `${q.name}, magnitude ${q.mag.toFixed(1)}`, `Earthquake, ${q.text ? year : clock.soon(q.ms)}`, { quake: q });

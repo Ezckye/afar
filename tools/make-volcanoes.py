@@ -11,7 +11,7 @@ volcanoes.json       [number, name, where, latitude, longitude, meters above the
                      in site/js/about/volcanoes.js.
 volcano-texts.json   { number: the first few sentences of what the Smithsonian says about it }
 """
-import json, os, re, sys
+import json, os, re, sys, unicodedata
 
 import pandas as pd
 import pyreadr
@@ -45,6 +45,13 @@ ENOUGH = 430  # letters
 def where(v):
     if v.volcano_name in NAMED:
         return NAMED[v.volcano_name]
+    # Some of their regions reach farther than the islands they are named after.
+    if v.country == 'Japan':
+        return 'Japan'
+    if v.country == 'Russia' and v.subregion.startswith('Kuril') and v.latitude > 51:
+        return 'Kamchatka, Russia'
+    if v.country == 'United States' and v.subregion.startswith('Aleutian') and -163.2 < v.longitude < 0:
+        return 'Alaska'
     for (country, part), name in SHARED.items():
         if v.country == country and v.subregion.startswith(part):
             return name
@@ -57,10 +64,19 @@ def where(v):
     return ', '.join(countries[:-1]) + ' and ' + countries[-1] if len(countries) > 1 else countries[0]
 
 
-def named(name):
-    """The list puts what a name is known by first: “Fournaise, Piton de la”."""
+def plain(word):
+    return unicodedata.normalize('NFKD', word).encode('ascii', 'ignore').decode()
+
+
+def named(name, text, russian=False):
+    """The list puts what a name is known by first: “Fournaise, Piton de la”, and leaves out the accents, but the text beside it has them."""
+    accents = {plain(w): w for w in re.findall(r'\w{4,}', text) if w != plain(w) and w[0].isupper()}
+    accents.pop('Ascension', None)  # the text gives its Portuguese name
     known, _, start = name.partition(', ')
     out = start + ('' if start.endswith(("'", '-')) else ' ') + known if start else known
+    out = re.sub(r'\w+', lambda m: accents.get(m[0], m[0]), out)
+    first, second = re.fullmatch(r'(.*?)(?: [\[(](.*)[\])])?', out).groups()  # a few have two names, as on the Kuril Islands
+    out = second if second and russian else first
     return re.sub('^(North|South)ern EPR', 'East Pacific Rise', out).replace("'", '’')
 
 
@@ -84,7 +100,7 @@ def main():
     for v in volcanoes.sort_values('volcano_number').itertuples():
         number, kind = int(v.volcano_number), str(v.primary_volcano_type).lower()
         size, year = largest.get(number, (0, None))
-        rows.append([number, named(v.volcano_name), where(v), round(v.latitude, 3), round(v.longitude, 3), whole(v.elevation),
+        rows.append([number, named(v.volcano_name, v.geological_summary, 'Russia' in v.country), where(v), round(v.latitude, 3), round(v.longitude, 3), whole(v.elevation),
                      next((k for name, k in KINDS.items() if kind.startswith(name)), 9), whole(v.last_eruption_year), *([size, year] if size >= 3 else [])])
         texts[number] = beginning(v.geological_summary)
     for name, data in (('volcanoes', {'volcanoes': rows}), ('volcano-texts', texts)):

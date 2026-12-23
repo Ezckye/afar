@@ -119,12 +119,12 @@ export const STORMS = [
   'They grow over warm sea. Damp air rises, more air rushes in from all sides to take its place, and because the Earth turns, it starts to go around: against the clock north of the equator, and with it in the south.',
   'Over the Atlantic they are called hurricanes, near Asia typhoons, and in the south and in the Indian Ocean cyclones. It is all the same kind of storm.',
 ];
-/** What each step of the scale means, from a tropical storm (0) to category 5. */
+/** What each step of the scale does where it comes ashore, from a tropical storm (0) to category 5. */
 export const MEANS = [
   'Strong enough to have a name.',
   'It breaks branches and takes tiles off roofs.',
-  'It takes roofs off houses and uproots trees.',
-  'It damages well-built houses, and there may be no power or water for days.',
-  'It tears off roofs and outer walls, and brings down most trees.',
-  'It destroys most houses in its way.',
+  'It damages roofs badly and uproots trees, and the power may be out for days.',
+  'It can take the roof off a well-built house. There may be no power or water for days or weeks.',
+  'It can tear off roofs and outer walls, and brings down most trees and power poles.',
+  'It destroys a large part of all houses in its way.',
 ];

@@ -5,6 +5,8 @@ import { trim } from './eruption.js';
 import { packOrbits } from './orbits.js';
 import { catalogue, photoFrom } from './photos.js';
 import { quakesFrom } from './quakes.js';
+import { unpackFires } from './fires.js';
+import { volcanoesFrom } from './volcanoes.js';
 
 const NOAA = 'https://services.swpc.noaa.gov',
   USGS = 'https://earthquake.usgs.gov',
@@ -13,6 +15,11 @@ export const json = async (url, ms = 25e3) => {
   const r = await fetched(url, { signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   return r.json();
+};
+const bytes = async url => {
+  const r = await fetched(url);
+  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  return r.arrayBuffer();
 };
 const utc = s => Date.parse(/Z$|[+-]\d\d:?\d\d$/.test(s) ? s : s.replace(' ', 'T') + 'Z');
 
@@ -23,9 +30,9 @@ export const local = {
   storms: () => json('data/storms.json'),
   wind: () => json('data/wind.json'),
   may2024: () => json('data/may2024.json'),
-  stars: () => fetched('data/stars.bin').then(r => r.arrayBuffer()),
+  stars: () => bytes('data/stars.bin'),
   starNames: () => json('data/starnames.json'),
-  starFacts: () => fetched('data/starfacts.bin').then(r => r.arrayBuffer()),
+  starFacts: () => bytes('data/starfacts.bin'),
   starDetails: () => json('data/stardetails.json'),
   constellations: () => json('data/constellations.json'),
   objects: () => json('data/objects.json'),
@@ -35,9 +42,18 @@ export const local = {
   letters: () => json('data/letters.json'),
   /** The plates of the Earth's crust, and where they meet. */
   plates: () => json('data/plates.json'),
+  /** Today's storms, icebergs and eruptions, as the site last heard of them. */
+  earth: () => json('data/earth.json').then(d => ({ ...d, ice: d.ice.map(b => ({ ...b, id: b.name })) })),
+  /** Yesterday's fires. */
+  fires: () => Promise.all([json('data/fires.json'), bytes('data/fires.bin')]).then(([d, cells]) => ({ ...d, cells: unpackFires(cells) })),
+  /** The paths of great storms of the past. */
+  cyclones: () => json('data/cyclones.json'),
+  /** Every volcano that has erupted since the last ice age, and what the Smithsonian writes about each. */
+  volcanoes: () => json('data/volcanoes.json').then(volcanoesFrom),
+  volcanoTexts: () => json('data/volcano-texts.json'),
   magnetic: () => json('data/magnetic.json'),
   craft: () =>
-    Promise.all([json('data/spacecraft.json'), fetched('data/spacecraft.bin').then(r => r.arrayBuffer())]),
+    Promise.all([json('data/spacecraft.json'), bytes('data/spacecraft.bin')]),
 };
 
 /** Strasbourg, and its copies in South Africa and at Harvard. The next is asked if the last is slow. */
@@ -130,9 +146,6 @@ export const live = {
   sun: w => `${NOAA}/images/animations/suvi/primary/${w}/latest.png`,
   /** A day whose clouds are complete: yesterday, or longer ago. */
   cloudDate: back => new Date(Date.now() - back * 864e5 - 6 * 36e5).toISOString().slice(0, 10),
-  /** The whole Earth on that day, stitched from a day of satellite passes. */
-  earth: (date, wide) =>
-    `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&SRS=EPSG:4326&BBOX=-180,-90,180,90&WIDTH=${wide}&HEIGHT=${wide / 2}&FORMAT=image/jpeg&LAYERS=VIIRS_NOAA20_CorrectedReflectance_TrueColor&TIME=${date}`,
   clouds: ({ lat, lon }) =>
     json(
       `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(1)}&longitude=${lon.toFixed(1)}&hourly=cloud_cover&forecast_days=3&timeformat=unixtime&timezone=UTC`,

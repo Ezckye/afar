@@ -1,5 +1,5 @@
 // Storms that turn: hurricanes, typhoons and cyclones. They are the same thing, and which name one gets depends on the ocean it is over.
-import { DEG, angle, clamp, slerp } from './math.js';
+import { DEG, angle, clamp, dot, slerp } from './math.js';
 import { compass } from './astro.js';
 
 const HOUR = 36e5,
@@ -37,6 +37,33 @@ export function whereAt(path, ms) {
 export const lengthOf = path => path.slice(1).reduce((sum, p, i) => sum + angle(upAt(path[i]), upAt(p)) * 6371, 0);
 /** The strongest it got. */
 export const peakOf = path => path.reduce((best, p) => (p[3] > best[3] ? p : best));
+
+/** Which way something is going, in degrees from north, and how many km an hour, by the end of its path: the last half day, or so many hours. */
+export function courseOf(path, hours = 11) {
+  const b = path.at(-1),
+    a = path.findLast(p => p[0] <= b[0] - hours * HOUR) ?? path[0],
+    { up, north, east } = compass(a[1], a[2]),
+    to = upAt(b);
+  return { way: (Math.atan2(dot(to, east), dot(to, north)) * DEG + 360) % 360, speed: (angle(up, to) * 6371) / ((b[0] - a[0]) / HOUR || 1) };
+}
+/**
+ * Until it has a name, a storm goes by its number this season and a letter for its part of the ocean. The Arabian Sea and the Bay of Bengal
+ * (A and B) are counted together, and so are the oceans south of the equator (S and P).
+ */
+const SEAS = {
+  L: 'in the Atlantic',
+  E: 'in the eastern Pacific',
+  C: 'in the central Pacific',
+  W: 'in the western Pacific',
+  A: 'in the northern Indian Ocean',
+  B: 'in the northern Indian Ocean',
+  S: 'south of the equator',
+  P: 'south of the equator',
+};
+export function unnamed(name) {
+  const [, number, sea] = name.match(/^(\d\d)([A-Z])$/) ?? [];
+  return SEAS[sea] ? { number: +number, sea: SEAS[sea] } : null;
+}
 
 /** The satellites that photograph the whole Earth every day pass over around half past one in the afternoon, wherever they are. */
 export const passOver = (day, lon) => day + ((((13.5 - lon / 15) % 24) + 24) % 24) * HOUR;

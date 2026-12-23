@@ -1,6 +1,7 @@
 // What to say about places on the ground: craters, seas and mountains on other worlds, the craft that landed on them, and what to look
 // for from above on this one. The names and sizes come from data/names.json, and cities from data/places.json.
 import { MOON_SIGHTS } from './moons.js';
+import { describe as describeVolcano } from './volcanoes.js';
 
 /** What each kind of place is, and a sentence for the ones we have nothing more to say about. `many` is for names that mean several. */
 const KINDS = {
@@ -336,9 +337,9 @@ export const EARTH = [
   ['Vatnajökull', 64.4, -16.8, 140, 'Ice cap in Iceland', 'Ice up to a kilometer thick, with active volcanoes under it.'],
   ['Strait of Gibraltar', 35.97, -5.6, 90, 'Between Spain and Morocco', 'Fourteen kilometers of water between Europe and Africa.'],
   ['Dead Sea', 31.5, 35.48, 90, 'Lake in Israel, Jordan and the West Bank', 'Its shore is the lowest dry land on Earth, more than 430 meters below the sea, and it sinks by about a meter a year.'],
-  ['Mount Fuji', 35.36, 138.73, 50, 'Volcano in Japan', 'The highest mountain in Japan, 3,776 meters. It last erupted in 1707.'],
+  ['Mount Fuji', 35.36, 138.73, 50, 'Volcano in Japan', 'The highest mountain in Japan, 3,776 meters. Its last eruption began in December 1707 and threw ash all the way to Tokyo.', 283030],
   ['Kilimanjaro', -3.07, 37.35, 70, 'Volcano in Tanzania', 'The highest mountain in Africa, 5,895 meters. There is still a little ice on top, close to the equator.'],
-  ['Mount Etna', 37.75, 14.99, 50, 'Volcano in Italy', 'The most active volcano in Europe. People have written about its eruptions for more than 2,500 years.'],
+  ['Mount Etna', 37.75, 14.99, 50, 'Volcano in Italy', 'The most active volcano in Europe. People have written about its eruptions for more than 2,500 years.', 211060],
   ['Hawaii', 19.6, -155.5, 150, 'Island in the Pacific', 'Five volcanoes that grew together. Measured from the sea floor, Mauna Kea is taller than Everest.'],
   ['Ganges Delta', 22.1, 89.6, 380, 'River delta in Bangladesh and India', 'The biggest river delta in the world. Its coast is a flooded forest where tigers live.'],
   ['Lena Delta', 72.6, 126.6, 330, 'River delta in Russia', 'It lies frozen for more than half of the year, then blooms.'],
@@ -378,7 +379,8 @@ const COUNTRY = {
   Curacao: 'Curaçao',
   eSwatini: 'Eswatini',
 };
-const inside = country =>
+/** The name of a country in the middle of a sentence. */
+export const inside = country =>
   COUNTRY[country] ??
   country.replace(/^The /, 'the ').replace(/^(?=United |Philip|Nether|Domini(can)? ?R|Central A|Mald|Solo|Marsh|Como|Seych|Vati)/, 'the ');
 const round = people =>
@@ -386,9 +388,11 @@ const round = people =>
 
 /**
  * What a landmark is, in a word or two, and what there is to say about it. A landmark has a name and a `world`, and either `people` (a
- * city), `landed` (the day a craft came down), a `near` (a small crater named after its neighbor), or a kind of place as its `code`.
+ * city), `landed` (the day a craft came down), a `near` (a small crater named after its neighbor), a `number` (a volcano), or a kind of
+ * place as its `code`.
  */
-export function describe({ world, name, code, km, near, landed, people, country, region, what, text }) {
+export function describe(m) {
+  const { world, name, code, km, near, landed, people, country, region, what, text } = m;
   if (landed) return { what: 'Landing site', text: [text] };
   if (people) {
     const place = [region !== name && region, country !== name && inside(country)].filter(Boolean).join(', ');
@@ -398,6 +402,7 @@ export function describe({ world, name, code, km, near, landed, people, country,
     };
   }
   if (what) return { what, text: [text] };
+  if (m.number) return describeVolcano(m);
   const wide = km && (km < 10 ? km : Math.round(km)).toLocaleString('en');
   if (near)
     return {

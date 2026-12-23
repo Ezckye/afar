@@ -27,7 +27,7 @@ import { watchEclipse, standAtHome, standInCity, standDeepest, playAgain } from 
 import { watchSunup, upClose } from './beside.js';
 import { goToYear, pressYears } from './years.js';
 import { watchAgain } from './showers.js';
-import { greatOnes, watchWaves } from './restless.js';
+import { greatOnes, lookCloser, watchWaves } from './restless.js';
 import { known } from './know.js';
 import { eclipseOn } from '../eclipses.js';
 import { startReplay, endReplay } from './replay.js';
@@ -115,7 +115,10 @@ const DO = {
   year: y => goToYear(+y),
   shower: key => choose({ shower: key }),
   showeragain: watchAgain,
-  happening: () => choose({ now: true }),
+  happening: (topic = 'all') => choose({ now: topic }),
+  cyclone: id => choose({ cyclone: state.nature.storms.find(c => c.id === id) }),
+  berg: id => choose({ berg: state.nature.ice.find(b => b.id === id) }),
+  nearer: lookCloser,
   quake: id => choose({ quake: state.quakes?.find(q => q.id === id) ?? greatOnes().find(q => q.id === id) }),
   plate: code => choose({ plate: code }),
   waves: () => watchWaves(),
@@ -345,6 +348,8 @@ const NAME = {
   part: key => upClose(state.pick.beside.id).parts[key].name,
   quake: q => `${q.mag.toFixed(1)} ${q.name}`,
   plate: code => `${known.plates.byCode.get(code).name} Plate`,
+  cyclone: c => c.name,
+  berg: b => b.name,
 };
 
 /** Where the mouse is, measured from the middle of the picture. */

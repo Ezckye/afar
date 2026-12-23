@@ -7,7 +7,7 @@ import { BALL, BALL_V, ballSetUp } from './ball.js';
 import { LENS, NOISE_MAP } from './shared.js';
 
 const EARTH = `${BALL}${NOISE_MAP}${LENS}
-uniform sampler2D uMap, uClouds, uNight, uSea; uniform float uCloudy, uAir; uniform vec3 uMoon;
+uniform sampler2D uMap, uClouds, uAfter, uNight, uSea; uniform float uCloudy, uShare, uAir; uniform vec3 uMoon;
 /** Finer maps of what is in view, as big as the screen, and which of them there are. (See closeup.js.) */
 uniform sampler2D uLandSheet, uCloudSheet, uNightSheet; uniform vec3 uSheets;
 vec4 onSheet(sampler2D sheet, float there) { return there > 0. ? texelFetch(sheet, ivec2(gl_FragCoord.xy), 0) : vec4(0.); }
@@ -42,9 +42,12 @@ vec3 airlight(bool ends) {
   return sum * (AIR * .1875 * (1. + turn * turn) * 1.35 + (ends ? .002 : .012) * haze);
 }
 
-/** In satellite photos cloud is what is bright and gray. There are none where the noon Sun is lower than 10 degrees, so fade out before that. */
+/**
+ * In satellite photos cloud is what is bright and gray. There are none where the noon Sun is lower than 10 degrees, so fade out before
+ * that. While one day gives way to the next, uShare says how much of uAfter shows. The finer maps have that done already.
+ */
 vec2 cloudAt(vec2 at, vec4 finer, float noon) {
-  vec3 s = textureGrad(uClouds, at, stepX * .7, stepY * .7).rgb * (1. - finer.a) + finer.rgb; float low = min(s.r, min(s.g, s.b)), high = max(s.r, max(s.g, s.b));
+  vec3 s = textureGrad(uClouds, at, stepX * .7, stepY * .7).rgb; if (uShare > 0.) s = mix(s, textureGrad(uAfter, at, stepX * .7, stepY * .7).rgb, uShare); s = s * (1. - finer.a) + finer.rgb; float low = min(s.r, min(s.g, s.b)), high = max(s.r, max(s.g, s.b));
   return vec2(smoothstep(.30, .86, low) * (1. - smoothstep(.10, .30, high - low)) * smoothstep(.19, .34, noon) * uCloudy, low);
 }
 
@@ -104,8 +107,8 @@ void main() {
 
 export function earthDrawer(gl) {
   const earth = program(gl, BALL_V, EARTH);
-  /** `moon` points at the Moon, and is as long as its light is strong. `near` has sheets of finer ground, clouds and town lights. */
-  return (f, ball, { map, clouds, night, sea, relief, moon, near = {} }) => {
+  /** `after` are the clouds of the next day, if that is coming in, as far as `share` says. `moon` points at the Moon, and is as long as its light is strong. `near` has sheets of finer ground, clouds and town lights. */
+  return (f, ball, { map, clouds, after, share = 0, night, sea, relief, moon, near = {} }) => {
     // Seen from far away the air would be thinner than a pixel. Never draw it quite that thin.
     const pixels = f.pixels(ball.radius / f.scale, Math.hypot(...ball.at) / f.scale) * f.px.ratio,
       air = Math.min(0.012, Math.max(0.00125, 1.4 / pixels));
@@ -113,6 +116,8 @@ export function earthDrawer(gl) {
       ...ballSetUp(f, ball, 1 + Math.max(0.024, air * 8)),
       uMap: map,
       uClouds: clouds ?? map,
+      uAfter: after ?? clouds ?? map,
+      uShare: share,
       uCloudy: clouds ? 1 : 0,
       uNight: night,
       uSea: sea,

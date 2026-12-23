@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cyclonesFrom, daysOf, inWords, kindOf, lengthOf, passOver, peakOf, strength, whereAt } from '../site/js/cyclones.js';
-import { areaOf, bergsFrom, drift, readName } from '../site/js/bergs.js';
-import { reportFrom, volcanoesFrom } from '../site/js/volcanoes.js';
+import { courseOf, cyclonesFrom, daysOf, inWords, kindOf, lengthOf, passOver, peakOf, strength, unnamed, whereAt } from '../site/js/cyclones.js';
+import { bergsFrom, drift, readName, tableFrom } from '../site/js/bergs.js';
+import { reportFrom, volcanoesFrom, yearWords } from '../site/js/volcanoes.js';
 import { fireCells, packFires, unpackFires } from '../site/js/fires.js';
 import { pathFrom } from '../tools/sources/cyclones.mjs';
 import { GREAT } from '../site/js/about/cyclones.js';
@@ -37,6 +37,10 @@ test('a storm is between the points of its path, also across the date line', () 
   assert.deepEqual([whereAt(path, -HOUR).knots, whereAt(path, 99 * HOUR).knots], [40, 100]);
   near(lengthOf(path), 438 + 445, 2, 'length in km');
   assert.equal(peakOf(path)[3], 100);
+  const { way, speed } = courseOf([[0, 20, 130, 50], [6 * HOUR, 20, 129, 50], [12 * HOUR, 21, 129, 50], [18 * HOUR, 22, 129, 50]]); // it has turned north
+  near(way, 0, 0.1, 'which way');
+  near(speed, 222.4 / 12, 0.1, 'how fast');
+  assert.deepEqual([unnamed('08P'), unnamed('Milton')], [{ number: 8, sea: 'south of the equator' }, null]);
 });
 
 test('there is one photograph a day, taken in the early afternoon', () => {
@@ -68,7 +72,7 @@ test('the great storms have a path or can ask for one, and something to say on r
   near(knots('katrina-2005'), 280, 5, 'Katrina');
 });
 
-test('NASA’s list of storms and icebergs is read right', () => {
+test('NASA’s list of storms is read right', () => {
   const at = (date, lon, lat, magnitudeValue, magnitudeUnit) => ({ magnitudeValue, magnitudeUnit, date, type: 'Point', coordinates: [lon, lat] });
   const events = [
     { id: 'EONET_1', title: 'Tropical Cyclone Yani', closed: '2026-12-17T00:00:00Z', sources: [{ id: 'JTWC' }], geometry: [at('2026-12-12T00:00:00Z', -171.1, -7.6, 40, 'kts'), at('2026-12-11T18:00:00Z', -171.5, -7.7, 35, 'kts')] },
@@ -80,15 +84,26 @@ test('NASA’s list of storms and icebergs is read right', () => {
   assert.deepEqual([first.id, first.name, first.over, first.path.length], ['2', '08P', false, 2]);
   assert.deepEqual([second.name, second.by, second.over], ['Yani', 'JTWC', true]);
   assert.deepEqual(second.path[0], [Date.parse('2026-12-11T18:00Z'), -7.7, -171.5, 35]); // oldest first
-  const ice = bergsFrom({
-    events: [
-      { id: 'EONET_4', title: 'Iceberg D33B', geometry: [at('2025-01-01T00:00:00Z', 40, -66, 300, 'NM^2'), at('2026-01-01T00:00:00Z', 30, -66, 252, 'NM^2')] },
-      { id: 'EONET_5', title: 'Iceberg A-23A', geometry: [at('2026-01-01T00:00:00Z', -40, -55, 700, 'NM^2')] },
-      { id: 'EONET_6', title: 'Sea ice off Alaska', geometry: [at('2026-01-01T00:00:00Z', -150, 71, null, null)] },
+});
+test('the size of an iceberg is from the ice center, and its way from NASA', () => {
+  const at = (date, lat, lon) => ({ date, type: 'Point', coordinates: [lon, lat], magnitudeValue: 252, magnitudeUnit: 'NM^2' }),
+    events = [
+      { title: 'Iceberg D33B', geometry: [at('2026-01-01T00:00:00Z', -66, 30), at('2025-01-01T00:00:00Z', -66, 40), at('2026-12-18T00:00:00Z', -55.4, -35.8)] },
+      { title: 'Iceberg A-81', geometry: [at('2026-12-02T00:00:00Z', -53, -38), at('2026-12-06T00:00:00Z', -53, 38), at('2026-12-10T00:00:00Z', -52.8, -37.6)] }, // someone forgot a minus
+      { title: 'Sea ice off Alaska', geometry: [at('2026-01-01T00:00:00Z', 71, -150)] },
     ],
-  });
-  assert.deepEqual(ice.map(b => [b.name, areaOf(b)]), [['A23A', 2401], ['D33B', 864]]);
-  near(drift(ice[1].path).straight, 452, 3, 'drift');
+    // The start of the real table of December 18, 2026.
+    csv = `\ufeffIceberg,Length (NM),Width (NM),Latitude,Longitude,Area (sqMI),Area (sqNM),Area (sqKM),Last Update
+A81,28,25,-52.65,-37.39,444.59,335.72,1151.47,12/18/2026
+D15A,51,22,-66.63,81.92,1172.77,885.59,3037.47,12/18/2026
+D33B,21,12,-55.36,-35.72,94.61,71.44,245.05,12/18/2026
+`,
+    ice = bergsFrom({ events }, tableFrom(csv));
+  assert.deepEqual(ice.map(b => [b.name, b.area, b.long, b.wide, b.path.length]), [['D15A', 3037, 94, 41, 1], ['A81', 1151, 52, 46, 3], ['D33B', 245, 39, 22, 3]]);
+  assert.deepEqual(ice[2].path.at(-1), [Date.parse('2026-12-18T12:00Z'), -55.36, -35.72]);
+  near(drift(ice[2].path.slice(0, 2)).straight, 452, 3, 'drift');
+  assert.ok(ice[1].path.every(p => p[2] < 0), 'the mistake is left out');
+  assert.deepEqual(bergsFrom({ events }, null).map(b => [b.name, b.area]), [['D33B', null], ['A81', null]]); // without the table
 });
 
 test('the name of an iceberg says where it is from', () => {
@@ -121,12 +136,16 @@ test('the list of volcanoes is whole', () => {
     texts = data('volcano-texts'),
     fuji = list.find(v => v.name === 'Fujisan');
   assert.ok(list.length > 1200);
-  assert.deepEqual([fuji.number, fuji.where, fuji.high, fuji.kind, fuji.size], [283030, 'Japan', 3776, 0, 5]);
+  assert.deepEqual([fuji.number, fuji.where, fuji.high, fuji.form, fuji.largest], [283030, 'Japan', 3776, 0, 5]);
   for (const v of list) {
     assert.ok(Math.abs(v.lat) <= 90 && Math.abs(v.lon) <= 180 && v.high > -6000 && v.high < 6900, v.name);
-    assert.ok(v.kind >= 0 && v.kind <= 9 && v.where && !/,/.test(v.name), v.name);
+    assert.ok(v.form >= 0 && v.form <= 9 && v.where && !/,/.test(v.name), v.name);
     assert.match(texts[v.number], /^[\p{Lu}\d“][\s\S]{40,}[.)”]$/u, v.name);
   }
+});
+
+test('years are said the way people say them', () => {
+  for (const [year, said] of [[2023, 'in 2023'], [1707, 'in 1707'], [850, 'around the year 850'], [-5677, 'about 7,700 years ago'], [79, 'about 1,900 years ago']]) assert.equal(yearWords(year, 2026), said);
 });
 
 test('fires are gathered in cells, and come out where they went in', () => {

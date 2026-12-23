@@ -29,11 +29,12 @@ import { describe as describeSatellite, path, letGo } from '../../about/satellit
 import { known } from '../know.js';
 import { starFacts, byLetter, starName, thingsIn, brightestIn } from '../spots.js';
 import { describePass } from '../tonight.js';
-import { landmarksOn, nearby, pathTo, sunrise } from '../landmarks.js';
+import { landmarksOn, nearby, sunrise } from '../landmarks.js';
 import { visited } from '../navigate.js';
 import { canFlyUp } from '../beside.js';
 import { constellationAt } from '../webb.js';
-import { esc, soft, story, link, button, back, rows, facts, thumbs, surveys } from './parts.js';
+import { esc, soft, story, link, button, back, rows, facts, thumbs, surveys, toLandmark } from './parts.js';
+import { volcanoNotes } from './volcanoes.js';
 import { out, windNow } from './views.js';
 
 /** "Halfway up in the south", or that it is below the horizon. */
@@ -281,7 +282,6 @@ function moonList(key) {
   return `<h3>${list.length === 1 ? 'Its moon' : 'Moons'}</h3>${rows(list.map(moon => [`world:${moon}`, nameOf(moon).replace('The ', ''), '', known.about.worlds.WORLDS[moon].line]))}`;
 }
 
-const toLandmark = m => `landmark:${pathTo(m).map(esc).join(':')}`;
 const nameSwitch = () =>
   `<h3>Show</h3><div class="checks"><label><input type="checkbox" data-names ${scene.names.shown ? 'checked' : ''}>Names on the ground</label></div>`;
 /** Where to go on a world: the best places, and every craft that came down there. */
@@ -299,12 +299,13 @@ function earthOver({ lat, lon }) {
   const high = Math.asin(Math.cos(lat * RAD) * Math.cos(lon * RAD)) / RAD;
   return high > 8 ? `Always ${Math.round(high)}° up in its sky` : high < -8 ? 'Never rises here' : 'Comes and goes at the horizon';
 }
-/** Anything on the ground with a name: a crater, a sea, a landing site, a city. */
+/** Anything on the ground with a name: a crater, a sea, a landing site, a city, a volcano. */
 export function landmark({ landmark: m }) {
   const { ms } = time,
     { world, lat, lon, km } = m,
     { describe } = known.about.landmarks,
     { what, text } = describe(m),
+    volcano = m.number && volcanoNotes(m),
     home = world === 'earth',
     sun = sunOver(world, m, ms),
     rise = sunrise(m, ms),
@@ -312,9 +313,10 @@ export function landmark({ landmark: m }) {
     moved = time.borrowed && time.rate === 1 && sunOver(world, m, Date.now()) < 0;
   return [
     m.name,
-    `${back()}<h2>${esc(m.name)}</h2>${story(...text)}
+    `${back(volcano ? 'All volcanoes' : undefined)}<h2>${esc(m.name)}</h2>${story(...text)}${volcano?.news ?? ''}
     ${facts([
       ['What', home ? what : `${what} on ${the(world)}`],
+      ...(volcano?.facts ?? []),
       m.landed && ['Landed', clock.long(Date.parse(m.landed + 'T12:00Z'))],
       km && !text[0].includes(' km wide') && ['Across', `${num(km)} km`],
       m.tz && ['Time there', clockIn(m.tz).full(ms)],
@@ -325,6 +327,7 @@ export function landmark({ landmark: m }) {
     ${moved ? `<p class="soft" style="margin-top:10px">It is night there now. This is how it ${ms < Date.now() ? 'looked' : 'will look'} ${stop(clock.day(ms).replace('today', ms < Date.now() ? 'earlier today' : 'later today'))}</p>` : ''}
     ${m.craft ? button(`Where ${esc(m.name)} is now`, `craft:${m.craft}`) : ''}
     ${home ? button('Look up from here', 'stand') : ''}${rise ? button('Watch the Sun rise', `sunrise:${Math.round(rise)}`, home || !!m.craft) : ''}
+    ${volcano?.more ?? ''}
     <h3>Nearby</h3>${rows(nearby(m).map(({ m: o, far }) => [toLandmark(o), esc(o.name), `${num(far)} km`, describe(o).what]))}${nameSwitch()}`,
   ];
 }
@@ -440,4 +443,7 @@ export { eclipse } from './eclipse.js';
 export { beside } from './beside.js';
 export { yearsCard as years } from './years.js';
 export { shower } from './showers.js';
-export { now, quake, plate } from './restless.js';
+export { now } from './restless.js';
+export { quake, plate } from './quakes.js';
+export { cyclone } from './cyclones.js';
+export { berg } from './ice.js';

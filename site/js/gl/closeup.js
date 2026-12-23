@@ -4,6 +4,7 @@
 import { program } from './core.js';
 import { LENS } from './shared.js';
 import { RAD, sub, mul, dot, len, unit, apply, transpose, angle, clamp } from '../math.js';
+import { tileOf } from '../days.js';
 
 const GIBS = 'https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/',
   trek = layer => (z, x, y) => `https://trek.nasa.gov/tiles/${layer}/1.0.0/default/default028mm/${z}/${y}/${x}.jpg`;
@@ -26,8 +27,7 @@ const MAPS = {
     size: 512,
     first: 3,
     last: 8, // 250 m
-    at: (z, x, y, day) =>
-      `${GIBS}VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/${day}/250m/${z}/${y}/${x}.jpeg`,
+    at: (z, x, y, photo) => tileOf(photo, z, x, y), // of one day. See days.js
   },
   night: {
     across: 288,
@@ -177,7 +177,8 @@ export function litFrom(light, climb, n) {
 export function closeUps(gl, store) {
   const tile = program(gl, TILE_V, TILE_F),
     sheets = new Map(),
-    broad = new Map(); // bare worlds as their photographs show them from afar, to compare each tile with
+    broad = new Map(), // bare worlds as their photographs show them from afar, to compare each tile with
+    whole = new Map(); // photographs that are asked for ahead of time, and whether all we need of them is here
   let clock = 0;
 
   /** A picture as big as the screen, ready to be drawn on. */
@@ -262,63 +263,80 @@ export function closeUps(gl, store) {
 
   return {
     /**
-     * Lay out a map as the ball will be drawn: `f` is the view, `ball` where it is. `day` is the date, for maps that have one. Returns
-     * the sheet, or null if there is nothing to add to our own map.
+     * Lay out a map as the ball will be drawn: `f` is the view, `ball` where it is. `photo` says which photograph, for maps that have more
+     * than one. The tiles of `next` are fetched too, and laid over those as far as `share` says, from 0 to 1. Returns the sheet, or null
+     * if there is nothing to add to our own map.
      */
-    lay(name, f, ball, { ours, date = '', slopes }) {
+    lay(name, f, ball, { ours, photo = '', next, share = 0, slopes }) {
       const map = MAPS[name],
         tiles = tilesInView(map, f, ball, { ours, day: name !== 'night' });
+      if (next) whole.set(next, true); // unless something is missing
       if (!tiles.length) return null;
       const around = map.bare ? broadOf(name, ours) : null,
-        nameOf = t => `${name}${date}/${t.z}/${t.x}/${t.y}`,
-        ask = (t, rank) =>
-          store.want(nameOf(t), [map.at(t.z, t.x, t.y, date)], rank, image => store.keep(image, map.bare)),
-        above = (t, by) => patch(map, t.z - by, t.x >> by, t.y >> by),
         finest = Math.log2((map.across * ours) / map.size / 360), // the level our own map is as good as
-        laid = new Map();
-      const lay = (t, o) => {
-        const shown = store.shown(o);
-        if (shown) laid.set(nameOf(t), { ...t, map: o.map, shown });
-        return shown;
-      };
-      for (const t of tiles) {
-        if (lay(t, ask(t, 1 + t.near * 0.5)) >= 1) continue;
-        // Until it is here, whatever we have stands in: finer tiles if we are backing away, coarser ones if we are closing in.
-        for (let i = 0; i < 4; i++) {
-          const finer = patch(map, t.z + 1, t.x * 2 + (i & 1), t.y * 2 + (i >> 1));
-          lay(finer, store.get(nameOf(finer)));
+        above = (t, by) => patch(map, t.z - by, t.x >> by, t.y >> by);
+      /** The tiles to lay for one photograph, and whether all of them are here. `later` is for the next one: it can wait, and comes in all at once. */
+      function gather(photo, later) {
+        const nameOf = t => `${name}${photo}/${t.z}/${t.x}/${t.y}`,
+          ask = (t, rank) => store.want(nameOf(t), [map.at(t.z, t.x, t.y, photo)], later ? rank - 2 : rank, image => store.keep(image, map.bare)),
+          laid = new Map();
+        let all = true;
+        const lay = (t, o) => {
+          const shown = later ? +(o?.state === 'ready') : store.shown(o);
+          if (shown) laid.set(nameOf(t), { ...t, map: o.map, shown });
+          return shown;
+        };
+        for (const t of tiles) {
+          const own = ask(t, 1 + t.near * 0.5);
+          if (own.state === 'waiting') all = false;
+          if (lay(t, own) >= 1) continue;
+          // Until it is here, whatever we have stands in: finer tiles if we are backing away, coarser ones if we are closing in.
+          for (let i = 0; i < 4; i++) {
+            const finer = patch(map, t.z + 1, t.x * 2 + (i & 1), t.y * 2 + (i >> 1));
+            lay(finer, store.get(nameOf(finer)));
+          }
+          if (t.z - 2 > finest) ask(above(t, 2), 2 + t.near * 0.5); // one of these covers sixteen, so it comes first
+          for (let by = 1; t.z - by > finest; by++) {
+            const coarser = above(t, by);
+            if (lay(coarser, store.get(nameOf(coarser))) >= 1) break;
+          }
         }
-        if (t.z - 2 > finest) ask(above(t, 2), 2 + t.near * 0.5); // one of these covers sixteen, so it comes first
-        for (let by = 1; t.z - by > finest; by++) {
-          const coarser = above(t, by);
-          if (lay(coarser, store.get(nameOf(coarser))) >= 1) break;
-        }
+        return { laid: [...laid.values()].sort((a, b) => a.z - b.z), all };
       }
-      if (!laid.size) return null;
+      const first = gather(photo),
+        then = next && gather(next, true);
+      if (then) whole.set(next, then.all);
+      if (!first.laid.length && !(share && then?.laid.length)) return null;
       const s = sheet(name, f.px),
         { turn, at, radius } = ball;
       gl.enable(gl.CULL_FACE); // leaves out the far side
       gl.bindVertexArray(gl.empty);
-      for (const t of [...laid.values()].sort((a, b) => a.z - b.z)) {
-        const lit = around ? around.under(t, slopes) : 0;
-        if (lit === null) continue;
-        tile.use({
-          ...f.view,
-          uFrom: mul(at, 1 / radius),
-          uTurn: turn,
-          uPatch: [t.west * RAD, t.north * RAD, t.wide * RAD, 0],
-          uPiece: t.map,
-          uAround: around?.map ?? t.map,
-          uBare: around ? 1 : 0,
-          uLit: lit,
-          uFade: t.shown,
-        });
-        gl.drawArrays(gl.TRIANGLES, 0, CELLS * CELLS * 6);
-      }
+      const put = (list, part) => {
+        for (const t of list) {
+          const lit = around ? around.under(t, slopes) : 0;
+          if (lit === null) continue;
+          tile.use({
+            ...f.view,
+            uFrom: mul(at, 1 / radius),
+            uTurn: turn,
+            uPatch: [t.west * RAD, t.north * RAD, t.wide * RAD, 0],
+            uPiece: t.map,
+            uAround: around?.map ?? t.map,
+            uBare: around ? 1 : 0,
+            uLit: lit,
+            uFade: t.shown * part,
+          });
+          gl.drawArrays(gl.TRIANGLES, 0, CELLS * CELLS * 6);
+        }
+      };
+      put(first.laid, !share || then?.all ? 1 : 1 - share); // it has to go, also where the next one has nothing to cover it with yet
+      if (share && then) put(then.laid, share);
       gl.disable(gl.CULL_FACE);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       return s.picture;
     },
+    /** Is everything here that we would see of the photograph that was last asked for as the next one? */
+    whole: photo => whole.get(photo) ?? false,
     /** Call once a frame. Sheets that have not been used for a while are thrown away. */
     tidy() {
       clock++;

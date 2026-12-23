@@ -2,7 +2,9 @@
 import { SURVEYS } from '../../gl/tiles.js';
 import { photoUrl } from '../../photos.js';
 import { scene } from '../state.js';
+import { pathTo } from '../landmarks.js';
 import { esc } from '../../words.js';
+import { EDGES } from '../../scene/restless.js';
 
 export { esc };
 export const soft = text => `<p class="soft">${text}</p>`;
@@ -30,6 +32,13 @@ export const facts = pairs =>
     .filter(p => p && p[1])
     .map(([name, value]) => `<dt>${name}</dt><dd>${value}</dd>`)
     .join('')}</dl>`;
+/** What opens a place on the ground. */
+export const toLandmark = m => `landmark:${pathTo(m).map(esc).join(':')}`;
+/** What the colors of a line or a sign mean: [color, name] for each. */
+export const key = list => `<ul class="key">${list.map(([color, name]) => `<li><i style="background:rgb(${color.map(c => Math.round(c * 255))})"></i>${name}</li>`).join('')}</ul>`;
+/** Whether to draw the edges of the Earth's plates, and what their colors mean. */
+export const edges = () =>
+  `<div class="checks"><label><input type="checkbox" data-now="edges" ${scene.restless.shown.edges ? 'checked' : ''}>Edges of the plates</label></div>${key(EDGES.map((color, i) => [color, ['Plates move apart', 'Slide past each other', 'Push together'][i]]))}`;
 export const thumbs = photos =>
   `<div class="photos">${photos
     .map(
