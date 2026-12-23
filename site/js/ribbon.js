@@ -53,8 +53,10 @@ export function makeRibbon(root, { onMove }) {
     if (!way || !show.ticks) return;
     e.preventDefault(); // from one mark to the next
     const times = show.ticks.map(([t]) => t),
-      next = way > 0 ? times.find(t => t > shown + HOUR) : times.findLast(t => t < shown - HOUR);
-    if (next) onMove(next);
+      [from, to] = reach(),
+      bit = (to - from) / 500,
+      next = way > 0 ? times.find(t => t > shown + bit) : times.findLast(t => t < shown - bit);
+    if (next !== undefined) onMove(next);
   });
   const place = (t, width) => {
     const [from, to] = reach();

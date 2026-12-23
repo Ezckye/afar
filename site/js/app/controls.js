@@ -22,12 +22,13 @@ import { findLandmark } from './landmarks.js';
 import { askClouds } from './tonight.js';
 import { openSearch } from './search.js';
 import { keepPicture } from './keep.js';
-import { sendHello, copyLink, replayDays, updateAddress } from './share.js';
+import { sendHello, copyLink, replayDays, showAges, updateAddress } from './share.js';
 import { watchEclipse, standAtHome, standInCity, standDeepest, playAgain } from './eclipse.js';
 import { watchSunup, upClose } from './beside.js';
 import { goToYear, pressYears } from './years.js';
 import { pressDays, stepDays } from './cyclones.js';
 import { watchAgain } from './showers.js';
+import { pressAges, setYears } from './among.js';
 import { greatOnes, lookCloser, watchWaves } from './restless.js';
 import { known } from './know.js';
 import { eclipseOn } from '../eclipses.js';
@@ -63,6 +64,7 @@ const DO = {
   // time
   rate: r => setRate(+r),
   now() {
+    if (state.view === 'stars') return setYears(0);
     if (state.eclipse) return go(state.view === 'sky' ? 'sky' : 'out');
     if (state.days) return back();
     endReplay();
@@ -107,6 +109,10 @@ const DO = {
   star: i => choose(spotFor({ star: +i })),
   thing: i => choose(spotFor({ thing: +i })),
   con: i => choose(spotFor({ con: +i })),
+  /** The same star or constellation, but out there instead of in our sky. */
+  visit: i => choose({ star: +i }),
+  shape: i => choose({ shape: +i }),
+  ages: i => showAges(+i),
   closer: flyCloser,
   site: key => choose({ site: key }),
   landmark: (world, name, ...at) => choose({ landmark: findLandmark(world, name, ...at.map(Number)) }),
@@ -120,7 +126,7 @@ const DO = {
   happening: (topic = 'all') => choose({ now: topic }),
   cyclone: id => choose({ cyclone: [...known.storms, ...(state.nature?.storms ?? [])].find(c => c.id === id) }),
   days: replayDays,
-  playdays: pressDays,
+  playdays: () => (state.view === 'stars' ? pressAges() : pressDays()),
   daybefore: () => stepDays(-1),
   dayafter: () => stepDays(1),
   berg: id => choose({ berg: state.nature.ice.find(b => b.id === id) }),
@@ -219,6 +225,7 @@ document.addEventListener('input', e => {
     scene.sky.survey = dataset.survey;
     if (scene.camera.view.mode === 'sky' && scene.camera.view.fov > 26) zoomTo({ fov: 14 }, 1.6); // close enough to see it
   } else if ('lines' in dataset) scene.sky.lines = checked;
+  else if ('shapes' in dataset) scene.among.lines = checked;
   else if ('faint' in dataset) scene.satellites.faint = checked;
   else if ('names' in dataset) scene.names.shown = checked;
   else if (dataset.now) scene.restless.shown[dataset.now] = checked;
@@ -233,7 +240,7 @@ document.addEventListener('input', e => {
 /** What a name on the picture does when pressed. */
 export function pressLabel(act) {
   if (!act || state.eclipse?.stand) return; // under an eclipse, names are only there to read
-  const spot = spotFor(act),
+  const spot = state.view !== 'stars' && spotFor(act),
     move = state.view !== 'ground'; // from the ground it is in plain view already
   if (spot) choose(spot, { move });
   else if (act.part) choose({ beside: { id: state.pick.beside.id, part: act.part } });
@@ -388,7 +395,7 @@ view.addEventListener('keydown', e => {
     scene.camera.still();
   } else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
   else if (e.key === '-') scene.camera.zoom(1.25, limits());
-  else if (e.key === ' ' && state.days) pressDays();
+  else if (e.key === ' ' && (state.days || state.view === 'stars')) DO.playdays();
   else if (e.key === ' ') {
     time.live = false;
     time.rate = time.rate ? 0 : 1;
@@ -399,7 +406,7 @@ view.addEventListener('keydown', e => {
 });
 addEventListener('keydown', e => {
   if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey || $('dialog[open]')) return;
-  const name = { 1: 'overhead', 2: 'out', 3: 'sky' }[e.key];
+  const name = { 1: 'overhead', 2: 'out', 3: 'stars', 4: 'sky' }[e.key];
   if (name) DO.view(name);
   else if (e.key === '/') {
     e.preventDefault();

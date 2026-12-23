@@ -4,7 +4,7 @@ import { time, clock, setTime, goLive, setZone, showSpeeds, MIN, DAY } from './t
 import { BODIES, EARTH_R, planet, earth, offset, sighted, bodyTurn, lookToward, compass } from '../astro.js';
 import { MOONS, reachOf } from '../moons.js';
 import { SITES } from '../dsn.js';
-import { RAD, DEG, sub, mul, add, dot, len, unit, cross, clamp, angle, spin, apply, fromSky, toSky } from '../math.js';
+import { RAD, DEG, sub, mul, add, dot, len, unit, cross, clamp, angle, smooth, spin, apply, fromSky, toSky } from '../math.js';
 import { anglesOf, standing, UPS } from '../camera.js';
 import { photoRoll } from '../gl/tiles.js';
 import { radiusOf } from '../scene/worlds.js';
@@ -19,7 +19,9 @@ import { watchYears, leaveYears } from './years.js';
 import { watchShower, leaveShower } from './showers.js';
 import { showBerg, showCyclone, showNow, showPlate, showQuake, topicOf, turnTo } from './restless.js';
 import { updateAddress } from './share.js';
+import { flyToShape, flyToStar, leaveStars, setYears } from './among.js';
 import { store } from './state.js';
+import { LY } from '../stars.js';
 import { tidyTarget } from '../words.js';
 
 const seconds = s => (scene.calm ? 0 : s);
@@ -70,6 +72,19 @@ const HOME = {
       roll: narrow() ? -8 : -13,
     };
   },
+  /** The Sun in the middle, with everything within some fifteen light-years around it. */
+  stars: () => ({
+    mode: 'world',
+    focus: 'sun',
+    up: 'galaxy',
+    dist: (narrow() ? 44 : 27) * LY,
+    lon: 200,
+    lat: 24,
+    fov: 42,
+    k: squeeze(),
+    aside: 1,
+    roll: narrow() ? 0 : -10,
+  }),
   sky() {
     const visit = webbAt(Date.now()),
       spot = visit && spotOf(visit);
@@ -104,15 +119,17 @@ export function setView(view) {
     if (time.rate > 3600) time.rate = 3600;
     if (Math.abs(time.ms - Date.now()) > 9 * DAY) goLive();
   }
+  if (view !== 'stars' && state.years) setYears(0);
   showSpeeds();
 }
 export function go(view) {
-  const same = state.view === view;
+  const same = state.view === view,
+    far = view === 'stars' || state.view === 'stars';
   if (state.pass) goLive(); // we were watching a pass that hasn't happened yet
   if (narrow()) openCard(false);
   choose(null, { quiet: true });
   setView(view);
-  fly(HOME[view](), same ? 1.6 : 3);
+  fly(HOME[view](), far ? 5 : same ? 1.6 : 3);
   changed(true);
   updateAddress();
 }
@@ -138,6 +155,8 @@ const BELONGS = {
   plate: () => ['overhead'],
   cyclone: () => ['overhead'],
   berg: () => ['overhead'],
+  star: () => ['stars'],
+  shape: () => ['stars'],
 };
 const ARRIVE = {
   sat(i) {
@@ -161,6 +180,8 @@ const ARRIVE = {
   plate: showPlate,
   cyclone: showCyclone,
   berg: showBerg,
+  star: flyToStar,
+  shape: flyToShape,
   site(key) {
     if (state.view === 'overhead') fly({ ...HOME.overhead(), ...above(SITES[key]) }, 2.6);
   },
@@ -195,6 +216,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveEclipse();
   leaveYears();
   leaveShower(kind === 'spot' && state.view === 'ground');
+  leaveStars();
   turnTo(kind, value);
   if (time.borrowed && time.borrowed !== (kind === 'world' ? value : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
@@ -218,7 +240,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || !(kind === 'shower' || state.days)); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || !(['shower', 'star', 'shape'].includes(kind) || state.days)); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -248,7 +270,7 @@ export function back() {
   if (MOONS[was?.world]) return choose({ world: MOONS[was.world].of });
   choose(null);
   const stay = ['photo', 'spot', 'storm', 'site', 'landmark'].some(kind => was?.[kind] !== undefined);
-  if (was && !stay && state.view !== 'ground') fly(HOME[state.view](), 2);
+  if (was && !stay && state.view !== 'ground') fly(HOME[state.view](), state.view === 'stars' ? 5 : 2);
 }
 
 /**
@@ -552,7 +574,15 @@ export function limits() {
   const { view } = scene.camera,
     near = scene.beside.reach(view.focus);
   if (near) return { dist: near };
-  const r = radiusOf(view.focus) || 2e4,
-    nearHome = view.focus === 'earth' && state.view === 'overhead';
-  return { fov: view.mode === 'ground' ? [state.eclipse ? 1.3 : 9, 100] : [0.004, 85], dist: [r * closest(view.focus), nearHome ? 1.4e6 : 9e10] };
+  const r = scene.sizeOf(view.focus) || 2e4,
+    fov = view.mode === 'ground' ? [state.eclipse ? 1.3 : 9, 100] : [0.004, 85];
+  if (view.focus === 'earth' && state.view === 'overhead') return { fov, dist: [r * closest('earth'), 1.4e6] };
+  if (/^(star|shape):/.test(view.focus)) return { fov, dist: [r * 2.6, 2e4 * LY], haste: 1.3 + 3 * voidAt(view.dist, r * 60, 0.3 * LY) };
+  // There is nothing but dark between the farthest planets and the nearest star. Whoever goes on gets there. (See among.js.)
+  return { fov, dist: [r * closest(view.focus), 2e4 * LY], haste: 1 + 3 * voidAt(view.dist, 9e10, 0.6 * LY) + 0.3 * smooth(0.1, 1, view.dist / LY) };
 }
+/** Whether we are in the emptiness between `near` and `far`, from 0 to 1. */
+const voidAt = (dist, near, far) => {
+  const at = Math.log(dist);
+  return smooth(Math.log(near), Math.log(near * 6), at) * (1 - smooth(Math.log(far / 6), Math.log(far), at));
+};

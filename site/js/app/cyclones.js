@@ -93,6 +93,7 @@ function goToDay(i) {
   changed();
 }
 onChange(() => {
+  if (state.view === 'stars') return; // there it has another use
   const play = $('.play');
   play.hidden = !state.days;
   if (state.days) play.textContent = playWord(state.days);

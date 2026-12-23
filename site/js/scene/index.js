@@ -17,6 +17,7 @@ import { nameLayer } from './names.js';
 import { eclipseLayer } from './eclipse.js';
 import { besideLayer } from './beside.js';
 import { restlessLayer } from './restless.js';
+import { amongLayer } from './among.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 
 const ALL = new Array(8).fill(1);
@@ -37,7 +38,8 @@ export async function createScene(canvas) {
     names = nameLayer(studio),
     eclipse = eclipseLayer(studio),
     beside = besideLayer(studio, { satellites, signals }),
-    restless = restlessLayer(studio);
+    restless = restlessLayer(studio),
+    among = amongLayer(studio, sky);
   const px = { w: 1, h: 1, ratio: 1 };
   let quality = 1,
     strain = 0,
@@ -53,6 +55,7 @@ export async function createScene(canvas) {
     if (PLANETS[key]) return squash(planet(key, ms), k, ms);
     if (BODIES[key]) return add(where(BODIES[key].of, ms, k), offset(key, ms));
     if (key.startsWith('by/')) return beside.where(key, ms);
+    if (/^(star|shape):/.test(key)) return among.where(key);
     if (key.startsWith('half:')) return mix(earth(ms), where(key.slice(5), ms, k) ?? moon(ms), 0.5);
     const c = signals.fleet?.byKey.get(key),
       p = c && signals.at(c, ms);
@@ -60,10 +63,12 @@ export async function createScene(canvas) {
     const local = c.around === 'earth' || c.at === 'moon' || !c.where(ms);
     return local ? p : squash(p, k, ms);
   }
+  /** How large something is that we can go around, in km. 0 if it is not a ball. */
+  const sizeOf = key => radiusOf(key) || among.radiusOf(key);
   const camera = makeCamera(
     (key, ms, k) => where(key, ms, k) ?? earth(ms),
     () => scene.place,
-    radiusOf,
+    sizeOf,
     bodyTurn,
     (name, ms) => restless.axes(name, ms) ?? beside.axes(name, ms),
   );
@@ -75,6 +80,8 @@ export async function createScene(canvas) {
       { chosen } = scene,
       place = camera.spot ?? scene.place;
     f.sun = unit(mul(earth(ms), -1));
+    among.prepare(f, camera.view.focus);
+    f.space *= f.home;
     restless.step(f);
     f.gap = restless.gap(ms);
     f.focus = camera.view.mode === 'world' && camera.view.focus.startsWith('by/') ? camera.view.focus : null;
@@ -95,12 +102,13 @@ export async function createScene(canvas) {
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     chooseHiders(f, world, here);
-    if (place && (here || f.dist < 1.6e6) && Math.abs(ms - Date.now()) < 9 * 864e5) satellites.follow(ms, rate, place);
+    if (place && f.home && (here || f.dist < 1.6e6) && Math.abs(ms - Date.now()) < 9 * 864e5) satellites.follow(ms, rate, place);
 
     const { view } = camera,
       to = camera.flying && view.mode === 'sky' ? { dir: fromSky(view.ra, view.dec), fov: view.fov } : null;
     sky.draw(f, chosen, to);
     if (f.space > 0) drawSpace(f, world, chosen);
+    if (f.among > 0) among.draw(f, chosen);
     if (f.sky > 0.02 && !here && chosen?.eclipse?.kind === 'moon') eclipse.drawInSky(f, chosen.eclipse, f.sky);
     if (f.sky > 0.02)
       worlds.drawInSky(f, observer, chosen?.inSky, (key, ball, seenAt) => names.draw(f, key, ball, { fade: f.sky, chosen: chosen?.landmark, ms: seenAt }));
@@ -220,7 +228,9 @@ export async function createScene(canvas) {
   const scene = {
     camera,
     where,
+    sizeOf,
     sky,
+    among,
     satellites,
     weather,
     signals,
@@ -231,7 +241,7 @@ export async function createScene(canvas) {
     beside,
     restless,
     place: null,
-    /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site }, { landmark }, { beside }, { quake }, { cyclone }, { berg }, { plate } or { inSky }. */
+    /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site }, { landmark }, { beside }, { quake }, { cyclone }, { berg }, { plate }, { shape } or { inSky }. */
     chosen: null,
     /** How much of the picture the card hides, as shares of its width and height. */
     cover: { right: 0, bottom: 0 },
@@ -307,6 +317,7 @@ export async function createScene(canvas) {
     pick(x, y, reach) {
       if (!last || camera.flying) return null;
       if (last.by > 0.5) return beside.pick(x, y, reach);
+      if (last.among > 0.5) return among.pick(last, x, y, reach);
       const sign = last.space > 0.9 && restless.pick(last, x, y, reach);
       if (sign) return sign;
       if (atHome && restless.fade < 0.5 && (last.ground > 0.9 || (last.space > 0.9 && last.dist < 4e5))) {
@@ -339,6 +350,7 @@ export async function createScene(canvas) {
     spotOf(picked) {
       const { sat, world, inSky, landmark, part, quake, cyclone, berg, plate } = picked;
       if (!last || camera.flying) return null;
+      if (last.among > 0.5) return among.spotOf(last, picked);
       if (part) return beside.spotOf(part);
       if (landmark) return names.spotOf(last, landmark);
       if (quake || cyclone || berg || plate) return restless.spotOf(last, picked);

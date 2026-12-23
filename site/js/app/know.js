@@ -11,6 +11,10 @@ export const known = {
   letters: new Map(),
   /** How many planets are known around a star. */
   planets: new Map(),
+  /** The stars near us that are too faint to see from here. They come after all the others. See make-neighbors.py. */
+  neighbors: [],
+  /** How the stars move: three numbers each. Null until it is here. */
+  moves: null,
   /** Names on the ground of other worlds, as they are in data/names.json. */
   places: null,
   /** The plates of the Earth's crust. See plates.js. */
@@ -24,6 +28,7 @@ export const known = {
 };
 
 const TEXTS = {
+  light: () => import('../about/light.js'),
   stars: () => import('../about/stars.js'),
   objects: () => import('../about/objects.js'),
   constellations: () => import('../about/constellations.js'),
@@ -44,17 +49,23 @@ const TEXTS = {
 /** Something we can do without. */
 const maybe = (promise, instead) => promise.catch(e => (console.warn('afar:', e.message), instead));
 async function fetchAll() {
-  const [facts, details, places, plates, volcanoes, storms, ...texts] = await Promise.all([
+  const [facts, details, neighbors, moves, places, plates, volcanoes, storms, ...texts] = await Promise.all([
     local.starFacts(),
     local.starDetails(),
+    local.neighbors(),
+    local.starMoves(),
     local.names(),
     local.plates(),
     maybe(local.volcanoes(), []),
     maybe(local.cyclones(), { paths: {} }),
     ...Object.values(TEXTS).map(load => load()),
   ]);
-  const v = new DataView(facts);
+  const v = new DataView(facts),
+    all = facts.byteLength / 8;
+  Object.assign(known, { neighbors, moves });
   known.star = i => {
+    const [name, , , ly, , , kind, size] = neighbors[i - all] ?? [];
+    if (name) return { name, ly, kind, size, hip: 0 };
     const o = i * 8,
       far = v.getUint16(o, true);
     return {

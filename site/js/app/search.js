@@ -1,7 +1,7 @@
 // Find anything: a planet, a craft, one of 17,000 satellites, a star, a galaxy, a photograph.
 import { state, scene, $ } from './state.js';
 import { clock } from './time.js';
-import { choose } from './navigate.js';
+import { choose, go } from './navigate.js';
 import { BODIES, PLANETS } from '../astro.js';
 import { SITES } from '../dsn.js';
 import { clamp, fromSky } from '../math.js';
@@ -9,7 +9,7 @@ import { fold } from '../place.js';
 import { live } from '../feeds.js';
 import { esc, upper } from '../words.js';
 import { known } from './know.js';
-import { spotFor, starName, lettered } from './spots.js';
+import { spotFor, starFacts, starName, byLetter, lettered } from './spots.js';
 import { constellationAt } from './webb.js';
 import { everyLandmark, folded, nameGround } from './landmarks.js';
 import { nextEclipses, famousEclipses } from './eclipse.js';
@@ -52,7 +52,9 @@ export function search(text) {
     out = [];
   if (!typed) return out;
   const add = (score, bonus, name, what, pick) => score > 0 && out.push({ name, what, pick, score: score + bonus });
-  const starIn = i => `Star in ${constellationAt(scene.sky.stars[i]).latin}`;
+  // Among the stars, whatever is found there opens there, and not in the sky.
+  const among = state.view === 'stars' && known.moves,
+    starIn = i => `Star in ${constellationAt(scene.sky.stars[i]).latin}`;
 
   for (const [key, { name, of }] of Object.entries(BODIES)) {
     const what = key === 'sun' ? 'Our star' : key === 'moon' ? 'Our moon' : of ? `Moon of ${PLANETS[of].name}` : key === 'pluto' ? 'Dwarf planet' : 'Planet';
@@ -78,20 +80,40 @@ export function search(text) {
       2,
       c.name,
       c.en === c.name ? 'Constellation' : `Constellation, the ${c.en}`,
-      spotFor({ con: i }),
+      among ? { shape: i } : spotFor({ con: i }),
     );
   const stars = new Set(),
-    star = (i, score) => {
+    star = (i, score, code) => {
       if (score < 2 || stars.has(i)) return;
       stars.add(i);
-      add(score, 1, starName(i), starIn(i), spotFor({ star: i }));
+      const called = code && byLetter(i);
+      add(score, 1 - i / 1e6, starName(i), called && called !== starName(i) ? `${called}. ${starIn(i)}` : starIn(i), among ? { star: i } : spotFor({ star: i })); // the brighter ones first
     };
   for (const [i, name] of scene.sky.names ?? []) star(i, fit(name, typed));
   if (typed.length > 2) {
-    for (const { i, ways } of lettered()) star(i, ways.includes(typed) ? 4 : ways.some(way => way.startsWith(typed)) ? 2.5 : 0);
+    for (const { i, ways } of lettered()) star(i, ways.includes(typed) ? 4 : ways.some(way => way.startsWith(typed)) ? 2.5 : 0, true);
     const hip = typed.match(/^hip ?(\d+)$/)?.[1];
     if (hip && known.about) star(scene.sky.stars.findIndex((_, i) => known.star(i).hip === +hip), 4);
   }
+  // The faint ones around us, which are not in our sky. Those that we have a story about are the ones people look for.
+  if (known.moves && known.about) {
+    const { measure, kindOfStar, STORY } = known.about.stars,
+      all = scene.sky.stars,
+      faint = all.length - known.neighbors.length;
+    for (const [i, name] of scene.among.names) {
+      const score = i < faint ? 0 : fit(name, typed);
+      if (score < 2) continue;
+      add(score, (STORY[name] ? 1.9 : 0.9) - all[i].ly / 1e3, name, `${kindOfStar(measure(starFacts(i)))}, ${all[i].ly.toFixed(1)} light-years away`, { star: i });
+    }
+  }
+  if (typed.length > 2)
+    add(
+      Math.max(...['Stars', 'Among the stars', 'Nearest stars', 'Neighbors of the Sun', 'Star map', 'Constellations from the side'].map(way => fit(way, typed))),
+      2.4,
+      'Among the stars',
+      'Out of the solar system, to the stars around us',
+      { view: 'stars' },
+    );
   const satellites = state.data.satellites;
   if (satellites && typed.length > 1) {
     let n = 0;
@@ -146,7 +168,7 @@ export function search(text) {
   // Some objects go by two names. Keep the better match for each spot in the sky.
   const spots = new Set(),
     once = ({ pick: { spot: s }, what }) => {
-      const at = s && `${s.ra.toFixed(1)} ${s.dec.toFixed(1)} ${what.split(',')[0]}`;
+      const at = s && s.star === undefined && `${s.ra.toFixed(1)} ${s.dec.toFixed(1)} ${what.split(',')[0]}`;
       return !at || (!spots.has(at) && !!spots.add(at));
     };
   return out
@@ -167,7 +189,9 @@ function show(note = '') {
 function open(i) {
   if (!found[i]) return;
   dialog.close();
-  choose(found[i].pick);
+  const { pick } = found[i];
+  if (pick.view) go(pick.view);
+  else choose(pick);
 }
 export function openSearch() {
   nameGround();

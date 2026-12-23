@@ -10,9 +10,11 @@ import { isShower } from './showers.js';
 import { findQuake, watchWaves } from './restless.js';
 import { natureHere } from './nature.js';
 import { known, learn } from './know.js';
+import { deepen, watchShape } from './among.js';
 import { daysHere, watchDays } from './cyclones.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
+import { fold } from '../place.js';
 import { TOPICS } from '../scene/signs.js';
 import { fromSky } from '../math.js';
 
@@ -34,12 +36,43 @@ const ADDRESS = {
   now: topic => (topic === 'all' ? 'now' : `now/${topic}`),
   cyclone: c => `cyclone/${c.id}${state.days && !c.great ? '/days' : ''}`,
   berg: b => `iceberg/${b.id}`,
+  star: i => `star/${starPath(i)}`,
+  shape: i => `stars/${plain(scene.sky.constellations[i].name)}${state.fromEarth ? '/ages' : ''}`,
   plate: code => (known.plates ? `plate/${known.plates.byCode.get(code).key}` : 'now/earthquakes'),
   quake: q => `quake/${q.id}${state.shake ? (state.shake.cut ? '/inside' : '/waves') : ''}`,
   eclipse: e => `eclipse/${e.key}${state.eclipse?.stand ? `/${encodeURIComponent(state.eclipse.spot)}` : ''}`,
 };
 const isWorld = key => Object.hasOwn(BODIES, key);
-const VIEW = { overhead: '', ground: 'tonight', out: 'out', sky: 'sky' };
+const VIEW = { overhead: '', ground: 'tonight', out: 'out', stars: 'stars', sky: 'sky' };
+/** A name the way it looks in an address: "barnards-star". */
+const plain = name => fold(name).replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** Which star each name in an address stands for. Where two only differ by a capital letter, like i and I Carinae, the brighter one gets it. */
+let paths = null,
+  pathsFrom = null;
+function starPaths() {
+  const { names } = scene.among;
+  if (names !== pathsFrom) {
+    pathsFrom = names;
+    paths = new Map();
+    for (const [i, name] of names) {
+      const typed = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (!/[^\x20-\x7e’]/.test(typed) && !paths.has(plain(name))) paths.set(plain(name), i);
+    }
+  }
+  return paths;
+}
+/** A star by its own name, or by its number in the Hipparcos catalog. */
+const starPath = i => {
+  const name = scene.among.names.find(([n]) => n === i)?.[1],
+    { hip } = known.star(i);
+  return name && starPaths().get(plain(name)) === i ? plain(name) : hip ? `hip-${hip}` : `no-${i}`;
+};
+const starAt = path => {
+  const [, kind, n] = path.match(/^(hip|no)-(\d+)$/) ?? [];
+  if (kind === 'no') return scene.sky.at(+n) ? +n : -1;
+  if (kind) return scene.sky.stars.findIndex((_, i) => known.star(i).hip === +n);
+  return starPaths().get(path) ?? -1;
+};
 let ours = false; // true while we are the ones changing the address
 export function updateAddress() {
   const [kind, value] = state.pick ? Object.entries(state.pick)[0] : [],
@@ -60,6 +93,15 @@ function fromNature(topic, list, id, openIt) {
     else updateAddress();
   });
 }
+/** Open something among the stars. They get their depth a little after the page, so until then show all of them. */
+function amongStars(openIt) {
+  if (!known.moves) go('stars');
+  const { pick, view } = state;
+  learn().then(() => {
+    deepen();
+    if (known.moves && state.pick === pick && state.view === view && openIt() === false && view !== 'stars') go('stars');
+  });
+}
 /** Open whatever the address asks for. Returns false if it asks for nothing we know. */
 export function openAddress() {
   const [kind, a, b, c, d] = location.hash
@@ -75,6 +117,21 @@ export function openAddress() {
   const { fleet } = scene.signals;
   const open = {
     out: () => go('out'),
+    stars() {
+      if (!a) return go('stars');
+      amongStars(() => {
+        const i = scene.sky.constellations?.findIndex(c => plain(c.name) === a) ?? -1;
+        if (i < 0) return false;
+        choose({ shape: i });
+        if (b === 'ages') showAges(i);
+      });
+    },
+    star() {
+      amongStars(() => {
+        const i = starAt(a);
+        return i >= 0 && choose({ star: i });
+      });
+    },
     tonight: () => lookUp(),
     years: () => choose({ years: true }),
     shower() {
@@ -192,6 +249,12 @@ export function sendHello() {
   const box = $('[data-hello] input'),
     text = clean(box.value.trim() || box.placeholder);
   startHello(state.pick.craft, Date.now(), text);
+}
+/** A constellation as we see it from Earth, through the ages. */
+export function showAges(i) {
+  watchShape(i);
+  changed(true);
+  updateAddress();
 }
 /** The storm that is open, from its first day on. */
 export function replayDays() {

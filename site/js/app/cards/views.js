@@ -177,7 +177,8 @@ export function out() {
       <label><input type="radio" name="true" data-true="1" ${state.trueDistances ? 'checked' : ''}>True</label></div>
     ${flyUps(false)}
     <h3>Go to</h3>${links(worlds)}
-    <h3>Moons worth a visit</h3>${links(moons)}`,
+    <h3>Moons worth a visit</h3>${links(moons)}
+    <h3>And beyond</h3><p>Go farther out, and the Sun becomes one star among thousands.</p>${button('To the stars', 'view:stars')}`,
   ];
 }
 
@@ -190,6 +191,7 @@ export function newPhotos() {
   return list;
 }
 
+export { stars } from './among.js';
 export function sky() {
   const visit = webbAt(time.ms),
     spot = visit && spotOf(visit),

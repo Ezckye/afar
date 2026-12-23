@@ -456,7 +456,6 @@ export const STORY = {
   Kamuy: 'Named after the gods of the Ainu people of Japan. It has a planet.',
   Inquill: 'Named after half of a pair of lovers in an Inca story, by people in Peru. It has a planet.',
   Bubup: '“Child” in the language of the Boonwurrung people of Australia. It has a planet.',
-  'Lacaille 8760': 'The brightest red dwarf in the sky, and still too faint to see without binoculars.',
   Baekdu: 'Named after the highest mountain of Korea. Its planet is so close in that it should have been swallowed when the star swelled up.',
   Timir: '“Darkness” in Bengali. It has a planet.',
   'Tupã': 'Named after a god of the Guarani people of Paraguay. It has a planet.',
@@ -464,12 +463,10 @@ export const STORY = {
   Tupi: 'Named after a people of the coast of Brazil. It has a planet.',
   Dofida: '“Our star” in the language of Nias, an island of Indonesia. It has a planet.',
   Buna: '“Coffee” in Ethiopia, where it comes from. It has a planet.',
-  'Lacaille 9352': 'A red dwarf, one of the nearest stars and one of the fastest-moving in the sky.',
   Aiolos: 'Named after the Greek god of the winds. A young star, whose giant planet has been photographed.',
   Rapeto: 'Named after a giant of Malagasy stories. It has a planet.',
   Uklun: '“Us” in the language of the Pitcairn Islands. It has a planet.',
   Itonda: '“All that is beautiful” in the Myene language of Gabon. It has a planet.',
-  'Lalande 21185': 'A red dwarf, the fourth-nearest star system to ours, and too faint to see without help.',
 
   // Without a name of their own.
   '61 Cyg':
@@ -486,6 +483,60 @@ export const STORY = {
   'ε2 Lyr': 'The Double Double. Binoculars show two stars, and a telescope shows that each of them is two.',
   'μ Col': 'A runaway. It was thrown out of Orion some 2.5 million years ago, and another star, AE Aurigae, went the opposite way.',
   '24 Com': 'A small telescope shows an orange star beside a blue one.',
+  // Neighbors of the Sun that are too faint to see from here. They are only there among the stars.
+  'Proxima Centauri':
+    'The nearest star of all after the Sun, and still much too faint to see without a telescope. It was only found in 1915. It circles Alpha Centauri once in about half a million years, with two small planets of its own. Now and then it flares: in 2016 it was 68 times as bright as usual for a moment.',
+  'Barnard’s Star':
+    'No star crosses our sky faster: in a lifetime it moves by about half the width of the Moon. Four planets lighter than the Earth circle it, each in less than a week.',
+  'Wolf 359': 'A star only some 40% wider than Jupiter. It flares all the time: Hubble once counted 32 flares in two hours. In Star Trek, a great battle was fought here.',
+  'Lalande 21185': 'In about 20,000 years it will be only 4.7 light-years away, little more than half as far as now. Two planets are known here.',
+  'Lacaille 9352': 'The first red dwarf whose width was ever measured. It has several planets, a little heavier than the Earth.',
+  'Lacaille 8760': 'The brightest red dwarf in our sky. Even so, only the best eyes can just make it out, from the darkest places.',
+  'Ross 248':
+    'From about 33,000 years from now it will be the nearest star to the Sun, for some 9,000 years. Voyager 2 is going its way, and will pass it at 1.7 light-years in about 40,000 years.',
+  'Ross 128': 'A calm red dwarf with a planet about as heavy as the Earth, or a little more, that goes around it in ten days. In 2017 strange radio signals seemed to come from here. They came from satellites.',
+  'UV Ceti': 'In 1952 it became 75 times as bright within 20 seconds. Stars that flare like this are named after it. It and its twin circle each other every 26 years.',
+  'Luyten 726-8 A': 'One of two small twins that circle each other every 26 years. The other is UV Ceti, the most famous of all the stars that flare.',
+  'EZ Aquarii': 'It looks like one star and is three, all of them small and red. Two of them circle each other in less than four days.',
+  'Groombridge 34': 'It and a smaller red dwarf circle each other in about a thousand years. Two planets of its own are known.',
+  'Groombridge 34 B': 'The smaller of two red dwarfs that circle each other in about a thousand years.',
+  'Luyten’s Star':
+    'In 2017 a radio message was sent here from Norway, with music in it. If anyone answers, we could hear it by 2042. Procyon is very bright in its sky, because it is hardly more than a light-year away.',
+  'Teegarden’s Star': 'It was only found in 2003, although few stars are nearer. It is more than 8 billion years old, and has at least three planets.',
+  'Kapteyn’s Star':
+    'It goes around the Galaxy the wrong way. It is about 11 billion years old, and may come from a small galaxy that ours has swallowed. About 10,900 years ago it passed us at 7 light-years.',
+  'Kruger 60': 'Two red dwarfs circle each other here every 45 years. This is the larger one.',
+  'Kruger 60 B': 'The smaller of two red dwarfs that circle each other every 45 years. It flares, sometimes for as long as an hour.',
+  'Wolf 1061': 'Three planets are known here, all of them heavier than the Earth. On the middle one it might just be cool enough for water.',
+  'Van Maanen’s Star':
+    'The nearest dead star that is all alone. It is two thirds as heavy as the Sun, and little wider than the Earth. A photograph of its light from 1917 held the first sign that other stars have planets, but nobody noticed until 2016.',
+  'AD Leonis': 'One of the most restless stars near us. It flares again and again, in everything from radio waves to X-rays.',
+  'EV Lacertae': 'On April 25, 2008 it let go of the brightest flare that had ever been seen from another star, thousands of times as powerful as the largest known from the Sun.',
+  'AU Microscopii': 'A newborn: it is only some 22 million years old. It still has the wide disk of dust that its planets were made from. Two are known for certain.',
+  'VB 10': 'When it was found in 1944, it was the faintest and the lightest star known. It is only just heavy enough to burn at all.',
+  Orkaria:
+    'Its planet, Enaiposha, is of a kind that our solar system doesn’t have: larger than the Earth and smaller than Neptune, under a deep and hazy atmosphere. The names are Maa, from Kenya, for red ochre and a great water.',
+  'TRAPPIST-1': 'Seven planets about as large as the Earth circle this star, all of them closer to it than Mercury is to the Sun. The star itself is only a little wider than Jupiter.',
+  'L 98-59': 'A red dwarf with five known planets.',
+  'LHS 3844': 'It is also called Batsũ̀, “hummingbird” in the Bribri language of Costa Rica. Its planet is Kua’kua, “butterfly”.',
+  Gar: '“Flame” in Basque.',
+  Noquisi: '“Star” in Cherokee. Its planet is called Awohali, “eagle”.',
+  Añañuca: 'Named after a wildflower of Chile. Its planet, Tahay, is called after a flower that blooms for only about eight hours a year.',
+  Maru: '“Sky” in Korean.',
+  'Luhman 16':
+    'Two brown dwarfs, the nearest of their kind: too heavy for planets, and never heavy enough to catch fire like stars. Nobody knew of them until 2013, although only Alpha Centauri and Barnard’s Star are nearer.',
+  'WISE 0855-0714':
+    'The coldest thing of its kind that is known: about as cold as the inside of a refrigerator. It is only a few times as heavy as Jupiter, and belongs to no star. It was found in 2013 by its faint warmth. It gives off no light that an eye could see, so it is drawn far too bright here.',
+  'SCR 1845-6357': 'One of the smallest stars there are, with a brown dwarf beside it.',
+  'DENIS 1048-3956': 'One of the smallest and coolest stars there are.',
+  'Scholz’s Star':
+    'About 80,000 years ago it flew past us at about one light-year, through the farthest comets that belong to the Sun. It is really two: a tiny red star, and a brown dwarf beside it.',
+  'Gliese 710':
+    'It is coming straight for us. In about 1.3 million years it will pass at a sixth of a light-year, nearer than any other star we know of, and shine as bright as the brightest planets. It will plow through the cloud of comets around the Sun and send some of them our way.',
+  'Sirius B': 'What is left of a star that died long ago: as heavy as the Sun, and smaller than the Earth. It circles Sirius every 50 years.',
+  'Procyon B': 'What is left of a star that died long ago. It circles Procyon every 41 years.',
+  'Keid B': 'The first white dwarf that anyone recognized, in 1910. It and faint Keid C circle each other, far from Keid itself.',
+  'Keid C': 'It and a white dwarf, Keid B, circle each other, far from Keid itself.',
   'HIP 24575': 'AE Aurigae, a runaway. It was thrown out of Orion some 2.5 million years ago, and now lights up the Flaming Star Nebula in passing.',
   'HIP 77442': 'R Coronae Borealis. Every few years it all but vanishes behind clouds of its own soot, and takes months to come back.',
   'HIP 114189': 'HR 8799. In 2008 its planets became the first of any other star to be photographed as a family. Four are known.',
@@ -493,7 +544,7 @@ export const STORY = {
   'HIP 87382': 'It may be a lost sibling of the Sun, born from the same cloud 4.6 billion years ago.',
 };
 
-const CLASS = [...'OBAFGKMCSWD'];
+const CLASS = [...'OBAFGKMCSWDLTY'];
 /** Roughly how hot a star's surface is, in kelvins, at the start of each class, for dwarfs and for giants. */
 const HEAT = {
   O: [48000, 45000],
@@ -515,8 +566,57 @@ function hidden(kelvin) {
   const x = Math.log10(kelvin) - 4;
   return -8.499 * x ** 4 + 13.421 * x ** 3 - 8.131 * x ** 2 - 3.901 * x - 0.438;
 }
+/**
+ * Small stars give off so little of their light where we can see it that their brightness says little about their size, so they come with a
+ * list. By class and tenth: how hot, in kelvins, and how wide, in Suns. From Eric Mamajek's table of dwarfs. The last three never caught fire.
+ */
+const SMALL = {
+  M: [[3850, 0.588], [3660, 0.501], [3560, 0.446], [3430, 0.361], [3210, 0.274], [3060, 0.196], [2810, 0.137], [2680, 0.12], [2570, 0.114], [2380, 0.102]],
+  L: [[2270, 0.102], [2160, 0.099], [2060, 0.097], [1920, 0.095], [1810, 0.093], [1710, 0.091], [1550, 0.09], [1530, 0.089], [1420, 0.088], [1370, 0.09]],
+  T: [[1255, 0.098], [1235, 0.099], [1200, 0.1], [1180, 0.1], [1170, 0.1], [1160, 0.101], [1040, 0.099], [825, 0.097], [680, 0.095], [560, 0.098]],
+  Y: [[450, 0.104], [360, 0.103], [320, 0.102], [285, 0.102], [250, 0.101]],
+};
+/** What has been measured better than any table can tell: how hot, how wide at its waist, and how much of its height its spin takes off. */
+export const KNOWN = {
+  Betelgeuse: [3600, 764],
+  Antares: [3660, 680],
+  'The Garnet Star': [3750, 762],
+  Mira: [3000, 370],
+  Rigel: [12100, 74],
+  Deneb: [8900, 138],
+  Canopus: [7400, 73],
+  Aldebaran: [3900, 45],
+  Polaris: [6015, 46],
+  Arcturus: [4286, 25.4],
+  Capella: [4970, 12],
+  Pollux: [4810, 9],
+  Sirius: [9845, 1.71],
+  Procyon: [6582, 2.04],
+  Vega: [9500, 2.73, 0.11],
+  Altair: [7700, 2.01, 0.22],
+  Regulus: [12700, 4.21, 0.24],
+  Achernar: [14900, 9.16, 0.26],
+  'Rigil Kentaurus': [5748, 1.22],
+  Toliman: [5154, 0.86],
+  Ran: [5085, 0.74],
+  'Proxima Centauri': [2992, 0.154],
+  'Barnard’s Star': [3195, 0.187],
+  'Lalande 21185': [3600, 0.39],
+  'Lacaille 9352': [3690, 0.47],
+  'Wolf 359': [2750, 0.144],
+  'AU Microscopii': [3665, 0.82],
+  'VB 10': [2510, 0.118],
+  'Teegarden’s Star': [3034, 0.12],
+  'TRAPPIST-1': [2566, 0.119],
+  'L 98-59': [3415, 0.316],
+  'DENIS 1048-3956': [2330, 0.108],
+  'Sirius B': [25000, 0.0081],
+  'Procyon B': [7740, 0.0123],
+  'Van Maanen’s Star': [6130, 0.0113],
+  'WISE 0855-0714': [276, 0.1],
+};
 /** What can be worked out about a star from its brightness, its distance in light-years and its spectral type. */
-export function measure({ mag, ly, kind, size }) {
+export function measure({ name, mag, ly, kind, size }) {
   const letter = kind < 255 ? CLASS[Math.floor(kind / 10)] : null,
     big = (size && size < 4) || size === PULSES ? 1 : 0,
     out = { letter, size, ly, color: COLOR[letter] };
@@ -531,10 +631,13 @@ export function measure({ mag, ly, kind, size }) {
     out.suns = 10 ** (0.4 * (4.83 - absolute)); // in visible light
     if (out.kelvin) {
       out.power = 10 ** (0.4 * (4.74 - absolute - hidden(out.kelvin))); // in all its light. The Sun is 1
-      // Red dwarfs give off so little of their light where we can see it that this would be a guess.
       if (letter !== 'M' || big) out.wide = Math.sqrt(out.power) / (out.kelvin / 5772) ** 2;
     }
   }
+  const small = !big && SMALL[letter]?.[kind % 10];
+  if (small) [out.kelvin, out.wide] = small;
+  if (letter === 'D') out.wide = 0.012; // a little wider than the Earth, all of them
+  if (KNOWN[name]) [out.kelvin, out.wide, out.flat = 0] = KNOWN[name];
   return out;
 }
 
@@ -545,6 +648,7 @@ export function kindOfStar({ letter, size, color }) {
   if (letter === 'C') return size === PULSES ? 'A carbon star that pulses' : 'A carbon star';
   if (letter === 'S') return size === PULSES ? 'A red giant that pulses' : 'A red giant with odd metals in its air';
   if (letter === 'D') return 'A white dwarf';
+  if ('LTY'.includes(letter ?? '-')) return 'A brown dwarf';
   if (!color) return 'A star';
   if (SIZE[size]) return `${article(color)} ${color} ${SIZE[size]}`;
   if (letter === 'K' && size === 5) return 'An orange dwarf';
@@ -556,6 +660,8 @@ function life({ letter, size, wide, power }) {
   if (size === PULSES) return 'It is near the end of its life. Over many months it swells and shrinks, and its light comes and goes.';
   if (letter === 'W') return 'Such stars are heavy, very hot, and close to exploding.';
   if (letter === 'C') return 'It has dredged up so much carbon that soot reddens its light.';
+  if (letter === 'D') return 'That is what a star like the Sun leaves behind when it dies: a core about as small as the Earth, which burns nothing any more and only cools.';
+  if ('LTY'.includes(letter ?? '-')) return 'It never became heavy enough to catch fire the way a star does, and has been cooling since the day it was born.';
   if (size === 1 && power < 2e4) return 'It is several times heavier than the Sun, and has swollen enormously.';
   if (size === 1)
     return 'OBA'.includes(letter)
@@ -593,7 +699,35 @@ export const toSee = mag =>
         ? 'With the naked eye, away from city lights'
         : mag < 6.3
           ? 'Just barely with the naked eye, somewhere really dark'
-          : 'With binoculars';
+          : mag < 9.5
+            ? 'With binoculars'
+            : mag < 13
+              ? 'With a small telescope'
+              : mag < 17
+                ? 'With a large telescope'
+                : 'Only with the great telescopes of observatories';
+
+/** For those that hide in the glare of another star. */
+export const GLARE = { 'Sirius B': 'With a good telescope, right beside Sirius', 'Procyon B': 'With a very good telescope, right beside Procyon' };
+/** What it takes to see one. A brown dwarf glows, but almost only in infrared, which no eye can see. */
+const seeing = ({ name, size, mag }, { letter }) =>
+  size === PULSES ? 'Now and then, when it is at its brightest' : 'LTY'.includes(letter ?? '-') ? 'Not with our eyes. It glows in infrared' : (GLARE[name] ?? toSee(mag));
+/** How much light we see of it, next to the Sun. */
+const shines = suns =>
+  suns < 1e-3
+    ? `One part in ${num(+(1 / suns).toPrecision(2))} of the Sun, to our eyes`
+    : suns < 0.95
+      ? `${roughly(suns * 100)}% of the Sun, to our eyes`
+      : suns < 1.05
+        ? 'The Sun'
+        : `${roughly(suns)} Suns, to our eyes`;
+/** How wide it is, next to a world that we know. */
+function widthOf(wide) {
+  const than = (x, name) => (x > 0.93 && x < 1.07 ? `About the same as ${name}` : `About ${roughly(x)} times ${name}`);
+  if (wide < 0.03) return than(wide * 109.2, 'the Earth');
+  return wide < 0.16 ? than(wide * 9.951, 'Jupiter') : than(wide, 'the Sun') + orbits(wide);
+}
+const celsius = kelvin => num(kelvin < 400 ? Math.round(kelvin - 273) : Math.round((kelvin - 273) / 100) * 100);
 
 /** `star`: { name, code, hip, mag, ly, kind, size, planets }. */
 export function describe(star) {
@@ -606,11 +740,11 @@ export function describe(star) {
     facts: [
       ['Distance', star.ly ? lightYears(star.ly) : 'Not measured well enough to say'],
       star.ly && ['Light left it', lightLeft(star.ly)],
-      m.suns && ['Shines like', m.suns < 0.95 ? `${roughly(m.suns * 100)}% of the Sun, to our eyes` : m.suns < 1.05 ? 'The Sun' : `${roughly(m.suns)} Suns, to our eyes`],
-      m.wide && ['Width', m.wide > 0.93 && m.wide < 1.07 ? 'About the same as the Sun' : `About ${roughly(m.wide)} times the Sun${orbits(m.wide)}`],
-      m.kelvin && ['Surface', `About ${num(Math.round((m.kelvin - 273) / 100) * 100)} °C`],
+      m.suns && !'LTY'.includes(m.letter ?? '-') && ['Shines like', shines(m.suns)],
+      m.wide && ['Width', widthOf(m.wide)],
+      m.kelvin && ['Surface', `About ${celsius(m.kelvin)} °C`],
       star.planets && ['Known planets', num(star.planets)],
-      ['To see it', star.size === PULSES ? 'Now and then, when it is at its brightest' : toSee(star.mag)],
+      ['To see it', seeing(star, m)],
     ],
   };
 }

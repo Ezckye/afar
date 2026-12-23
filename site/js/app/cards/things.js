@@ -435,6 +435,8 @@ export function spot({ spot: s }) {
       fromHere(lookToward(state.place, dir, time.ms)),
     ])}
     ${state.view === 'ground' ? button('Fly closer', 'closer') : ''}
+    ${known.moves && s.star !== undefined && scene.sky.stars[s.star].ly ? button('Fly there', `visit:${s.star}`) : ''}
+    ${known.moves && s.con !== undefined ? button('See it from the side', `shape:${s.con}`) : ''}
     ${inside.length ? `<h3>Look inside</h3>${rows(inside.map(i => [`thing:${i}`, esc(state.data.objects[i][0]), '', esc(state.data.objects[i][2])]))}` : ''}
     ${near.length ? `<h3>Photos of it</h3>${thumbs(near)}` : ''}${state.view === 'sky' ? surveys() : ''}`,
   ];
@@ -447,3 +449,4 @@ export { now } from './restless.js';
 export { quake, plate } from './quakes.js';
 export { cyclone } from './cyclones.js';
 export { berg } from './ice.js';
+export { star, shape } from './among.js';

@@ -34,13 +34,14 @@ const SPEEDS = [
 const SHORT = [SPEEDS[0], SPEEDS[1], [600, '10 minutes a second']];
 export function showSpeeds() {
   const list = state.eclipse || state.shower || state.shake || state.pick?.beside ? SHORT : state.view === 'out' ? SPEEDS : SPEEDS.slice(0, state.view === 'ground' ? 2 : 3);
-  $('.speeds').hidden = !!state.days; // these go by whole days
+  const ages = state.view === 'stars'; // the clock doesn't matter there. See among.js
+  $('.speeds').hidden = !!state.days || ages; // a storm goes by whole days
   $('.speeds').innerHTML = list
     .map(
       ([rate, text]) => `<button data-do="rate:${rate}" aria-pressed="${!time.pace && time.rate === rate}">${text}</button>`,
     )
     .join('');
-  $('.now').hidden = time.live;
+  $('.now').hidden = ages ? !state.years : time.live;
 }
 
 export function setTime(ms, rate = time.rate, until = null, borrowed = false, pace = null) {

@@ -23,8 +23,8 @@ import {
 } from './math.js';
 import { ECLIPTIC_UP, BODIES, earth, earthTurn, bodyTurn, ground, compass } from './astro.js';
 
-/** Which way is up. Usually along Earth's axis or the solar system's. Close to another world, along its own. */
-export const UPS = { earth: [0, 0, 1], sun: ECLIPTIC_UP };
+/** Which way is up. Usually along Earth's axis or the solar system's, and among the stars the Galaxy's. Close to another world, along its own. */
+export const UPS = { earth: [0, 0, 1], sun: ECLIPTIC_UP, galaxy: fromSky(192.8595, 27.1283) };
 for (const key of Object.keys(BODIES)) UPS[key] ??= bodyTurn(key, Date.now()).map(row => row[2]);
 
 /**
@@ -52,6 +52,17 @@ export const anglesOf = (up, dir) => {
     lat: Math.asin(clamp(dot(dir, f.z), -1, 1)) * DEG,
   };
 };
+
+/** Which way to look, with `up` above us, so that what is in the direction `there` shows so many degrees right of the middle and above it. */
+export function facing(there, right, above, up) {
+  const [x, y, z] = unit([Math.tan(right * RAD), Math.tan(above * RAD), 1]),
+    lat = Math.asin(clamp(dot(there, up) / Math.hypot(y, z), -1, 1)) - Math.atan2(y, z),
+    // Look anywhere at that height first, and then turn around until it is there.
+    fwd = add(mul(frame(up).x, Math.cos(lat)), mul(up, Math.sin(lat))),
+    side = unit(cross(fwd, up)),
+    was = add(add(mul(side, x), mul(cross(side, fwd), y)), mul(fwd, z));
+  return spin(fwd, up, Math.atan2(dot(up, cross(was, there)), dot(was, there) - dot(was, up) * dot(there, up)));
+}
 
 /** Someone standing at a place: where they are, and which way east, north and up are, against the stars. */
 export function standing(place, ms) {
@@ -307,6 +318,11 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
       from = seconds > 0 ? { ...start, home } : null;
       began = now;
       span = seconds * 1000;
+      if (from && start.sky && mode === 'world') {
+        // If we start out from the same place that we will look on from, stay there, and only turn.
+        const b = poseOf(view, ms);
+        if (len(sub(add(b.base, b.back), start.eye)) < b.dist * 1e-3) Object.assign(from, { base: b.base, back: b.back, dist: b.dist, home: null });
+      }
       if (from && !start.sky && mode === 'world') {
         const { base, dist } = poseOf(view, ms),
           gap = len(sub(base, start.base));
@@ -415,15 +431,20 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
     still() {
       glide = [0, 0];
     },
+    /** Go around what we look at, by so many degrees. */
+    circle(by) {
+      if (!from && view.mode === 'world') view = { ...view, lon: view.lon + by };
+    },
     /** Close to the ground: turn around, or look up toward the horizon. In pixels too. Says whether it did. */
     lean(dx, dy) {
       if (from || height() > 1.2) return false;
       view = { ...view, turn: (view.turn + dx * 0.3 + 360) % 360, tilt: clamp(view.tilt - dy * 0.004, -LEAN, 0.4) };
       return true;
     },
-    /** Zoom by a factor. `at` is the pixel, from the middle, that should stay put. */
+    /** Zoom by a factor. `at` is the pixel, from the middle, that should stay put. Where it is empty for a long way, `limits.haste` is over 1. */
     zoom(factor, limits, at) {
       if (from) return;
+      if (limits.haste) factor **= limits.haste;
       if (Math.abs(Math.log(factor)) > 0.004) zoomed = performance.now();
       if (view.mode === 'world') {
         const r = sizeOf(view.focus),

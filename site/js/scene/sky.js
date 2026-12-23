@@ -1,8 +1,9 @@
 // The sky beyond: the Milky Way, the stars and the constellations and, when you lean in, the photographs astronomers took.
 import { skyTiles, photoCentre, inPhoto } from '../gl/tiles.js';
-import { RAD, DEG, dot, clamp, lerp, smooth, mix, fromSky, angle } from '../math.js';
+import { RAD, DEG, add, mul, dot, cross, unit, clamp, lerp, smooth, mix, fromSky, angle } from '../math.js';
 import { lineBatch } from './frame.js';
 import { photoUrl } from '../photos.js';
+import { LY, STEP } from '../stars.js';
 
 /** A star's color, from blue-white to orange. */
 function starColor(blueToRed) {
@@ -21,13 +22,47 @@ const FIRST =
       ',',
     ),
   CLOSER = [Infinity, 40, 20, 9]; // the widest view, in degrees, in which each lot is named
+const STILL = [0, 0, 0];
 const levelOf = ([, code, , , , size, mag]) =>
   FIRST.includes(code) ? 0 : NEXT.includes(code) ? 1 : size > 25 || (mag && mag < 7.5) ? 2 : 3;
+
+/**
+ * Two stars that circle each other are listed at slightly different distances, which would put them light-weeks apart. This gives them the
+ * same one, and moves the fainter one aside if the list has them in the very same place.
+ */
+function pairUp(stars) {
+  const near = stars.filter(s => s.ly && s.ly < 100).sort((a, b) => a.dec - b.dec),
+    tight = Math.cos(0.2 * RAD);
+  near.forEach((a, n) => {
+    for (let m = n + 1; m < near.length && near[m].dec - a.dec < 0.2; m++) {
+      const b = near[m];
+      if (dot(a.dir, b.dir) < tight || Math.abs(a.ly / b.ly - 1) > 0.05) continue;
+      const [first, second] = a.mag <= b.mag ? [a, b] : [b, a],
+        step = 15 / 63241 / first.ly; // fifteen times as far as the Earth is from the Sun
+      second.ly = first.ly;
+      if (angle(first.dir, second.dir) < step / 4) second.dir = unit(add(first.dir, mul(unit(cross(first.dir, [0.3, 0.5, 0.8])), step)));
+    }
+  });
+}
 
 export function skyLayer(studio) {
   const { draw } = studio,
     tiles = skyTiles(studio.gl, studio.pieces);
-  let field = null;
+  let field = null,
+    places = null; // six numbers a star: where it is in space, in light-years from the Sun, and how it moves in a year
+  /** Put all we know of the stars on the graphics card. */
+  function shine() {
+    const { stars } = layer,
+      data = new Float32Array(stars.length * 11);
+    places = new Float64Array(stars.length * 6);
+    stars.forEach((s, i) => {
+      const way = s.way ?? STILL;
+      data.set([...s.dir, ...s.color, s.mag, s.ly ?? 0, ...way], i * 11);
+      places.set([...mul(s.dir, s.ly ?? NaN), ...way], i * 6);
+    });
+    field = draw.stars(data, field);
+    studio.touch();
+  }
   const layer = {
     stars: null,
     names: null,
@@ -41,22 +76,51 @@ export function skyLayer(studio) {
     lines: true,
     /** Something to point out, like where Webb is looking: { dir, text }. */
     aim: null,
+    /** How many years from now it is, as far as the stars are concerned. */
+    years: 0,
     /** Eight bytes a star: right ascension, declination, brightness, color. */
     setStars(buffer) {
-      const v = new DataView(buffer),
-        n = buffer.byteLength / 8,
-        data = new Float32Array(n * 7);
-      layer.stars = Array.from({ length: n }, (_, i) => {
+      const v = new DataView(buffer);
+      layer.stars = Array.from({ length: buffer.byteLength / 8 }, (_, i) => {
         const o = i * 8,
           ra = (v.getUint16(o, true) / 65535) * 360,
-          dec = (v.getInt16(o + 2, true) / 32767) * 90,
-          mag = v.getInt16(o + 4, true) / 1000,
-          dir = fromSky(ra, dec);
-        data.set([...dir, ...starColor(v.getInt16(o + 6, true) / 1000), mag], i * 7);
-        return { ra, dec, mag, dir };
+          dec = (v.getInt16(o + 2, true) / 32767) * 90;
+        return { ra, dec, mag: v.getInt16(o + 4, true) / 1000, dir: fromSky(ra, dec), color: starColor(v.getInt16(o + 6, true) / 1000) };
       });
-      field = draw.stars(data);
-      studio.touch();
+      shine();
+    },
+    /**
+     * What makes the sky deep: how far each star is (`far` says it in light-years), how it moves (starmoves.bin, or null), and the faint ones
+     * that are only here because they are near us (neighbors.json). Those come after all the others.
+     */
+    setDepth(far, near, moves) {
+      const { stars } = layer;
+      stars.forEach((s, i) => (s.ly = far(i)));
+      for (const [, ra, dec, ly, mag, blueToRed] of near) stars.push({ ra, dec, mag, dir: fromSky(ra, dec), color: starColor(blueToRed), ly });
+      stars.forEach((s, i) => (s.way = moves ? [0, 1, 2].map(k => moves[i * 3 + k] * STEP) : STILL));
+      pairUp(stars);
+      shine();
+    },
+    /** Where a star is in space, in light-years from the Sun. Null if we don't know how far it is. */
+    at(i, years = layer.years) {
+      const o = i * 6,
+        p = places && [places[o] + places[o + 3] * years, places[o + 1] + places[o + 4] * years, places[o + 2] + places[o + 5] * years];
+      return p && Number.isFinite(p[0]) ? p : null;
+    },
+    /** How it moves, in light-years a year. */
+    wayOf: i => [...places.subarray(i * 6 + 3, i * 6 + 6)],
+    /** The stars no more than `most` light-years from a place, nearest first: [star, how far]. Quick enough to ask in every picture. */
+    near(p, most, years = layer.years) {
+      const found = [],
+        n = places?.length ?? 0;
+      for (let o = 0; o < n; o += 6) {
+        const x = places[o] + places[o + 3] * years - p[0],
+          y = places[o + 1] + places[o + 4] * years - p[1],
+          z = places[o + 2] + places[o + 5] * years - p[2],
+          d = x * x + y * y + z * z;
+        if (d < most * most) found.push([o / 6, Math.sqrt(d)]);
+      }
+      return found.sort((a, b) => a[1] - b[1]);
     },
     setConstellations(list) {
       const pairs = l => Array.from({ length: l.length / 2 }, (_, i) => fromSky(l[i * 2], l[i * 2 + 1]));
@@ -116,6 +180,9 @@ export function skyLayer(studio) {
           uFade: fade,
           uTwinkle: f.calm ? 0 : f.ground,
           uBall: f.hideStars,
+          uEye: mul(f.eye, 1 / LY),
+          uYears: layer.years,
+          ...f.starry,
         });
       }
       if (sky > 0.3) nameThings(f, lean, chosen?.spot);

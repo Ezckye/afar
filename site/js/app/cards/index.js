@@ -18,6 +18,7 @@ import { sayQuake } from './quakes.js';
 import { sayCyclone } from './cyclones.js';
 import { sayVolcano } from './volcanoes.js';
 import { sayBerg } from './ice.js';
+import { sayShape, sayStar, sayStars } from './among.js';
 import { years } from '../years.js';
 
 const inside = $('#card .inside'),
@@ -103,6 +104,7 @@ const SAY = {
       ? `The Sun is quiet. ${count(n, 'spacecraft', 'spacecraft')} ${n === 1 ? 'is' : 'are'} talking to Earth.`
       : 'The Sun is quiet.';
   },
+  stars: sayStars,
   sky() {
     if (state.pick) return '';
     const visit = webbAt(time.ms);
@@ -120,6 +122,8 @@ const SAY_OF = {
   quake: sayQuake,
   cyclone: sayCyclone,
   berg: sayBerg,
+  star: sayStar,
+  shape: sayShape,
   landmark: m => (m.number ? sayVolcano(m) : ''),
 };
 function sayFor(pick) {
@@ -138,7 +142,7 @@ export function speak() {
   const text = sayFor(state.pick),
     before = says.dataset.text ?? '';
   if (before === text) return;
-  says.ariaLive = (state.pick?.years && years().playing) || state.shake || state.days?.playing ? 'off' : 'polite'; // nobody wants to hear every number read out
+  says.ariaLive = (state.pick?.years && years().playing) || state.shake || state.days?.playing || state.years ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {
     says.textContent = text;

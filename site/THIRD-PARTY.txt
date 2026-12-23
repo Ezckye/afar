@@ -89,7 +89,8 @@ IASP91, from B. L. N. Kennett and E. R. Engdahl, Traveltimes for global earthqua
 Geophysical Journal International 105, 429 (1991), https://doi.org/10.1111/j.1365-246X.1991.tb06724.x
 
 
-=== Distances, kinds and sizes of stars, clusters and galaxies (site/data/starfacts.bin, stardetails.json, starnames.json and objects.json) ===
+=== Distances, kinds, sizes and movements of stars, clusters and galaxies (site/data/starfacts.bin, stardetails.json, starnames.json,
+neighbors.json, starmoves.bin and objects.json) ===
 Put together by tools/make-facts.py from these, with corrections listed there:
 
 HYG star database 4.1, David Nash, https://www.astronexus.com/projects/hyg, CC BY-SA 4.0
@@ -100,7 +101,12 @@ Celestia, https://github.com/CelestiaProject/CelestiaContent:
   globulars.dsc, Copyright 2008-2009 Fridger Schrempp, 2019 pirogronian, 2023-2024 Elvis O. Mendes, 2023 Andrew Tribick, GPL-2.0-or-later
   openclusters.dsc, Perren et al. (2023), https://doi.org/10.1093/mnras/stad2826, 2020 SevenSpheres, 2023-2026 Elvis O. Mendes, CC BY 4.0
 
-starfacts.bin, stardetails.json and starnames.json may be used under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/.
+The faint stars around the Sun and the movements of all stars (site/data/neighbors.json and starmoves.bin) were put together by
+tools/make-neighbors.py from HYG 4.1 and the Open Exoplanet Catalogue, with measurements from papers listed there. How hot, wide and bright
+small stars are comes from Eric Mamajek's table, https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt, after
+M. J. Pecaut and E. E. Mamajek, Astrophysical Journal Supplement 208, 9 (2013), https://doi.org/10.1088/0067-0049/208/1/9
+
+starfacts.bin, stardetails.json, starnames.json, neighbors.json and starmoves.bin may be used under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/.
 objects.json may be used under the GNU GPL 3, like the rest of this site.
 
 The MIT License (MIT)

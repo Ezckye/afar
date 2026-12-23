@@ -5,7 +5,9 @@ import { clamp } from '../math.js';
 import { tint } from '../scene/signs.js';
 import { nightBands } from './tonight.js';
 import { noticed } from '../quakes.js';
+import { known } from './know.js';
 import { showLasts } from './restless.js';
+import { age, nearness } from './among.js';
 
 let strip = null,
   drawn = '';
@@ -72,6 +74,13 @@ const SHOW = {
         .map((s, i) => ({ t: s.start, to: s.arrives, color: RED, up: 15 + (i % 3) * 8 })),
     };
   },
+  /** Years instead of days: how near the nearest star is, from long ago to long from now. */
+  stars: () => ({
+    fixed: [-1e5, 1e5],
+    clock: { full: age },
+    ticks: [-1e5, -75e3, -5e4, -25e3, 0, 25e3, 5e4, 75e3, 1e5].map(y => [y, age(y).replace(/^In (.+) years$/, '+$1').replace(/^(.+) years ago$/, '−$1').replace('Now', 'now')]),
+    bars: nearness().map(b => ({ ...b, color: FAINT })),
+  }),
   sky: () => ({
     span: [-2 * DAY, 5 * DAY],
     bands: (state.data.telescopes?.webb ?? []).map(v => ({
@@ -104,6 +113,7 @@ export function update() {
       live.kp?.length,
       scene.weather.storms.length,
       !!data.telescopes,
+      !!known.moves,
       Math.floor(Date.now() / 6e5),
     ].join();
   if (key === drawn) return;

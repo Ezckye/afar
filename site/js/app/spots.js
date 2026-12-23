@@ -14,11 +14,23 @@ const GREEK = Object.fromEntries(
 const RAISED = [...'⁰¹²³⁴⁵⁶⁷⁸⁹'];
 const constellation = id => scene.sky.constellations?.find(c => c.id === id);
 
-/** "τ Ceti", "ε¹ Lyrae", "61 Cygni": a star's letter or number, and whose it is. */
+/** Two stars so close together that they share a letter or a number are told apart as A, the brighter one, and B. */
+let twins = null;
+function twin(i) {
+  if (!twins && known.letters.size) {
+    twins = new Map();
+    const groups = new Map();
+    for (const [n, pair] of known.letters) groups.set(pair.join(), [...(groups.get(pair.join()) ?? []), n]); // they come in order of brightness
+    for (const [a, b, more] of groups.values())
+      if (b !== undefined && more === undefined && dot(scene.sky.stars[a].dir, scene.sky.stars[b].dir) > 0.99999) twins.set(a, ' A').set(b, ' B');
+  }
+  return twins?.get(i) ?? '';
+}
+/** "τ Ceti", "ε¹ Lyrae", "61 Cygni A": a star's letter or number, and whose it is. */
 export function byLetter(i) {
   const [letter, id] = known.letters.get(i) ?? [],
     of = letter && constellation(id)?.of;
-  return of && `${letter.replace(/(?<=\D)\d/g, digit => RAISED[digit])} ${of}`;
+  return of && `${letter.replace(/(?<=\D)\d/g, digit => RAISED[digit])} ${of}${twin(i)}`;
 }
 let names = null,
   readFrom = null;
@@ -27,7 +39,7 @@ const properName = i => {
     readFrom = scene.sky.names;
     names = new Map(readFrom);
   }
-  return names?.get(i);
+  return names?.get(i) ?? known.star(i).name;
 };
 /** The best name a star has. Of the 25,000 only about 450 have one of their own. `until` is what to say until we know. */
 export const starName = (i, until = 'A star') => {

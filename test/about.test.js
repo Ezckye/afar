@@ -97,8 +97,10 @@ test('every star has a description', () => {
     size: facts[i * 8 + 3],
     hip: facts.readUInt32LE(i * 8 + 4),
   }));
+  for (const [name, , , ly, mag, , kind, size] of data('neighbors')) all.push({ name, ly, mag, kind, size, hip: 0 });
   for (const s of all) describes(stars.describe(s), s.name ?? s.code ?? `HIP ${s.hip}`);
-  allTold(stars.STORY, new Set(all.flatMap(s => [s.name, s.code, `HIP ${s.hip}`])));
+  const called = new Set(all.flatMap(s => [s.name, s.code, `HIP ${s.hip}`]));
+  for (const told of [stars.STORY, stars.KNOWN, stars.GLARE]) allTold(told, called);
   const { ly } = all.find(s => s.name === 'Sirius');
   assert.ok(Math.abs(ly - 8.6) < 0.05);
 });

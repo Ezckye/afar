@@ -34,6 +34,9 @@ export const local = {
   starNames: () => json('data/starnames.json'),
   starFacts: () => bytes('data/starfacts.bin'),
   starDetails: () => json('data/stardetails.json'),
+  /** The faint stars around us that stars.bin leaves out, and how every star moves. See make-neighbors.py. */
+  neighbors: () => json('data/neighbors.json'),
+  starMoves: () => bytes('data/starmoves.bin').then(b => new Int16Array(b)),
   constellations: () => json('data/constellations.json'),
   objects: () => json('data/objects.json'),
   places: () => json('data/places.json'),

@@ -7,6 +7,7 @@ import { followYears } from './app/years.js';
 import { followShower } from './app/showers.js';
 import { followWaves, showLate } from './app/restless.js';
 import { followDays } from './app/cyclones.js';
+import { age, deepen, followStars, setYears } from './app/among.js';
 import { renew, useNature } from './app/nature.js';
 import { openAddress } from './app/share.js';
 import { planPasses } from './app/tonight.js';
@@ -78,6 +79,7 @@ function beat(now) {
   followShower();
   followWaves(held());
   followDays(dt, held());
+  followStars(dt, held());
   if (followYears(dt)) {
     moveYears();
     speak();
@@ -96,9 +98,11 @@ function beat(now) {
     now,
     rushing: scene.camera.rushing(now),
   });
-  strip.draw(state.days?.playing && state.days.goal === null ? scene.restless.story.ms : time.ms, Date.now());
+  const ages = state.view === 'stars';
+  if (ages) strip.draw(state.years, 0);
+  else strip.draw(state.days?.playing && state.days.goal === null ? scene.restless.story.ms : time.ms, Date.now());
   const short = state.days || (state.view === 'out' && !state.eclipse) ? clock.date : clock.time, // a phone has room for less
-    text = time.live || !narrow() ? clock.full(time.ms) : short(time.ms),
+    text = ages ? age() : time.live || !narrow() ? clock.full(time.ms) : short(time.ms),
     face = $('.clock');
   if (face.textContent !== text) face.textContent = text;
   keepFresh(now);
@@ -154,7 +158,7 @@ async function start() {
   window.afar = { scene, state, time, begin }; // for the curious, in the browser's console
   labels = makeLabels($('#labels'), pressLabel);
   strip = makeRibbon($('.ribbon'), {
-    onMove: ms => setTime(ms, 0),
+    onMove: at => (state.view === 'stars' ? setYears(at) : setTime(at, 0)),
   });
   useStrip(strip);
   document.fonts.ready.then(() => {
@@ -219,6 +223,7 @@ async function start() {
     changed();
     learn().then(() => {
       nameStars();
+      deepen();
       for (const [id, { parts }] of Object.entries(known.about?.beside.UP_CLOSE ?? {})) scene.beside.parts[id] = parts ?? {};
       if (known.plates) scene.restless.setPlates(known.plates, Object.fromEntries(Object.entries(known.about.plates.PLATES).flatMap(([code, { at }]) => (at ? [[code, at]] : []))));
     });

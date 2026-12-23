@@ -20,6 +20,8 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Deep sky.** See what the Webb telescope is looking at this minute. Browse 2,700 Webb and Hubble photos, each pinned to the exact place it was taken, and zoom from the whole sky into any of them, down to the last pixel of the full-size picture. Switch to infrared or gamma rays.
 
+**Go to the stars.** Scroll out of the solar system and keep going, until the Sun is [one of 26,000 stars](https://afar.ezcky.dev/#stars), each at its real distance. Fly to any of them, like [Betelgeuse](https://afar.ezcky.dev/#star/betelgeuse), which would swallow Mars, or [something that is almost a star](https://afar.ezcky.dev/#star/wise-0855-0714) and as cold as the inside of a refrigerator, and look back at the Sun. See [Orion from the side](https://afar.ezcky.dev/#stars/orion), where it falls apart, or [watch the Great Bear](https://afar.ezcky.dev/#stars/ursa-major/ages) lose its shape over 200,000 years.
+
 **Come down.** Zoom in on Earth, the Moon, Mars or Mercury and NASA's sharpest maps load for the ground below you, with yesterday's clouds in 250 meter dots. The camera tips up as you descend, until you see the horizon.
 
 **Visit the moons.** Fly to any of 20 moons of other planets, from Phobos to Charon, and watch them go around. They pass through the shadows of their planets when the real ones do, and throw shadows of their own.
@@ -38,11 +40,11 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Keep it.** The camera in the corner saves what you see as a picture, up to 3,840 pixels wide.
 
-**Press anything.** All 17,000 satellites, 26,000 stars, 88 constellations and 670 nebulae, clusters and galaxies have a short description: what it is, how far, and what was happening on Earth when its light set out.
+**Press anything.** All 17,000 satellites, 27,000 stars, 88 constellations and 670 nebulae, clusters and galaxies have a short description: what it is, how far, and what was happening on Earth when its light set out.
 
 ## How right is it?
 
-Everything is checked against someone else's answer, not its own. The first ten are tests that run before every release.
+Everything is checked against someone else's answer, not its own. The first eleven are tests that run before every release.
 
 | What | Compared with | Result |
 | --- | --- | --- |
@@ -52,6 +54,7 @@ Everything is checked against someone else's answer, not its own. The first ten 
 | Eclipses of the Moon, 2024 to 2030 | [NASA's table](https://eclipse.gsfc.nasa.gov/LEdecade/LEdecade2021.html) | within 5 seconds, lasting as long to 2 minutes |
 | Peaks of six meteor showers | [The calendar](https://imo.net/files/meteor-shower/cal2027.pdf) of the International Meteor Organization | within 10 minutes |
 | When earthquake waves arrive | ObsPy's TauP with the same model of the Earth, 104 times from 5° to 180° away | within 0.1 seconds |
+| When stars pass the Sun, and how close | [Published figures](https://en.wikipedia.org/wiki/List_of_nearest_stars) for 11 of the nearest | 10 within 0.1 light-years, EZ Aquarii off by 0.9, all within 3% of the time |
 | Satellite orbits | The official SGP4 test set | same to the centimeter |
 | The Sun over the Moon's landing sites | NASA's record of five Apollo landings | within 0.3° |
 | The Space Station, seen from Toronto | Skyfield | within 0.013° and 200 m |
@@ -74,6 +77,7 @@ The last row is not about this project. It is there because the page shows those
 - The colors of the inside of the Earth are ours, since nobody has seen it. The waves of an earthquake are drawn far longer than they are. When they arrive is what a model of the average Earth says, and real ones can be a few seconds early or late.
 - Storms, volcanoes and icebergs are marked with signs that are much larger than they are. The clouds are yesterday's, so when you open a storm or an iceberg, the clock goes back to when they were photographed.
 - There is one photograph of the whole Earth for each day of a great storm, and none in between, so one day dissolves into the next. The satellite of 2005 left gaps near the equator, between one strip and the next.
+- The surfaces of other stars are made up from how hot and how large each one is. Of the faint stars only those within 65 light-years are on the map, and they are drawn much brighter than they would look. Where the stars will be in 100,000 years assumes that each goes straight ahead, and for more than half of those that are too faint for the naked eye, our lists don't say whether they are coming or going.
 - Moonlight on Earth's night side comes from where the Moon really is, but it is brightened so you can see it.
 
 For anything that matters, use [NOAA's Space Weather Prediction Center](https://www.swpc.noaa.gov/).
@@ -112,6 +116,7 @@ Some parts that were fun to work out:
 - **Next to a spacecraft.** NASA's model of the Station has 2.7 million triangles. A script takes out what is too small to see and packs the rest into 6 MB. Its wings turn to the Sun and its radiators keep their edges to it. The shadows, the blue light that comes up from the Earth and the red of a sunrise through the edge of the air are worked out for each picture. Webb turns to what its schedule says it is looking at, with its shield to the Sun, so the Milky Way in its gold mirrors is the one it really has in front of it.
 - **Through the Earth.** The deeper rock lies, the faster waves cross it, so their paths bend. The page traces a fan of rays from the depth of an earthquake through a standard model of the Earth, layer by layer, and notes when they pass every depth in every direction. That takes a tenth of a second, and the picture is read straight from that table.
 - **Ground.** The best photographs of the Moon were taken in low sunlight, which paints shadows into the map. Up close the page works out which side each piece was lit from, turns its light and dark back into slopes, and lets the Sun light those from where it is now.
+- **From the ground to the stars.** A graphics card can't count finely enough to hold a star's place to the kilometer, so everything is measured from your eye, and whatever you are next to is worked out in full. That is how one picture can hold a satellite and, a few turns of the wheel later, a star that is 10 trillion times as far away. Constellations are drawn between the same stars wherever they are, so they come apart by themselves.
 - **Names.** The closer you are, the smaller the things that get one. They stay put while you move, and never sit on top of each other.
 - **True colors.** Most maps of Mars are too orange and most Neptunes too blue. These were matched to how bright each planet is in red, green and blue light.
 - **Sky photographs.** Three surveys and a gamma-ray map, cut into tiles on the HEALPix grid, with the telescope photos laid on top using the coordinates in their records. The big ones, up to 69,536 pixels wide, arrive in squares: only those in view, and only as sharp as the screen can show.
@@ -137,7 +142,7 @@ Some parts that were fun to work out:
 | Spacecraft up close | [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources) |
 | Names on other worlds | International Astronomical Union, through [Celestia](https://github.com/CelestiaProject/CelestiaContent). Landing sites from [NASA](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html) and the [Planetary Data System](https://ode.rsl.wustl.edu/mars/pagehelp/Content/Missions_Instruments/Landing_Sites.htm) |
 | Stars, constellations, nebulae | [d3-celestial](https://github.com/ofrohn/d3-celestial), checked against SIMBAD |
-| Their distances, kinds and sizes | [HYG](https://www.astronexus.com/projects/hyg) and [OpenNGC](https://github.com/mattiaverga/OpenNGC), CC BY-SA 4.0, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Open Exoplanet Catalogue](https://github.com/OpenExoplanetCatalogue/open_exoplanet_catalogue) |
+| Their distances, kinds, sizes and movements | [HYG](https://www.astronexus.com/projects/hyg) and [OpenNGC](https://github.com/mattiaverga/OpenNGC), CC BY-SA 4.0, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Open Exoplanet Catalogue](https://github.com/OpenExoplanetCatalogue/open_exoplanet_catalogue). Small stars: [Eric Mamajek's table](https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt), after [Pecaut and Mamajek, 2013](https://doi.org/10.1088/0067-0049/208/1/9) |
 | Earthquakes | [US Geological Survey](https://earthquake.usgs.gov/) |
 | The inside of the Earth | IASP91, [Kennett and Engdahl, 1991](https://doi.org/10.1111/j.1365-246X.1991.tb06724.x) |
 | Plates of its crust | [Bird, 2003](https://doi.org/10.1029/2001GC000252), through [Hugo Ahlenius, Nordpil](https://github.com/fraxen/tectonicplates), ODC-By 1.0 |

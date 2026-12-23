@@ -1,8 +1,8 @@
 // What the page knows right now. Everything that shows something reads from here.
 export const state = {
-  /** 'overhead' (Earth from space), 'ground' (your own sky), 'out' (the solar system) or 'sky' (deep space). */
+  /** 'overhead' (Earth from space), 'ground' (your own sky), 'out' (the solar system), 'stars' (those around the Sun) or 'sky' (deep space). */
   view: 'overhead',
-  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { eclipse }, { beside }, { years }, { shower }, { now }, { quake }, { cyclone }, { berg }, { plate }, { hello } or null. */
+  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { eclipse }, { beside }, { years }, { shower }, { now }, { quake }, { cyclone }, { berg }, { plate }, { star }, { shape }, { hello } or null. */
   pick: null,
   place: null,
   /** Everything loaded from data/. */
@@ -32,6 +32,10 @@ export const state = {
   fires: null,
   /** The storm that is being shown day by day, in the photographs of its days. See cyclones.js. */
   days: null,
+  /** How many years from now it is among the stars. */
+  years: 0,
+  /** Whether the constellation that is open is seen from Earth, and not from the side. */
+  fromEarth: false,
   trueDistances: false,
   photosShown: 6,
   quakesShown: 6,
