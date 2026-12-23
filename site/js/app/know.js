@@ -48,6 +48,7 @@ const TEXTS = {
   icebergs: () => import('../about/icebergs.js'),
   fires: () => import('../about/fires.js'),
   exo: () => import('../about/exo.js'),
+  rocks: () => import('../about/rocks.js'),
 };
 /** Something we can do without. */
 const maybe = (promise, instead) => promise.catch(e => (console.warn('afar:', e.message), instead));

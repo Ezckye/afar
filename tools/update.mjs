@@ -12,6 +12,7 @@ import { earth } from './sources/earth.mjs';
 import { exoplanets } from './sources/exoplanets.mjs';
 import { fires } from './sources/fires.mjs';
 import { cyclones } from './sources/cyclones.mjs';
+import { asteroids, FILES as ROCKS } from './sources/asteroids.mjs';
 import { accuracy } from './accuracy.mjs';
 
 /** Each job, and the files it writes. Accuracy goes last because it checks the others. */
@@ -27,6 +28,7 @@ const JOBS = {
   fires: [fires, 'fires.json', 'fires.bin'],
   cyclones: [cyclones, 'cyclones.json'],
   exoplanets: [exoplanets, 'exoplanets.json'],
+  asteroids: [asteroids, ...ROCKS],
   accuracy: [accuracy, 'accuracy.json'],
 };
 

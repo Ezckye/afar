@@ -19,12 +19,16 @@ const port = +process.argv[2] || 8080;
 createServer(async (q, r) => {
   const path = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
   try {
-    const b = await readFile(join(ROOT, 'site', path.endsWith('/') ? path + 'index.html' : path));
-    r.writeHead(200, {
-      'Content-Type':
-        types[extname(path)] ?? (path.endsWith('/') ? types['.html'] : 'application/octet-stream'),
-      'Cache-Control': 'no-store',
-    });
+    const b = await readFile(join(ROOT, 'site', path.endsWith('/') ? path + 'index.html' : path)),
+      type = types[extname(path)] ?? (path.endsWith('/') ? types['.html'] : 'application/octet-stream'),
+      // The asteroids' files are only read in parts.
+      [, from, to] = q.headers.range?.match(/^bytes=(\d+)-(\d*)$/) ?? [];
+    if (from !== undefined && +from < b.length) {
+      const end = to ? Math.min(+to, b.length - 1) : b.length - 1;
+      r.writeHead(206, { 'Content-Type': type, 'Cache-Control': 'no-store', 'Content-Range': `bytes ${from}-${end}/${b.length}` });
+      return void r.end(b.subarray(+from, end + 1));
+    }
+    r.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
     r.end(b);
   } catch {
     r.writeHead(404);

@@ -1,6 +1,8 @@
 // Shared helpers for the data scripts: polite fetching, a small disk cache, and file output.
-import { mkdir, readFile, readdir, rm, writeFile, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, rm, writeFile, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { Readable } from 'node:stream';
+import { createGunzip } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -58,11 +60,54 @@ export async function get(
   throw error;
 }
 
-/** Forget fetched copies nobody has asked for in a while. */
+/**
+ * The lines of a text that is too long to hold all at once, one by one. It may be packed with gzip. Nothing is kept on disk, and there are no
+ * second tries: whoever reads it would have to start over.
+ */
+export async function* lines(url, { timeout = 15 * 60e3 } = {}) {
+  const r = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(timeout) });
+  if (!r.ok) throw new Error(`${r.status} from ${url}`);
+  yield* linesOf(r.body);
+}
+/** The same for anything that arrives in pieces. Some servers unpack a file for us on the way, so look at how it starts. */
+export async function* linesOf(pieces) {
+  const all = pieces[Symbol.asyncIterator](),
+    first = await all.next(),
+    packed = first.value?.[0] === 0x1f && first.value[1] === 0x8b;
+  async function* again() {
+    if (!first.done) yield first.value;
+    yield* { [Symbol.asyncIterator]: () => all };
+  }
+  const text = packed ? Readable.from(again(), { objectMode: false }).compose(createGunzip()) : again(),
+    letters = new TextDecoder();
+  let rest = '';
+  for await (const piece of text) {
+    const some = (rest + letters.decode(piece, { stream: true })).split('\n');
+    rest = some.pop();
+    yield* some;
+  }
+  if (rest) yield rest;
+}
+
+/** Work that takes long is not done over in every run. What came out of it is kept here for the next ones. */
+export async function keep(name, files) {
+  await mkdir(join(CACHE, name), { recursive: true });
+  for (const f of files) await copyFile(join(DATA, f), join(CACHE, name, f));
+}
+/** Put back what was kept, if it is all there and less than so many hours old. */
+export async function kept(name, files, maxAge) {
+  const oldest = await Promise.all(files.map(f => stat(join(CACHE, name, f)).then(s => s.mtimeMs))).then(t => Math.min(...t), () => 0);
+  if (Date.now() - oldest > maxAge * 36e5) return false;
+  for (const f of files) await copyFile(join(CACHE, name, f), join(DATA, f));
+  return true;
+}
+
+/** Forget fetched copies nobody has asked for in a while. What was kept in a folder stays. */
 export async function tidy(days = 10) {
   for (const name of await readdir(CACHE).catch(() => [])) {
-    const file = join(CACHE, name);
-    if (Date.now() - (await stat(file)).mtimeMs > days * 864e5) await rm(file);
+    const file = join(CACHE, name),
+      s = await stat(file);
+    if (s.isFile() && Date.now() - s.mtimeMs > days * 864e5) await rm(file);
   }
 }
 

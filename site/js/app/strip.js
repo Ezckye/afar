@@ -11,6 +11,8 @@ import { age, nearness } from './among.js';
 import { starsOf } from './born.js';
 import { YEAR } from '../born.js';
 import { byYear, onlyNow, systemHere, thisYear } from './exo.js';
+import { byYear as rocksByYear, bent, unbent } from './rocks.js';
+import { files } from './rockfiles.js';
 import { WAYS, comingAt, crossingTime, crossings, dimmed, share, wobbleOf } from '../exo.js';
 import { num } from '../words.js';
 
@@ -128,6 +130,18 @@ const SHOW = {
       }),
     };
   },
+  /** Asteroids, by the year in which they were found. The years until 1990 are drawn closer together: there is little to see. */
+  rocks() {
+    const found = rocksByYear(),
+      most = Math.max(1, ...found.map(({ n }) => n)),
+      at = year => Math.min(1, bent(Date.UTC(year, 0, 1)));
+    return {
+      fixed: [0, 1],
+      clock: { full: at => String(new Date(unbent(at)).getUTCFullYear()) },
+      ticks: [1801, 1850, 1900, 1950, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025].map(year => [at(year), String(year)]),
+      bars: found.filter(({ n }) => n).map(({ year, n }) => ({ from: at(year), to: at(year + 1), v: Math.max(n / most, 0.03), color: PLAIN })),
+    };
+  },
   /** The light of another star, and how it dims whenever one of its planets passes in front of it. Or, if none does, how the star sways. */
   system() {
     const s = systemHere(),
@@ -199,8 +213,8 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo } = state,
-    special = exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks } = state,
+    special = rocks ? 'rocks' : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -219,6 +233,7 @@ export function update() {
       exo?.page?.[0],
       exo?.crossing?.from,
       !!known.worlds,
+      !!files.about,
       live.kp?.length,
       scene.weather.storms.length,
       !!data.telescopes,

@@ -21,6 +21,7 @@ import { sayBerg } from './ice.js';
 import { sayShape, sayStar, sayStars } from './among.js';
 import { sayBorn } from './born.js';
 import { sayExo } from './exo.js';
+import { sayRocks } from './rocks.js';
 import { years } from '../years.js';
 
 const inside = $('#card .inside'),
@@ -128,6 +129,7 @@ const SAY_OF = {
   shape: sayShape,
   born: sayBorn,
   exo: sayExo,
+  rock: sayRocks,
   landmark: m => (m.number ? sayVolcano(m) : ''),
 };
 function sayFor(pick) {
@@ -146,7 +148,7 @@ export function speak() {
   const text = sayFor(state.pick),
     before = says.dataset.text ?? '';
   if (before === text) return;
-  const counting = (state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing;
+  const counting = (state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing;
   says.ariaLive = counting ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {

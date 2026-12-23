@@ -14,6 +14,8 @@ import { deepen, watchShape } from './among.js';
 import { openDay, openOwn } from './born.js';
 import { daysHere, watchDays } from './cyclones.js';
 import { watchCrossing, worldsHere } from './exo.js';
+import { KINDS, rocksNow } from './rocks.js';
+import { findRock, plain as plainRock } from './rockfiles.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
 import { fold } from '../place.js';
@@ -40,6 +42,11 @@ const ADDRESS = {
   berg: b => `iceberg/${b.id}`,
   star: i => `star/${starPath(i)}`,
   exo: thing => (thing === 'all' ? 'planets' : `planets/${thing.key}${state.exo?.crossing ? '/crossing' : ''}`),
+  rock(what) {
+    const who = state.rocks?.who,
+      one = !who ? '' : who.name ? plainRock(fold(who.name)) : who.number || plainRock(fold(who.first));
+    return `asteroids${what === 'all' ? '' : KIND_PATHS[what] ? `/${KIND_PATHS[what]}` : one && `/${one}`}`;
+  },
   shape: i => `stars/${plain(scene.sky.constellations[i].name)}${state.fromEarth ? '/ages' : ''}`,
   /** The visitor's own birthday is nobody else's business, so it isn't in the address. */
   born: page => `born${state.born && !state.born.own && page !== 'ask' ? `/${state.born.day}` : ''}${page === 'night' ? '/night' : ''}`,
@@ -48,6 +55,8 @@ const ADDRESS = {
   eclipse: e => `eclipse/${e.key}${state.eclipse?.stand ? `/${encodeURIComponent(state.eclipse.spot)}` : ''}`,
 };
 const isWorld = key => Object.hasOwn(BODIES, key);
+/** What the kinds of asteroids are called in an address. */
+const KIND_PATHS = { belt: 'belt', near: 'near-earth', hilda: 'hildas', ahead: 'trojans', between: 'between-planets', beyond: 'beyond-neptune' };
 const VIEW = { overhead: '', ground: 'tonight', out: 'out', stars: 'stars', sky: 'sky' };
 /** A name the way it looks in an address: "barnards-star". */
 const plain = name => fold(name).replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -151,6 +160,20 @@ export function openAddress() {
         },
         () => {},
       );
+    },
+    asteroids() {
+      const kind = KINDS.find(k => KIND_PATHS[k] === a);
+      choose({ rock: kind ?? 'all' });
+      if (!a || kind) return;
+      const { pick } = state;
+      findRock(a)
+        .catch(() => null)
+        .then(n => {
+          if (state.pick !== pick) return;
+          if (n === null) return updateAddress();
+          choose({ rock: n });
+          rocksNow();
+        });
     },
     born() {
       if (!a) return openOwn();

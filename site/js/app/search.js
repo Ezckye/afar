@@ -22,6 +22,8 @@ import { greatOnes } from './restless.js';
 import { inWords, kindOf, peakOf, whereAt } from '../cyclones.js';
 import { openOwn } from './born.js';
 import { wantWorlds, waysToSay } from './exo.js';
+import { byName, calledBy, findRock, learnNames, whoIs } from './rockfiles.js';
+import { readCode } from '../rocks.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -38,6 +40,17 @@ const PAGES = {
   volcanoes: ['Volcanoes', 'Which are erupting, and all the others', 'Eruptions'],
   icebergs: ['Icebergs', 'The giants that drift around Antarctica'],
   fires: ['Fires', 'What burned in the last day, seen from space', 'Wildfires', 'Forest fires', 'Bushfires'],
+};
+
+/** The asteroids and their kinds: what each page is called, what it is about, and what else people may type for it. */
+const ROCKS = {
+  all: ['Every known asteroid', 'Each on its own path, and how they were found', 'Asteroids', 'Minor planets', 'Space rocks'],
+  belt: ['The asteroid belt', 'Between Mars and Jupiter', 'Asteroid belt', 'Main belt', 'Kirkwood gaps'],
+  near: ['Near-Earth asteroids', 'Their paths come close to ours', 'Dangerous asteroids', 'Potentially hazardous asteroids', 'Asteroids near the Earth'],
+  hilda: ['Hildas', 'Asteroids that go around three times for two rounds of Jupiter'],
+  ahead: ['Trojans', 'Asteroids on Jupiter’s own path', 'Trojan asteroids', 'Jupiter trojans'],
+  between: ['Among the giant planets', 'Centaurs, half asteroid and half comet', 'Centaurs'],
+  beyond: ['Beyond Neptune', 'Dark worlds of ice. Pluto is one of them', 'Kuiper belt', 'Dwarf planets', 'Trans-Neptunian objects'],
 };
 
 /** How well a name fits what was typed: the whole of it, its start, the start of a word, or anywhere. */
@@ -150,6 +163,12 @@ export function search(text) {
       'Whose light set out when you were born, and how far yours has come',
       { born: 'light' },
     );
+  // Asteroids. There is one for nearly every name, so those without a story come after nearly everything else.
+  if (typed.length > 2) for (const [kind, [name, what, ...ways]] of Object.entries(ROCKS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), kind === 'all' ? 2.6 : 2.3, name, what, { rock: kind });
+  for (const { n, score, number, name } of byName(typed)) {
+    const line = known.about?.rocks.NOTABLE[number]?.[0];
+    if (number !== 134340) add(score, line ? 1.9 : 0.2, name, `Asteroid ${number}${line ? `. ${line}` : ''}`, { rock: n }); // Pluto is there already
+  }
   const satellites = state.data.satellites;
   if (satellites && typed.length > 1) {
     let n = 0;
@@ -233,25 +252,41 @@ function open(i) {
 export function openSearch() {
   nameGround();
   wantWorlds();
+  learnNames().then(
+    () => dialog.open && box.value && box.dispatchEvent(new Event('input')), // whoever types fast gets to see them too
+    () => {},
+  );
   dialog.showModal();
   box.value = '';
   found = [];
-  show('Any planet, moon, craft or satellite. Any star, nebula or galaxy, and planets of other stars. Any city, or crater on the Moon.');
+  show('Any planet, moon, craft or satellite. Any asteroid, by its name or number. Any star, nebula or galaxy, and planets of other stars. Any city, or crater on the Moon.');
   box.focus();
 }
 
+/** An asteroid by its number, or by its first name, such as 2024 YR4, has to be looked up. Returns whether there is one, and it was still wanted. */
+async function addRock(typed) {
+  const n = await findRock(typed).catch(() => null),
+    who = n === null ? null : await whoIs(n).catch(() => null);
+  if (!who || box.value.trim() !== typed || found.some(({ pick }) => pick.rock === n)) return false;
+  const line = known.about?.rocks.storyOf(who)?.[0];
+  found.push({ name: calledBy(who), what: `${who.number ? `Asteroid ${who.number}` : 'Asteroid'}${line ? `. ${line}` : ''}`, pick: { rock: n } });
+  return true;
+}
 box.addEventListener('input', () => {
   const typed = box.value.trim();
   found = search(typed);
   chosen = 0;
   clearTimeout(asking);
+  const numbered = /^\(?\d+\)?$/.test(typed) || !!readCode(typed);
   if (found.length || typed.length < 3) {
     show();
+    if (numbered) asking = setTimeout(async () => (await addRock(typed)) && show(), 300);
     return;
   }
   // Not one of ours. Astronomers keep a directory of millions more.
   show('Looking it up…');
   asking = setTimeout(async () => {
+    if (numbered && (await addRock(typed))) return show();
     const r = await live.find(typed).catch(() => undefined);
     if (box.value.trim() !== typed) return;
     if (r)

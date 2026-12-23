@@ -21,6 +21,40 @@ const bytes = async url => {
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   return r.arrayBuffer();
 };
+/**
+ * Some of the bytes of a large file, from `from` up to `to`. If the connection breaks, it tries again a few times. A server that can't start in
+ * the middle sends the file from its beginning, and then we stop listening once we have what we came for.
+ */
+export async function part(url, from, to, { signal, tries = 4, patience = 700 } = {}) {
+  for (let n = 1; ; n++) {
+    const quit = new AbortController(),
+      stop = () => quit.abort(),
+      late = setTimeout(stop, 60e3);
+    signal?.addEventListener('abort', stop);
+    try {
+      signal?.throwIfAborted();
+      const r = await fetch(url, { headers: { range: `bytes=${from}-${to - 1}` }, signal: quit.signal });
+      if (!r.ok) throw Object.assign(new Error(`${r.status} ${url}`), { final: r.status === 404 || r.status === 416 });
+      if (r.status === 206) return new Uint8Array(await r.arrayBuffer());
+      const out = new Uint8Array(to - from);
+      let at = 0;
+      for (const reader = r.body.getReader(); at < to; ) {
+        const { done, value } = await reader.read();
+        if (done) throw new Error(`${url} ends too soon`);
+        if (at + value.length > from) out.set(value.subarray(Math.max(0, from - at), to - at), Math.max(0, at - from));
+        at += value.length;
+      }
+      stop();
+      return out;
+    } catch (e) {
+      if (signal?.aborted || e.final || n >= tries) throw e;
+      await new Promise(done => setTimeout(done, patience * 2 ** (n - 1)));
+    } finally {
+      clearTimeout(late);
+      signal?.removeEventListener('abort', stop);
+    }
+  }
+}
 const utc = s => Date.parse(/Z$|[+-]\d\d:?\d\d$/.test(s) ? s : s.replace(' ', 'T') + 'Z');
 
 export const local = {
@@ -56,6 +90,9 @@ export const local = {
   volcanoTexts: () => json('data/volcano-texts.json'),
   /** Every star that is known to have planets. See exo.js. */
   exoplanets: () => json('data/exoplanets.json', 60e3),
+  /** What there is to say about all asteroids together, and the names of those that have one. The rest is in large files. See rockfiles.js. */
+  asteroids: () => json('data/asteroids.json'),
+  asteroidNames: url => json(url, 60e3),
   magnetic: () => json('data/magnetic.json'),
   craft: () =>
     Promise.all([json('data/spacecraft.json'), bytes('data/spacecraft.bin')]),

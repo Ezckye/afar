@@ -457,3 +457,4 @@ export { berg } from './ice.js';
 export { star, shape } from './among.js';
 export { born } from './born.js';
 export { exo } from './exo.js';
+export { rock } from './rocks.js';

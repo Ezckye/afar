@@ -19,6 +19,7 @@ import { besideLayer } from './beside.js';
 import { restlessLayer } from './restless.js';
 import { amongLayer } from './among.js';
 import { exoLayer } from './exo.js';
+import { rockLayer } from './rocks.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 
 const ALL = new Array(8).fill(1);
@@ -41,7 +42,8 @@ export async function createScene(canvas) {
     beside = besideLayer(studio, { satellites, signals }),
     restless = restlessLayer(studio),
     among = amongLayer(studio, sky),
-    exo = exoLayer(studio, sky);
+    exo = exoLayer(studio, sky),
+    rocks = rockLayer(studio);
   const px = { w: 1, h: 1, ratio: 1 };
   let quality = 1,
     strain = 0,
@@ -86,6 +88,7 @@ export async function createScene(canvas) {
     exo.prepare(f, camera);
     among.prepare(f, camera.view.focus);
     f.space *= f.home;
+    rocks.prepare(f);
     restless.step(f);
     f.gap = restless.gap(ms);
     f.focus = camera.view.mode === 'world' && camera.view.focus.startsWith('by/') ? camera.view.focus : null;
@@ -174,14 +177,16 @@ export async function createScene(canvas) {
 
   function drawSpace(f, world, chosen) {
     const far = f.space * smooth(4e6, 6e7, f.dist), // far enough out to see the solar system
-      around = f.space * smooth(2e5, 6e5, f.dist) * (1 - smooth(9e6, 3e7, f.dist)); // close enough to see the Moon's path
+      around = f.space * smooth(2e5, 6e5, f.dist) * (1 - smooth(9e6, 3e7, f.dist)), // close enough to see the Moon's path
+      plain = far * (1 - f.rocks); // among the asteroids there is enough to see without the wind and the storms
     if (far > 0) {
-      weather.drawWind(f, far * smooth(2e7, 2e8, f.dist)); // next to a planet it would only be stray lines
-      worlds.drawOrbits(f, far);
+      weather.drawWind(f, plain * smooth(2e7, 2e8, f.dist)); // next to a planet it would only be stray lines
+      rocks.draw(f);
+      worlds.drawOrbits(f, lerp(far, far * 0.55, f.rocks));
     }
     signals.drawMoonPath(f, around);
     signals.drawJourney(f, signals.journey?.home ? around : far);
-    const things = [...world, ...weather.inFlight(f, far, chosen?.storm)].sort((a, b) => b.d - a.d);
+    const things = [...world, ...weather.inFlight(f, plain, chosen?.storm)].sort((a, b) => b.d - a.d);
     // When we visit a moon, its planet hangs behind it without any names of its own.
     const visiting = world.find(w => w.key === camera.view.focus),
       named = w => w === visiting || !visiting || visiting.size < 40;
@@ -199,7 +204,7 @@ export async function createScene(canvas) {
         if (there && t.key === 'earth' && t.size > 60) drawAroundEarth(f, t, chosen);
       }
     }
-    if (f.by < 1) signals.draw(f, { where, chosen: chosen?.craft });
+    if (f.by < 1 && f.rocks < 0.5) signals.draw(f, { where, chosen: chosen?.craft });
     if (f.focus) beside.draw(f, f.focus, { ...studio.earthMaps(), sky: studio.backdrop.sky }, chosen?.beside?.part, names.shown);
   }
 
@@ -239,6 +244,7 @@ export async function createScene(canvas) {
     sky,
     among,
     exo,
+    rocks,
     satellites,
     weather,
     signals,
@@ -249,7 +255,7 @@ export async function createScene(canvas) {
     beside,
     restless,
     place: null,
-    /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site }, { landmark }, { beside }, { quake }, { cyclone }, { berg }, { plate }, { shape }, { exo } or { inSky }. */
+    /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site }, { landmark }, { beside }, { quake }, { cyclone }, { berg }, { plate }, { shape }, { exo }, { rock } or { inSky }. */
     chosen: null,
     /** How much of the picture the card hides, as shares of its width and height. */
     cover: { right: 0, bottom: 0 },
@@ -261,7 +267,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || meteors.busy || exo.busy;
+      return studio.stale || camera.moving || waiting > 0 || meteors.busy || exo.busy || rocks.busy;
     },
     get quality() {
       return quality;
@@ -352,13 +358,16 @@ export async function createScene(canvas) {
         )
           best = w;
       }
-      return best && { world: best.key };
+      if (best) return { world: best.key };
+      const rock = rocks.pick(last, x, y, reach);
+      return rock === null ? null : { rock };
     },
     /** Where something that was picked is on the screen now, with its radius if it is a ball. Null if it can't be seen. */
     spotOf(picked) {
       const { sat, world, inSky, landmark, part, quake, cyclone, berg, plate } = picked;
       if (!last || camera.flying) return null;
       if (picked.exo) return exo.spotOf(last, picked);
+      if (picked.rock !== undefined) return last.rocks > 0.5 ? rocks.spotOf(last, picked.rock) : null;
       if (last.among > 0.5) return among.spotOf(last, picked);
       if (part) return beside.spotOf(part);
       if (landmark) return names.spotOf(last, landmark);

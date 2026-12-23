@@ -137,6 +137,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
+=== Asteroids (site/data/asteroids.json, asteroids.bin, asteroid-ids.bin, asteroid-index.bin and asteroid-names.json) ===
+Their paths, names and numbers, and who found them, are from the Minor Planet Center of the International Astronomical Union: from its orbit
+database MPCORB, and from its list of numbered minor planets, https://www.minorplanetcenter.net/iau/lists/NumberedMPs.html. The header of MPCORB, with
+its conditions, is in site/data/asteroid-orbits-header.txt. New versions of MPCORB come out every day at https://www.minorplanetcenter.net/iau/MPCORB.html.
+How large they are, how much light they throw back and how long their days are: Small-Body Database of NASA's Jet Propulsion Laboratory,
+https://ssd.jpl.nasa.gov/tools/sbdb_query.html
+
+
 === Names on the ground (site/data/names.json, letters.json and landing sites in site/js/about/landmarks.js) ===
 Names of craters, seas, mountains and valleys are those of the International Astronomical Union, https://planetarynames.wr.usgs.gov.
 Taken by tools/make-names.py from the *_locs.ssc files of Celestia, https://github.com/CelestiaProject/CelestiaContent, GPL-2.0-or-later:

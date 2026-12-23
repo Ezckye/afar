@@ -31,6 +31,8 @@ import { watchAgain } from './showers.js';
 import { pressAges, setYears } from './among.js';
 import { ON_BORN, pressBorn, tellDay } from './born.js';
 import { ON_WORLDS, pressWorlds, setApart, showOnly, worldsNow } from './exo.js';
+import { ON_ROCKS, pressFinding, rocksNow, setRound, setTurn } from './rocks.js';
+import { byName, calledBy, findRock, whoIs, whoIsNow } from './rockfiles.js';
 import { greatOnes, lookCloser, watchWaves } from './restless.js';
 import { known } from './know.js';
 import { eclipseOn } from '../eclipses.js';
@@ -67,6 +69,7 @@ const DO = {
   rate: r => setRate(+r),
   now() {
     if (state.exo) return worldsNow();
+    if (state.rocks) return rocksNow();
     if (state.view === 'stars') return setYears(0);
     if (state.shower || state.born?.there) return lookUp();
     if (state.eclipse) return go(state.view === 'sky' ? 'sky' : 'out');
@@ -130,7 +133,7 @@ const DO = {
   happening: (topic = 'all') => choose({ now: topic }),
   cyclone: id => choose({ cyclone: [...known.storms, ...(state.nature?.storms ?? [])].find(c => c.id === id) }),
   days: replayDays,
-  playdays: () => (state.exo ? pressWorlds() : state.pick?.born === 'light' ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
+  playdays: () => (state.rocks ? pressFinding() : state.exo ? pressWorlds() : state.pick?.born === 'light' ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
   daybefore: () => stepDays(-1),
   dayafter: () => stepDays(1),
   berg: id => choose({ berg: state.nature.ice.find(b => b.id === id) }),
@@ -163,6 +166,9 @@ const DO = {
   /** The planets of other stars: the map, or one of them by its name in the address. */
   exo: (what = 'all') => ON_WORLDS.open(what),
   worlds: (what, ...more) => ON_WORLDS[what](...more),
+  /** The asteroids: all of them, one kind, or one by its place in the file. */
+  rock: (what = 'all') => ON_ROCKS.open(what),
+  rocks: (what, ...more) => ON_ROCKS[what](...more),
   // your sky
   ground: lookUp,
   orbit: lookDown,
@@ -229,6 +235,7 @@ document.addEventListener('input', e => {
       .join('');
     return;
   }
+  if (id === 'rockname') return void suggestRocks(value);
   if ('year' in dataset) return goToYear(+value);
   if (dataset.kind) scene.satellites.shown[dataset.kind] = checked ? 1 : 0;
   else if (dataset.survey) {
@@ -239,6 +246,8 @@ document.addEventListener('input', e => {
   else if ('zone' in dataset) scene.exo.zone = checked;
   else if ('apart' in dataset) setApart(checked);
   else if ('air' in dataset) scene.exo.air = checked;
+  else if ('round' in dataset) setRound(checked);
+  else if ('turn' in dataset) setTurn(checked);
   else if (dataset.only) showOnly(dataset.only);
   else if ('faint' in dataset) scene.satellites.faint = checked;
   else if ('names' in dataset) scene.names.shown = checked;
@@ -249,6 +258,21 @@ document.addEventListener('input', e => {
   } else return;
   scene.touch();
   forget();
+});
+
+/** Asteroids that fit what is being typed. A number or a first name, such as 2024 YR4, has to be looked up. */
+async function suggestRocks(typed) {
+  const box = $('.choices'),
+    show = list => (box.innerHTML = list.map(({ n, name, note }) => `<button data-do="rock:${n}">${esc(name)}<span class="soft"> ${esc(note)}</span></button>`).join(''));
+  const named = byName(typed);
+  show(named.map(({ n, name, number }) => ({ n, name, note: number })));
+  if (named.length || !/\d/.test(typed)) return;
+  const n = await findRock(typed).catch(() => null),
+    who = n === null ? null : await whoIs(n).catch(() => null);
+  if (who && $('#rockname')?.value === typed) show([{ n, name: calledBy(who), note: who.number || '' }]);
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('.field input')) $('.choices button')?.click();
 });
 
 /** What a name on the picture does when pressed. */
@@ -328,9 +352,47 @@ function lift(e) {
 view.addEventListener('contextmenu', e => e.preventDefault()); // the right button is for turning
 view.addEventListener('pointerup', lift);
 view.addEventListener('pointercancel', lift);
-view.addEventListener('pointerleave', () => {
-  hover = null;
+
+// Names lie on top of the picture. The name of the thing under the mouse comes up right there, and then the mouse is on the name, which is not
+// leaving. Scrolling on a name, or dragging from it, is meant for the picture.
+const names = $('#labels'),
+  onName = e => names.contains(e.relatedTarget);
+let from = null, // the press that began on a name
+  carried = false; // whether it became a drag
+view.addEventListener('pointerleave', e => {
+  if (!onName(e)) hover = null;
 });
+names.addEventListener('pointerout', e => {
+  if (!onName(e) && e.relatedTarget !== view) hover = null;
+});
+names.addEventListener(
+  'wheel',
+  e => {
+    e.preventDefault();
+    view.dispatchEvent(new WheelEvent('wheel', e));
+  },
+  { passive: false },
+);
+names.addEventListener('pointerdown', e => {
+  from = e;
+  carried = false;
+});
+addEventListener(
+  'pointermove', // a mouse may have left the name by now
+  e => {
+    if (from?.pointerId !== e.pointerId) return;
+    const start = from;
+    if (e.buttons && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) < 7) return;
+    from = null;
+    if (!e.buttons) return;
+    carried = true;
+    view.dispatchEvent(new PointerEvent('pointerdown', start));
+    view.dispatchEvent(new PointerEvent('pointermove', e));
+  },
+  true,
+);
+names.addEventListener('click', e => carried && e.stopImmediatePropagation(), true);
+names.addEventListener('contextmenu', e => e.preventDefault());
 
 // There are thousands of satellites, so a moving mouse passes over dozens of them a second. Wait for it to rest before naming
 // one, then stay with that one until the mouse has clearly left it.
@@ -355,11 +417,11 @@ export function nameHovered(labels, now) {
       named = on = null;
       hover.since = now;
     }
-  } else if (now - hover.since > PAUSE && !scene.camera.moving && (time.rate <= 60 || state.exo)) {
+  } else if (now - hover.since > PAUSE && !scene.camera.moving && (time.rate <= 60 || state.exo || (state.rocks && !state.rocks.playing))) {
     named = scene.pick(hover.x, hover.y, NEAR);
     namedAt = now;
     on = named && scene.spotOf(named);
-    if (!on) hover.since = now; // look again in a moment: something may drift by
+    if (!on) hover.since = now + (state.rocks ? 300 : 0); // look again in a moment: something may drift by. Among a million it is more work
   }
   view.classList.toggle('over', !!on);
   scene.names.pointed = on ? (named.landmark ?? null) : null; // its name belongs to the map
@@ -377,6 +439,7 @@ const NAME = {
   plate: code => `${known.plates.byCode.get(code).name} Plate`,
   cyclone: c => c.name,
   berg: b => b.name,
+  rock: n => (whoIsNow(n) ? calledBy(whoIsNow(n)) : '…'),
   exo: thing => (thing.planets && state.exo?.what === 'all' ? `${thing.name}, ${plural(thing.planets.length, 'planet')}` : (thing.given ?? thing.name)),
 };
 
@@ -410,7 +473,7 @@ view.addEventListener('keydown', e => {
     scene.camera.still();
   } else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
   else if (e.key === '-') scene.camera.zoom(1.25, limits());
-  else if (e.key === ' ' && (state.days || state.view === 'stars')) DO.playdays();
+  else if (e.key === ' ' && (state.days || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
   else if (e.key === ' ') {
     time.live = false;
     time.rate = time.rate ? 0 : 1;
