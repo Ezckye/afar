@@ -32,7 +32,7 @@ for (const [name, [job, ...files]] of Object.entries(JOBS)) {
     if (result) console.log(' ', JSON.stringify(result));
   } catch (e) {
     // One source being down should not take the rest with it. Fall back to the last good copy.
-    failed.push(name);
+    failed.push(`${name} (${e.message})`);
     const kept = await published(files).catch(() => false);
     console.warn(
       `  failed: ${e.message}\n  using ${kept ? 'the copy from the live site' : 'the copy saved with the code'}`,
