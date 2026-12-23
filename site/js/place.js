@@ -3,11 +3,23 @@ import { lookToward, earth, moon } from './astro.js';
 import { unit, sub, mul, clamp, DEG } from './math.js';
 import { MakeTime, Illumination, Body } from './vendor/astronomy.js';
 
+const known = new Map();
+/** Some time zones go by two names, like Asia/Kolkata and Asia/Calcutta. This is the one that the browser uses. */
+function ownName(zone) {
+  if (!known.has(zone)) {
+    let name = zone;
+    try {
+      name = Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone;
+    } catch {
+      // It has never heard of it.
+    }
+    known.set(zone, name);
+  }
+  return known.get(zone);
+}
 /** A first guess that asks nobody: the biggest city in your time zone. */
-export function guess(places) {
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const p =
-    places.find(p => p[5] === tz) ?? places.find(p => p[5].split('/')[0] === tz.split('/')[0]) ?? places[0];
+export function guess(places, tz = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  const p = places.find(p => ownName(p[5]) === tz) ?? places.find(p => p[5].split('/')[0] === tz.split('/')[0]) ?? places[0];
   return fromRow(p, true);
 }
 export const fromRow = (p, guessed = false) => ({

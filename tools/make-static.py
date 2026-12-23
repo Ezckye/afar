@@ -2,7 +2,7 @@
 """Builds the parts of the site that do not change from day to day: stars, constellations, nebulae, cities, magnetic latitude,
 and the pictures of Earth. Run it once; the results are committed. The planets are in make-worlds.py and the Milky Way is in make-sky.py.
 
-    pip install opencv-python numpy aacgmv2
+    pip install opencv-python numpy aacgmv2 timezonefinder
     python3 tools/make-static.py <folder with the downloads below>
 
   d3-celestial/data      https://github.com/ofrohn/d3-celestial (BSD-3)
@@ -12,6 +12,7 @@ and the pictures of Earth. Run it once; the results are committed. The planets a
 """
 import datetime, json, logging, os, struct, sys
 import aacgmv2, cv2, numpy as np
+from timezonefinder import TimezoneFinder
 
 SRC, OUT = sys.argv[1], os.path.join(os.path.dirname(__file__), '..', 'site')
 source = lambda *path: os.path.join(SRC, *path)
@@ -95,13 +96,23 @@ for file in ('dsos.bright.json', 'dsos.14.json', 'dsos.20.json', 'lg.json'):
 save('objects.json', objects)
 print(len(objects), 'objects')
 
-# --- Cities, largest first ------------------------------------------------------------------------------------------------
+# --- Cities, largest first. Natural Earth has the wrong time zone for one in ten, so work it out from where they are. -------------
+zones = TimezoneFinder()
+# It also gives four villages the population of a city with the same name, far away.
+MIXED_UP = {('Vila Velha', 'Amapi'), ('Crato', 'Amazonas'), ('Noginsk', 'Evenk'), ('Nakhodka', 'Yamal-Nenets')}
 places = []
 for f in json.load(open(source('places.json')))['features']:
     p = f['properties']
     if p['POP_MAX'] >= 50000 or p['ADM0CAP']:
         names = [(p[k] or '').replace("'", '’').replace('`', '’') for k in ('NAME', 'ADM1NAME', 'ADM0NAME')]
-        places.append([*names, round(p['LATITUDE'], 3), round(p['LONGITUDE'], 3), p['TIMEZONE'] or '', p['POP_MAX']])
+        if (names[0], names[1]) in MIXED_UP:
+            continue
+        if names[0] == 'Kherson':
+            names[1] = 'Kherson'  # not in Crimea
+        if names[1] == 'Crimea':
+            names[2] = 'Crimea'  # two countries claim it, and this map takes no side
+        lat, lon = round(p['LATITUDE'], 3), round(p['LONGITUDE'], 3)
+        places.append([*names, lat, lon, zones.timezone_at(lng=lon, lat=lat), p['POP_MAX']])
 places.sort(key=lambda p: -p[6])
 save('places.json', places)
 

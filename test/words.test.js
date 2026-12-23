@@ -51,6 +51,21 @@ test('cities are found however they are typed', () => {
   assert.equal(near.tz, 'America/Toronto');
 });
 
+test('every city has its own time', () => {
+  const all = data('places'),
+    zone = name => all.find(p => p[0] === name)[5];
+  for (const [name, , , lat, lon, tz] of all) {
+    const now = Date.UTC(2026, 0, 15, 12),
+      ahead = (Date.parse(new Date(now).toLocaleString('en-US', { timeZone: tz }) + ' UTC') - now) / 36e5;
+    assert.ok(Math.abs(((ahead - lon / 15 + 36) % 24) - 12) < 3.6, `${name} at ${lat}, ${lon} cannot be in ${tz}`);
+  }
+  for (const [name, tz] of Object.entries({ Moscow: 'Europe/Moscow', Sydney: 'Australia/Sydney', Houston: 'America/Chicago', Lagos: 'Africa/Lagos', Tangier: 'Africa/Casablanca', Luxor: 'Africa/Cairo' }))
+    assert.equal(zone(name), tz);
+  // Some browsers still use the old names.
+  assert.equal(places.guess(all, 'Asia/Shanghai').name, 'Shanghai');
+  assert.equal(places.guess(all, Intl.DateTimeFormat('en', { timeZone: 'Asia/Calcutta' }).resolvedOptions().timeZone).name, 'Mumbai');
+});
+
 test('the dark hours are the same whenever you ask, to the minute', () => {
   const toronto = { lat: 43.65, lon: -79.38 },
     ends = [1, 5, 11, 13, 47].map(m => places.night(toronto, Date.UTC(2026, 11, 23, 5, m)).end);

@@ -120,6 +120,14 @@ Later ones: https://en.wikipedia.org/wiki/List_of_artificial_objects_on_Mars
 Huygens on Titan: ESA, https://sci.esa.int/cassini-huygens/55235-huygens-landing-site
 
 
+=== Time zones of cities (site/data/places.json) ===
+Worked out with timezonefinder, https://github.com/jannikmi/timezonefinder, from the map of timezone-boundary-builder,
+https://github.com/evansiroky/timezone-boundary-builder
+Copyright OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+Open Database License 1.0, https://opendatacommons.org/licenses/odbl/1-0/
+The cities themselves come from Natural Earth, which is in the public domain.
+
+
 === Martian Grotesk (site/fonts/martian-grotesk.woff2, reduced to the characters this site uses) ===
 SIL Open Font License 1.1, in site/fonts/LICENSE.txt
 
