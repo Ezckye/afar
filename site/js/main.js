@@ -20,14 +20,16 @@ import { makeRibbon } from './ribbon.js';
 import { makeLabels } from './labels.js';
 import * as places from './place.js';
 import { titleCase, num } from './words.js';
+import { opening } from './opening.js';
 
 const view = $('#view');
 let labels, strip;
 
 // --- Opening ------------------------------------------------------------------------------------------------------------
-let begun = 0;
+let begun = 0,
+  ready = false; // enough is here to go somewhere
 function begin() {
-  if (begun) return;
+  if (begun || !ready) return;
   begun = performance.now();
   document.body.classList.remove('opening');
   if (!openAddress()) go('overhead');
@@ -51,6 +53,10 @@ function beat(now) {
   makeRoom(dt);
   turnWithPass(held());
   scene.camera.step(dt, view.clientHeight, held());
+  if (scene.exposure < 1) {
+    scene.exposure = begun ? Math.min(1, scene.exposure + dt * 1.5) : opening.exposure;
+    scene.touch();
+  }
   scene.render(time.ms, time.rate, now / 1000);
   if (still < 4 && gap < 200 && begun && now - begun > 5000 && !document.hidden) scene.pace(gap); // ignore hiccups while loading
   nameHovered(scene.last.labels, now);
@@ -123,28 +129,45 @@ async function start() {
     redraw();
   });
   showSpeeds();
-
-  const [cities, magnetic, craft, stars] = await Promise.all([
-    local.places(),
-    local.magnetic(),
-    local.craft(),
-    local.stars(),
-  ]);
-  Object.assign(state.data, { places: cities, magnetic });
-  scene.signals.fleet = makeFleet(...craft);
-  scene.sky.setStars(stars);
-  state.place = scene.place = store.get('place') ?? places.guess(cities);
-  setZone(state.place.tz);
+  scene.exposure = 0;
   scene.camera.go({ mode: 'sky', ra: 271, dec: -24, fov: 74 }, { seconds: 0, ms: time.ms }); // open on the heart of the Milky Way
   requestAnimationFrame(beat);
+  opening.add('The Milky Way.');
 
+  const needed = [
+    Promise.all([local.places(), local.magnetic()]).then(([cities, magnetic]) => {
+      Object.assign(state.data, { places: cities, magnetic });
+      state.place = scene.place = store.get('place') ?? places.guess(cities);
+      setZone(state.place.tz);
+    }),
+    local.craft().then(craft => {
+      scene.signals.fleet = makeFleet(...craft);
+      opening.add(`${num(scene.signals.fleet.list.length)} spacecraft.`);
+    }),
+    local.stars().then(stars => {
+      scene.sky.setStars(stars);
+      opening.add(`${num(scene.sky.stars.length)} stars.`);
+    }),
+  ];
   const loading = [
+    ...needed,
+    scene.ready.earth.then(() => opening.add('Earth.')),
+    scene.ready.sun.then(() => opening.add('The Sun.')),
     local.starNames().then(d => (scene.sky.names = d)),
-    local.constellations().then(d => scene.sky.setConstellations(d)),
+    local.constellations().then(d => {
+      scene.sky.setConstellations(d);
+      opening.add(`${num(new Set(d.map(c => c.name.replace(/ (Caput|Cauda)$/, ''))).size)} constellations.`);
+    }),
     local.objects().then(d => (state.data.objects = d)),
     local.telescopes().then(d => (state.data.telescopes = d)),
-    local.photos().then(usePhotos),
-    local.satellites().then(freshen).then(useSatellites),
+    local.photos().then(d => {
+      usePhotos(d);
+      opening.add(`${num(d.photos.length)} photographs.`);
+    }),
+    Promise.all([local.satellites().then(freshen), needed[1]]).then(([d]) => {
+      opening.add(`${num(d.count)} satellites.`);
+      return useSatellites(d);
+    }),
     local.storms().then(d => {
       state.storms = d.storms;
       showStorms();
@@ -156,10 +179,18 @@ async function start() {
     json('data/accuracy.json').then(showAccuracy),
   ];
   Promise.all(loading.map(p => p.catch(e => console.warn('afar:', e.message)))).then(() => {
+    opening.finish();
     changed();
-    setTimeout(begin, scene.calm || location.hash ? 200 : 1100);
+    setTimeout(begin, scene.calm || location.hash ? 200 : 1300);
     setTimeout(findNewPhotos, 6000);
   });
+  try {
+    await Promise.all(needed);
+  } catch {
+    opening.stuck('Something Afar can’t start without didn’t arrive.');
+    return;
+  }
+  ready = true;
   setTimeout(begin, 9000); // on a slow connection, start anyway
   connect();
 }

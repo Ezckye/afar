@@ -112,3 +112,23 @@ test('storms and the solar wind are in order', () => {
   assert.equal(wind.v.length, wind.d.length);
   assert.ok(wind.v.filter(Boolean).every(v => v > 100 && v < 4000));
 });
+
+test('everything the page needs to start is asked for at once', () => {
+  const needed = new Set();
+  (function follow(path) {
+    if (needed.has(path)) return;
+    needed.add(path);
+    for (const [, next] of read(path).matchAll(/(?:from|import)\s*'(\.[^']+)'/g)) follow(join(dirname(path), next));
+  })('js/main.js');
+  const listed = [...page.matchAll(/rel="modulepreload" href="([^"]+)"/g)].map(m => m[1]),
+    run = [...page.matchAll(/<script type="module" src="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual([...listed, ...run].sort(), [...needed].sort());
+});
+
+test('the opening knows how big its files are, so its progress is honest', async () => {
+  const { SIZES } = await import('../site/js/arrivals.js');
+  for (const [path, [, unpacked]] of Object.entries(SIZES)) {
+    const real = statSync(join(site, path)).size / 1024;
+    assert.ok(Math.abs(real - unpacked) < unpacked * 0.4 + 12, `${path} is ${Math.round(real)} KB, not ${unpacked}`);
+  }
+});

@@ -89,9 +89,13 @@ export function worldLayer(studio) {
   /** Draw one world. `at` and `radius` are in drawing units, `size` in pixels. */
   function drawWorld(f, key, ball) {
     const turned = { ...ball, turn: bodyTurn(key, f.ms) };
-    if (key === 'sun') globe.sun(f, turned, studio.sunMaps());
-    else if (key === 'earth') globe.earth(f, turned, { ...studio.earthMaps(), moon: moonlight(f.ms) });
-    else {
+    if (key === 'sun') {
+      const maps = studio.sunMaps();
+      if (maps) globe.sun(f, turned, maps);
+    } else if (key === 'earth') {
+      const maps = studio.earthMaps();
+      if (maps) globe.earth(f, turned, { ...maps, moon: moonlight(f.ms) });
+    } else {
       const map = mapOf(key),
         ringMap = key === 'saturn' ? mapOf('ring') : null;
       if (!map) return;
@@ -172,7 +176,7 @@ export function worldLayer(studio) {
         const size = big ? Math.max(real, 11 * grow) : real;
         if (big || real > 4) {
           const radius = f.radiusFor(size, 1);
-          drawWorld(f, w.key, { at: w.at, radius, sun: unit(mul(w.p, -1)), fade: f.sky });
+          drawWorld(f, w.key, { at: w.at, radius, sun: unit(mul(w.p, -1)), fade: f.sky * f.exposure });
         } else points.push(...w.at, ...AS_STAR[w.key], mag);
         const faint = mag > 5,
           visible = big || (faint ? f.fov < 25 : f.daylight < 0.75);
@@ -193,7 +197,7 @@ export function worldLayer(studio) {
         draw.drawMoving(f.view, points, {
           uPx: f.px.ratio * grow,
           uZoom,
-          uFade: f.sky,
+          uFade: f.sky * f.exposure,
           uTwinkle: 0,
           uBall: f.hide,
         });

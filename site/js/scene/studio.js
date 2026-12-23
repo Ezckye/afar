@@ -8,6 +8,7 @@ import { marks } from '../gl/marks.js';
 import { AU, earth, bodyTurn } from '../astro.js';
 import { len, times } from '../math.js';
 import { sunAxes } from '../storm.js';
+import { roomy } from '../opening.js';
 
 const WRAP = { wrap: true };
 
@@ -18,19 +19,15 @@ export async function makeStudio(gl) {
     stale = true;
     return t;
   };
-  // Phones get pictures half the size.
-  const big =
-      Math.max(screen.width, screen.height) * (devicePixelRatio || 1) > 2000 &&
-      gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096 &&
-      !matchMedia('(pointer: coarse)').matches,
+  const big = roomy && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096,
     size = big ? '' : '-2k';
-  const [sky, land, cities, hot, cool] = await Promise.all([
-    load(`art/sky${size}.webp`, WRAP),
-    load(`art/earth${size}.webp`, WRAP),
-    load(`art/night${size}.webp`, WRAP),
-    load('art/sun304.webp'),
-    load('art/sun195.webp'),
-  ]);
+  let land, cities, hot, cool;
+  const earthReady = Promise.all([load(`art/earth${size}.webp`, WRAP), load(`art/night${size}.webp`, WRAP)]).then(
+      two => ([land, cities] = two),
+    ),
+    sunReady = Promise.all([load('art/sun304.webp'), load('art/sun195.webp')]).then(two => ([hot, cool] = two));
+  for (const p of [earthReady, sunReady]) p.catch(() => {}); // the opening reports it
+  const sky = await load(`art/sky${size}.webp`, WRAP); // enough to begin with
 
   const maps = {}; // the planets' pictures, loaded when first needed
   const mapOf = name => {
@@ -58,8 +55,11 @@ export async function makeStudio(gl) {
     flow: flows(gl),
     draw: marks(gl),
     mapOf,
-    earthMaps: () => ({ map: land, night: cities, clouds }),
-    sunMaps: () => ({ hot, cool, look: sunLook, face: faceOfSun() }),
+    earthReady,
+    sunReady,
+    /** Null until they have arrived. */
+    earthMaps: () => (land ? { map: land, night: cities, clouds } : null),
+    sunMaps: () => (hot ? { hot, cool, look: sunLook, face: faceOfSun() } : null),
     touch() {
       stale = true;
     },
@@ -77,7 +77,7 @@ export async function makeStudio(gl) {
     },
     /** Use the latest photographs of the Sun. The caption along the bottom is blacked out first. */
     async setSun(hotUrl, coolUrl, taken) {
-      const images = await Promise.all([picture(hotUrl), picture(coolUrl)]);
+      const [images] = await Promise.all([Promise.all([picture(hotUrl), picture(coolUrl)]), sunReady]);
       images.forEach((image, i) => {
         const w = Math.min(image.width, 1280),
           c = new OffscreenCanvas(w, w),

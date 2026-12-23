@@ -1,5 +1,6 @@
 // Everything the page reads from the outside world. If a live source fails, the page keeps the last good answer and says how old it is.
 import { FEED, parseDsn } from './dsn.js';
+import { fetched } from './arrivals.js';
 import { trim } from './eruption.js';
 import { packOrbits } from './orbits.js';
 import { catalogue, photoFrom } from './photos.js';
@@ -7,7 +8,7 @@ import { catalogue, photoFrom } from './photos.js';
 const NOAA = 'https://services.swpc.noaa.gov',
   DONKI = 'https://ccmc.gsfc.nasa.gov/DONKI/WS/get'; // NASA's record of eruptions
 export const json = async (url, ms = 25e3) => {
-  const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
+  const r = await fetched(url, { signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   return r.json();
 };
@@ -20,14 +21,14 @@ export const local = {
   storms: () => json('data/storms.json'),
   wind: () => json('data/wind.json'),
   may2024: () => json('data/may2024.json'),
-  stars: () => fetch('data/stars.bin').then(r => r.arrayBuffer()),
+  stars: () => fetched('data/stars.bin').then(r => r.arrayBuffer()),
   starNames: () => json('data/starnames.json'),
   constellations: () => json('data/constellations.json'),
   objects: () => json('data/objects.json'),
   places: () => json('data/places.json'),
   magnetic: () => json('data/magnetic.json'),
   craft: () =>
-    Promise.all([json('data/spacecraft.json'), fetch('data/spacecraft.bin').then(r => r.arrayBuffer())]),
+    Promise.all([json('data/spacecraft.json'), fetched('data/spacecraft.bin').then(r => r.arrayBuffer())]),
 };
 
 /** Strasbourg, and its copies in South Africa and at Harvard. The next is asked if the last is slow. */

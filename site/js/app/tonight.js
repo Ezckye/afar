@@ -22,7 +22,7 @@ export async function passesOf(i) {
 export async function planPasses() {
   const { satellites } = state.data,
     { place } = state;
-  if (!satellites) return;
+  if (!satellites || !place) return;
   const found = await Promise.all(
     FAMOUS.map(async ([id, name]) => {
       const i = satellites.id.indexOf(id);

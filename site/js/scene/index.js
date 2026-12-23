@@ -52,6 +52,7 @@ export async function createScene(canvas) {
     const f = makeFrame(camera.pose(ms), { ms, seconds, px, calm: scene.calm, quality, cover: scene.cover }),
       { chosen, place } = scene;
     f.sun = unit(mul(earth(ms), -1));
+    f.exposure = scene.exposure;
     f.zenith = [0, 0, 1];
     const here = f.ground > 0 && place ? land.look(f, place) : null;
     if (here) {
@@ -154,6 +155,9 @@ export async function createScene(canvas) {
     /** How much of the picture the card hides, as shares of its width and height. */
     cover: { right: 0, bottom: 0 },
     calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    /** How much light has been let in. The opening turns this up from 0 to 1. */
+    exposure: 1,
+    ready: { earth: studio.earthReady, sun: studio.sunReady },
     get last() {
       return last;
     },

@@ -16,12 +16,70 @@
 <link rel="apple-touch-icon" href="art/icon-180.png">
 <link rel="preload" href="fonts/martian-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script type="module" src="js/opening.js"></script>
 <script type="module" src="js/main.js"></script>
+<!-- Everything main.js imports, so that it all arrives together instead of one layer at a time. A test keeps this list complete. -->
+<link rel="modulepreload" href="js/arrivals.js">
+<link rel="modulepreload" href="js/astro.js">
+<link rel="modulepreload" href="js/camera.js">
+<link rel="modulepreload" href="js/craft.js">
+<link rel="modulepreload" href="js/dsn.js">
+<link rel="modulepreload" href="js/eruption.js">
+<link rel="modulepreload" href="js/feeds.js">
+<link rel="modulepreload" href="js/labels.js">
+<link rel="modulepreload" href="js/math.js">
+<link rel="modulepreload" href="js/orbits.js">
+<link rel="modulepreload" href="js/photos.js">
+<link rel="modulepreload" href="js/place.js">
+<link rel="modulepreload" href="js/ribbon.js">
+<link rel="modulepreload" href="js/storm.js">
+<link rel="modulepreload" href="js/words.js">
+<link rel="modulepreload" href="js/app/controls.js">
+<link rel="modulepreload" href="js/app/journeys.js">
+<link rel="modulepreload" href="js/app/navigate.js">
+<link rel="modulepreload" href="js/app/phone.js">
+<link rel="modulepreload" href="js/app/replay.js">
+<link rel="modulepreload" href="js/app/search.js">
+<link rel="modulepreload" href="js/app/share.js">
+<link rel="modulepreload" href="js/app/state.js">
+<link rel="modulepreload" href="js/app/strip.js">
+<link rel="modulepreload" href="js/app/time.js">
+<link rel="modulepreload" href="js/app/tonight.js">
+<link rel="modulepreload" href="js/app/webb.js">
+<link rel="modulepreload" href="js/gl/backdrop.js">
+<link rel="modulepreload" href="js/gl/core.js">
+<link rel="modulepreload" href="js/gl/flow.js">
+<link rel="modulepreload" href="js/gl/globe.js">
+<link rel="modulepreload" href="js/gl/land.js">
+<link rel="modulepreload" href="js/gl/marks.js">
+<link rel="modulepreload" href="js/gl/shared.js">
+<link rel="modulepreload" href="js/gl/tiles.js">
+<link rel="modulepreload" href="js/scene/frame.js">
+<link rel="modulepreload" href="js/scene/ground.js">
+<link rel="modulepreload" href="js/scene/index.js">
+<link rel="modulepreload" href="js/scene/satellites.js">
+<link rel="modulepreload" href="js/scene/signals.js">
+<link rel="modulepreload" href="js/scene/sky.js">
+<link rel="modulepreload" href="js/scene/studio.js">
+<link rel="modulepreload" href="js/scene/weather.js">
+<link rel="modulepreload" href="js/scene/worlds.js">
+<link rel="modulepreload" href="js/vendor/astronomy.js">
+<link rel="modulepreload" href="js/vendor/satellite.js">
+<link rel="modulepreload" href="js/app/cards/index.js">
+<link rel="modulepreload" href="js/app/cards/morph.js">
+<link rel="modulepreload" href="js/app/cards/parts.js">
+<link rel="modulepreload" href="js/app/cards/things.js">
+<link rel="modulepreload" href="js/app/cards/views.js">
 </head>
 <body class="opening" data-view="overhead">
 <canvas id="view" tabindex="0" role="application" aria-label="A live view of space. Drag to look around, scroll to move closer. The panel beside it says the same things in words."></canvas>
 <div class="shade" aria-hidden="true"></div>
 <div id="labels" aria-hidden="true"></div>
+
+<div class="arriving">
+  <p class="far" aria-hidden="true">Light has gone <b>0 km</b><br>since you opened this page.<br><span></span></p>
+  <p class="here" role="status" aria-label="Loading"></p>
+</div>
 
 <aside id="card" aria-label="Details"><button class="grip" data-do="grip" aria-label="Show or hide details" aria-expanded="false"></button><div class="inside"></div></aside>
 

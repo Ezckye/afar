@@ -64,7 +64,7 @@ export function skyLayer(studio) {
         lean = Math.max(0, Math.log2(45 / fov)), // how far we have leaned in
         photo = smooth(34, 15, fov) * sky * (1 - 0.9 * f.daylight * f.ground),
         // Darker as we lean in, to match the photographs that take over from it.
-        dim = lerp(0.24, 0.95 * lerp(1, 0.4, smooth(36, 12, fov)), sky);
+        dim = lerp(0.24, 0.95 * lerp(1, 0.4, smooth(36, 12, fov)), sky) * f.exposure ** 1.6;
       if (photo < 1 || tiles.sharp < 0.97)
         studio.backdrop.draw(f, { dim, fade: 1, sun: f.sun, zenith: [...f.zenith, f.ground] });
       let loading = 0;
@@ -87,7 +87,7 @@ export function skyLayer(studio) {
           fade = (1 - photo * tiles.sharp) * lerp(0.85, 1, sky) * (1 - smooth(0.55, 1, f.daylight));
         draw.drawStars(view, field, {
           uPx: px,
-          uZoom: lean * 0.55 + sky * 0.3 - f.daylight * 5,
+          uZoom: lean * 0.55 + sky * 0.3 - f.daylight * 5 - (1 - f.exposure) * 5, // the brightest come first
           uFade: fade,
           uTwinkle: f.calm ? 0 : f.ground,
           uBall: f.hide,
@@ -104,7 +104,7 @@ export function skyLayer(studio) {
 
   function nameThings(f, lean) {
     const { sky, fov } = f,
-      clear = 1 - smooth(0.3, 0.9, f.daylight);
+      clear = (1 - smooth(0.3, 0.9, f.daylight)) * smooth(0.6, 1, f.exposure);
     if (layer.constellations && layer.lines && fov > 6 && clear > 0) {
       const strength = sky * smooth(6, 18, fov) * clear,
         lines = lineBatch(f.px.ratio),

@@ -1,4 +1,6 @@
 // Thin helpers over WebGL 2.
+import { fetched } from '../arrivals.js';
+
 export function openGL(canvas) {
   const gl = canvas.getContext('webgl2', {
     alpha: false,
@@ -115,7 +117,7 @@ export function fill(gl, t, source, { wrap = false, mip = true, format } = {}) {
 }
 
 export async function picture(url, options) {
-  const r = await fetch(url, options);
+  const r = await fetched(url, options);
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   return createImageBitmap(await r.blob());
 }
