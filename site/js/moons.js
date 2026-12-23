@@ -33,20 +33,14 @@ export const MOONS = {
 export const moonsOf = planet => Object.keys(MOONS).filter(key => MOONS[key].of === planet);
 const SATURNS = moonsOf('saturn');
 
-/** Charon hangs still over longitude 0 of Pluto, so all we need is how far away it is, and Pluto's own turning. */
-const CHARON = { far: 19596, days: 6.38723 };
+/** Charon hangs still over one spot of Pluto, so all we need is how far away it is, over which longitude, and Pluto's own turning. */
+const CHARON = { far: 19596, days: 6.38723, over: 1.515 * RAD };
 /** How long a moon takes to go around, in days. That is also how long a day on it lasts, more or less. */
 export const monthOf = key => (key === 'charon' ? CHARON.days : TAU / WAVES[key].speed);
 /** How far from the middle of its planet a moon is on average, in km. */
 export const reachOf = key => (key === 'charon' ? CHARON.far : WAVES[key].size);
 
-const LEAP = Date.parse('2017-01-01'), // when clocks last got an extra second
-  BEHIND = 69.184 / 86400;
-/** Days since noon on 1 January 2000, in the even time that orbits keep. Our clocks run a little behind it, by as much as the Earth has slowed. */
-const days = ms => {
-  const { ut, tt } = MakeTime(new Date(ms));
-  return ms < LEAP ? tt : ut + BEHIND;
-};
+const days = ms => MakeTime(new Date(ms)).tt; // since noon on 1 January 2000
 
 /** How far a moon of Saturn is ahead of its average place because of the slowest pulls, some of which last for decades. */
 function swing(key, t) {
@@ -99,15 +93,17 @@ function angleOf({ along, stretch: [k, h] }) {
 
 /** Where a moon is, in km from the middle of its planet. `planetTurn` is how Pluto has turned, for Charon. */
 export function moonOffset(key, ms, planetTurn) {
-  if (key === 'charon') return apply(planetTurn, [CHARON.far, 0, 0]);
+  if (key === 'charon') return apply(planetTurn, [CHARON.far * Math.cos(CHARON.over), CHARON.far * Math.sin(CHARON.over), 0]);
   const e = orbitOf(key, days(ms));
   return onOrbit(e, angleOf(e), MOONS[key].of);
 }
 /** The way a moon has come: `n` points once around the planet, starting just behind the moon and going back. */
 export function moonPath(key, ms, planetTurn, n = 128) {
   const back = i => ((i + 0.2) / n) * TAU;
-  if (key === 'charon')
-    return Array.from({ length: n }, (_, i) => apply(planetTurn, [CHARON.far * Math.cos(back(i)), -CHARON.far * Math.sin(back(i)), 0]));
+  if (key === 'charon') {
+    const at = i => CHARON.over - back(i);
+    return Array.from({ length: n }, (_, i) => apply(planetTurn, [CHARON.far * Math.cos(at(i)), CHARON.far * Math.sin(at(i)), 0]));
+  }
   const e = orbitOf(key, days(ms)),
     a = angleOf(e);
   return Array.from({ length: n }, (_, i) => onOrbit(e, a - back(i), MOONS[key].of));

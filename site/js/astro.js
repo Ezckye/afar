@@ -7,6 +7,8 @@ import {
   Rotation_EQD_EQJ,
   Body,
   RotationAxis,
+  SetDeltaTFunction,
+  DeltaT_EspenakMeeus,
 } from './vendor/astronomy.js';
 import { RAD, DEG, add, sub, dot, len, unit, times, transpose, apply, rotZ, clamp } from './math.js';
 import { MOONS, moonOffset, moonTurn } from './moons.js';
@@ -19,6 +21,12 @@ export const SUN_R = 695700,
   EARTH_F = 1 / 298.257223563;
 /** The pole of the ecliptic, used as "up" when looking at the solar system. */
 export const ECLIPTIC_UP = [0, -Math.sin(23.4392911 * RAD), Math.cos(23.4392911 * RAD)];
+
+/**
+ * Planets keep an even time. Our clocks run behind it, because they wait for the Earth, which spins a little more slowly every century. How
+ * many seconds they are behind, by days since noon on 1 January 2000: exactly 69.184 since the last leap second, at the end of 2016.
+ */
+SetDeltaTFunction(days => (days > 6209.5 ? 69.184 : DeltaT_EspenakMeeus(days)));
 
 export const PLANETS = {
   mercury: { name: 'Mercury', r: 2439.7 },

@@ -152,6 +152,10 @@ across, up = math.radians(299.090), math.radians(43.019)  # the pole that it swi
 frames['neptune'] = [[-math.sin(across), -math.cos(across) * math.sin(up), math.cos(across) * math.cos(up)],
                      [math.cos(across), -math.sin(across) * math.sin(up), math.sin(across) * math.cos(up)],
                      [0, math.cos(up), math.sin(up)]]
+# JPL has Triton almost a degree farther along, always by the same amount, on a slightly different tilt. This turn makes up for it: what is
+# left between 2026 and 2036 is less than 150 km. See tools/check-moons.mjs.
+frames['neptune'] = times([[0.999869966, 0.011154547, 0.011645924], [-0.011212901, 0.999924845, 0.004957425],
+                           [-0.011589751, -0.005087365, 0.999919895]], frames['neptune'])
 lean, node, turn = math.radians(157.268439), math.radians(73.395781 + 0.001452458 * back), math.radians(0.001452458)
 along, speed = math.radians(31.791760 + 61.25871809 * back), math.radians(61.25871809)
 pull = math.radians(-0.04335625 + math.cos(lean) * -0.0156011)  # the Sun's
