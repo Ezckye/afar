@@ -1,5 +1,5 @@
 // Afar. Opens the page, connects it to the live sky, and keeps it moving.
-import { state, scene, setScene, changed, store, narrow, $ } from './app/state.js';
+import { state, scene, setScene, changed, store, narrow, toast, $ } from './app/state.js';
 import { time, clock, tick, setTime, setZone, showSpeeds, MIN, DAY } from './app/time.js';
 import { go, turnWithPass } from './app/navigate.js';
 import { followEclipse } from './app/eclipse.js';
@@ -27,7 +27,7 @@ import { makeRibbon } from './ribbon.js';
 import { makeLabels } from './labels.js';
 import * as places from './place.js';
 import { satelliteName, num } from './words.js';
-import { opening, roomy } from './opening.js';
+import { opening, newer, roomy } from './opening.js';
 
 const view = $('#view');
 let labels, strip;
@@ -40,7 +40,16 @@ function begin() {
   begun = performance.now();
   document.body.classList.remove('opening');
   state.view = null; // nowhere yet, so that an address picks the view it belongs to
-  if (!openAddress()) go('overhead');
+  const asked = location.hash;
+  if (openAddress()) return;
+  go('overhead');
+  // A link to something we have never heard of may be meant for a newer page than this one.
+  if (asked.length > 1)
+    newer.then(yes => {
+      if (!yes) return;
+      history.replaceState(null, '', asked);
+      location.reload();
+    });
 }
 onFirstTouch.run = begin;
 

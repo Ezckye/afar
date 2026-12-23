@@ -43,6 +43,8 @@ jobs:
         continue-on-error: true # each source falls back to its last good copy, so publish anyway
       - name: Check today's data
         run: node --test test/site.test.js
+      - name: Give this release files of its own
+        run: node tools/stamp.mjs
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

@@ -67,3 +67,23 @@ export const opening = {
   },
 };
 requestAnimationFrame(tick);
+
+/**
+ * Is there a newer page than this one? A browser may show its own copy for ten minutes, so ask, and start over with the new one if the page
+ * has not opened yet. Each release has a name, which is in the address of its code. See tools/stamp.mjs.
+ */
+export const newer = (async () => {
+  const release = text => text.match(/\/?js-(\w+)\//)?.[1],
+    mine = release(import.meta.url);
+  if (!mine) return false; // not published, but on the computer of someone who works on it
+  try {
+    const r = await fetch(location.pathname, { cache: 'no-cache' }),
+      theirs = r.ok && release(await r.text());
+    if (!theirs || theirs === mine || sessionStorage.getItem('release') === theirs) return false; // one try for each
+    sessionStorage.setItem('release', theirs);
+    return true;
+  } catch {
+    return false;
+  }
+})();
+newer.then(yes => yes && body.classList.contains('opening') && location.reload());

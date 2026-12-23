@@ -167,6 +167,12 @@ test('whatever a script asks of another is there', () => {
     }
 });
 
+test('every script can be read', async () => {
+  // Outside a browser they stop at the first thing only a browser has. By then they have been read, with all that they import.
+  for (const path of scripts)
+    await import(join(site, path)).catch(e => assert.ok(!(e instanceof SyntaxError), `${path}: ${e.message}`));
+});
+
 test('the opening knows how big its files are, so its progress is honest', async () => {
   const { SIZES } = await import('../site/js/arrivals.js');
   for (const [path, [, unpacked]] of Object.entries(SIZES)) {
