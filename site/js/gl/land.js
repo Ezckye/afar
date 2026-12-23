@@ -19,7 +19,7 @@ out vec3 vColor; out float vDeep;
 void main() {
   float layer = float(gl_InstanceID), a = float(gl_VertexID >> 1) / 1400. * 6.2831853, top = hills(a, layer); bool ridge = (gl_VertexID & 1) == 0;
   vec3 behind = air(toward(a, .03)); // far hills take on some of the light behind them
-  vColor = layer < .5 ? behind * .34 : behind * .03 + vec3(.002, .003, .005); vDeep = ridge ? 0. : 1.;
+  vColor = layer < .5 ? behind * .34 : behind * .03 + vec3(.002, .003, .005) + vec3(.012, .016, .026) * uMoon.w; vDeep = ridge ? 0. : 1.;
   gl_Position = lens(toward(a, ridge ? top : layer < .5 ? -.12 : -1.5707));
 }`;
 const LAND_F = `in vec3 vColor; in float vDeep; uniform float uFade; out vec4 color; void main() { color = vec4(vColor * (1. - vDeep * .6), 1.) * uFade; }`;

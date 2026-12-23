@@ -30,10 +30,10 @@ const SPEEDS = [
   [3600, '1 hour a second'],
   [21600, '6 hours a second'],
 ];
-/** An eclipse is over in a few hours. */
+/** An eclipse is over in a few hours, and so is a night. */
 const SHORT = [SPEEDS[0], SPEEDS[1], [600, '10 minutes a second']];
 export function showSpeeds() {
-  const list = state.eclipse || state.pick?.beside ? SHORT : state.view === 'out' ? SPEEDS : SPEEDS.slice(0, state.view === 'ground' ? 2 : 3);
+  const list = state.eclipse || state.shower || state.pick?.beside ? SHORT : state.view === 'out' ? SPEEDS : SPEEDS.slice(0, state.view === 'ground' ? 2 : 3);
   $('.speeds').innerHTML = list
     .map(
       ([rate, text]) => `<button data-do="rate:${rate}" aria-pressed="${!time.pace && time.rate === rate}">${text}</button>`,

@@ -6,6 +6,7 @@ import { spotAt } from './spots.js';
 import { findLandmark, nameGround, pathTo } from './landmarks.js';
 import { standAt } from './eclipse.js';
 import { canFlyUp, upClose } from './beside.js';
+import { isShower } from './showers.js';
 import { learn } from './know.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
@@ -25,6 +26,7 @@ const ADDRESS = {
   hello: () => helloAddress(scene.signals.hello),
   beside: ({ id, part }) => `close/${id}${part ? `/${part}` : ''}`,
   years: () => 'years',
+  shower: key => `shower/${key}`,
   eclipse: e => `eclipse/${e.key}${state.eclipse?.stand ? `/${encodeURIComponent(state.eclipse.spot)}` : ''}`,
 };
 const isWorld = key => Object.hasOwn(BODIES, key);
@@ -55,6 +57,10 @@ export function openAddress() {
     out: () => go('out'),
     tonight: () => lookUp(),
     years: () => choose({ years: true }),
+    shower() {
+      const key = b ? `${a}/${b}` : a;
+      return isShower(key) && choose({ shower: key });
+    },
     craft: () => fleet.byKey.has(a) && choose({ craft: a }),
     world: () => isWorld(a) && choose({ world: a }),
     eclipse() {

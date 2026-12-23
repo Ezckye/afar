@@ -425,3 +425,4 @@ export function spot({ spot: s }) {
 export { eclipse } from './eclipse.js';
 export { beside } from './beside.js';
 export { yearsCard as years } from './years.js';
+export { shower } from './showers.js';

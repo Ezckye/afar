@@ -70,6 +70,13 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
+=== Meteor showers and storms (the figures in site/js/meteors.js) ===
+International Meteor Organization, 2027 Meteor Shower Calendar, https://imo.net/files/meteor-shower/cal2027.pdf
+P. Jenniskens, Meteor stream activity I, Astronomy and Astrophysics 287, 990 (1994), https://ui.adsabs.harvard.edu/abs/1994A&A...287..990J/abstract
+P. Brown, on the Leonids of 1833 and 1966 (1999), https://aquarid.physics.uwo.ca/~pbrown/chap5.pdf
+W. F. A. Ellison, on the Draconids of 1933, https://www.imo.net/docs/ellison_1933_draconids_storm_account.txt
+
+
 === Distances, kinds and sizes of stars, clusters and galaxies (site/data/starfacts.bin, stardetails.json, starnames.json and objects.json) ===
 Put together by tools/make-facts.py from these, with corrections listed there:
 

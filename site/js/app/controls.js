@@ -26,6 +26,7 @@ import { sendHello, copyLink, updateAddress } from './share.js';
 import { watchEclipse, standAtHome, standInCity, standDeepest, playAgain } from './eclipse.js';
 import { watchSunup, upClose } from './beside.js';
 import { goToYear, pressYears } from './years.js';
+import { watchAgain } from './showers.js';
 import { eclipseOn } from '../eclipses.js';
 import { startReplay, endReplay } from './replay.js';
 import { togglePhone, letGo, nudge } from './phone.js';
@@ -110,6 +111,8 @@ const DO = {
   sunup: watchSunup,
   years: () => (state.pick?.years ? pressYears() : choose({ years: true })),
   year: y => goToYear(+y),
+  shower: (...key) => choose({ shower: key.join(':') }),
+  showeragain: watchAgain,
   eclipse: key => choose({ eclipse: eclipseOn(key) }),
   under: i => standInCity(+i),
   underhome: () => standAtHome(state.pick.eclipse),

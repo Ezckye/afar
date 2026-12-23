@@ -26,6 +26,8 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Stand under an eclipse.** Ride along with the Moon's shadow as it crosses the Earth, or pick a city in its path and look up: the light fails, the last bead of Sun goes out, and the corona is there. Watch the Moon turn red in ours. The next ones are listed, and you can see any other from 1800 to 2200 by [putting its date in the address](https://afar.ezcky.dev/#eclipse/2045-08-12).
 
+**Catch a shooting star.** There are 36 meteor showers a year. See how many you could count from your own place on the best night of each, with the Moon's light taken into account, and play that night: they fly from the one spot they all seem to come from. Or stand under the [great storm of 1966](https://afar.ezcky.dev/#shower/leonids/1966), when there were 20 every second.
+
 **Go to a place.** About 6,000 craters, seas, mountains and valleys have their names on the ground, and so do 39 landing sites, from Luna 2 to Athena. Open one to read what it is, what is nearby and how high the Sun stands there. Then watch it rise.
 
 **Keep it.** The camera in the corner saves what you see as a picture, up to 3,840 pixels wide.
@@ -34,7 +36,7 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 ## How right is it?
 
-Everything is checked against someone else's answer, not its own. The first eight are tests that run before every release.
+Everything is checked against someone else's answer, not its own. The first nine are tests that run before every release.
 
 | What | Compared with | Result |
 | --- | --- | --- |
@@ -42,6 +44,7 @@ Everything is checked against someone else's answer, not its own. The first eigh
 | 18 moons of other planets | The full theories, as computed by Stellarium | within 0.1% of the size of their orbits |
 | Eclipses of the Sun, 2024 to 2030 | [NASA's tables](https://eclipse.gsfc.nasa.gov/SEpath/SEpath.html) | the shadow within 5 seconds and 8 km, lasting as long to the second |
 | Eclipses of the Moon, 2024 to 2030 | [NASA's table](https://eclipse.gsfc.nasa.gov/LEdecade/LEdecade2021.html) | within 5 seconds, lasting as long to 2 minutes |
+| Peaks of six meteor showers | [The calendar](https://imo.net/files/meteor-shower/cal2027.pdf) of the International Meteor Organization | within 10 minutes |
 | Satellite orbits | The official SGP4 test set | same to the centimeter |
 | The Sun over the Moon's landing sites | NASA's record of five Apollo landings | within 0.3° |
 | The Space Station, seen from Toronto | Skyfield | within 0.013° and 200 m |
@@ -60,6 +63,7 @@ The last row is not about this project. It is there because the page shows those
 - Storms have the size, speed and direction NASA measured. Their texture is invented. So are the hills when you look up from the ground.
 - The Space Station is NASA's model of it. The ships that are docked today are left out, and the robot arm rests where the model has it.
 - An eclipse in the future shows today's Sun behind the Moon, and yesterday's clouds. The corona close to its edge is NOAA's latest photo. Its long streamers are invented.
+- Shooting stars are made up one by one. How many there are, how bright, how fast and from where is not. The thin lines they leave are there to show that they all come from one spot.
 - Moonlight on Earth's night side comes from where the Moon really is, but it is brightened so you can see it.
 
 For anything that matters, use [NOAA's Space Weather Prediction Center](https://www.swpc.noaa.gov/).
@@ -123,6 +127,7 @@ Some parts that were fun to work out:
 | Names on other worlds | International Astronomical Union, through [Celestia](https://github.com/CelestiaProject/CelestiaContent). Landing sites from [NASA](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html) and the [Planetary Data System](https://ode.rsl.wustl.edu/mars/pagehelp/Content/Missions_Instruments/Landing_Sites.htm) |
 | Stars, constellations, nebulae | [d3-celestial](https://github.com/ofrohn/d3-celestial), checked against SIMBAD |
 | Their distances, kinds and sizes | [HYG](https://www.astronexus.com/projects/hyg) and [OpenNGC](https://github.com/mattiaverga/OpenNGC), CC BY-SA 4.0, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Open Exoplanet Catalogue](https://github.com/OpenExoplanetCatalogue/open_exoplanet_catalogue) |
+| Meteor showers and storms | [International Meteor Organization](https://imo.net/files/meteor-shower/cal2027.pdf), [Jenniskens, 1994](https://ui.adsabs.harvard.edu/abs/1994A&A...287..990J/abstract), [Brown, 1999](https://aquarid.physics.uwo.ca/~pbrown/chap5.pdf), [Ellison, 1933](https://www.imo.net/docs/ellison_1933_draconids_storm_account.txt) |
 | Cities, cloud forecast | Natural Earth, with time zones from [timezone-boundary-builder](https://github.com/evansiroky/timezone-boundary-builder), © OpenStreetMap contributors, ODbL. [Open-Meteo](https://open-meteo.com/) |
 
 Built with [satellite.js](https://github.com/shashwatak/satellite-js), [astronomy-engine](https://github.com/cosinekitty/astronomy) and the typeface [Martian Grotesk](https://github.com/evilmartians/grotesk). Their licenses are in [THIRD-PARTY.txt](site/THIRD-PARTY.txt).

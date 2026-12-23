@@ -16,6 +16,7 @@ import { findJourney } from './journeys.js';
 import { watchEclipse, leaveEclipse } from './eclipse.js';
 import { flyBeside } from './beside.js';
 import { watchYears, leaveYears } from './years.js';
+import { watchShower, leaveShower } from './showers.js';
 import { updateAddress } from './share.js';
 import { store } from './state.js';
 import { tidyTarget } from '../words.js';
@@ -130,6 +131,7 @@ const BELONGS = {
   eclipse: e => (e.kind === 'sun' ? ['out'] : ['sky']),
   beside: ({ id }) => (/^\d/.test(id) ? ['overhead'] : ['out']),
   years: () => ['overhead'],
+  shower: () => ['ground'],
 };
 const ARRIVE = {
   sat(i) {
@@ -147,6 +149,7 @@ const ARRIVE = {
   eclipse: watchEclipse,
   beside: flyBeside,
   years: watchYears,
+  shower: watchShower,
   site(key) {
     if (state.view === 'overhead') fly({ ...HOME.overhead(), ...above(SITES[key]) }, 2.6);
   },
@@ -180,6 +183,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   const [kind, value] = pick ? Object.entries(pick)[0] : [];
   leaveEclipse();
   leaveYears();
+  leaveShower(kind === 'spot' && state.view === 'ground');
   if (time.borrowed && time.borrowed !== (kind === 'world' ? value : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
@@ -202,7 +206,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard();
+  if (pick) openCard(kind !== 'shower' || !narrow()); // on a phone, the sky comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -222,6 +226,7 @@ export function back() {
   }
   if (was?.hello) scene.signals.hello = null;
   if (was?.beside) return choose(stepBack(was.beside));
+  if (was?.shower) return lookUp();
   if (world && world !== 'earth') return choose({ world }, { move: false }); // stay, and choose another place there
   if (MOONS[was?.world]) return choose({ world: MOONS[was.world].of });
   choose(null);
@@ -390,6 +395,7 @@ function followSatellite(i) {
 
 /** Come down to your place and look up. By day, skip ahead to when it gets dark. */
 export function lookUp() {
+  leaveShower();
   if (!isDark()) {
     const night = darkHours(Math.max(time.ms, Date.now()));
     if (night) setTime(night.start + 25 * MIN, 1);
@@ -516,6 +522,7 @@ export function setPlace(place, { save = true } = {}) {
   if (state.askedClouds) askClouds();
   planPasses();
   if (state.pick?.sat !== undefined) ARRIVE.sat(state.pick.sat);
+  else if (state.pick?.shower) watchShower(state.pick.shower);
   else if (state.view === 'overhead' || state.view === 'ground') fly(HOME[state.view](), 2);
   scene.touch();
 }

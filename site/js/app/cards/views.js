@@ -11,6 +11,7 @@ import { auroraTonight, cloudsAt, darkHours, describePass, describeWanderer, wan
 import { webbAt, webbNext, spotOf, subjectOf, constellationAt } from '../webb.js';
 import { esc, soft, link, button, rows, thumbs, surveys } from './parts.js';
 import { eclipseList } from './eclipse.js';
+import { nextShower, shootingStars } from './showers.js';
 
 const placeForm =
   () => `<div class="field"><input id="where" placeholder="Type a city" autocomplete="off" aria-label="Your city"></div>
@@ -52,6 +53,7 @@ export function overhead() {
     ${state.editingPlace ? placeForm() : ''}
     ${button('Look up from the ground', 'ground')}${button('Look down from orbit', 'orbit', true)}${button('Fly up to the space station', 'beside:25544', true)}${button('Watch the sky fill up', 'years', true)}
     <h3>Next to see with your own eyes</h3>${passList(3)}
+    ${nextShower()}
     <h3>${state.place.lat < 0 ? 'Southern' : 'Northern'} lights tonight?</h3>${auroraLine()}
     ${kinds()}`,
   ];
@@ -74,6 +76,7 @@ export function ground() {
     ${matchMedia('(pointer: coarse)').matches ? button(state.holding ? 'Stop following the phone' : 'Hold up your phone', 'phone', !!pass) : ''}
     <h3>${pass ? 'More' : 'Satellites'} to see with your own eyes</h3>${passList(4)}
     ${seen.length ? `<h3>Planets and the Moon</h3>${rows(seen.map(w => [`wanderer:${w.key}`, w.name + (w.key === 'moon' ? `, ${Math.round(w.lit * 100)}% lit` : ''), clock.time(w.best.ms), describeWanderer(w, night)]))}` : ''}
+    ${shootingStars()}
     <h3>${state.place.lat < 0 ? 'Southern' : 'Northern'} lights?</h3>${auroraLine()}
     <h3>Show</h3><div class="checks">
       <label><input type="checkbox" data-faint ${scene.satellites.faint ? 'checked' : ''}>Satellites too faint to see<small>${num(scene.satellites.above)}</small></label>

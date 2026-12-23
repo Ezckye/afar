@@ -85,6 +85,7 @@ export function clockIn(tz) {
     full = f({ weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
     fullThen = f({ month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }),
     long = f({ month: 'long', day: 'numeric', year: 'numeric' }),
+    short = f({ month: 'short', day: 'numeric' }),
     month = f({ month: 'long', year: 'numeric' });
   const same = (a, b) => key.format(a) === key.format(b),
     distant = t => Math.abs(t - Date.now()) > 60 * DAY && year.format(t) !== year.format(Date.now()), // then the year matters
@@ -95,6 +96,8 @@ export function clockIn(tz) {
     full: t => (distant(t) ? fullThen : full).format(t),
     date: dated,
     long: t => long.format(t),
+    /** "Dec 4" */
+    short: t => short.format(t),
     month: t => month.format(t),
     /** "tonight at 6:06 PM", "tomorrow at …", "Friday at …" */
     soon(t, now = Date.now()) {

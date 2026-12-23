@@ -112,7 +112,7 @@ export function skyLayer(studio) {
         draw.drawStars(view, field, {
           uPx: px,
           // The brightest come first. Around a dark Sun a telescope finds more of them, like the ones that proved Einstein right.
-          uZoom: lean * 0.55 + sky * 0.3 - f.daylight * 5 - f.glare * 3 - (1 - f.exposure) * 5 + (eclipsed ? 2.4 * smooth(0.25, 0.05, overhead) * smooth(20, 6, fov) : 0),
+          uZoom: lean * 0.55 + sky * 0.3 - f.daylight * 5 - f.moonlight * f.ground * 1.5 - f.glare * 3 - (1 - f.exposure) * 5 + (eclipsed ? 2.4 * smooth(0.25, 0.05, overhead) * smooth(20, 6, fov) : 0),
           uFade: fade,
           uTwinkle: f.calm ? 0 : f.ground,
           uBall: f.hideStars,
@@ -164,7 +164,7 @@ export function skyLayer(studio) {
     const { sky, fov } = f,
       clear = (1 - smooth(0.3, 0.9, f.daylight)) * smooth(0.6, 1, f.exposure);
     if (layer.constellations && layer.lines && fov > 6 && clear > 0 && !f.quiet) {
-      const strength = sky * smooth(6, 18, fov) * clear,
+      const strength = sky * smooth(6, 18, fov) * clear * f.hush,
         lines = lineBatch(f.px.ratio),
         reach = Math.cos(Math.min(3, f.reach * RAD + 0.5));
       const chosen = layer.constellations[spot?.con]?.id;

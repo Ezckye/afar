@@ -1,5 +1,6 @@
 // Find anything: a planet, a craft, one of 17,000 satellites, a star, a galaxy, a photograph.
 import { state, scene, $ } from './state.js';
+import { clock } from './time.js';
 import { choose } from './navigate.js';
 import { BODIES, PLANETS } from '../astro.js';
 import { SITES } from '../dsn.js';
@@ -14,6 +15,9 @@ import { everyLandmark, folded, nameGround } from './landmarks.js';
 import { nextEclipses, famousEclipses } from './eclipse.js';
 import { nameOfEclipse, nicknameOf, dayOfEclipse, whereEclipse } from './cards/eclipse.js';
 import { nameOf } from './cards/beside.js';
+import { nameOfStorm } from './cards/showers.js';
+import { nextPeak } from './showers.js';
+import { SHOWERS, STORMS } from '../meteors.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -96,6 +100,15 @@ export function search(text) {
       add(score, fame, m.name, m.world === 'earth' ? what : `${what} on ${BODIES[m.world].name.replace('The ', 'the ')}`, { landmark: m });
     }
   add(Math.max(...['The sky filling up', 'Launches', 'History of satellites', 'Satellites by year'].map(way => fit(way, typed))), 2.5, 'The sky filling up', 'Every satellite, on the day it was launched', { years: true });
+  if (typed.length > 2) {
+    const any = Math.max(...['Meteor shower', 'Shooting stars', 'Falling stars'].map(way => fit(way, typed)));
+    for (const { key, name, best } of Object.values(SHOWERS)) {
+      const score = Math.max(fit(name, typed), any);
+      if (score) add(score, 1.6 + best / 300, name, `Meteor shower, at its peak ${clock.day(nextPeak(key))}`, { shower: key });
+    }
+    for (const { key, of, year, best, place } of Object.values(STORMS))
+      add(Math.max(...[`${SHOWERS[of].name} ${year}`, `Meteor storm of ${year}`, nameOfStorm({ year })].map(way => fit(way, typed)), any), 1.5 + best / 1e6, `${SHOWERS[of].name}, ${year}`, `A great storm of shooting stars over ${place.name}`, { shower: key });
+  }
   if (typed.length > 2)
     for (const [i, e] of [...nextEclipses(), ...famousEclipses()].entries()) {
       const name = nameOfEclipse(e),

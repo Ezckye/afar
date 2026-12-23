@@ -15,6 +15,7 @@ export function makeFrame(cam, { ms, seconds, px, calm, quality, cover }) {
   return {
     ...cam,
     ms,
+    seconds, // on the clock of the page, which never races
     px,
     calm,
     quality,

@@ -20,7 +20,7 @@ void main() {
   vec3 d = normalize(transpose(uView) * vec3((vAt - uShift) / uLens, -1.));
   vec3 g = GALAXY * d; float fine = length(fwidth(d)), near = uStripped * smoothstep(REACH, REACH * .8, abs(asin(clamp(g.z, -1., 1.))));
   vec3 c = (near < 1. ? read(uSky, d, PI, fine) * (1. - near) : vec3(0.)) + (near > 0. ? read(uStrip, g, REACH * 2., fine) * near : vec3(0.)); c *= uDim;
-  if (uZenith.w > 0.) c = mix(c, c * (1. - dayness()) * (1. - .85 * duskness()) * .8 + air(d), uZenith.w);
+  if (uZenith.w > 0.) c = mix(c, c * (1. - dayness()) * (1. - .85 * duskness()) * (1. - .72 * uMoon.w) * .8 + air(d), uZenith.w);
   color = vec4(c + (grain(gl_FragCoord.xy) - .5) / 255., 1.) * uFade;                                 // a trace of grain hides the steps in smooth gradients
 }`;
 

@@ -48,6 +48,7 @@ uniform vec3 uSun; uniform vec4 uZenith;
  * the first of these, whether there is an eclipse, and how much of all this light the lens lets in.
  */
 uniform vec3 uLit, uNorthward; uniform float uAround[8];
+uniform vec4 uMoon; // the way to the Moon, and how much it lights up the night, from 0 to 1
 float lightToward(vec3 d) {
   float a = atan(dot(d, cross(uNorthward, uZenith.xyz)), dot(d, uNorthward)) / 6.2831853 * 8. + 8., i = floor(a), f = a - i; f = f * f * (3. - 2. * f); int k = int(i);
   return mix(uAround[k % 8], uAround[(k + 1) % 8], f);
@@ -61,6 +62,7 @@ vec3 air(vec3 d) {
   vec3 flatSun = normalize(uSun - uZenith.xyz * dot(uSun, uZenith.xyz) + 1e-5), flatD = normalize(d - uZenith.xyz * dot(d, uZenith.xyz) + 1e-5);
   float toward = .5 + .5 * dot(flatSun, flatD), low = exp(-h * 6.);
   vec3 night = vec3(.010, .014, .026) + vec3(.050, .056, .068) * low + vec3(.22, .145, .080) * exp(-h * 10.5); // the last is light from towns
+  if (uMoon.w > 0.) night += uMoon.w * (vec3(.020, .033, .068) + vec3(.012, .014, .014) * low + vec3(.085, .100, .125) * pow(max(0., dot(d, uMoon.xyz)), 14.));
   // Around sunset the light nearest the horizon has crossed the most air, so only orange and red are left of it.
   float glow = pow(toward, 3.);
   vec3 dusk = mix(vec3(.018, .040, .110), vec3(.060, .130, .300), toward);

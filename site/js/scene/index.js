@@ -12,6 +12,7 @@ import { worldLayer, radiusOf } from './worlds.js';
 import { weatherLayer } from './weather.js';
 import { signalLayer } from './signals.js';
 import { groundLayer } from './ground.js';
+import { meteorLayer } from './meteors.js';
 import { nameLayer } from './names.js';
 import { eclipseLayer } from './eclipse.js';
 import { besideLayer } from './beside.js';
@@ -30,6 +31,7 @@ export async function createScene(canvas) {
     weather = weatherLayer(studio),
     signals = signalLayer(studio),
     land = groundLayer(studio),
+    meteors = meteorLayer(studio),
     names = nameLayer(studio),
     eclipse = eclipseLayer(studio),
     beside = besideLayer(studio, { satellites, signals });
@@ -76,8 +78,10 @@ export async function createScene(canvas) {
     f.exposure = scene.exposure;
     f.zenith = [0, 0, 1];
     const here = f.ground > 0 && place ? land.look(f, place) : null;
-    f.air = { uLit: [1, 0, 1], uNorthward: [0, 0, 1], uAround: ALL };
+    f.air = { uLit: [1, 0, 1], uNorthward: [0, 0, 1], uAround: ALL, uMoon: [0, 0, 1, 0] };
+    f.moonlight = 0;
     if (here) lightUp(f, here, place);
+    f.hush = here && meteors.shower ? 0.35 : 1; // the lines of the constellations would look too much like shooting stars
     f.quiet = !!f.air.uLit[1] || chosen?.eclipse?.kind === 'moon'; // in an eclipse, only the brightest stars keep their names
     const world = worlds.place(f, where),
       observer = here ? here.site : earth(ms);
@@ -105,6 +109,7 @@ export async function createScene(canvas) {
           chosen: chosen?.sat,
           passing: land.pass?.i,
         });
+      meteors.draw(f, here, rate);
       land.drawPass(f, here);
       land.draw(f, here);
       atHome = lately ? { at: here.centre } : null;
@@ -125,7 +130,11 @@ export async function createScene(canvas) {
     f.zenith = here.up;
     f.daylight = f.ground * day * (eclipsed ? lerp(0.66, 1, smooth(0.12, 0.5, eclipsed.overhead)) : 1); // even then it is no darker than dusk
     const lens = (1 - 0.94 * stop) * (eclipsed ? 1 - 0.72 * smooth(30, 8, f.fov) * (1 - eclipsed.overhead) : 1);
-    f.air = { uLit: [eclipsed?.overhead ?? 1, eclipsed ? 1 : 0, lens], uNorthward: here.north, uAround: eclipsed?.around ?? ALL };
+    const toMoon = unit(sub(moon(f.ms), earth(f.ms))),
+      phase = 180 - angle(toMoon, here.sun) * DEG, // 0 when it is full
+      full = 10 ** (-0.4 * (0.026 * phase + 4e-9 * phase ** 4)); // half a Moon gives far less than half the light
+    f.moonlight = Math.sqrt(full) * smooth(-0.01, 0.3, dot(toMoon, here.up));
+    f.air = { uLit: [eclipsed?.overhead ?? 1, eclipsed ? 1 : 0, lens], uNorthward: here.north, uAround: eclipsed?.around ?? ALL, uMoon: [...toMoon, f.moonlight] };
     f.daystar = { ...sight, stop, high };
   }
 
@@ -207,6 +216,7 @@ export async function createScene(canvas) {
     weather,
     signals,
     land,
+    meteors,
     names,
     eclipse,
     beside,
@@ -223,7 +233,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0;
+      return studio.stale || camera.moving || waiting > 0 || meteors.busy;
     },
     get quality() {
       return quality;

@@ -26,6 +26,7 @@ const TEXTS = {
   landmarks: () => import('../about/landmarks.js'),
   eclipses: () => import('../about/eclipses.js'),
   beside: () => import('../about/beside.js'),
+  showers: () => import('../about/showers.js'),
 };
 async function fetchAll() {
   const [facts, details, places, ...texts] = await Promise.all([

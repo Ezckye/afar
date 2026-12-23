@@ -4,6 +4,7 @@ import { time, clock, tick, setTime, setZone, showSpeeds, MIN, DAY } from './app
 import { go, turnWithPass } from './app/navigate.js';
 import { followEclipse } from './app/eclipse.js';
 import { followYears } from './app/years.js';
+import { followShower } from './app/showers.js';
 import { openAddress } from './app/share.js';
 import { planPasses } from './app/tonight.js';
 import { showStorms } from './app/replay.js';
@@ -70,6 +71,7 @@ function beat(now) {
   makeRoom(dt);
   turnWithPass(held());
   followEclipse(held());
+  followShower();
   if (followYears(dt)) {
     moveYears();
     speak();
