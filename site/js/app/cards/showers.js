@@ -38,7 +38,7 @@ function comingUp(except, all) {
   return rows((all ? good : good.slice(0, 5)).map(s => [`shower:${s.key}`, SHOWERS[s.key].name, nightOf(s.best?.ms ?? s.peak), expect(s)]));
 }
 const expect = ({ best }) => (best && best.count >= 0.8 ? `${perHour(best.count)} from ${esc(state.place.name)}` : best ? 'Hardly any from here' : 'Never rises here');
-const stormRows = keys => rows(keys.map(key => [`shower:${key.replace('/', ':')}`, `${SHOWERS[STORMS[key].of].name}, ${STORMS[key].year}`, often(STORMS[key].best), `Over ${STORMS[key].place.name}`]));
+const stormRows = keys => rows(keys.map(key => [`shower:${key}`, `${SHOWERS[STORMS[key].of].name}, ${STORMS[key].year}`, often(STORMS[key].best), `Over ${STORMS[key].place.name}`]));
 
 /** For the card about your own sky: tonight's, and the next that is worth staying up for. */
 export function shootingStars() {
@@ -52,7 +52,7 @@ export function shootingStars() {
           ...(later ? [nextRow(later)] : []),
         ])
       : soft('No shower tonight. On any night, a dark sky has a few an hour.')
-  }<p>${link('Stand under the great storm of 1966', 'shower:leonids:1966')}</p>`;
+  }<p>${link('Stand under the great storm of 1966', 'shower:leonids/1966')}</p>`;
 }
 const nextRow = s => [`shower:${s.key}`, SHOWERS[s.key].name, nightOf(s.best.ms), `${perHour(s.best.count)}, best around ${clock.time(s.best.ms)}`];
 /** For the card about the Earth: only the next good one. */

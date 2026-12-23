@@ -111,7 +111,7 @@ const DO = {
   sunup: watchSunup,
   years: () => (state.pick?.years ? pressYears() : choose({ years: true })),
   year: y => goToYear(+y),
-  shower: (...key) => choose({ shower: key.join(':') }),
+  shower: key => choose({ shower: key }),
   showeragain: watchAgain,
   eclipse: key => choose({ eclipse: eclipseOn(key) }),
   under: i => standInCity(+i),

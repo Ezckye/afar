@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SHOWERS, STORMS } from '../site/js/meteors.js';
 
 const site = fileURLToPath(new URL('../site/', import.meta.url)),
   read = path => readFileSync(join(site, path), 'utf8'),
@@ -32,6 +33,14 @@ test('every button does something', () => {
   }
   assert.ok(used.size > 15 && known.size > 20);
   for (const what of used) assert.ok(known.has(what), `nothing handles "${what}"`);
+});
+
+test('every shower a button names is a real one', () => {
+  const keys = [...Object.keys(SHOWERS), ...Object.keys(STORMS)];
+  for (const key of keys) assert.ok(!key.includes(':'), `a button would cut "${key}" in two`);
+  const named = scripts.flatMap(s => [...read(s).matchAll(/shower:([\w/:]+)['"`]/g)].map(m => m[1]));
+  assert.ok(named.length);
+  for (const key of named) assert.ok(keys.includes(key), `there is no shower "${key}"`);
 });
 
 test('every file the page asks for exists', () => {
