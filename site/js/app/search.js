@@ -7,7 +7,7 @@ import { SITES } from '../dsn.js';
 import { clamp, fromSky } from '../math.js';
 import { fold } from '../place.js';
 import { live } from '../feeds.js';
-import { esc, upper } from '../words.js';
+import { count, esc, upper } from '../words.js';
 import { known } from './know.js';
 import { spotFor, starFacts, starName, byLetter, lettered } from './spots.js';
 import { constellationAt } from './webb.js';
@@ -21,6 +21,7 @@ import { SHOWERS, STORMS } from '../meteors.js';
 import { greatOnes } from './restless.js';
 import { inWords, kindOf, peakOf, whereAt } from '../cyclones.js';
 import { openOwn } from './born.js';
+import { wantWorlds, waysToSay } from './exo.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -115,6 +116,32 @@ export function search(text) {
       'Out of the solar system, to the stars around us',
       { view: 'stars' },
     );
+  // Stars that have planets, and the planets themselves. Those that we have something to tell about come first.
+  if (typed.length > 1 && known.worlds) {
+    const { called, knownFor, sunCalled } = known.about.exo;
+    for (const { thing, text } of waysToSay()) {
+      const score = text.includes(`|${typed}|`) ? 4 : text.includes(`|${typed}`) ? 3 : typed.length > 2 && (text.includes(` ${typed}`) || text.includes(`-${typed}`)) ? 2 : 0;
+      if (!score) continue;
+      const { planets, given, name } = thing,
+        { ly } = thing.system ?? thing,
+        what = planets ? `${count(planets.length, 'planet')} around ${sunCalled(thing.star)}` : called(thing);
+      add(
+        score,
+        (planets ? 0.95 : 0.9) + (knownFor(thing) ? 1.1 : 0) - (ly ?? 9e3) / 1e6, // the nearer ones first, but after a star that has a name of its own
+        given && fold(given).startsWith(typed) ? `${given}, ${name}` : name,
+        `${what}${ly ? `, ${known.about.light.lightYears(ly).replace('About', 'about')} away` : ''}`,
+        { exo: thing },
+      );
+    }
+  }
+  if (typed.length > 2)
+    add(
+      Math.max(...['Planets of other stars', 'Exoplanets', 'Extrasolar planets', 'Alien worlds', 'Alien planets', 'Habitable planets', 'Second Earth', 'Life on other planets'].map(way => fit(way, typed))),
+      2.4,
+      'Planets of other stars',
+      'All that are known, and trips to see them',
+      { exo: 'all' },
+    );
   if (typed.length > 2)
     add(
       Math.max(...['Birthday star', 'Your birthday', 'Birth star', 'The day you were born', 'My birthday', 'How old am I on Mars', 'Age on other planets', 'Light of your birthday', 'Horoscope'].map(way => fit(way, typed))),
@@ -205,10 +232,11 @@ function open(i) {
 }
 export function openSearch() {
   nameGround();
+  wantWorlds();
   dialog.showModal();
   box.value = '';
   found = [];
-  show('Any planet, moon, craft or satellite. Any star, nebula or galaxy. Any city, or crater on the Moon.');
+  show('Any planet, moon, craft or satellite. Any star, nebula or galaxy, and planets of other stars. Any city, or crater on the Moon.');
   box.focus();
 }
 

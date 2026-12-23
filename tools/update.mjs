@@ -9,6 +9,7 @@ import { photos } from './sources/photos.mjs';
 import { storms } from './sources/storms.mjs';
 import { wind } from './sources/wind.mjs';
 import { earth } from './sources/earth.mjs';
+import { exoplanets } from './sources/exoplanets.mjs';
 import { fires } from './sources/fires.mjs';
 import { cyclones } from './sources/cyclones.mjs';
 import { accuracy } from './accuracy.mjs';
@@ -25,6 +26,7 @@ const JOBS = {
   earth: [earth, 'earth.json'],
   fires: [fires, 'fires.json', 'fires.bin'],
   cyclones: [cyclones, 'cyclones.json'],
+  exoplanets: [exoplanets, 'exoplanets.json'],
   accuracy: [accuracy, 'accuracy.json'],
 };
 

@@ -30,6 +30,7 @@ import { pressDays, stepDays } from './cyclones.js';
 import { watchAgain } from './showers.js';
 import { pressAges, setYears } from './among.js';
 import { ON_BORN, pressBorn, tellDay } from './born.js';
+import { ON_WORLDS, pressWorlds, setApart, showOnly, worldsNow } from './exo.js';
 import { greatOnes, lookCloser, watchWaves } from './restless.js';
 import { known } from './know.js';
 import { eclipseOn } from '../eclipses.js';
@@ -39,7 +40,7 @@ import { forget } from './cards/index.js';
 import { newPhotos } from './cards/views.js';
 import * as places from '../place.js';
 import { clamp, fromSky } from '../math.js';
-import { esc, tidyTarget } from '../words.js';
+import { esc, plural, tidyTarget } from '../words.js';
 
 const view = $('#view');
 const zoomTo = (next, seconds) => scene.camera.go(next, { seconds: scene.calm ? 0 : seconds, ms: time.ms });
@@ -65,6 +66,7 @@ const DO = {
   // time
   rate: r => setRate(+r),
   now() {
+    if (state.exo) return worldsNow();
     if (state.view === 'stars') return setYears(0);
     if (state.shower || state.born?.there) return lookUp();
     if (state.eclipse) return go(state.view === 'sky' ? 'sky' : 'out');
@@ -128,7 +130,7 @@ const DO = {
   happening: (topic = 'all') => choose({ now: topic }),
   cyclone: id => choose({ cyclone: [...known.storms, ...(state.nature?.storms ?? [])].find(c => c.id === id) }),
   days: replayDays,
-  playdays: () => (state.pick?.born === 'light' ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
+  playdays: () => (state.exo ? pressWorlds() : state.pick?.born === 'light' ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
   daybefore: () => stepDays(-1),
   dayafter: () => stepDays(1),
   berg: id => choose({ berg: state.nature.ice.find(b => b.id === id) }),
@@ -158,6 +160,9 @@ const DO = {
     lookUp();
   },
   born: (what = 'open', ...more) => ON_BORN[what](...more),
+  /** The planets of other stars: the map, or one of them by its name in the address. */
+  exo: (what = 'all') => ON_WORLDS.open(what),
+  worlds: (what, ...more) => ON_WORLDS[what](...more),
   // your sky
   ground: lookUp,
   orbit: lookDown,
@@ -231,6 +236,10 @@ document.addEventListener('input', e => {
     if (scene.camera.view.mode === 'sky' && scene.camera.view.fov > 26) zoomTo({ fov: 14 }, 1.6); // close enough to see it
   } else if ('lines' in dataset) scene.sky.lines = checked;
   else if ('shapes' in dataset) scene.among.lines = checked;
+  else if ('zone' in dataset) scene.exo.zone = checked;
+  else if ('apart' in dataset) setApart(checked);
+  else if ('air' in dataset) scene.exo.air = checked;
+  else if (dataset.only) showOnly(dataset.only);
   else if ('faint' in dataset) scene.satellites.faint = checked;
   else if ('names' in dataset) scene.names.shown = checked;
   else if (dataset.now) scene.restless.shown[dataset.now] = checked;
@@ -346,7 +355,7 @@ export function nameHovered(labels, now) {
       named = on = null;
       hover.since = now;
     }
-  } else if (now - hover.since > PAUSE && !scene.camera.moving && time.rate <= 60) {
+  } else if (now - hover.since > PAUSE && !scene.camera.moving && (time.rate <= 60 || state.exo)) {
     named = scene.pick(hover.x, hover.y, NEAR);
     namedAt = now;
     on = named && scene.spotOf(named);
@@ -368,6 +377,7 @@ const NAME = {
   plate: code => `${known.plates.byCode.get(code).name} Plate`,
   cyclone: c => c.name,
   berg: b => b.name,
+  exo: thing => (thing.planets && state.exo?.what === 'all' ? `${thing.name}, ${plural(thing.planets.length, 'planet')}` : (thing.given ?? thing.name)),
 };
 
 /** Where the mouse is, measured from the middle of the picture. */

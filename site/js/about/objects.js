@@ -1,6 +1,5 @@
 // What to say about nebulae, star clusters and galaxies.
 import { lightYears, lightLeft, besideMoon, roughly } from './light.js';
-import { num } from '../words.js';
 
 /** By catalog number, or by name where several numbers share one. */
 export const STORY = {

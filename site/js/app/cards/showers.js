@@ -1,6 +1,6 @@
 // What the card and the big sentence say about shooting stars.
 import { state } from '../state.js';
-import { time, clock, DAY, HOUR } from '../time.js';
+import { clock, DAY, HOUR } from '../time.js';
 import { known } from '../know.js';
 import { countNow, moonlit, nextGood, showersTonight, yearAhead } from '../showers.js';
 import { SHOWERS, STORMS, spanOf } from '../../meteors.js';

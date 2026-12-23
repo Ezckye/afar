@@ -172,7 +172,7 @@ export function skyLayer(studio) {
         drawPhotos(f, open, sky * (open ? smooth(60, 30, fov) : smooth(30, 20, fov)), !!to);
       if (field) {
         const px = f.px.ratio * clamp(f.px.h / f.px.ratio / 900, 0.7, 1.3),
-          fade = (1 - photo * tiles.sharp) * lerp(0.85, 1, sky) * (1 - smooth(0.55, 1, f.daylight));
+          fade = (1 - photo * tiles.sharp) * lerp(0.85, 1, sky) * (1 - smooth(0.55, 1, f.daylight)) * (1 - 0.75 * (f.exo?.map ?? 0) * (1 - (f.next ?? 0))); // on the map of planets, stars without any make way
         draw.drawStars(view, field, {
           uPx: px,
           // The brightest come first. Around a dark Sun a telescope finds more of them, like the ones that proved Einstein right.

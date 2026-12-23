@@ -54,6 +54,8 @@ export const local = {
   /** Every volcano that has erupted since the last ice age, and what the Smithsonian writes about each. */
   volcanoes: () => json('data/volcanoes.json').then(volcanoesFrom),
   volcanoTexts: () => json('data/volcano-texts.json'),
+  /** Every star that is known to have planets. See exo.js. */
+  exoplanets: () => json('data/exoplanets.json', 60e3),
   magnetic: () => json('data/magnetic.json'),
   craft: () =>
     Promise.all([json('data/spacecraft.json'), bytes('data/spacecraft.bin')]),

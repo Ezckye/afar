@@ -20,6 +20,7 @@ import { sayVolcano } from './volcanoes.js';
 import { sayBerg } from './ice.js';
 import { sayShape, sayStar, sayStars } from './among.js';
 import { sayBorn } from './born.js';
+import { sayExo } from './exo.js';
 import { years } from '../years.js';
 
 const inside = $('#card .inside'),
@@ -126,6 +127,7 @@ const SAY_OF = {
   star: sayStar,
   shape: sayShape,
   born: sayBorn,
+  exo: sayExo,
   landmark: m => (m.number ? sayVolcano(m) : ''),
 };
 function sayFor(pick) {
@@ -144,17 +146,20 @@ export function speak() {
   const text = sayFor(state.pick),
     before = says.dataset.text ?? '';
   if (before === text) return;
-  says.ariaLive = (state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years ? 'off' : 'polite'; // nobody wants to hear every number read out
+  const counting = (state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing;
+  says.ariaLive = counting ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {
+    const { text } = says.dataset;
     says.textContent = text;
     says.dataset.size = text.length > 66 ? 'small' : text.length > 46 ? 'medium' : 'large';
   };
-  clearTimeout(speaking);
-  if (!says.classList.contains('changing') && wording(before) === wording(text)) {
-    write(); // only a number has moved on, which is no reason to make the whole sentence blink
+  if (wording(before) === wording(text)) {
+    // Only a number has moved on, which is no reason to make the whole sentence blink. If it is just changing, this is what will be there.
+    if (!says.classList.contains('changing')) write();
     return;
   }
+  clearTimeout(speaking);
   says.classList.add('changing');
   speaking = setTimeout(() => {
     write();

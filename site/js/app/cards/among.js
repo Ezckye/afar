@@ -3,10 +3,12 @@ import { state, scene } from '../state.js';
 import { known } from '../know.js';
 import { starFacts, starName, byLetter } from '../spots.js';
 import { age, nearestAt, starCalled } from '../among.js';
+import { systemOf } from '../exo.js';
 import { constellationAt } from '../webb.js';
 import { closest, leaving, sunFrom } from '../../stars.js';
 import { num, stop } from '../../words.js';
 import { bornLine, starButton } from './born.js';
+import { member } from './exo.js';
 import { esc, soft, story, button, back, rows, facts } from './parts.js';
 
 const away = ly => known.about.light.lightYears(ly);
@@ -80,7 +82,7 @@ export function stars() {
         ? '<p>Every star is on a journey of its own. This is where each of them will be, or has been, if it keeps the speed that we measure today.</p>'
         : '<p>Every dot is a real star at its real distance. Come closer, turn the picture, or pick a star and fly there. The strip of time below reaches 100,000 years back and as far ahead.</p>'
     }
-    ${years ? '' : starButton()}
+    ${years ? '' : starButton() + button('See which have planets', 'exo:all', true)}
     <h3>${years ? `Nearest to the Sun ${lower(age())}` : 'Nearest to the Sun'}</h3>${asRows(around([0, 0, 0], 7))}
     <h3>Worth the trip</h3>${rows(trips)}
     <h3>Constellations, from the side</h3><p class="links">${shapes.map(i => `<button class="link" data-do="shape:${i}">${esc(constellations[i].name)}</button>`).join('')}</p>
@@ -133,12 +135,14 @@ export function star({ star: i }) {
     letter = byLetter(i),
     mates = family(i),
     near = ly < 55 ? around(scene.sky.at(i), 4, mates) : [],
-    others = mates.filter(j => j !== i);
+    others = mates.filter(j => j !== i),
+    home = systemOf(i);
   return [
     name,
     `${back()}<h2>${esc(name)}</h2>${story(...text, onTheMove(i, text))}
     <h3>The view from there</h3>${story(sunFromThere(i), `Light from Earth that gets there now left us ${lower(stop(known.about.light.lightLeft(ly)))} ${bornLine(ly)}`)}
-    ${facts([letter && letter !== name && ['Also called', esc(letter)], ...list.filter(f => f && f[1] && f[0] !== 'Light left it').map(([what, value]) => [what, esc(value)]), ['At Voyager’s speed', `${num(+(ly * VOYAGER).toPrecision(2))} years to get there`]])}
+    ${facts([letter && letter !== name && ['Also called', esc(letter)], ...list.filter(f => f && f[1] && f[0] !== 'Light left it' && !(home && f[0] === 'Known planets')).map(([what, value]) => [what, esc(value)]), ['At Voyager’s speed', `${num(+(ly * VOYAGER).toPrecision(2))} years to get there`]])}
+    ${home ? `<h3>${home.planets.length === 1 ? 'Its planet' : 'Its planets, and how long a year is there'}</h3>${rows(home.planets.map(member))}${button(home.planets.length === 1 ? 'Watch it go around' : 'Watch them go around', `exo:${home.key}`)}` : ''}
     ${others.length ? `<h3>Together with</h3>${rows(others.map(j => [`visit:${j}`, esc(starName(j)), '', kindOf(j)]))}` : ''}
     ${near.length ? `<h3>Its neighbors</h3>${asRows(near)}` : ''}
     ${button('See it from Earth', `star:${i}`, true)}

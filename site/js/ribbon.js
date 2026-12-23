@@ -40,7 +40,7 @@ export function makeRibbon(root, { onMove }) {
     fixed = null,
     now = Date.now(),
     shown = now, // the moment under the hand
-    show = { bands: [], bars: [], marks: [], clock: null },
+    show = { bands: [], bars: [], marks: [], light: null, clock: null },
     drawn = '';
   /** From when to when the strip reaches. */
   const reach = () => fixed ?? [now + span[0], now + span[1]];
@@ -103,15 +103,54 @@ export function makeRibbon(root, { onMove }) {
     x.fillText('now', middle - x.measureText('now').width / 2, y + 17);
   }
 
+  /**
+   * The light of a star. Either a level line with a dip for each of `dips`, sorted by time: { t, wide, deep, name }, in ms and from 0 to 1. Or
+   * a curve: `at(t)` says how high it is then, from 0 to 1, and with `until` it is only drawn as far as the hand has come.
+   */
+  function drawLight({ dips, at, until, color = '#fff' }, w, y, hand) {
+    const top = y - (dips ? 30 : 32),
+      high = dips ? 15 : 27;
+    x.strokeStyle = color;
+    x.lineWidth = 1.4;
+    x.beginPath();
+    if (dips) {
+      x.moveTo(0, top);
+      for (const { t, wide, deep } of dips) {
+        const a = place(t - wide / 2, w),
+          b = Math.max(place(t + wide / 2, w), a + 1.6),
+          low = top + deep * high;
+        x.lineTo(a, top);
+        x.lineTo(a, low);
+        x.lineTo(b, low);
+        x.lineTo(b, top);
+      }
+      x.lineTo(w, top);
+    } else {
+      const [from, to] = reach(),
+        last = until ? hand : w;
+      for (let a = 0; a <= last; a += 0.5) x.lineTo(a, top + (1 - at(from + ((to - from) * a) / w)) * high);
+    }
+    x.stroke();
+    let edge = -9;
+    x.fillStyle = TEXT;
+    for (const { t, deep, name } of dips ?? []) {
+      const a = place(t, w),
+        half = name ? x.measureText(name).width / 2 : 0;
+      if (!name || a - half < edge + 5 || a + half > w) continue;
+      x.fillText(name, a - half, top + deep * high + 11);
+      edge = a + half;
+    }
+  }
+
   return {
     /**
      * span: how far back and ahead of now it reaches, in ms. Or `fixed`: from when to when, with minutes counted from `since` if that is
-     * given, or with a mark at each of `ticks`: [time, text]. bands, bars and marks: what to draw. clock: how to write times.
+     * given, or with a mark at each of `ticks`: [time, text]. bands, bars, marks and light: what to draw. clock: how to write times.
      */
     set(o) {
       if (o.span) span = o.span;
       fixed = o.fixed ?? null;
-      show = { bands: o.bands ?? [], bars: o.bars ?? [], marks: o.marks ?? [], clock: o.clock, since: o.since, ticks: o.ticks };
+      show = { bands: o.bands ?? [], bars: o.bars ?? [], marks: o.marks ?? [], light: o.light ?? null, clock: o.clock, since: o.since, ticks: o.ticks };
       drawn = '';
     },
     /** `at` is the time being shown, `real` the time it really is. */
@@ -144,8 +183,9 @@ export function makeRibbon(root, { onMove }) {
         const a = place(b.from, w),
           c = place(b.to, w);
         x.fillStyle = b.color;
-        if (c > 0 && a < w) x.fillRect(a + 0.5, y - b.v * 26, Math.max(1, c - a - 1), b.v * 26);
+        if (c > 0 && a < w) x.fillRect(a + 0.5, y - ((b.base ?? 0) + b.v) * 26, Math.max(1, c - a - 1), b.v * 26);
       }
+      if (show.light) drawLight(show.light, w, y, clamp(place(at, w), 0, w));
       x.fillStyle = LINE;
       x.fillRect(0, y, w, 1);
       drawScale(w, y);

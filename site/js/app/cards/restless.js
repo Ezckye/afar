@@ -7,7 +7,7 @@ import { inWords, whereAt } from '../../cyclones.js';
 import { inCountry } from '../landmarks.js';
 import { known } from '../know.js';
 import { esc, button, back, rows } from './parts.js';
-import { earthquakes, row as quakeRow, sayQuakes, sinceYesterday } from './quakes.js';
+import { earthquakes, row as quakeRow, sayQuakes } from './quakes.js';
 import { row as stormRow, sayStorms, storms, stormsNow } from './cyclones.js';
 import { row as volcanoRow, sayVolcanoes, volcanoes } from './volcanoes.js';
 import { icebergs, largest, sayIce } from './ice.js';

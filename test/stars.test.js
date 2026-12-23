@@ -74,7 +74,7 @@ test('the faint stars around us are there, and all the stars move at the speed o
   assert.ok(neighbors.length > 1400);
   assert.equal(new Set(neighbors.map(n => n[0])).size, neighbors.length, 'every one has a name of its own');
   neighbors.forEach(([name, ra, dec, ly, mag, , kind, size], i) => {
-    assert.ok(name && ra >= 0 && ra < 360 && Math.abs(dec) <= 90 && ly > 4.2 && ly < 65.3, name);
+    assert.ok(name && ra >= 0 && ra < 360 && Math.abs(dec) <= 90 && ly > 4.2 && ly < 70, name);
     assert.ok(!i || neighbors[i - 1][4] <= mag, `${name} is in order of brightness`);
     assert.ok(kind >= 0 && kind < 140 && (size === 0 || size === 5), name);
   });

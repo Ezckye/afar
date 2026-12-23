@@ -82,7 +82,7 @@ function theLight({ day, whole }, { count, coming }) {
 }
 function passed(born, { passed: list, coming }) {
   const { stars } = scene.sky,
-    { own, whole } = born,
+    { own } = born,
     // The brightest nine, from near to far.
     best = [...list].sort((a, b) => stars[a].mag - stars[b].mag).slice(0, 9).sort((a, b) => stars[a].ly - stars[b].ly),
     row = (i, note) => [`visit:${i}`, esc(called(i)), note, `${kindOf(i)}, ${far(stars[i].ly)} away`];

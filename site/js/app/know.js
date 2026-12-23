@@ -23,6 +23,8 @@ export const known = {
   volcanoes: [],
   /** Great storms of the past, with their paths. Those whose path is missing are left out. */
   storms: [],
+  /** Every planet of another star that is known, once something needed them. See exo.js. */
+  worlds: null,
   /** Distance in light-years, spectral class, size class and number in the Hipparcos catalogue. See make-facts.py. */
   star: () => ({}),
 };
@@ -45,6 +47,7 @@ const TEXTS = {
   volcanoes: () => import('../about/volcanoes.js'),
   icebergs: () => import('../about/icebergs.js'),
   fires: () => import('../about/fires.js'),
+  exo: () => import('../about/exo.js'),
 };
 /** Something we can do without. */
 const maybe = (promise, instead) => promise.catch(e => (console.warn('afar:', e.message), instead));

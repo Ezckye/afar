@@ -1,7 +1,7 @@
 // What the card says about one thing: a craft, a satellite, a world, a storm, a photograph, a spot in the sky.
 import { state, scene, whereWeStand } from '../state.js';
 import { time, clock, MIN, HOUR, DAY } from '../time.js';
-import { C, AU, BODIES, planet, earth, sighted, lightTrip, lookToward } from '../../astro.js';
+import { C, AU, BODIES, earth, sighted, lightTrip, lookToward } from '../../astro.js';
 import { MOONS, moonsOf, monthOf, reachOf } from '../../moons.js';
 import { shadowOver } from '../../shadow.js';
 import { RAD, sub, len, unit, dot, clamp, mix, toSky } from '../../math.js';
@@ -11,6 +11,7 @@ import { nameOf } from '../../scene/worlds.js';
 import { sunOver } from '../../daylight.js';
 import { SHARP } from '../../gl/closeup.js';
 import {
+  count,
   num,
   plural,
   lasting,
@@ -37,6 +38,7 @@ import { esc, soft, story, link, button, back, rows, facts, thumbs, surveys, toL
 import { volcanoNotes } from './volcanoes.js';
 import { out, windNow } from './views.js';
 import { bornSeen } from './born.js';
+import { systemOf } from '../exo.js';
 
 /** "Halfway up in the south", or that it is below the horizon. */
 const lookAt = look => (look.el > 0 ? upper(placeInSky(look)) : 'Below the horizon');
@@ -424,7 +426,8 @@ export function spot({ spot: s }) {
     near = s.con === undefined ? (state.data.photos?.photos ?? []).filter(p => p.dir && dot(p.dir, dir) > reach).slice(0, 6) : [],
     letter = s.star !== undefined && byLetter(s.star),
     first = s.con !== undefined && brightestIn(s.con),
-    inside = s.con === undefined ? [] : thingsIn(s.con);
+    inside = s.con === undefined ? [] : thingsIn(s.con),
+    home = s.star !== undefined && systemOf(s.star);
   return [
     title,
     `${back()}<h2>${esc(title)}</h2>${story(s.what, ...told.text, s.star !== undefined && bornSeen(scene.sky.stars[s.star].ly))}
@@ -437,6 +440,7 @@ export function spot({ spot: s }) {
     ])}
     ${state.view === 'ground' ? button('Fly closer', 'closer') : ''}
     ${known.moves && s.star !== undefined && scene.sky.stars[s.star].ly ? button('Fly there', `visit:${s.star}`) : ''}
+    ${home ? button(home.planets.length === 1 ? 'See its planet' : `See its ${count(home.planets.length, 'planet').toLowerCase()}`, `exo:${home.key}`, true) : ''}
     ${known.moves && s.con !== undefined ? button('See it from the side', `shape:${s.con}`) : ''}
     ${inside.length ? `<h3>Look inside</h3>${rows(inside.map(i => [`thing:${i}`, esc(state.data.objects[i][0]), '', esc(state.data.objects[i][2])]))}` : ''}
     ${near.length ? `<h3>Photos of it</h3>${thumbs(near)}` : ''}${state.view === 'sky' ? surveys() : ''}`,
@@ -452,3 +456,4 @@ export { cyclone } from './cyclones.js';
 export { berg } from './ice.js';
 export { star, shape } from './among.js';
 export { born } from './born.js';
+export { exo } from './exo.js';

@@ -13,6 +13,7 @@ import { known, learn } from './know.js';
 import { deepen, watchShape } from './among.js';
 import { openDay, openOwn } from './born.js';
 import { daysHere, watchDays } from './cyclones.js';
+import { watchCrossing, worldsHere } from './exo.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
 import { fold } from '../place.js';
@@ -38,6 +39,7 @@ const ADDRESS = {
   cyclone: c => `cyclone/${c.id}${state.days && !c.great ? '/days' : ''}`,
   berg: b => `iceberg/${b.id}`,
   star: i => `star/${starPath(i)}`,
+  exo: thing => (thing === 'all' ? 'planets' : `planets/${thing.key}${state.exo?.crossing ? '/crossing' : ''}`),
   shape: i => `stars/${plain(scene.sky.constellations[i].name)}${state.fromEarth ? '/ages' : ''}`,
   /** The visitor's own birthday is nobody else's business, so it isn't in the address. */
   born: page => `born${state.born && !state.born.own && page !== 'ask' ? `/${state.born.day}` : ''}${page === 'night' ? '/night' : ''}`,
@@ -134,6 +136,21 @@ export function openAddress() {
         const i = starAt(a);
         return i >= 0 && choose({ star: i });
       });
+    },
+    planets() {
+      choose({ exo: 'all' }); // the list comes a little after the page
+      if (!a) return;
+      const { pick } = state;
+      worldsHere().then(
+        ({ byKey }) => {
+          if (state.pick !== pick) return;
+          const thing = byKey.get(b && b !== 'crossing' ? `${a}/${b}` : a);
+          if (!thing) return updateAddress();
+          choose({ exo: thing });
+          if (c === 'crossing') watchCrossing(thing);
+        },
+        () => {},
+      );
     },
     born() {
       if (!a) return openOwn();

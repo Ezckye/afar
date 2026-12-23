@@ -19,8 +19,10 @@ import { watchYears, leaveYears } from './years.js';
 import { watchShower, leaveShower } from './showers.js';
 import { showBerg, showCyclone, showNow, showPlate, showQuake, topicOf, turnTo } from './restless.js';
 import { updateAddress } from './share.js';
+import { known } from './know.js';
 import { flyToShape, flyToStar, leaveStars, setYears } from './among.js';
 import { leaveBorn, readOn, showBorn } from './born.js';
+import { leaveWorlds, showWorlds, wantWorlds } from './exo.js';
 import { store } from './state.js';
 import { LY } from '../stars.js';
 import { tidyTarget } from '../words.js';
@@ -121,6 +123,7 @@ export function setView(view) {
     if (Math.abs(time.ms - Date.now()) > 9 * DAY) goLive();
   }
   if (view !== 'stars' && state.years) setYears(0);
+  if (view === 'stars') wantWorlds();
   showSpeeds();
 }
 export function go(view) {
@@ -158,6 +161,7 @@ const BELONGS = {
   berg: () => ['overhead'],
   star: () => ['stars'],
   shape: () => ['stars'],
+  exo: () => ['stars'],
   /** The day can be asked for over whatever is on the picture. */
   born: page => (page === 'light' ? ['stars'] : page === 'night' ? ['ground'] : ['stars', 'overhead', 'ground', 'out', 'sky']),
 };
@@ -185,6 +189,7 @@ const ARRIVE = {
   berg: showBerg,
   star: flyToStar,
   shape: flyToShape,
+  exo: showWorlds,
   born: showBorn,
   site(key) {
     if (state.view === 'overhead') fly({ ...HOME.overhead(), ...above(SITES[key]) }, 2.6);
@@ -202,6 +207,7 @@ const ARRIVE = {
     fly({ mode: 'sky', ...toSky(p.dir), fov, roll: photoRoll(p) }, 5);
   },
   spot(s) {
+    if (known.planets?.has(s.star)) wantWorlds();
     if (state.view === 'ground') {
       const { az, el } = placeOf(s);
       return fly({ mode: 'ground', az, ...frameBeside(el) }, 2.4);
@@ -222,8 +228,9 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveShower(kind === 'spot' && state.view === 'ground');
   leaveBorn(kind);
   leaveStars();
+  leaveWorlds(kind);
   turnTo(kind, value);
-  if (time.borrowed && time.borrowed !== (kind === 'world' ? value : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
+  if (time.borrowed && time.borrowed !== (kind === 'world' ? value : kind === 'exo' ? 'exo' : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
     setView(BELONGS[kind](value)[0]);
@@ -245,7 +252,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || !(['shower', 'star', 'shape'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || !(['shower', 'star', 'shape', 'exo'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -267,6 +274,7 @@ export function back() {
   if (state.born && was && was.born !== 'light') return readOn(was.born ? 'light' : state.born.page);
   if (was?.born === 'ask') return choose(null);
   if (was?.beside) return choose(stepBack(was.beside));
+  if (was?.exo && was.exo !== 'all') return choose({ exo: state.exo.crossing ? was.exo : (was.exo.system ?? 'all') });
   if (was?.shower) return lookUp();
   if (state.shake) return choose({ quake: was.quake });
   if (state.days && !was.cyclone.great) return choose({ cyclone: was.cyclone });
@@ -586,6 +594,7 @@ export function limits() {
   const r = scene.sizeOf(view.focus) || 2e4,
     fov = view.mode === 'ground' ? [state.eclipse ? 1.3 : 9, 100] : [0.004, 85];
   if (view.focus === 'earth' && state.view === 'overhead') return { fov, dist: [r * closest('earth'), 1.4e6] };
+  if (/^exo:/.test(view.focus)) return { fov, dist: scene.exo.reach(view.focus), haste: 1.2 };
   if (/^(star|shape):/.test(view.focus)) return { fov, dist: [r * 2.6, 2e4 * LY], haste: 1.3 + 3 * voidAt(view.dist, r * 60, 0.3 * LY) };
   // There is nothing but dark between the farthest planets and the nearest star. Whoever goes on gets there. (See among.js.)
   return { fov, dist: [r * closest(view.focus), 2e4 * LY], haste: 1 + 3 * voidAt(view.dist, 9e10, 0.6 * LY) + 0.3 * smooth(0.1, 1, view.dist / LY) };

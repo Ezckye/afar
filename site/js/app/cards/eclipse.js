@@ -4,7 +4,7 @@ import { time, clock } from '../time.js';
 import { known } from '../know.js';
 import { nextEclipses, famousEclipses, goodCities, bestCity, sunFrom, shadowSpeed } from '../eclipse.js';
 import * as places from '../../place.js';
-import { esc, soft, story, button, link, back, rows, facts } from './parts.js';
+import { esc, soft, story, button, back, rows, facts } from './parts.js';
 import { num, plural, clockIn, placeInSky, upper } from '../../words.js';
 import { clamp } from '../../math.js';
 

@@ -22,6 +22,8 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Go to the stars.** Scroll out of the solar system and keep going, until the Sun is [one of 26,000 stars](https://afar.ezcky.dev/#stars), each at its real distance. Fly to any of them, like [Betelgeuse](https://afar.ezcky.dev/#star/betelgeuse), which would swallow Mars, or [something that is almost a star](https://afar.ezcky.dev/#star/wise-0855-0714) and as cold as the inside of a refrigerator, and look back at the Sun. See [Orion from the side](https://afar.ezcky.dev/#stars/orion), where it falls apart, or [watch the Great Bear](https://afar.ezcky.dev/#stars/ursa-major/ages) lose its shape over 200,000 years.
 
+**See the planets of other stars.** All [6,400 that are known](https://afar.ezcky.dev/#planets), each around its own star at its real distance. Watch them being found, from the first in 1992 to last month's, or keep only the rocky ones where water could be liquid. Then go there: [TRAPPIST-1](https://afar.ezcky.dev/#planets/trappist-1) with its seven worlds, [a planet with two suns](https://afar.ezcky.dev/#planets/kepler-16/b), or [one where it may rain iron](https://afar.ezcky.dev/#planets/wasp-76/b). Put the Earth next to any of them, look at its sun from there, and [watch the star get dimmer](https://afar.ezcky.dev/#planets/trappist-1/e/crossing) as it passes in front, at the hour when it really does.
+
 **Find your birthday star.** [Say when you were born](https://afar.ezcky.dev/#born), and see how far the light of that day has come: a bubble around the Sun that passes one star after another. The one it gets to about now is yours, because its light set out for you when you were born. Then watch the night of that day over your city, with the Moon and the planets where they stood, and find out how old you are on Mars. Your birthday stays in your browser. Or try [the day of the first Moon landing](https://afar.ezcky.dev/#born/1969-07-20).
 
 **Come down.** Zoom in on Earth, the Moon, Mars or Mercury and NASA's sharpest maps load for the ground below you, with yesterday's clouds in 250 meter dots. The camera tips up as you descend, until you see the horizon.
@@ -42,11 +44,11 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Keep it.** The camera in the corner saves what you see as a picture, up to 3,840 pixels wide.
 
-**Press anything.** All 17,000 satellites, 27,000 stars, 88 constellations and 670 nebulae, clusters and galaxies have a short description: what it is, how far, and what was happening on Earth when its light set out.
+**Press anything.** All 17,000 satellites, 27,000 stars, 6,400 planets of other stars, 88 constellations and 670 nebulae, clusters and galaxies have a short description: what it is, how far, and what was happening on Earth when its light set out.
 
 ## How right is it?
 
-Everything is checked against someone else's answer, not its own. The first eleven are tests that run before every release.
+Everything is checked against someone else's answer, not its own. The first thirteen are tests that run before every release.
 
 | What | Compared with | Result |
 | --- | --- | --- |
@@ -57,6 +59,8 @@ Everything is checked against someone else's answer, not its own. The first elev
 | Peaks of six meteor showers | [The calendar](https://imo.net/files/meteor-shower/cal2027.pdf) of the International Meteor Organization | within 10 minutes |
 | When earthquake waves arrive | ObsPy's TauP with the same model of the Earth, 104 times from 5° to 180° away | within 0.1 seconds |
 | When stars pass the Sun, and how close | [Published figures](https://en.wikipedia.org/wiki/List_of_nearest_stars) for 11 of the nearest | 10 within 0.1 light-years, EZ Aquarii off by 0.9, all within 3% of the time |
+| How long the seven planets of TRAPPIST-1 take to cross it | [What others have measured](https://arxiv.org/abs/2010.01074) | within 20 seconds, of 36 to 76 minutes |
+| How fast planets make their stars sway | [Published speeds](https://en.wikipedia.org/wiki/Doppler_spectroscopy) for Jupiter, Saturn, Neptune, the Earth and 51 Pegasi b | within 1% |
 | Satellite orbits | The official SGP4 test set | same to the centimeter |
 | The Sun over the Moon's landing sites | NASA's record of five Apollo landings | within 0.3° |
 | The Space Station, seen from Toronto | Skyfield | within 0.013° and 200 m |
@@ -79,7 +83,9 @@ The last row is not about this project. It is there because the page shows those
 - The colors of the inside of the Earth are ours, since nobody has seen it. The waves of an earthquake are drawn far longer than they are. When they arrive is what a model of the average Earth says, and real ones can be a few seconds early or late.
 - Storms, volcanoes and icebergs are marked with signs that are much larger than they are. The clouds are yesterday's, so when you open a storm or an iceberg, the clock goes back to when they were photographed.
 - There is one photograph of the whole Earth for each day of a great storm, and none in between, so one day dissolves into the next. The satellite of 2005 left gaps near the equator, between one strip and the next.
-- The surfaces of other stars are made up from how hot and how large each one is. Of the faint stars only those within 65 light-years are on the map, and they are drawn much brighter than they would look. Where the stars will be in 100,000 years assumes that each goes straight ahead, and for more than half of those that are too faint for the naked eye, our lists don't say whether they are coming or going.
+- The surfaces of other stars are made up from how hot and how large each one is. Of the faint stars only those within about 65 light-years are on the map, and they are drawn much brighter than they would look. Where the stars will be in 100,000 years assumes that each goes straight ahead, and for more than half of those that are too faint for the naked eye, our lists don't say whether they are coming or going.
+- Hardly any planet of another star has ever been seen as more than a dot. What they look like here is a guess, from their size and how warm they are, and so are air and seas. How long their years are, how far out they are, and how large or heavy, has been measured, or at least one or two of these. Planets and their stars are drawn much larger than they are, until you get close, and wide systems are pulled together. You can switch that off.
+- How the paths of those planets lie in the sky is known for few, so the rest lie along the Milky Way. Where a planet is on its way around is right for those that were seen crossing their star, and made up for many of the others.
 - The light of your birthday is out there, but nobody can see light from the side as it flies past. The golden bubble only shows how far it has come. A birthday star fits to within half a year, or a whole one if you are over 80, because there are only so many that you can see.
 - Moonlight on Earth's night side comes from where the Moon really is, but it is brightened so you can see it.
 
@@ -120,6 +126,7 @@ Some parts that were fun to work out:
 - **Through the Earth.** The deeper rock lies, the faster waves cross it, so their paths bend. The page traces a fan of rays from the depth of an earthquake through a standard model of the Earth, layer by layer, and notes when they pass every depth in every direction. That takes a tenth of a second, and the picture is read straight from that table.
 - **Ground.** The best photographs of the Moon were taken in low sunlight, which paints shadows into the map. Up close the page works out which side each piece was lit from, turns its light and dark back into slopes, and lets the Sun light those from where it is now.
 - **From the ground to the stars.** A graphics card can't count finely enough to hold a star's place to the kilometer, so everything is measured from your eye, and whatever you are next to is worked out in full. That is how one picture can hold a satellite and, a few turns of the wheel later, a star that is 10 trillion times as far away. Constellations are drawn between the same stars wherever they are, so they come apart by themselves.
+- **Worlds that nobody has seen.** For most planets of other stars there are only a few numbers. From those the page works out what the planet should be made of, how warm it is, whether one side always faces its sun, and what that sun would look like from there. Giants get their colors from what forms clouds at that heat: ammonia, water, salts or rock. Then the shader paints a new world for each, always the same one, in the light of its own star.
 - **Names.** The closer you are, the smaller the things that get one. They stay put while you move, and never sit on top of each other.
 - **True colors.** Most maps of Mars are too orange and most Neptunes too blue. These were matched to how bright each planet is in red, green and blue light.
 - **Sky photographs.** Three surveys and a gamma-ray map, cut into tiles on the HEALPix grid, with the telescope photos laid on top using the coordinates in their records. The big ones, up to 69,536 pixels wide, arrive in squares: only those in view, and only as sharp as the screen can show.
@@ -146,6 +153,7 @@ Some parts that were fun to work out:
 | Names on other worlds | International Astronomical Union, through [Celestia](https://github.com/CelestiaProject/CelestiaContent). Landing sites from [NASA](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html) and the [Planetary Data System](https://ode.rsl.wustl.edu/mars/pagehelp/Content/Missions_Instruments/Landing_Sites.htm) |
 | Stars, constellations, nebulae | [d3-celestial](https://github.com/ofrohn/d3-celestial), checked against SIMBAD |
 | Their distances, kinds, sizes and movements | [HYG](https://www.astronexus.com/projects/hyg) and [OpenNGC](https://github.com/mattiaverga/OpenNGC), CC BY-SA 4.0, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Open Exoplanet Catalogue](https://github.com/OpenExoplanetCatalogue/open_exoplanet_catalogue). Small stars: [Eric Mamajek's table](https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt), after [Pecaut and Mamajek, 2013](https://doi.org/10.1088/0067-0049/208/1/9) |
+| Planets of other stars | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) ([its table of planets](https://doi.org/10.26133/NEA13)), with the stars of double suns from the [Open Exoplanet Catalogue](https://www.openexoplanetcatalogue.com/). Where water could be liquid: [Kopparapu and others, 2014](https://arxiv.org/abs/1404.5292). Sizes that nobody has measured: [Chen and Kipping, 2017](https://arxiv.org/abs/1603.08614). Their names: International Astronomical Union |
 | Earthquakes | [US Geological Survey](https://earthquake.usgs.gov/) |
 | The inside of the Earth | IASP91, [Kennett and Engdahl, 1991](https://doi.org/10.1111/j.1365-246X.1991.tb06724.x) |
 | Plates of its crust | [Bird, 2003](https://doi.org/10.1029/2001GC000252), through [Hugo Ahlenius, Nordpil](https://github.com/fraxen/tectonicplates), ODC-By 1.0 |

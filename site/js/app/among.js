@@ -57,6 +57,14 @@ const from = (focus, fwd, dist, more) => ({ mode: 'world', focus, up: 'galaxy', 
 /** The same thing as seen from the Sun, which is how we know it from the sky. */
 const fromHome = (focus, at, more) => from(focus, unit(at), len(at), { up: 'earth', ...more });
 
+/** Go to something among the stars. */
+export function travel(focus, end) {
+  next = null;
+  if (scene.camera.view.mode === 'world') return fly(end, 6);
+  // From the sky: face it, and then go straight there.
+  fly(fromHome(focus, scene.where(focus)), 1.3);
+  next = () => fly(end, 7);
+}
 /** Fly to a star, and look back from there: beside it is the Sun. */
 export function flyToStar(i) {
   const at = scene.where(`star:${i}`);
@@ -67,13 +75,8 @@ export function flyToStar(i) {
     r = scene.sizeOf(`star:${i}`),
     // Not with the Sun almost straight up or down. The Galaxy's poles are far from those of the Earth.
     up = Math.abs(dot(toSun, UPS.galaxy)) < 0.8 ? 'galaxy' : 'earth',
-    end = from(`star:${i}`, facing(toSun, small ? 3 : -21, small ? 14 : 8, UPS[up]), r * (small ? 7.4 : 4.1), { up }),
-    { mode } = scene.camera.view;
-  next = null;
-  if (mode === 'world') return fly(end, 6);
-  // From the sky: face it, and then go straight there.
-  fly(fromHome(`star:${i}`, at), 1.3);
-  next = () => fly(end, 7);
+    end = from(`star:${i}`, facing(toSun, small ? 3 : -21, small ? 14 : 8, UPS[up]), r * (small ? 7.4 : 4.1), { up });
+  travel(`star:${i}`, end);
 }
 /** A constellation the way we know it: from the Sun. */
 const asKnown = i => fromHome(`shape:${i}`, scene.where(`shape:${i}`), { fov: narrow() ? 62 : 46 });
@@ -166,7 +169,7 @@ export function nearness() {
   }));
 }
 onChange(() => {
-  if (state.days || state.view !== 'stars' || state.pick?.born === 'light') return;
+  if (state.days || state.view !== 'stars' || state.pick?.born === 'light' || state.exo) return;
   const play = $('.play');
   play.hidden = !known.moves;
   play.textContent = playing ? 'Stop' : 'Play';
@@ -202,5 +205,5 @@ export function followStars(dt, fingers) {
   }
   rested = fingers || camera.moving || camera.rushing() || state.born?.playing ? 0 : rested + dt;
   // Turning is what shows which stars are near and which are far.
-  if (rested > REST && !scene.calm && !next) camera.circle(dt * 0.6 * smooth(REST, REST + 3, rested));
+  if (rested > REST && !scene.calm && !next && !view.focus.startsWith('exo:')) camera.circle(dt * 0.6 * smooth(REST, REST + 3, rested));
 }

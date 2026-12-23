@@ -10,6 +10,9 @@ import { showLasts } from './restless.js';
 import { age, nearness } from './among.js';
 import { starsOf } from './born.js';
 import { YEAR } from '../born.js';
+import { byYear, onlyNow, systemHere, thisYear } from './exo.js';
+import { WAYS, comingAt, crossingTime, crossings, dimmed, share, wobbleOf } from '../exo.js';
+import { num } from '../words.js';
 
 let strip = null,
   drawn = '';
@@ -105,6 +108,46 @@ const SHOW = {
     const { start, end } = state.born?.there ? state.born.dark : state.shower.dark;
     return { fixed: [start - 1.2 * HOUR, end + 1.2 * HOUR], bands: [{ from: start, to: end, color: NIGHT, h: 7 }] };
   },
+  /** Planets of other stars, by the year in which they were found, and in the colors of how. */
+  worlds() {
+    const found = byYear(),
+      most = Math.max(1, ...found.map(({ ways }) => Object.values(ways).reduce((a, b) => a + b, 0)));
+    return {
+      fixed: [1991, thisYear()],
+      clock: { full: year => String(Math.floor(year)) },
+      ticks: [1995, 2000, 2005, 2010, 2015, 2020, 2025].map(year => [year, String(year)]),
+      bars: found.flatMap(({ year, ways }) => {
+        let base = 0;
+        return Object.entries(WAYS).flatMap(([key, { color }]) => {
+          if (!ways[key]) return [];
+          const v = Math.max(ways[key] / most, 0.02),
+            bar = { from: year, to: year + 1, base, v, color: `rgb(${color.map(c => Math.round(c * 255))})` };
+          base += v;
+          return [bar];
+        });
+      }),
+    };
+  },
+  /** The light of another star, and how it dims whenever one of its planets passes in front of it. Or, if none does, how the star sways. */
+  system() {
+    const s = systemHere(),
+      [from, to] = state.exo.page,
+      passing = s.planets.filter(p => p.crosses && p.passes !== null),
+      deepest = Math.max(...passing.map(share)),
+      most = s.planets.reduce((sum, p) => sum + Math.abs(comingMost(p)), 0) || 1;
+    return {
+      fixed: [from, to],
+      ticks: ticksOf(from, to),
+      light: passing.length
+        ? { dips: passing.flatMap(p => crossings(p, from - crossingTime(p), to + crossingTime(p)).map(t => ({ t, wide: crossingTime(p), deep: 0.28 + 0.72 * (share(p) / deepest) ** 2, name: p.letter }))).sort((a, b) => a.t - b.t) }
+        : { at: t => 0.5 + (0.5 * comingAt(s, t)) / most, color: '#ffb02e' },
+    };
+  },
+  /** The light of its star while one planet passes, as a telescope would see it. */
+  crossing() {
+    const { p, from, to, most } = state.exo.crossing;
+    return { fixed: [from, to], light: { at: t => 1 - dimmed(p, t) / most, until: true } };
+  },
   sky: () => ({
     span: [-2 * DAY, 5 * DAY],
     bands: (state.data.telescopes?.webb ?? []).map(v => ({
@@ -116,6 +159,39 @@ const SHOW = {
     })),
   }),
 };
+const comingMost = p => wobbleOf(p) * (1 + p.ecc);
+/** Times or dates for a strip that may be a few hours long, or a thousand years: at most some eight of them. */
+function ticksOf(from, to) {
+  const days = (to - from) / DAY;
+  if (days < 8) {
+    const hours = days < 0.4 ? 1 : days < 1 ? 3 : days < 2.4 ? 6 : 24,
+      first = new Date(from).setHours(0, 0, 0, 0);
+    return Array.from({ length: (9 * 24) / hours }, (_, i) => first + i * hours * HOUR)
+      .filter(t => t > from && t < to)
+      .map(t => [t, hours === 24 ? clock.date(t).split(',')[0] : clock.time(t).replace(':00', '')]);
+  }
+  const at = new Date(from),
+    [y, m] = [at.getFullYear(), at.getMonth()],
+    out = [];
+  if (days < 100) {
+    const step = [1, 2, 5, 10, 15].find(n => days / n <= 9) ?? 15;
+    for (let i = 0; i < 6; i++) for (let d = 1; d <= 31 - step / 2; d += step) out.push(new Date(y, m + i, d));
+    return out.map(d => [+d, clock.short(+d)]).filter(([t]) => t > from && t < to);
+  }
+  if (days < 1300) {
+    const step = days < 330 ? 1 : days < 700 ? 3 : 6;
+    for (let i = 0; i < 60; i += step) out.push(new Date(y, i, 1));
+    return out.map(d => [+d, clock.month(+d).replace(/^(\p{L}{3})\p{L}+/u, '$1')]).filter(([t]) => t > from && t < to);
+  }
+  const years = days / 365.25,
+    step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 1e4, 2e4, 5e4].find(n => years / n <= 8) ?? 5e4;
+  for (let year = Math.ceil(y / step) * step; year <= y + years + 1; year += step) {
+    const d = new Date(2000, 0, 1);
+    d.setFullYear(year);
+    out.push(d);
+  }
+  return out.map(d => [+d, num(d.getFullYear()).replace(/^(\d),(\d{3})$/, '$1$2')]).filter(([t]) => t > from && t < to);
+}
 export function useStrip(s) {
   strip = s;
   onChange(update);
@@ -123,8 +199,8 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick } = state,
-    special = eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo } = state,
+    special = exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -138,6 +214,11 @@ export function update() {
       special,
       born?.ms,
       shower?.pick,
+      exo?.what.key ?? exo?.what,
+      exo && onlyNow(),
+      exo?.page?.[0],
+      exo?.crossing?.from,
+      !!known.worlds,
       live.kp?.length,
       scene.weather.storms.length,
       !!data.telescopes,

@@ -1,5 +1,5 @@
 // Afar. Opens the page, connects it to the live sky, and keeps it moving.
-import { state, scene, setScene, changed, store, narrow, toast, $ } from './app/state.js';
+import { state, scene, setScene, changed, store, narrow, $ } from './app/state.js';
 import { time, clock, tick, setTime, setZone, showSpeeds, MIN, DAY } from './app/time.js';
 import { go, turnWithPass } from './app/navigate.js';
 import { followEclipse } from './app/eclipse.js';
@@ -9,6 +9,7 @@ import { followWaves, showLate } from './app/restless.js';
 import { followDays } from './app/cyclones.js';
 import { age, deepen, followStars, setYears } from './app/among.js';
 import { followBorn, goToAge } from './app/born.js';
+import { followWorlds, turnWorlds, worldsClock, worldsEnd } from './app/exo.js';
 import { YEAR } from './born.js';
 import { renew, useNature } from './app/nature.js';
 import { openAddress } from './app/share.js';
@@ -70,7 +71,7 @@ function beat(now) {
   const gap = now - last,
     dt = Math.min(0.1, gap / 1000);
   last = now;
-  tick(dt, strip.end);
+  tick(dt, worldsEnd() ?? strip.end);
   still = scene.busy || held() || time.rate > 1 || state.days?.playing ? 0 : still + dt;
   if (still > 4 && now - drawn < 46) return; // when nothing is happening, draw less often and save power
   drawn = now;
@@ -83,6 +84,7 @@ function beat(now) {
   followDays(dt, held());
   followStars(dt, held());
   if (followBorn(dt, held())) speak();
+  if (followWorlds(dt, held())) speak();
   if (followYears(dt)) {
     moveYears();
     speak();
@@ -102,13 +104,15 @@ function beat(now) {
     rushing: scene.camera.rushing(now),
   });
   const ages = state.view === 'stars',
+    there = worldsClock(),
     { born } = state,
     then = state.pick?.born === 'light' ? born.ms + born.reach * YEAR : null; // where the light of a birthday is, in time
-  if (then !== null) strip.draw(then, Date.now());
+  if (there) strip.draw(there.at, Date.now());
+  else if (then !== null) strip.draw(then, Date.now());
   else if (ages) strip.draw(state.years, 0);
   else strip.draw(state.days?.playing && state.days.goal === null ? scene.restless.story.ms : time.ms, Date.now());
   const short = state.days || (state.view === 'out' && !state.eclipse) ? clock.date : clock.time, // a phone has room for less
-    text = then !== null ? clock.month(then) : ages ? age() : time.live || !narrow() ? clock.full(time.ms) : short(time.ms),
+    text = there ? there.text : then !== null ? clock.month(then) : ages ? age() : time.live || !narrow() ? clock.full(time.ms) : short(time.ms),
     face = $('.clock');
   if (face.textContent !== text) face.textContent = text;
   keepFresh(now);
@@ -164,7 +168,7 @@ async function start() {
   window.afar = { scene, state, time, begin }; // for the curious, in the browser's console
   labels = makeLabels($('#labels'), pressLabel);
   strip = makeRibbon($('.ribbon'), {
-    onMove: at => (state.pick?.born === 'light' ? goToAge(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
+    onMove: at => (state.exo ? turnWorlds(at) : state.pick?.born === 'light' ? goToAge(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
   });
   useStrip(strip);
   document.fonts.ready.then(() => {

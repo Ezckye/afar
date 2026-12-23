@@ -243,7 +243,6 @@ export function followBorn(dt, fingers) {
   return true;
 }
 onChange(() => {
-  const { born } = state;
   if (state.pick?.born !== 'light') return;
   const play = $('.play');
   play.hidden = false;

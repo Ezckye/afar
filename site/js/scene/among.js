@@ -4,6 +4,7 @@ import { LY, seenFrom, sunFrom } from '../stars.js';
 import { add, sub, mul, dot, cross, unit, len, clamp, lerp, smooth, spin } from '../math.js';
 import { num } from '../words.js';
 import { lineBatch, DASHED } from './frame.js';
+import { WAVES, glowOf } from './light.js';
 
 /** Where our own solar system ends for the eye and the stars begin: how far from the Sun, in km. */
 const LEAVING = [1.5e11, 1e12];
@@ -21,15 +22,6 @@ const PLANE = [0, 1].map(i => (i ? cross(UPS.galaxy, unit(cross(UPS.galaxy, [0, 
   /** Sunlight that the Earth has thrown back. */
   SUNLIT = [1, 0.86, 0.6];
 
-/** Red, green and blue: the wavelengths, in nanometers, that stand for each. */
-const WAVES = [612, 549, 465];
-/** The light of something this hot: red, green and blue, the strongest at 1. From Planck's law, with white at 6,600 kelvin, and a little more vivid. */
-export function glowOf(kelvin) {
-  const light = nm => 1 / (Math.exp(1.4388e7 / nm / kelvin) - 1) / (1 / (Math.exp(1.4388e7 / nm / 6600) - 1)),
-    rgb = WAVES.map(light),
-    most = Math.max(...rgb);
-  return rgb.map(v => (v / most) ** lerp(3.2, 1.7, smooth(3600, 5600, kelvin)));
-}
 /** How much more of each color there is when it gets a little hotter: the light grows with the heat to this power. */
 const lawOf = kelvin =>
   WAVES.map(nm => {
@@ -114,18 +106,20 @@ export function amongLayer(studio, sky) {
     prepare(f, focus) {
       const eye = mul(f.eye, 1 / LY),
         wide = f.dist / LY; // how much of space we are looking at
-      if (!/^(star|shape):/.test(focus)) left = false;
+      if (!/^(star|shape|exo):/.test(focus)) left = false;
       else if (len(f.eye) < 3e5) left = true;
       f.home = left ? 0 : 1 - smooth(...LEAVING, len(f.eye));
       f.among = (1 - f.sky) * (1 - f.home);
       f.starry = null;
       if (!f.among) return;
-      const close = sky.near(eye, 0.6),
-        near = close.length ? smooth(0.6, 0.03, close[0][1]) : 0;
+      // One that has planets is drawn together with them, as soon as we get close. See exo.js.
+      const own = f.exo?.away < 0.05 ? f.exo.twin : -1,
+        close = sky.near(eye, 0.6).filter(([i]) => i !== own),
+        near = smooth(0.6, 0.03, Math.min(close[0]?.[1] ?? 1, f.exo?.away ?? 1));
       // Whatever is right next to us is placed with care, because a graphics card can't count that finely. The nearest is last.
       f.visits = close
         .filter(([, away]) => away < 0.05)
-        .slice(0, 4)
+        .slice(0, 3)
         .reverse()
         .map(([i, away]) => {
           const look = layer.looks.get(i),
@@ -138,7 +132,7 @@ export function amongLayer(studio, sky) {
         // gets closer to it, as far away as the first. See gl/marks.js.
         uFaint: [f.among * (1 - near) * Math.min(wide, 200) * 2.4, lerp(2.2, 8, smooth(40, 200, wide))],
         uZoom: 0.35 + 1.5 * Math.log2(1 + wide / 260) - 1.6 * near,
-        uSkip: [0, 1, 2, 3].map(n => f.visits[n]?.i ?? -1),
+        uSkip: [...[0, 1, 2].map(n => f.visits[n]?.i ?? -1), own],
         uLight: layer.light ? [layer.light.reach, flashOf(layer.light)] : [0, 0],
       };
       f.next = near; // to a star
@@ -162,7 +156,7 @@ export function amongLayer(studio, sky) {
       }
       drawSun(f, eye, fade);
       for (const v of f.visits) drawVisited(f, v, fade);
-      nameThem(f, eye, wide, near, fade, chosen);
+      nameThem(f, eye, wide, near, fade * (1 - Math.max(f.exo?.plan ?? 0, f.exo?.map > 0.5 && near < 0.5 ? 1 : 0)), chosen);
     },
     /** The star under a point of the picture, or the Sun. */
     pick(f, x, y, reach) {

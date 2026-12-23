@@ -44,7 +44,7 @@ a { color: inherit; }
 #labels .aim { --m: 26px; font-weight: 700; } #labels .aim::before { border: 1.6px solid #fff; }
 #labels .star { --m: 0px; gap: 9px; color: #cfcfcf; font-weight: 480; font-size: 12.5px; }
 #labels .lit { color: #fff; font-weight: 600; font-size: 13px; }
-#labels .thing { --m: 9px; gap: 6px; color: #cfcfcf; font-weight: 480; font-size: 12.5px; } #labels .thing::before { border: 1.3px solid #cfcfcf; border-radius: 50%; } #labels :is(.star, .thing):hover { color: #fff; }
+#labels .thing { --m: 9px; gap: 6px; color: #cfcfcf; font-weight: 480; font-size: 12.5px; } #labels .thing::before { border: 1.3px solid #cfcfcf; border-radius: 50%; } #labels :is(.star, .thing):hover { color: #fff; } #labels .exo { --m: 11px; font-weight: 640; } #labels .exo::before { border: 1.4px solid #fff; border-radius: 50%; }
 #labels .found { --m: 30px; font-weight: 700; font-size: 15px; } #labels .found::before { border: 1.6px solid #fff; border-radius: 50%; }
 #labels .photo { --m: 11px; padding: 0 10px; } #labels .photo::before { border: 1.4px solid var(--amber); } #labels .hubble::before { border-color: var(--blue); } #labels .photo:hover::before { background: #fff; }
 #labels .city { --m: 5px; font-size: 12.5px; } #labels .city::before { border-radius: 50%; background: #fff; }
@@ -88,7 +88,7 @@ nav { grid-column: 2; }
 #card h2 { font-weight: 660; font-stretch: 100%; font-size: 25px; line-height: 1.06; letter-spacing: -.03em; text-wrap: balance; }
 #card h2 + p { margin-top: 9px; }
 #card h3 { font-weight: 680; font-stretch: 88%; font-size: 15px; margin: 22px -22px 6px; padding: 15px 22px 0; border-top: 1px solid var(--rule); }
-#card p { text-wrap: pretty; } #card p + p { margin-top: 9px; } #card .soft { color: var(--soft); }
+#card p { text-wrap: pretty; } #card p + p { margin-top: 9px; } #card .soft { color: var(--soft); } #card dl + .soft, #card .act + .checks { margin-top: 12px; }
 #card a, #card .link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; font-weight: 560; } #card a:hover, #card .link:hover { text-decoration-thickness: 2px; }
 #card .links { display: flex; flex-wrap: wrap; gap: 4px 13px; }
 #card .back { color: var(--soft); font-weight: 560; margin: -7px 0 9px; padding: 7px 0; } #card .back::before { content: ''; display: inline-block; width: 7px; height: 7px; border: solid; border-width: 0 0 1.6px 1.6px; transform: rotate(45deg); margin: 0 7px 1px 2px; } #card .back:hover { color: #fff; }
@@ -99,7 +99,7 @@ nav { grid-column: 2; }
 #card .credit { font-size: 13px; line-height: 1.35; } #card .warn { color: var(--red); font-weight: 640; }
 .act { display: inline-block; background: #fff; color: #000; font-weight: 660; font-stretch: 86%; padding: 11px 15px 10px; margin: 14px 8px 0 0; } .act:hover { background: #d4d4d4; } .act.second { background: none; color: #fff; box-shadow: inset 0 0 0 1.5px #fff; } .act.second:hover { background: #fff; color: #000; } .act:disabled { opacity: .35; pointer-events: none; }
 .checks label { display: flex; align-items: center; gap: 11px; padding: 5px 0; cursor: pointer; } .checks input { appearance: none; width: 15px; height: 15px; flex: none; border: 1.5px solid #fff; display: grid; place-content: center; } .checks input[type=radio] { border-radius: 50%; } .checks input::after { content: ''; width: 7px; height: 7px; background: #fff; transform: scale(0); transition: transform .1s; } .checks input[type=radio]::after { border-radius: 50%; } .checks input:checked::after { transform: none; } .checks i { width: 8px; height: 8px; flex: none; border-radius: 50%; } .checks small { margin-left: auto; color: var(--soft); font-size: 13.5px; font-variant-numeric: tabular-nums; }
-/* The three kinds of earthquake waves, and what the lines between plates mean. */
+/* The three kinds of earthquake waves, the ways to find a planet, and what the lines between plates mean. */
 #card .waves li { display: grid; grid-template-columns: auto 1fr auto; gap: 1px 9px; align-items: baseline; padding: 9px 0 10px; border-bottom: 1px solid var(--rule); } #card .waves li:last-child { border-bottom: 0; } .waves i { width: 9px; height: 9px; border-radius: 50%; background: var(--wave); } #card .waves b { font-weight: 640; } #card .waves em { font-style: normal; font-variant-numeric: tabular-nums; } #card .waves span { grid-column: 1 / -1; color: var(--soft); font-size: 14px; line-height: 1.34; }
 #card .layer b { font-weight: 640; } #card .layer em { font-style: normal; color: var(--soft); } .count { font-variant-numeric: tabular-nums; } #card .key { margin: 5px 0 0 26px; color: var(--soft); font-size: 14px; } .key li { display: flex; align-items: center; gap: 10px; padding: 2px 0; } .key i { width: 16px; height: 2px; }
 /* Launches by year. Two copies of the same columns: a dim one, and a bright one that reaches as far as the year we are in. */

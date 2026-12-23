@@ -7,6 +7,8 @@ not in stars.bin. Also how every star moves. Run it after make-facts.py. The res
   hygdata_v41.csv        https://github.com/astronexus/HYG-Database (CC BY-SA 4.0): places, distances, brightness, types and movements
   systems.xml.gz         https://github.com/OpenExoplanetCatalogue/oec_gzip (MIT): newer distances, and stars found since
   d3-celestial/data      https://github.com/ofrohn/d3-celestial (BSD-3): which star is which in stars.bin
+
+It also reads site/data/exoplanets.json, from NASA's Exoplanet Archive. See tools/sources/exoplanets.mjs.
 """
 import csv, gzip, json, math, os, re, struct, sys
 import xml.etree.ElementTree as ET
@@ -100,6 +102,18 @@ for s in ET.parse(gzip.open(source('systems.xml.gz'))).getroot():
                 better[r['id']] = now
 # The catalogue's distance to our two nearest neighbors comes from before the Gaia telescope measured them.
 better.update({r['id']: {'70890': 1.30197, '87937': 1.8282}[r['hip']] for r in near if r['hip'] in ('70890', '87937')})
+near = [r for r in near if better.get(r['id'], float(r['dist'])) <= FAR]
+# For stars with planets, NASA's archive has what the Gaia telescope measured. Of these three it has the distance plainly wrong.
+WRONG = ('GJ 411', 'GJ 273', 'Gl 725 B')
+for code, ra, dec, ly, *_, bright_, _, _, _ in json.load(open(os.path.join(DATA, 'exoplanets.json')))['stars']:
+    if code in WRONG or not ly or ly > FAR * 1.25 * LY or not bright_:
+        continue
+    there = [r for r in near if abs(float(r['dec']) - dec) < 0.1 and apart(ra, dec, float(r['ra']) * 15, float(r['dec'])) < 0.06 and abs(float(r['mag']) - bright_) < 1.3]
+    for r in sorted(there, key=lambda r: abs(float(r['mag']) - bright_))[:1]:
+        # Two that belong together have to stay together.
+        alone = not any(o is not r and abs(float(o['dec']) - dec) < 0.1 and apart(ra, dec, float(o['ra']) * 15, float(o['dec'])) < 0.1 and abs(float(o['dist'] or 0) / float(r['dist']) - 1) < 0.1 for o in rows)
+        if alone and abs(ly / LY / better.get(r['id'], float(r['dist'])) - 1) > 0.02:
+            better[r['id']] = ly / LY
 # Found since the catalogue was made, or missing from it. Name, right ascension, declination, parsecs, brightness, type, and how it moves:
 # across the sky in thousandths of an arcsecond a year, and away from us in km a second. From the measurements that Wikipedia's page about
 # each of them cites, mostly Gaia's. Nobody has ever seen WISE 0855-0714 in visible light: 25 is its brightness in the infrared.
@@ -131,8 +145,6 @@ def motion(ra, dec, parsecs, across, up, away):
 found, moves = [], {}
 for r in near:
     parsecs = better.get(r['id'], float(r['dist']))
-    if parsecs > FAR:
-        continue
     absolute = float(r['mag']) - 5 * math.log10(parsecs / 10)
     kind, size, color = kind_of(r, absolute)
     name, ra, dec = name_of(r), float(r['ra']) * 15, float(r['dec'])

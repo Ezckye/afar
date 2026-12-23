@@ -181,8 +181,8 @@ export function lightLeft(ly, now = thisMoment()) {
       then = thatYear(year);
     return `In ${year}${then ? `, the year ${then}` : ''}`;
   }
-  const when =
-    left < 0 ? `Around ${num(+Math.abs(left).toPrecision(2))} BC` : `Around ${near(left, ly < 300 ? 5 : ly < 900 ? 10 : 50)}`;
+  const bc = +Math.abs(left).toPrecision(2),
+    when = left < 0 ? `Around ${bc < 1e4 ? bc : num(bc)} BC` : `Around ${near(left, ly < 300 ? 5 : ly < 900 ? 10 : 50)}`;
   // Distances are known to a percent or two at best, so only something that happened that close to the date will do.
   const [off, what] = HISTORY.map(h => [Math.abs(h[0] - left), h[1]]).reduce((a, b) => (b[0] < a[0] ? b : a));
   return off <= ly * 0.02 ? `${when}, ${what}` : when;

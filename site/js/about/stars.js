@@ -472,7 +472,7 @@ export const STORY = {
   '61 Cyg':
     'The first star whose distance anyone measured, in 1838. Two orange dwarfs, which take about 700 years to circle each other.',
   'τ Cet': 'The nearest single star much like the Sun. In 1960 it was one of the first two that anyone listened to for signals from other civilizations.',
-  'β Pic': 'A very young star with a disk of dust that we see from the side. Two giant planets circle in it.',
+  'β Pic': 'A very young star with a disk of dust that we see from the side. Three giant planets circle in it.',
   'δ Cep':
     'It swells and shrinks every 5.4 days. The brighter such a star, the slower it beats, and that is how the distances to other galaxies were first measured.',
   'P Cyg': 'It appeared out of nowhere in 1600, faded, and came back. One of the brightest stars of our galaxy, and unstable.',

@@ -14,6 +14,7 @@ import { MOVES, PLATES } from '../site/js/about/plates.js';
 import * as volcanoes from '../site/js/about/volcanoes.js';
 import * as icebergs from '../site/js/about/icebergs.js';
 import * as cyclones from '../site/js/about/cyclones.js';
+import * as exo from '../site/js/about/exo.js';
 import { FIRES } from '../site/js/about/fires.js';
 import { WORLDS } from '../site/js/about/worlds.js';
 import { lightLeft } from '../site/js/about/light.js';
@@ -24,6 +25,7 @@ import { MOONS } from '../site/js/moons.js';
 import { parseSesame } from '../site/js/feeds.js';
 import { readName } from '../site/js/bergs.js';
 import { volcanoesFrom } from '../site/js/volcanoes.js';
+import { openList } from '../site/js/exo.js';
 import { satelliteName } from '../site/js/words.js';
 
 const file = name => readFileSync(new URL(`../site/data/${name}`, import.meta.url)),
@@ -163,7 +165,9 @@ test('light left the stars in the right year', () => {
   assert.equal(lightLeft(36.5, 2026.98), 'In 1990, the year the Hubble telescope was launched');
   for (let ly = 1; ly < 1e10; ly *= 1.01) {
     const said = lightLeft(ly, 2026.98),
-      year = +said.match(/^(?:In|Around) (\d{4})\b/)?.[1];
+      [, when, bc] = said.match(/^(?:In|Around) ([\d,]+)( BC)?\b/) ?? [],
+      year = when && when.replace(',', '') * (bc ? -1 : 1);
+    assert.doesNotMatch(when ?? '', /^\d,/, 'a year of four digits has no comma');
     if (year) assert.ok(Math.abs(2026.98 - ly - year) <= Math.max(1, ly * 0.03), `${ly.toFixed(1)} light-years: ${said}`);
     assert.doesNotMatch(said, /undefined|NaN/);
   }
@@ -246,4 +250,31 @@ test('storms, icebergs and fires have something to say', () => {
   for (const t of [...icebergs.ICE, ...icebergs.NAMES]) reads(t, 'icebergs');
   for (const [area, like] of [[3037, 'a little larger than Samoa'], [1151, 'about as large as Hong Kong'], [20, 'less than half the size of the city of Paris'], [9000, 'twice the size of the island of Mallorca']]) assert.equal(icebergs.compare(area), like);
   for (const t of FIRES) reads(t, 'fires');
+});
+
+test('every planet of another star has a description, and so does every star that has some', () => {
+  const list = openList(data('exoplanets'), Object.fromEntries(data('constellations').map(c => [c.id, c.of])), exo.NAMES);
+  assert.ok(list.planets.length > 6400 && list.systems.length > 4800);
+  for (const p of list.planets) {
+    const { text, found, basis, facts } = exo.describePlanet(p);
+    describes({ text: [...text, ...found, basis], facts }, p.name);
+    for (const line of [exo.headline(p), exo.inShort(p), exo.nextTo(p, 'earth'), exo.nextTo(p, 'jupiter')]) reads(line, p.name);
+    if (!p.lost) reads(exo.itsSun(p), p.name); // of a few, nobody knows how far away it is
+    assert.match(exo.called(p), /^\p{Lu}[^.]+$/u, p.name);
+  }
+  for (const s of list.systems) {
+    const { text, sun, facts } = exo.describeSystem(s);
+    describes({ text: [...text, ...sun], facts }, s.name);
+    reads(exo.headline(s), s.name);
+    assert.ok(exo.sunCalled(s.star), s.name);
+  }
+  // Whatever we wrote about one of them is about one that is still in the list, and so are the names that people voted for.
+  for (const key of exo.TOLD) assert.ok(list.byKey.has(key), `nothing is called ${key}`);
+  assert.equal(list.planets.filter(p => p.given).length, Object.keys(exo.NAMES).length);
+  for (const [name, title, text] of Object.values(exo.MAPS)) {
+    reads(text, name);
+    assert.match(title, /^[a-z]/, name);
+  }
+  for (const [, line] of [...exo.TRIPS, ...exo.MILESTONES]) reads(line, 'planets');
+  for (const [, , line] of exo.records(list)) reads(line, 'records');
 });

@@ -106,6 +106,11 @@ tools/make-neighbors.py from HYG 4.1 and the Open Exoplanet Catalogue, with meas
 small stars are comes from Eric Mamajek's table, https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt, after
 M. J. Pecaut and E. E. Mamajek, Astrophysical Journal Supplement 208, 9 (2013), https://doi.org/10.1088/0067-0049/208/1/9
 
+The planets of other stars (site/data/exoplanets.json) come from the NASA Exoplanet Archive, which is operated by the California Institute of
+Technology, under contract with the National Aeronautics and Space Administration under the Exoplanet Exploration Program: its Planetary Systems
+Composite Table, https://doi.org/10.26133/NEA13. What the suns of planets with two suns are like (in site/js/exo.js) comes from the Open Exoplanet
+Catalogue, and the sizes of planets that nobody has measured from J. Chen and D. Kipping, Astrophysical Journal 834, 17 (2017).
+
 starfacts.bin, stardetails.json, starnames.json, neighbors.json and starmoves.bin may be used under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/.
 objects.json may be used under the GNU GPL 3, like the rest of this site.
 
