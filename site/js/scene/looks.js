@@ -73,6 +73,7 @@ for (const [key, { r }] of Object.entries(MOONS)) LEAST[key] = r > 1000 ? 3.2 : 
 export const AS_STAR = {
   mercury: [0.95, 0.88, 0.8],
   venus: [1, 0.96, 0.84],
+  earth: [0.75, 0.87, 1],
   mars: [1, 0.62, 0.38],
   jupiter: [1, 0.92, 0.76],
   saturn: [1, 0.86, 0.6],
@@ -82,8 +83,18 @@ export const AS_STAR = {
   io: [1, 0.93, 0.7],
   titan: [1, 0.82, 0.5],
 };
-/** How bright each moon would be from Earth, on the scale used for stars, if it were as far from the Sun and from us as we are from the Sun. */
+/** How bright each world would be, on the scale used for stars, if it were as far from the Sun and from us as we are from the Sun. */
 export const AS_BRIGHT = {
+  mercury: -0.6,
+  venus: -4.5,
+  earth: -4,
+  moon: 0.2,
+  mars: -1.5,
+  jupiter: -9.4,
+  saturn: -9,
+  uranus: -7.2,
+  neptune: -6.9,
+  pluto: -1,
   phobos: 11.8,
   deimos: 12.9,
   io: -1.7,

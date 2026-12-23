@@ -23,11 +23,12 @@ vec3 unfold(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(
 vec3 moved(vec4 p) { int j = int(aMore.x + .5) * 3; return uTurn * vec3(dot(uJoints[j], p), dot(uJoints[j + 1], p), dot(uJoints[j + 2], p)); }`;
 
 const CRAFT_V = `${LENS}${PLACE}
-uniform vec3 uAt; uniform vec4 uSpot; uniform vec2 uDeep; uniform mat3 uShadeTurn; uniform vec4 uShadeAt; uniform float uShadeFine;
+uniform vec3 uAt, uSun; uniform vec4 uSpot; uniform vec2 uDeep; uniform mat3 uShadeTurn; uniform vec4 uShadeAt; uniform float uShadeFine;
 out vec3 vAt, vUp, vShade, vOwn; out vec2 vSpot; out float vOpen;
 void main() {
   vOwn = aAt * uWide; vec3 p = moved(vec4(vOwn, 1.)); vUp = moved(vec4(unfold(aFold), 0.)); vAt = uAt + p;
-  vShade = uShadeTurn * (p + normalize(vUp) * uShadeFine * 1.6 - uShadeAt.xyz) / uShadeAt.w * .5 + .5; vSpot = uSpot.xy + (aSpot * .5 + .5) * uSpot.zw; vOpen = aMore.y / 255.;
+  // A thin sheet has two sides, and it is the one in the sun that must not lie in its own shadow.
+  vec3 sunny = normalize(vUp) * (dot(vUp, uSun) < 0. ? -1. : 1.); vShade = uShadeTurn * (p + sunny * uShadeFine * 1.6 - uShadeAt.xyz) / uShadeAt.w * .5 + .5; vSpot = uSpot.xy + (aSpot * .5 + .5) * uSpot.zw; vOpen = aMore.y / 255.;
   gl_Position = lens(vAt); gl_Position.z = uDeep.x * gl_Position.w + uDeep.y;
 }`;
 
@@ -37,6 +38,10 @@ uniform vec3 uColor, uHas, uSun, uSunlight, uAround[9]; uniform vec4 uStuff; uni
 uniform sampler2D uPaint, uBumps, uGloss; uniform sampler2DShadow uShade;
 /** The world it is close to: its middle counted in its own radii, its colors, and which way it is turned. */
 uniform vec3 uWorldAt, uWorldTint; uniform mat3 uWorldTurn; uniform float uWorld, uMapped, uCloudy; uniform sampler2D uMap, uClouds;
+/** With no world near, shiny things show the stars instead, and give back uSheen of the soft light. */
+uniform sampler2D uSky; uniform float uStars, uSheen;
+/** Our own light. It sits right next to the lens, so its shadows are always hidden behind what throws them. */
+uniform float uTorch;
 const float PI = 3.14159265;
 
 vec3 hash3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
@@ -49,8 +54,9 @@ vec3 crumpled(vec3 p) {
   return lean;
 }
 
-/** What there is to see from the craft in a direction: the world below it, blurred as much as the surface is rough. */
+/** What there is to see from the craft in a direction: the world below it or the Milky Way, blurred as much as the surface is rough. */
 vec3 around(vec3 r, float rough) {
+  if (uStars > 0.) return linear(textureLod(uSky, vec2(.5 - atan(r.y, r.x) / (2. * PI), .5 - asin(clamp(r.z, -1., 1.)) / PI), .5 + rough * 9.).rgb) * uStars;
   if (uWorld <= 0.) return vec3(0.);
   float along = dot(uWorldAt, r), past = sqrt(max(0., dot(uWorldAt, uWorldAt) - along * along)), soft = .004 + rough * .9 * length(uWorldAt);
   float there = smoothstep(1. + soft, 1. - soft, past) * smoothstep(-.3 * rough - .001, .3 * rough + .001, along); if (there <= 0.) return vec3(0.);
@@ -95,7 +101,8 @@ void main() {
   // Light from everywhere else. Only as much of it gets in as this spot can see of the sky.
   vec3 R = reflect(-V, N); vec2 split = vec2(-1.04, 1.04) * (min(pow(1. - rough, 2.), exp2(-9.28 * seen)) * (1. - rough) + (rough * -.0275 + .0425)) + vec2(rough * -.572 + 1.04, rough * .022 - .04);
   float shy = clamp(pow(seen + vOpen, exp2(-16. * rough - 1.)) - 1. + vOpen, 0., 1.);
-  c += dull * bathed(N) * vOpen + (around(R, rough) + bathed(R) * .25) * (bare * split.x + split.y) * shy;
+  c += dull * bathed(N) * vOpen + (around(R, rough) + bathed(R) * uSheen) * (bare * split.x + split.y) * shy;
+  c += uTorch * seen * (dull + bare * pow(seen, 2. / (rough * rough + .02)));
   color = vec4(film(c), 1.) * solid;
 }`;
 
@@ -114,7 +121,7 @@ const LAY_V = 'out vec2 vAt; void main() { vAt = vec2(float(gl_VertexID & 1), fl
 /** Lays the craft over the rest of the picture. If the Sun is in view, that goes on as well: a disc behind the craft, and its glare over everything. */
 const LAY_F = `
 in vec2 vAt; out vec4 color;
-uniform sampler2D uSheet; uniform float uFade, uSunWide, uPower, uFine, uWorld; uniform mat3 uView; uniform vec2 uLens, uShift; uniform vec3 uSun, uTint, uWorldAt, uAir;
+uniform sampler2D uSheet; uniform float uFade, uSunWide, uPower, uBig, uFine, uWorld; uniform mat3 uView; uniform vec2 uLens, uShift; uniform vec3 uSun, uTint, uWorldAt, uAir;
 void main() {
   color = texture(uSheet, vAt) * uFade; vec3 s = uView * uSun; if (s.z > .3) return;
   vec3 ray = normalize(vec3((vAt * 2. - 1. - uShift) / uLens, -1.)); float off = atan(length(cross(ray, s)), dot(ray, s)), disc = clamp((uSunWide - off) / uFine + .5, 0., 1.);
@@ -125,7 +132,7 @@ void main() {
   }
   if (uPower <= 0.) return;
   // Glare is made in the lens, so its size goes by the picture. The blades of the shutter draw it out into a star.
-  float e = max(0., off - uSunWide) * uLens.y, big = sqrt(uPower); vec2 way = ray.xy + s.xy / s.z * ray.z * -1.; float a = atan(way.y, way.x);
+  float e = max(0., off - uSunWide) * uLens.y, big = sqrt(uPower) * uBig; vec2 way = ray.xy + s.xy / s.z * ray.z * -1.; float a = atan(way.y, way.x);
   float star = pow(abs(cos(a * 7. + .4)), 30.) * (.55 + .45 * cos(a * 5. + 2.)) + .5 * pow(abs(cos(a * 9. + 1.3)), 60.) * (.5 + .5 * cos(a * 4.));
   float glare = 1.1 * exp(-e / (.018 * big + .002)) + .42 * exp(-e / (.07 * big + .002)) + .13 * exp(-e / .32) * big + .5 * max(star, 0.) * exp(-e / (.12 * big + .002));
   color.rgb += uTint * glare * uPower * uFade;
@@ -323,10 +330,12 @@ export function models(gl) {
      * those of the sky). `joints` holds three rows of four for each joint. `sun` points at the Sun, and `light` is how much of its light
      * arrives. `around` is the light from everywhere else, and `world` what is close by: { at, tint, turn, map, clouds }. `look` is what
      * the camera looks at, from the middle of the craft: { at, dist }. `points` are places to find out if they can be seen. `glare` is the
-     * Sun itself: how `wide` it looks, half of it, in radians, and its `color` and `power` once it has come through the air. Gives back how
-     * much of the Sun shines into the lens, from 0 to 1.
+     * Sun itself: how `wide` it looks, half of it, in radians, its `color` and `power` once it has come through the air, and how `big` it
+     * shines. `stars` is a `map` of the sky for shiny things to mirror, and its `power`, if there is no world near. `sheen` is how much of
+     * the light around it they give back, and `torch` a light of our own, next to the lens. Gives back how much of the Sun shines into
+     * the lens, from 0 to 1.
      */
-    draw(f, model, { at, turn, joints, sun, light, around, world, look, points = [], glare, fade = 1 }) {
+    draw(f, model, { at, turn, joints, sun, light, around, world, look, points = [], glare, stars, sheen = 1, torch = 0, fade = 1 }) {
       ready();
       white ??= plain([255, 255, 255, 255]);
       const { w, h } = f.px,
@@ -369,6 +378,9 @@ export function models(gl) {
         uWorldTurn: world?.turn ?? turn,
         uMapped: world?.map ? 1 : 0,
         uCloudy: world?.clouds ? 1 : 0,
+        uStars: stars?.map ? stars.power : 0,
+        uSheen: sheen,
+        uTorch: torch,
       };
       for (const { maps, before, spans, uv, cut, foil = 0, crumple = 14, ...look } of model.parts) {
         const [first, count] = spans[model.shape.which],
@@ -379,6 +391,7 @@ export function models(gl) {
           uMap: world?.map ?? white,
           uClouds: world?.clouds ?? white,
           uShade: dark.map,
+          uSky: stars?.map ?? white,
           uPaint: maps?.paint ?? white,
           uBumps: maps?.bumps ?? white,
           uGloss: maps?.gloss ?? white,
@@ -409,6 +422,7 @@ export function models(gl) {
         uSunWide: glare.wide,
         uTint: glare.color,
         uPower: glare.power * free,
+        uBig: glare.big ?? 1,
         uFine: (2 * Math.tan(Math.atan(1 / f.zoom))) / h,
         uWorld: shared.uWorld,
         uWorldAt: shared.uWorldAt,
@@ -431,26 +445,32 @@ export function models(gl) {
 /**
  * The light that falls on a craft from the world below it, as nine numbers for each color (spherical harmonics, after Ramamoorthi and
  * Hanrahan, 2001). `at` is the middle of that world in its own radii, `tint` how much light it throws back, and `fill` a little light from
- * nowhere, so that the dark side can be made out.
+ * nowhere, so that the dark side can be made out. Where that world is far away, a `lamp` can shine too: { from, color }.
  */
-export function bathe({ at, tint, sun, fill }) {
+export function bathe({ at, tint, sun, fill, lamp }) {
   const sums = Array.from({ length: 9 }, () => [0, 0, 0]),
     n = 420;
-  if (at)
-    for (let i = 0; i < n; i++) {
-      const z = 1 - (2 * i + 1) / n,
-        s = Math.sqrt(1 - z * z),
-        d = [s * Math.cos(i * 2.399963), s * Math.sin(i * 2.399963), z],
-        along = dot(at, d),
-        under = 1 - dot(at, at) + along * along;
-      if (along <= 0 || under <= 0) continue;
-      const p = add(mul(d, along - Math.sqrt(under)), mul(at, -1)),
-        day = 1.9 * clamp(dot(p, sun) + 0.02);
-      if (!day) continue;
-      [0.282095, 0.488603 * d[1], 0.488603 * d[2], 0.488603 * d[0], 1.092548 * d[0] * d[1], 1.092548 * d[1] * d[2], 0.315392 * (3 * z * z - 1), 1.092548 * d[0] * z, 0.546274 * (d[0] ** 2 - d[1] ** 2)].forEach((y, k) =>
-        tint.forEach((t, c) => (sums[k][c] += (y * t * day * 4 * Math.PI) / n)),
-      );
-    }
+  /** How brightly the world shines from a direction. */
+  const glow = d => {
+    if (!at) return 0;
+    const along = dot(at, d),
+      under = 1 - dot(at, at) + along * along;
+    if (along <= 0 || under <= 0) return 0;
+    const p = add(mul(d, along - Math.sqrt(under)), mul(at, -1));
+    return 1.9 * clamp(dot(p, sun) + 0.02);
+  };
+  for (let i = 0; i < n; i++) {
+    const z = 1 - (2 * i + 1) / n,
+      s = Math.sqrt(1 - z * z),
+      d = [s * Math.cos(i * 2.399963), s * Math.sin(i * 2.399963), z],
+      shine = lamp ? Math.max(0, dot(d, lamp.from)) ** 2 : 0,
+      glows = glow(d),
+      light = [0, 1, 2].map(c => (glows && tint[c] * glows) + (shine && lamp.color[c] * shine));
+    if (!light[1]) continue;
+    [0.282095, 0.488603 * d[1], 0.488603 * d[2], 0.488603 * d[0], 1.092548 * d[0] * d[1], 1.092548 * d[1] * d[2], 0.315392 * (3 * z * z - 1), 1.092548 * d[0] * z, 0.546274 * (d[0] ** 2 - d[1] ** 2)].forEach((y, k) =>
+      light.forEach((v, c) => (sums[k][c] += (y * v * 4 * Math.PI) / n)),
+    );
+  }
   // Folded with the cosine that light falls in with, and with the constants that the shader leaves out.
   const by = [0.282095, 0.488603 * (2 / 3), 0.488603 * (2 / 3), 0.488603 * (2 / 3), 1.092548 / 4, 1.092548 / 4, 0.315392 / 4, 1.092548 / 4, 0.546274 / 4];
   return new Float32Array(sums.flatMap((rgb, k) => rgb.map((v, c) => v * by[k] + (k ? 0 : fill[c]))));

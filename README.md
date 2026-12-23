@@ -12,7 +12,7 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Overhead.** See 17,000 satellites where they really are. Find out when a space station crosses your sky, then stand on the ground and watch the pass before it happens. On a phone, hold it up and it shows you where to look. Find out if the northern lights could reach you tonight.
 
-**Fly up to the Space Station.** Stop a hundred meters away, in the sunlight it is in right now, with its wings turned to the Sun. Press any of 21 parts to go closer and read about it, or stay for a sunrise. There are 16 a day.
+**Fly up to a spacecraft.** Stop a hundred meters from the [Space Station](https://afar.ezcky.dev/#close/25544), in the sunlight it is in right now, and stay for a sunrise. There are 16 a day. Or go and stand next to [Webb](https://afar.ezcky.dev/#close/webb), [Hubble](https://afar.ezcky.dev/#close/20580), Chandra, Parker, both Voyagers and both Pioneers. Press any of their 76 parts to go closer and read about it, down to the [Golden Record](https://afar.ezcky.dev/#close/voyager1/record).
 
 **Watch the sky fill up.** Every satellite on today's list appears on the day it was launched, from two metal balls in 1964 to last week's Starlinks. It takes twenty seconds, and half of them come in the last three.
 
@@ -61,7 +61,7 @@ The last row is not about this project. It is there because the page shows those
 - Nobody photographs the far side of the Sun, so that half borrows from the side we see.
 - The solar wind is what blew past Earth over the last 27 days, wrapped back around the Sun. It is an educated guess away from Earth.
 - Storms have the size, speed and direction NASA measured. Their texture is invented. So are the hills when you look up from the ground.
-- The Space Station is NASA's model of it. The ships that are docked today are left out, and the robot arm rests where the model has it.
+- Spacecraft up close are NASA's models. The ships that are docked at the Space Station today are left out. Hubble got its newer wings, its open door and its mirror here, and Webb its second mirror. Far from Earth, the shaded side of a craft gets some extra light, and at Voyager sunlight is thousands of times weaker than it looks.
 - An eclipse in the future shows today's Sun behind the Moon, and yesterday's clouds. The corona close to its edge is NOAA's latest photo. Its long streamers are invented.
 - Shooting stars are made up one by one. How many there are, how bright, how fast and from where is not. The thin lines they leave are there to show that they all come from one spot.
 - Moonlight on Earth's night side comes from where the Moon really is, but it is brightened so you can see it.
@@ -99,7 +99,7 @@ Some parts that were fun to work out:
 - **Eruptions.** Each is a cone with a rounded front, slowed or carried by the wind around it. The drag is tuned so that it reaches Earth exactly when NASA's simulation says, or when its shock was really felt.
 - **Signals.** The waves on each line take exactly as long to cross as the real ones: a second from the Moon, a day from Voyager. A dish points at where its craft was when the signal left, and the check above allows for that.
 - **Air.** Earth's blue edge and the orange line of dusk are not painted on. For every pixel the shader adds up how much sunlight the air scatters toward you, blue six times as much as red, and how much it takes away.
-- **Next to a spacecraft.** NASA's model of the Station has 2.7 million triangles. A script takes out what is too small to see and packs the rest into 6 MB. Its wings turn to the Sun and its radiators keep their edges to it. The shadows, the blue light that comes up from the Earth and the red of a sunrise through the edge of the air are worked out for each picture.
+- **Next to a spacecraft.** NASA's model of the Station has 2.7 million triangles. A script takes out what is too small to see and packs the rest into 6 MB. Its wings turn to the Sun and its radiators keep their edges to it. The shadows, the blue light that comes up from the Earth and the red of a sunrise through the edge of the air are worked out for each picture. Webb turns to what its schedule says it is looking at, with its shield to the Sun, so the Milky Way in its gold mirrors is the one it really has in front of it.
 - **Ground.** The best photographs of the Moon were taken in low sunlight, which paints shadows into the map. Up close the page works out which side each piece was lit from, turns its light and dark back into slopes, and lets the Sun light those from where it is now.
 - **Names.** The closer you are, the smaller the things that get one. They stay put while you move, and never sit on top of each other.
 - **True colors.** Most maps of Mars are too orange and most Neptunes too blue. These were matched to how bright each planet is in red, green and blue light.

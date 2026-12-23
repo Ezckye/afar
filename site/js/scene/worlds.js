@@ -124,6 +124,20 @@ export function worldLayer(studio) {
     }
   }
 
+  /** From next to a spacecraft, most worlds are only stars. */
+  function drawAsStar(f, { key, p, d, at }, fade) {
+    const sun = angle(p, sub(p, f.eye)), // between the Sun and us, as seen from that world: how much of its night side we see
+      lit = (Math.sin(sun) + (Math.PI - sun) * Math.cos(sun)) / Math.PI,
+      mag = AS_BRIGHT[key] + 5 * Math.log10((len(p) * d) / AU ** 2) - 2.5 * Math.log10(Math.max(lit, 1e-3));
+    draw.drawMoving(f.view, [...unit(at), ...(AS_STAR[key] ?? [1, 1, 1]), mag], {
+      uPx: f.px.ratio * growth(f),
+      uZoom: 0.6 - f.glare * 3,
+      uFade: fade * f.exposure,
+      uTwinkle: 0,
+      uBall: f.hide,
+    });
+  }
+
   /** The Sun from the ground, in the light that eyes see. Low down, the air makes it yellow and then red. */
   function drawDaystar(f, ball) {
     const maps = studio.sunMaps(),
@@ -159,7 +173,7 @@ export function worldLayer(studio) {
       const one = (key, p, fade = 1) => {
           const q = sub(p, f.eye),
             d = len(q),
-            shown = shownRadius(f, key, d);
+            shown = lerp(shownRadius(f, key, d), radiusOf(key), f.by); // next to a spacecraft, all is as large as it would look from there
           return { key, d, p, at: mul(q, f.scale), shown, radius: shown * f.scale, size: f.pixels(shown, d), fade };
         },
         list = WORLDS.map(key => one(key, where(key, f.ms, f.k)));
@@ -212,6 +226,7 @@ export function worldLayer(studio) {
         fade = f.space * w.fade * (key === 'moon' ? smooth(3e9, 3e6, f.dist) : 1);
       if (w.d < w.shown * 1.0005 || fade <= 0 || !(spot || size > 40)) return false;
       if (key === 'sun' && f.by > 0.5) return false; // next to a spacecraft it is a blinding light, see gl/model.js
+      if (f.by && size < 1) return (drawAsStar(f, w, fade * f.by), false);
       drawWorld(f, key, { at, radius, sun: sunFrom(f, key), fade });
       const behind = key !== 'earth' && f.hidden(at),
         clear = MOONS[key] ? smooth(16, 34, f.pixels(reachOf(key), w.d)) : 1, // moons crowd around their planet from far away

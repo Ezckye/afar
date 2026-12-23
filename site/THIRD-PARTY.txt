@@ -202,6 +202,11 @@ media, https://www.nasa.gov/nasa-brand-center/images-and-media. Reduced and pack
 The International Space Station: Integrated Graphics, Operations and Analysis Laboratory (IGOAL), NASA Johnson Space Center, with two of its
 roll-out solar arrays added after the example of the other six.
 
+The Hubble Space Telescope (A), the James Webb Space Telescope (A), the Chandra X-ray Observatory, Voyager (B), Pioneer 10 and Parker Solar
+Probe, with these changes. Hubble: the flexible solar arrays of the 1990s replaced by plain drawings of today's, the door opened, and the
+inside of the tube with its mirrors added. Webb: one panel of its trim flap copied from another that had drifted off, the second mirror
+added, the solar cells drawn, and colors given to materials that came without them. Chandra: the colors of its foil and solar cells.
+
 
 === Close-up maps (not stored here: your browser asks NASA's servers for what is in view) ===
 Earth, its clouds and Earth at night: Blue Marble Next Generation, VIIRS on NOAA-20, and Black Marble 2016.

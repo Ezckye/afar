@@ -2,14 +2,19 @@
 import { CLOSE, jointRows, sunlightAt, AIR, LONGER } from '../attitude.js';
 import { models, bathe } from '../gl/model.js';
 import { download, fileOf } from '../model.js';
-import { BODIES, earth, dayTurn, bodyTurn } from '../astro.js';
+import { AU, BODIES, earth, dayTurn, bodyTurn } from '../astro.js';
 import { add, sub, mul, dot, len, unit, apply, transpose, smooth, clamp, lerp } from '../math.js';
 
 /** How much light each world throws back, by color. */
 const TINT = { earth: [0.3, 0.36, 0.46] };
-/** A little light from nowhere, so that the dark side can be made out. The camera lets in more in Earth's shadow, and close to a part. */
+/** A little light from nowhere, so that the dark side can be made out. It is more in Earth's shadow, close to a part, and far from any world. */
 const FILL = [0.012, 0.0135, 0.016],
-  NIGHT = [0.05, 0.057, 0.07];
+  NIGHT = [0.05, 0.057, 0.07],
+  VOID = [0.05, 0.053, 0.058];
+/** Far from any world there is nothing to light the dark side of a craft, so we bring a lamp: soft, and from behind our shoulder. In km. */
+const LONELY = [1.2e4, 5e4],
+  ALONE = 3e5, // from here on, Earth is not even a reflection
+  LAMP = [1, 0.99, 0.98];
 /** What a camera looks at is called "by/" and the name of the craft, with the name of a part behind it if it looks at one. */
 export const beside = (id, part) => `by/${id}${part ? `/${part}` : ''}`;
 const read = focus => {
@@ -44,7 +49,7 @@ export function besideLayer(studio, { satellites, signals }) {
       sun = unit(mul(at, -1)),
       up = unit(from),
       along = unit(sub(sub(after, earth(ms + 400)), sub(before, earth(ms - 400))));
-    now = { id, ms, at, from, sun, up, along, turn: CLOSE[id].turn({ up, along, sun, from, ms }) };
+    now = { id, ms, at, from, sun, up, along, turn: layer.turnOf(id, { up, along, sun, from, ms }) };
     return now;
   }
   const entryOf = id => kept.get(CLOSE[id]?.model);
@@ -64,6 +69,10 @@ export function besideLayer(studio, { satellites, signals }) {
     glare: 0,
     /** The parts of each craft that have a name, by the name of the craft. See about/beside.js. */
     parts: {},
+    /** What the telescopes look at: for each, a direction in the sky at a moment, or null if nobody knows. */
+    aims: {},
+    /** Which way a craft is turned, if we know where it is: { up, along, sun, from, ms }. */
+    turnOf: (id, state) => CLOSE[id].turn({ ...state, aim: layer.aims[id]?.(state.ms) }),
     /** The model of a craft, if it has arrived. */
     modelOf: id => entryOf(id)?.model ?? null,
     /** How that is going: how much has been downloaded, from 0 to 1, if that is the `whole` of it, and what the `trouble` is, if any. */
@@ -145,12 +154,17 @@ export function besideLayer(studio, { satellites, signals }) {
       spots = [];
       layer.glare = 0;
       if (!model || !s) return;
-      const at = mul(sub(s.at, f.eye), 1000), // meters
+      const look = lookFrom(f, s, read(focus).part),
+        at = mul(add(look, mul(f.back, 1000)), -1), // from the eye to the middle of the craft, in meters
         away = len(at);
       if (away > model.radius * 90 || dot(at, f.fwd) < -model.radius) return;
       const light = sunlightAt(s.from, s.sun),
         bright = Math.max(...light),
-        world = {
+        alone = len(s.from) > ALONE,
+        lonely = smooth(...LONELY, len(s.from)),
+        near = smooth(0, 0.3, bright) * smooth(0.1, 0.9, (f.dist * 1000) / model.radius),
+        far = len(s.at) / AU,
+        world = !alone && {
           at: mul(s.from, -1 / BODIES.earth.r),
           tint: TINT.earth,
           turn: bodyTurn('earth', f.ms),
@@ -160,22 +174,26 @@ export function besideLayer(studio, { satellites, signals }) {
         },
         shown = clamp((performance.now() - entry.since) / 700);
       if (shown < 1) studio.touch();
-      const parts = findParts(f, s, at, chosen);
-      const wide = Math.asin(BODIES.sun.r / len(s.at));
+      const parts = findParts(f, s, at, chosen),
+        wide = Math.asin(Math.min(1, BODIES.sun.r / len(s.at)));
       layer.glare = gpu.draw(f, model, {
         at,
         turn: s.turn,
         joints: rowsOf(s, model),
         sun: s.sun,
         light: light.map(v => v * 1.9),
-        around: bathe({ at: world.at, tint: world.tint, sun: s.sun, fill: FILL.map((v, i) => lerp(NIGHT[i], v, smooth(0, 0.3, bright) * smooth(0.1, 0.9, f.dist * 1000 / model.radius))) }),
+        around: bathe({ ...world, sun: s.sun, fill: FILL.map((v, i) => lerp(lerp(NIGHT[i], v, near), VOID[i], lonely)), lamp: lonely && lampFor(f, s, away, lonely) }),
         world,
-        look: { at: mul(sub(f.base, s.at), 1000), dist: f.dist * 1000 },
+        look: { at: look, dist: f.dist * 1000 },
         // The middle of a part is inside it, so ask about a point on this side of it.
         points: parts.map(({ key, part, p, d }) => ({ key: s.id + key, at: mul(p, 1 - Math.min(part.size / 2, 4) / d) })),
-        glare: { wide, color: bright ? mul(light, 1 / bright) : [0, 0, 0], power: bright },
+        // From far away the Sun is only a very bright star.
+        glare: { wide, color: bright ? mul(light, 1 / bright) : [0, 0, 0], power: bright, big: far ** -0.3 },
+        stars: alone ? { map: maps?.sky, power: 2.4 } : null,
+        sheen: lerp(0.25, 1, lonely),
+        torch: torchFor(f, s, read(focus).part, bright),
         fade: f.space * shown * smooth(model.radius * 90, model.radius * 60, away),
-      });
+      }) * Math.min(1, 1 / far);
       nameParts(f, s, parts, chosen, named);
     },
     /** The part under a finger or the mouse. */
@@ -190,6 +208,35 @@ export function besideLayer(studio, { satellites, signals }) {
     },
     spotOf: key => spots.find(s => s.key === key)?.on ?? null,
   };
+
+  /**
+   * What the camera looks at, in meters from the middle of the craft. Out where the Voyagers are, places counted from the Sun are only good
+   * to a few millimeters, and up close that would show. So where we can, we do without them.
+   */
+  function lookFrom(f, s, part) {
+    const look = mul(sub(f.base, s.at), 1000),
+      spot = layer.parts[s.id]?.[part],
+      exact = spot ? spotOn(s, spot) : [0, 0, 0];
+    return len(sub(look, exact)) < 0.05 ? exact : look;
+  }
+  /** Our lamp. The side in the shade needs most of it. */
+  function lampFor(f, s, away, power) {
+    const shade = smooth(0.35, -0.25, dot(mul(f.fwd, -1), s.sun)),
+      close = smooth(CLOSE[s.id].far * 0.6, CLOSE[s.id].far * 0.15, away);
+    return {
+      from: unit(add(mul(f.fwd, -1), add(mul(f.right, -0.5), mul(f.up, 0.45)))),
+      color: mul(LAMP, power * (lerp(CLOSE[s.id].shady ? 0.3 : 0.07, CLOSE[s.id].shady ? 1.1 : 0.42, shade) + 0.05 * close)),
+    };
+  }
+
+  /** Close to a part we hold up a light of our own, if it is in the shade, or deep `inside` the craft. */
+  function torchFor(f, s, part, bright) {
+    const { far } = CLOSE[s.id],
+      close = smooth(far * 0.75, far * 0.3, f.dist * 1000),
+      shade = smooth(0.35, -0.25, dot(mul(f.fwd, -1), s.sun)),
+      inside = layer.parts[s.id]?.[part]?.inside ? 1 : 0;
+    return close * lerp(0.04, 0.42, Math.max(shade, 1 - bright, inside));
+  }
 
   /** The parts in the picture, and where they are: `p` in meters from the eye, and `d` how far that is. */
   function findParts(f, s, at, chosen) {

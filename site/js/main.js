@@ -19,7 +19,7 @@ import { createScene } from './scene/index.js';
 import { FAMOUS, EARLY } from './scene/satellites.js';
 import { KINDS } from './about/satellites.js';
 import { local, live, repeat, json } from './feeds.js';
-import { makeFleet, addLoopers, stranger, aimOf } from './craft.js';
+import { LOOPERS, makeFleet, addLoopers, stranger, aimOf } from './craft.js';
 import { isConnected } from './dsn.js';
 import { rememberOwners } from './orbits.js';
 import { mergePhotos } from './photos.js';
@@ -261,8 +261,9 @@ async function findNewPhotos() {
 async function useSatellites(d) {
   const { satellites, signals } = scene;
   state.data.satellites = d;
-  const names = [];
-  satellites.nameOf = i => (names[i] ??= FAMOUS.find(f => f[0] === d.id[i])?.[1] ?? satelliteName(d.name[i]));
+  const names = [],
+    called = new Map([...LOOPERS.map(c => [c.norad, c.name]), ...FAMOUS]);
+  satellites.nameOf = i => (names[i] ??= called.get(d.id[i]) ?? satelliteName(d.name[i]));
   await satellites.load(d);
   const named = list => list.map(([id, name]) => ({ i: d.id.indexOf(id), name })).filter(s => s.i >= 0);
   satellites.named = named(FAMOUS);

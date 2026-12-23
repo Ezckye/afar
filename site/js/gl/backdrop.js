@@ -38,6 +38,10 @@ export function backdrop(gl, sky, strip) {
       }
       for (const old of [better.sky, better.strip]) if (old) gl.deleteTexture(old);
     },
+    /** The map of the whole sky, for whatever mirrors it. */
+    get sky() {
+      return sky;
+    },
     /** Is the strip still fading in? */
     get settling() {
       return performance.now() - since < 700;

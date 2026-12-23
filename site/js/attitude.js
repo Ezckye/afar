@@ -60,11 +60,15 @@ function station(sun) {
   };
 }
 
+/** Solar wings on a mast from left to right, that lie flat at rest: how far they turn to face the Sun. */
+const wingsTo = sun => [Y, Math.atan2(sun[0], sun[2])];
+
 /**
  * The craft you can fly up to. The name is its number in the catalog of satellites, or its key among the spacecraft (see craft.js).
  * `model` is the file, `turn` says which way it faces, and `joints` how far its moving parts have turned, given the way to the Sun in its
  * own axes. We stop `far` meters away, on one of its good `sides`: degrees to the left of straight ahead, and degrees up. `gap` is where
- * we can see past it when the Sun comes up behind it: meters to the side of its middle, and below that.
+ * we can see past it when the Sun comes up behind it: meters to the side of its middle, and below that. `shady` craft show us a side
+ * that the Sun never reaches, so we bring more light.
  */
 export const CLOSE = {
   25544: {
@@ -80,11 +84,98 @@ export const CLOSE = {
       [-146, 24],
     ],
   },
+  // The door shades the tube, so it is on the side of the Sun.
+  20580: {
+    model: 'hubble',
+    turn: aimed,
+    joints: sun => ({ wings: wingsTo(sun), door: [Y, -105 * RAD] }),
+    far: 23,
+    gap: [3, 3],
+    sides: [
+      [48, 16],
+      [-48, 16],
+      [130, 20],
+      [-130, 20],
+    ],
+  },
+  25867: {
+    model: 'chandra',
+    turn: aimed,
+    joints: sun => ({ wings: wingsTo(sun) }),
+    far: 24,
+    gap: [3, 3],
+    sides: [
+      [46, 34],
+      [-46, 34],
+    ],
+  },
+  webb: {
+    model: 'webb',
+    turn: ({ aim, sun }) => pointing(aim ?? across(sun), mul(sun, -1)),
+    far: 30,
+    gap: [0, 0],
+    shady: true,
+    sides: [
+      [38, 14],
+      [-38, 14],
+    ],
+  },
+  voyager1: { ...voyager(), far: 19 },
+  voyager2: { ...voyager(), far: 19 },
+  pioneer10: { ...pioneer(), far: 12 },
+  pioneer11: { ...pioneer(), far: 12 },
+  // Everything hides in the shadow of its heat shield.
+  parker: {
+    model: 'parker',
+    turn: ({ sun }) => pointing(sun, NORTH),
+    far: 11,
+    gap: [0, 0],
+    shady: true,
+    sides: [
+      [52, 18],
+      [-52, 18],
+    ],
+  },
 };
+
+/** North of the paths that the planets take around the Sun. */
+const NORTH = [0, -0.39777716, 0.91748206];
+/** The way that is as far north as it can be at right angles to `way`. */
+const across = way => unit(sub(NORTH, mul(way, dot(NORTH, way))));
 
 /** Flying level: z away from the planet below, x along the path. */
 function level({ up, along }) {
   return upright(up, along);
+}
+/** A telescope: x to what it looks at, and z as close to the Sun as that allows. */
+function aimed({ aim, sun }) {
+  return pointing(aim ?? across(sun), sun);
+}
+/** Far from home, x is where the dish points: at Earth. */
+function calling({ up }) {
+  return pointing(mul(up, -1), NORTH);
+}
+function voyager() {
+  return {
+    model: 'voyager',
+    turn: calling,
+    gap: [0, 0],
+    sides: [
+      [50, 20],
+      [-50, 20],
+    ],
+  };
+}
+function pioneer() {
+  return {
+    model: 'pioneer',
+    turn: calling,
+    gap: [0, 0],
+    sides: [
+      [50, 20],
+      [-50, 20],
+    ],
+  };
 }
 
 /** The rows of every joint of a model, for the graphics card: the craft itself first, then its joints in the order of the file. */

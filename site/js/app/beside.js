@@ -3,6 +3,7 @@ import { state, scene, changed, narrow } from './state.js';
 import { time, setTime, setRate, MIN } from './time.js';
 import { fly } from './navigate.js';
 import { known } from './know.js';
+import { AIMS } from './webb.js';
 import { CLOSE, sunlightAt } from '../attitude.js';
 import { beside as focusOf } from '../scene/beside.js';
 import { earth, dayTurn } from '../astro.js';
@@ -26,6 +27,7 @@ export async function flyBeside({ id, part }) {
   const { beside, camera } = scene,
     here = () => state.pick?.beside?.id === id && state.pick.beside.part === part,
     there = camera.view.focus?.startsWith(focusOf(id));
+  Object.assign(beside.aims, AIMS);
   beside.fetch(id).then(model => (changed(), model.whole)).then(changed, changed); // if that fails, the card says why
   if (!beside.sunFrom(id, time.ms)) {
     // Its orbit is still being worked out.
@@ -96,7 +98,7 @@ export async function sunTimes(id, ms) {
     if (b) {
       const p = at(high),
         craft = { up: unit(p), along: unit(sub(at(Math.min(high + 0.5, n)), at(high - 0.5))), sun, from: p, ms: found.rises };
-      found.dawn = apply(transpose(CLOSE[id].turn(craft)), sun);
+      found.dawn = apply(transpose(scene.beside.turnOf(id, craft)), sun);
     }
   }
   lately = { id, from: ms, period, lit: lit(0), ...found, until: Math.min(found.rises ?? Infinity, found.sets ?? Infinity, ms + period / 2) };
@@ -104,11 +106,12 @@ export async function sunTimes(id, ms) {
 }
 /** What we last found out about that, for the card, which cannot wait. It asks again when the answer has run out. */
 export function sunNow(id) {
+  if (!/^\d/.test(id)) return null; // far from home, it never sets
   if (lately?.id === id && time.ms >= lately.from && time.ms < lately.until) return lately;
   if (!sunNow.asked) {
     sunNow.asked = true;
-    sunTimes(id, time.ms).then(() => {
-      sunNow.asked = false;
+    sunTimes(id, time.ms).then(sun => {
+      setTimeout(() => (sunNow.asked = false), sun ? 0 : 5000); // with no answer, it is no use to ask again at once
       changed();
     });
   }

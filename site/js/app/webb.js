@@ -2,7 +2,7 @@
 import { state, scene } from './state.js';
 import { HOUR } from './time.js';
 import { BODIES, planet, earth } from '../astro.js';
-import { sub, toSky } from '../math.js';
+import { RAD, sub, mul, angle, fromSky, toSky } from '../math.js';
 import { Constellation } from '../vendor/astronomy.js';
 import { bodyIn, subject, upper } from '../words.js';
 
@@ -22,6 +22,26 @@ export function spotOf(visit) {
   const body = visit.moving && bodyIn(visit.target);
   return body ? toSky(sub(planet(body, visit.start), earth(visit.start))) : null;
 }
+
+/** Hubble's newest target that we know of, as { i, … }. The list is a day or so behind. It never looks close to the Sun. */
+export function hubbleAt(ms) {
+  const list = state.data.telescopes?.hubble ?? [],
+    sun = mul(earth(ms), -1),
+    i = list.findIndex(v => v.start <= ms && angle(fromSky(v.ra, v.dec), sun) > 50 * RAD);
+  return i < 0 ? null : { i, ...list[i] };
+}
+/** Which way each of them points, for those we can fly up to: a direction in the sky, or null if nobody knows. */
+export const AIMS = {
+  webb(ms) {
+    const visit = webbAt(ms),
+      spot = visit && spotOf(visit);
+    return spot && fromSky(spot.ra, spot.dec);
+  },
+  20580(ms) {
+    const target = hubbleAt(ms);
+    return target && fromSky(target.ra, target.dec);
+  },
+};
 
 /** What it is, in plain words: "a spiral galaxy", "Jupiter's moon Europa". */
 export function subjectOf(visit) {

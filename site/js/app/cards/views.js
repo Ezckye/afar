@@ -12,6 +12,7 @@ import { webbAt, webbNext, spotOf, subjectOf, constellationAt } from '../webb.js
 import { esc, soft, link, button, rows, thumbs, surveys } from './parts.js';
 import { eclipseList } from './eclipse.js';
 import { nextShower, shootingStars } from './showers.js';
+import { flyUps } from './beside.js';
 
 const placeForm =
   () => `<div class="field"><input id="where" placeholder="Type a city" autocomplete="off" aria-label="Your city"></div>
@@ -55,6 +56,7 @@ export function overhead() {
     <h3>Next to see with your own eyes</h3>${passList(3)}
     ${nextShower()}
     <h3>${state.place.lat < 0 ? 'Southern' : 'Northern'} lights tonight?</h3>${auroraLine()}
+    ${flyUps(true)}
     ${kinds()}`,
   ];
 }
@@ -171,6 +173,7 @@ export function out() {
     <h3>Distances</h3><div class="checks">
       <label><input type="radio" name="true" data-true="0" ${state.trueDistances ? '' : 'checked'}>Squeezed, so everything fits</label>
       <label><input type="radio" name="true" data-true="1" ${state.trueDistances ? 'checked' : ''}>True</label></div>
+    ${flyUps(false)}
     <h3>Go to</h3>${links(worlds)}
     <h3>Moons worth a visit</h3>${links(moons)}`,
   ];

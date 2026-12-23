@@ -44,21 +44,37 @@ const the = key => BODIES[key].name.replace('The ', 'the ');
 const plain = pairs => pairs.filter(p => p && p[1]).map(([name, value]) => [name, esc(value)]);
 const fromHere = look => [`From ${esc(state.place.name)}`, lookAt(look)];
 
-export function craft({ craft: key }) {
+/** How far away a spacecraft is: how many seconds its signal takes, and one from us, or null if only its direction is known. */
+export function farAway(c, ms) {
   const { signals } = scene,
-    c = signals.fleet.byKey.get(key),
-    { ms } = time,
     p = signals.at(c, ms),
     tracked = !!c.where(ms),
     at = t => signals.at(c, t) ?? p,
     trip = tracked ? lightTrip(at, earth(ms), ms) : null,
     reply = trip && lightTrip(at, earth(ms), ms, 'up'),
-    links = signals.linksAt(ms).filter(l => l.craft === c),
-    heard = links.find(l => l.down) ?? links[0];
-  // Speed around the Sun, or around Earth for craft that circle it.
-  const circles = c.around === 'sun' || c.loop,
+    // Speed around the Sun, or around Earth for craft that circle it.
+    circles = c.around === 'sun' || c.loop,
     drift = tracked && circles && sub(signals.at(c, ms + MIN) ?? p, p),
     speed = drift && len(c.loop ? sub(drift, sub(earth(ms + MIN), earth(ms))) : drift) / 60;
+  return {
+    trip,
+    reply,
+    facts: [
+      trip ? ['Distance from Earth', distance(trip * C)] : ['Position', 'Only its direction is known'],
+      trip && ['At the speed of light', lasting(trip)],
+      speed && ['Speed', `${speed.toFixed(speed < 100 ? 1 : 0)} km a second`],
+    ],
+  };
+}
+
+export function craft({ craft: key }) {
+  const { signals } = scene,
+    c = signals.fleet.byKey.get(key),
+    { ms } = time,
+    { trip, reply, facts: far } = farAway(c, ms),
+    links = signals.linksAt(ms).filter(l => l.craft === c),
+    heard = links.find(l => l.down) ?? links[0],
+    close = [key, c.norad].find(canFlyUp);
   let signal = '';
   if (heard?.down && trip > 60) {
     const left = ms - trip * 1000,
@@ -74,12 +90,10 @@ export function craft({ craft: key }) {
       : `<h3>Say hello</h3><p>Send a message at the speed of light. It would arrive ${stop(clock.soon(ms + reply * 1000, ms))}</p>${button('Write one', `write:${key}`)}`;
   return [
     c.name,
-    `${back()}<h2>${esc(c.name)}</h2>${story(known.about?.craft.STORY[key] ?? c.what)}${canFlyUp(key) ? button('Fly up to it', `beside:${key}`) : ''}${signal}
+    `${back()}<h2>${esc(c.name)}</h2>${story(known.about?.craft.STORY[key] ?? c.what)}${close ? button('Fly up to it', `beside:${close}`) : ''}${signal}
     ${facts([
-      trip ? ['Distance from Earth', distance(trip * C)] : ['Position', 'Only its direction is known'],
-      trip && ['At the speed of light', lasting(trip)],
+      ...far,
       c.at && ['Now at', the(c.at)],
-      speed && ['Speed', `${speed.toFixed(speed < 100 ? 1 : 0)} km a second`],
       ['Launched', c.launched],
       heard && ['Antenna', `${link(SITES[heard.site].name, `site:${heard.site}`)}, ${dishSize(heard.dish)} m wide`],
       heard?.down && ['Sending', rate(heard.down.rate)],

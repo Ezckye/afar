@@ -179,7 +179,7 @@ export async function createScene(canvas) {
       }
     }
     if (f.by < 1) signals.draw(f, { where, chosen: chosen?.craft });
-    if (f.focus) beside.draw(f, f.focus, studio.earthMaps(), chosen?.beside?.part, names.shown);
+    if (f.focus) beside.draw(f, f.focus, { ...studio.earthMaps(), sky: studio.backdrop.sky }, chosen?.beside?.part, names.shown);
   }
 
   function drawAroundEarth(f, { at, radius }, chosen) {

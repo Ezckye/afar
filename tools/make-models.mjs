@@ -13,6 +13,7 @@ import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { MODELS } from './models.mjs';
 import { openness } from './openness.mjs';
+import { SHAPES } from './shapes.mjs';
 import { fileOf } from '../site/js/model.js';
 
 const near = createRequire(path.join(process.cwd(), 'here.js')),
@@ -63,6 +64,17 @@ function undo(m) {
   return [...[0, 1, 2].flatMap(i => [...rows.map(row => row[i]), 0]), ...rows.map(row => -dot(row, d)), 1];
 }
 
+/** How a material looks: what the file says, and what we changed about it. */
+function lookOf(m, name, r) {
+  const own = (r.paint ?? []).filter(([which]) => which.test(name)).reduce((all, [, look]) => ({ ...all, ...look }), {}),
+    { draw, plain, even, most, quality, ...shown } = own; // those are for us, and the rest is for the page
+  return {
+    own,
+    look: { color: (m?.getBaseColorFactor() ?? [0.6, 0.6, 0.6, 1]).slice(0, 3), rough: m?.getRoughnessFactor() ?? 0.6, metal: m?.getMetallicFactor() ?? 0, ...shown },
+    pictures: !plain && !!(draw || m?.getBaseColorTexture() || m?.getNormalTexture() || (!even && m?.getMetallicRoughnessTexture())),
+  };
+}
+
 /** All triangles of a model, in meters, in the craft's own axes: x forward, y to the left, z up. */
 function gather(doc, r) {
   const rows = r.axes.map(a => AXIS[a]),
@@ -70,6 +82,13 @@ function gather(doc, r) {
     skins = [],
     joints = [],
     chunks = [];
+  /** Materials that look the same are one. */
+  const skinOf = (material, name) => {
+    const { look, pictures } = lookOf(material, name, r),
+      key = JSON.stringify([look, pictures && name]),
+      found = skins.findIndex(s => s.key === key);
+    return found < 0 ? skins.push({ material, name, key }) - 1 : found;
+  };
   const place = (m, p) => {
       const g = [0, 1, 2].map(i => m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i]);
       return rows.map(row => dot(row, g) * k);
@@ -83,18 +102,31 @@ function gather(doc, r) {
     },
     nodes = doc.getRoot().listNodes();
   for (const [name, j] of Object.entries(r.joints ?? {})) {
-    const node = nodes.find(n => n.getName() === j.node);
-    if (!node) throw new Error(`No piece called ${j.node}`);
-    joints.push({ name, node, at: place(node.getWorldMatrix(), [0, 0, 0]).map((v, i) => j.at?.[i] ?? v), ...(j.moved && { moved: j.moved }) });
+    const node = j.node && nodes.find(n => n.getName() === j.node);
+    if (j.node && !node) throw new Error(`No piece called ${j.node}`);
+    joints.push({ name, node, cut: j.cut, at: node ? place(node.getWorldMatrix(), [0, 0, 0]).map((v, i) => j.at?.[i] ?? v) : j.at });
   }
-  for (const j of joints) j.on = jointOf(j.node.getParentNode());
+  for (const j of joints) j.on = j.node ? jointOf(j.node.getParentNode()) : 0;
   const all = nodes.map(node => ({ node, m: node.getWorldMatrix(), joint: jointOf(node) }));
-  // Something that hangs on one piece can hang on others too, in the same way.
-  for (const { node, like, on } of r.copies ?? []) {
+  // Something that hangs on one piece can hang on others too, in the same way. Or there can be another one `by` so much farther.
+  for (const { node, like, on, by } of r.copies ?? []) {
     const [top, from, to] = [node, like, on].map(name => nodes.find(n => n.getName() === name)),
-      move = after(to.getWorldMatrix(), undo(from.getWorldMatrix()));
-    top.traverse(n => all.push({ node: n, m: after(move, n.getWorldMatrix()), joint: jointOf(to) }));
+      move = by ? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...by, 1] : after(to.getWorldMatrix(), undo(from.getWorldMatrix()));
+    top.traverse(n => all.push({ node: n, m: after(move, n.getWorldMatrix()), joint: jointOf(to ?? n), copy: true }));
   }
+  /** Some pieces of a model only differ in where they are: leave them out, or let them hang on a joint of their own. */
+  const share = ({ joint, index, ...chunk }) => {
+    const lists = new Map();
+    for (let t = 0; t < index.length; t += 3) {
+      const middle = [0, 1, 2].map(k => (chunk.pos[index[t] * 3 + k] + chunk.pos[index[t + 1] * 3 + k] + chunk.pos[index[t + 2] * 3 + k]) / 3),
+        name = skins[chunk.skin].name;
+      if (r.without?.(...middle, name)) continue;
+      const cut = joints.findIndex(j => j.cut?.(...middle, name)),
+        on = cut < 0 ? joint : cut + 1;
+      (lists.get(on) ?? lists.set(on, []).get(on)).push(index[t], index[t + 1], index[t + 2]);
+    }
+    for (const [on, list] of lists) chunks.push({ ...chunk, joint: on, index: Uint32Array.from(list) });
+  };
   for (const { node, m, joint } of all) {
     const mesh = node.getMesh();
     if (!mesh) continue;
@@ -110,10 +142,10 @@ function gather(doc, r) {
     for (const prim of mesh.listPrimitives()) {
       if (prim.getMode() !== 4) continue;
       const material = prim.getMaterial(),
-        name = material?.getName() ?? '';
+        called = material?.getName() ?? '',
+        name = r.named?.(node.getName(), called) ?? called;
       if (r.drop?.test(name)) continue;
-      let skin = skins.findIndex(s => s.material === material);
-      if (skin < 0) skin = skins.push({ material, name }) - 1;
+      const skin = skinOf(material, name);
       const P = prim.getAttribute('POSITION'),
         Q = prim.getAttribute('NORMAL'),
         T = prim.getAttribute('TEXCOORD_0'),
@@ -132,8 +164,12 @@ function gather(doc, r) {
         }
         if (T) uv.set(T.getElement(i, v).slice(0, 2), i * 2);
       }
-      chunks.push(Q ? { skin, joint, pos, nor, uv, index } : flat({ skin, joint, pos, uv, index }));
+      share(Q ? { skin, joint, pos, nor, uv, index } : flat({ skin, joint, pos, uv, index }));
     }
+  }
+  // What the model lacks. (See shapes.mjs.)
+  for (const { shape, skin: name, joint, ...how } of r.add ?? []) {
+    chunks.push({ skin: skinOf(null, name), joint: joints.findIndex(j => j.name === joint) + 1, ...SHAPES[shape](how) });
   }
   return { skins, joints, chunks };
 }
@@ -230,7 +266,7 @@ function simplify(g, { triangles = 60e3, error = 0.004, crumb = error * 2, care 
   }
   const loose = MeshoptSimplifier.simplifyPrune(g.index, g.pos, 3, crumb / scale),
     [turn, slide] = care, // how much it matters that normals and pictures stay in place
-    [index, off] = MeshoptSimplifier.simplifyWithAttributes(loose, g.pos, 3, traits, 5, [turn, turn, turn, slide, slide], lock, triangles * 3, error / scale, ['Prune', 'Permissive']);
+    [index, off] = MeshoptSimplifier.simplifyWithAttributes(loose, g.pos, 3, traits, 5, [turn, turn, turn, slide, slide], lock, Math.min(triangles * 3, loose.length), error / scale, ['Prune', 'Permissive']);
   return settle({ ...g, index, off: off * scale }, same);
 }
 /** Corners in one place that face nearly the same way, with nearly the same spot of the picture, can be one. */
@@ -336,14 +372,8 @@ function fold([x, y, z]) {
 /** The picture of a material, no sharper than it can ever be seen: `fine` pixels to a meter. */
 async function paint(skin, g, part, r) {
   const { material: m } = skin,
-    own = (r.paint ?? []).filter(([name]) => name.test(skin.name)).reduce((all, [, look]) => ({ ...all, ...look }), {}),
-    look = {
-      name: skin.name,
-      color: (m?.getBaseColorFactor() ?? [0.6, 0.6, 0.6, 1]).slice(0, 3),
-      rough: m?.getRoughnessFactor() ?? 0.6,
-      metal: m?.getMetallicFactor() ?? 0,
-      ...own,
-    },
+    { own, look: shown } = lookOf(m, skin.name, r),
+    look = { name: skin.name, ...shown },
     pictures = {};
   let area = 0,
     drawn = 0,
@@ -357,20 +387,20 @@ async function paint(skin, g, part, r) {
     drawn += Math.abs((T[1][0] - T[0][0]) * (T[2][1] - T[0][1]) - (T[2][0] - T[0][0]) * (T[1][1] - T[0][1])) / 2;
     for (const w of T) for (const j of [0, 1]) [low[j], high[j]] = [Math.min(low[j], w[j]), Math.max(high[j], w[j])];
   }
-  const shrink = async (texture, most, quality, change) => {
-    const image = texture && (await sharp(texture.getImage()).metadata());
-    if (!image || own.plain) return null;
+  const shrink = async (bytes, most, quality, change) => {
+    const image = bytes && !own.plain && (await sharp(bytes).metadata());
+    if (!image) return null;
     const sharpness = Math.sqrt((drawn * image.width * image.height) / area); // pixels to a meter
     let size = Math.max(image.width, image.height);
     while (size > 64 && (size > most || (size * sharpness) / Math.max(image.width, image.height) > (r.fine ?? 90) * 1.5)) size /= 2;
-    let s = sharp(texture.getImage()).resize({ width: Math.round((image.width * size) / Math.max(image.width, image.height)), kernel: 'lanczos3' });
+    let s = sharp(bytes).resize({ width: Math.round((image.width * size) / Math.max(image.width, image.height)), kernel: 'lanczos3' });
     if (change) s = change(s);
     return s.webp({ quality, smartSubsample: true, effort: 5 }).toBuffer();
   };
   const most = own.most ?? r.most ?? 1024;
-  pictures.paint = await shrink(m?.getBaseColorTexture(), most, own.quality ?? 80);
-  pictures.bumps = await shrink(m?.getNormalTexture(), most, 82, s => s.removeAlpha());
-  if (!own.even) pictures.gloss = await shrink(m?.getMetallicRoughnessTexture(), most / 2, 75, s => s.removeAlpha());
+  pictures.paint = await shrink(own.draw ? Buffer.from(own.draw) : m?.getBaseColorTexture()?.getImage(), most, own.quality ?? 80);
+  pictures.bumps = await shrink(m?.getNormalTexture()?.getImage(), most, 82, s => s.removeAlpha());
+  if (!own.even) pictures.gloss = await shrink(m?.getMetallicRoughnessTexture()?.getImage(), most / 2, 75, s => s.removeAlpha());
   if (pictures.paint) {
     const { isOpaque } = await sharp(pictures.paint).stats();
     if (!isOpaque) look.cut = true;
@@ -470,7 +500,7 @@ async function make(root, name) {
       wide: round(wide, 6),
       low: round(low.map((v, i) => v - middle[i])),
       high: round(high.map((v, i) => v - middle[i])),
-      joints: pieces.joints.map(j => ({ name: j.name, on: j.on, at: round(j.at.map((v, i) => v - middle[i])), ...(j.moved && { moved: j.moved }) })),
+      joints: pieces.joints.map(j => ({ name: j.name, on: j.on, at: round(j.at.map((v, i) => v - middle[i])) })),
       parts: parts.map(p => ({ ...p, color: round(p.color), rough: round(p.rough), metal: round(p.metal), before: p.before && round(p.before, 3) })),
     };
   let text = JSON.stringify(head);
