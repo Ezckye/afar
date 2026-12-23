@@ -1,6 +1,6 @@
 // Afar. Opens the page, connects it to the live sky, and keeps it moving.
 import { state, scene, setScene, changed, store, narrow, $ } from './app/state.js';
-import { time, clock, tick, setZone, showSpeeds, MIN } from './app/time.js';
+import { time, clock, tick, setZone, showSpeeds, MIN, DAY } from './app/time.js';
 import { go, turnWithPass } from './app/navigate.js';
 import { openAddress } from './app/share.js';
 import { planPasses } from './app/tonight.js';
@@ -14,6 +14,7 @@ import { local, live, repeat, json } from './feeds.js';
 import { makeFleet, addLoopers, stranger, aimOf } from './craft.js';
 import { isConnected } from './dsn.js';
 import { rememberOwners } from './orbits.js';
+import { mergePhotos } from './photos.js';
 import { windMap } from './storm.js';
 import { makeRibbon } from './ribbon.js';
 import { makeLabels } from './labels.js';
@@ -137,10 +138,7 @@ async function start() {
     local.constellations().then(d => scene.sky.setConstellations(d)),
     local.objects().then(d => (state.data.objects = d)),
     local.telescopes().then(d => (state.data.telescopes = d)),
-    local.photos().then(d => {
-      state.data.photos = d;
-      scene.sky.setPhotos(d.photos);
-    }),
+    local.photos().then(usePhotos),
     local.satellites().then(freshen).then(useSatellites),
     local.storms().then(d => {
       state.storms = d.storms;
@@ -155,6 +153,7 @@ async function start() {
   Promise.all(loading.map(p => p.catch(e => console.warn('afar:', e.message)))).then(() => {
     changed();
     setTimeout(begin, scene.calm || location.hash ? 200 : 1100);
+    setTimeout(findNewPhotos, 6000);
   });
   setTimeout(begin, 9000); // on a slow connection, start anyway
   connect();
@@ -167,6 +166,26 @@ async function freshen(d) {
     fresh => rememberOwners(fresh, d),
     () => d,
   );
+}
+function usePhotos(d) {
+  state.data.photos = d;
+  state.newPhotos = null;
+  scene.sky.setPhotos(d.photos);
+}
+/** If the saved list of photos is more than a day old, look for newer ones. */
+async function findNewPhotos() {
+  for (const tel of ['w', 'h']) {
+    const d = state.data.photos;
+    if (!d || Date.now() - Date.parse(d.checked?.[tel] ?? d.at) < 1.25 * DAY) continue;
+    const found = await live.photos(tel).catch(e => console.warn('afar: photos:', e.message));
+    if (!found) continue;
+    usePhotos({
+      ...d,
+      checked: { ...d.checked, [tel]: new Date().toISOString() },
+      photos: mergePhotos(d.photos, found),
+    });
+    changed();
+  }
 }
 async function useSatellites(d) {
   const { satellites, signals } = scene;
