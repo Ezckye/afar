@@ -6,17 +6,20 @@ import { lineBatch } from './frame.js';
 
 const DAY = 864e5,
   YEAR = 365.2564 * DAY;
-/** How each planet's picture is lit: how bright, and how much haze hangs at its edge. */
+/**
+ * How each world is lit. `gain` is how long we expose for, `steep` how much its measured slopes show, `falloff` how a cloudy world
+ * dims toward its edge, `haze` the color of its air seen edge on, and `flat` how much its spin has flattened it.
+ */
 const LOOK = {
-  mercury: { gain: 1.5 },
-  venus: { gain: 1.15, haze: 0.5, hazeColor: [1, 0.9, 0.66] },
-  moon: { gain: 1.7 },
-  mars: { gain: 1.25, haze: 0.22, hazeColor: [0.9, 0.62, 0.42] },
-  jupiter: { gain: 1.2, haze: 0.18, hazeColor: [0.8, 0.72, 0.6] },
-  saturn: { gain: 1.05, haze: 0.2, hazeColor: [0.9, 0.8, 0.58] },
-  uranus: { gain: 1.0, haze: 0.4, hazeColor: [0.62, 0.92, 0.95] },
-  neptune: { gain: 1.25, haze: 0.35, hazeColor: [0.36, 0.55, 1] },
-  pluto: { gain: 1.6 },
+  mercury: { gain: 1.35, steep: 0.5 },
+  venus: { gain: 1, falloff: [0.95, 0.95, 0.96] },
+  moon: { gain: 1.75, steep: 0.62 },
+  mars: { gain: 1.45, steep: 0.42, haze: [0.05, 0.05, 0.052] },
+  jupiter: { gain: 0.95, falloff: [0.98, 0.95, 0.88], flat: 0.0649 },
+  saturn: { gain: 0.95, falloff: [0.97, 0.94, 0.86], flat: 0.098 },
+  uranus: { gain: 1.1, falloff: [0.86, 0.8, 0.77], flat: 0.0229 },
+  neptune: { gain: 1.05, falloff: [0.86, 0.8, 0.77], flat: 0.0171 },
+  pluto: { gain: 1.9, haze: [0.01, 0.014, 0.02] },
 };
 /** The smallest each world is drawn out in space, as a radius in CSS pixels. */
 const LEAST = {
@@ -74,7 +77,7 @@ function moonlight(ms) {
 }
 
 export function worldLayer(studio) {
-  const { globe, draw, mapOf } = studio;
+  const { globe, draw, mapOf, wear } = studio;
   const orbits = new Map();
   function orbit(key, ms) {
     const known = orbits.get(key);
@@ -96,12 +99,13 @@ export function worldLayer(studio) {
       const maps = studio.earthMaps();
       if (maps) globe.earth(f, turned, { ...maps, moon: moonlight(f.ms) });
     } else {
-      const map = mapOf(key),
-        ringMap = key === 'saturn' ? mapOf('ring') : null;
-      if (!map) return;
+      const ringMap = key === 'saturn' ? mapOf('ring') : null,
+        worn = wear(key, f.pixels(ball.radius, len(ball.at)) * f.px.ratio);
+      if (!worn) return;
+      turned.flat = LOOK[key].flat ?? 0;
       const real = radiusOf(key) * f.scale,
         larger = smooth(1.2, 4, ball.radius / real); // drawn as a sign rather than a place, so its night side should show too
-      globe.planet(f, turned, { map, ringMap, ...LOOK[key], glow: 0.0025 + 0.22 * larger });
+      globe.planet(f, turned, { ...worn, ringMap, ...LOOK[key], glow: 0.0015 + 0.22 * larger });
       if (ringMap) globe.rings(f, turned, ringMap);
     }
   }

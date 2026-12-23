@@ -5,7 +5,7 @@ import { SIZES, fetchEarly } from './arrivals.js';
 /** Phones get pictures half the size. */
 export const roomy =
   Math.max(screen.width, screen.height) * (devicePixelRatio || 1) > 2000 && !matchMedia('(pointer: coarse)').matches;
-const wrongSize = roomy ? /-2k/ : /art\/(sky|earth|night)\.webp/,
+const wrongSize = roomy ? /-2k/ : /art\/(sky|earth|night|sea|earth-relief)\.webp/,
   share = fetchEarly(Object.keys(SIZES).filter(url => !wrongSize.test(url)));
 
 const body = document.body,

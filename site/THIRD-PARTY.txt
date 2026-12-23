@@ -112,6 +112,14 @@ SIL Open Font License 1.1, in site/fonts/LICENSE.txt
 
 
 === Pictures of the planets (site/art) ===
-Mercury, Venus, Mars, Jupiter, Saturn and its rings, Uranus, Neptune and the Moon: Solar System Scope, https://www.solarsystemscope.com/textures,
-CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Converted to WebP, and the ring picture was scaled down.
-Earth, Earth at night, Pluto and the Milky Way: NASA, public domain. The Sun: NOAA, public domain.
+Made by tools/make-worlds.py and tools/make-static.py, which recolored, resized and converted them to WebP.
+
+The Moon: color from LROC and heights from LOLA, NASA SVS CGI Moon Kit, https://svs.gsfc.nasa.gov/4720, public domain.
+Pluto: New Horizons, NASA PIA11707, public domain.
+Mars: Solar System Scope, CC BY 4.0, below, in the colors of Celestia's map.
+Venus, Uranus, Neptune, Saturn's rings, Earth's relief and where Earth has water: Solar System Scope, https://www.solarsystemscope.com/textures,
+CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
+Jupiter: NASA/JPL-Caltech/SSI/SwRI/MSSS/ASI/INAF/JIRAM/Björn Jónsson, and Askaniy Anpilogov, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/.
+Saturn: NASA/JPL-Caltech/Björn Jónsson, and Askaniy Anpilogov, CC BY 3.0.
+Mercury, the relief of Mercury and Mars, and the colors of Mars: Celestia, https://github.com/CelestiaProject/CelestiaContent, from USGS maps, GPL-2.0-or-later.
+Earth, Earth at night and the Milky Way: NASA, public domain. The Sun: NOAA, public domain.

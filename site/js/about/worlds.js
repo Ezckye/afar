@@ -102,7 +102,7 @@ export const WORLDS = {
     ],
   },
   neptune: {
-    text: ['The farthest planet, found in 1846 because its pull made Uranus stray from its path. The winds are the fastest of any planet, up to 2,000 km an hour. Its big moon Triton goes around it backwards, so it was probably captured. Only one craft has been there, Voyager 2.'],
+    text: ['The farthest planet, found in 1846 because its pull made Uranus stray from its path. The winds are the fastest of any planet, up to 2,000 km an hour. Its big moon Triton goes around it backwards, so it was probably captured. Only one craft has been there, Voyager 2.', 'The famous pictures show it deep blue, because they were stretched to bring out its clouds. To your eyes it would be about as pale as Uranus.'],
     facts: [
       ['Width', '49,528 km, 4 Earths'],
       ['Day', '16 hours 6 minutes'],
@@ -112,7 +112,7 @@ export const WORLDS = {
     ],
   },
   pluto: {
-    text: ['A dwarf planet smaller than our Moon, with mountains of water ice and a glacier of frozen nitrogen in the shape of a heart. It was found in 1930, and called a planet until 2006. Its biggest moon, Charon, is half as wide as Pluto itself, and the two always show each other the same face.'],
+    text: ['A dwarf planet smaller than our Moon, with mountains of water ice and a glacier of frozen nitrogen in the shape of a heart. It was found in 1930, and called a planet until 2006. Its biggest moon, Charon, is half as wide as Pluto itself, and the two always show each other the same face. The heart is on the side that faces away.'],
     facts: [
       ['Width', '2,377 km, two thirds of the Moon'],
       ['Day', '6 days 9 hours'],

@@ -16,6 +16,7 @@ export function openGL(canvas) {
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.empty = gl.createVertexArray();
   gl.noise = noisePicture(gl);
+  gl.slant = gl.getExtension('EXT_texture_filter_anisotropic'); // keeps pictures sharp where they lean away from us
   return gl;
 }
 
@@ -97,23 +98,29 @@ export function program(gl, vertex, fragment, capture) {
   };
 }
 
-export function texture(gl, source, { wrap = false, mip = true, format } = {}) {
+export function texture(gl, source, options) {
   const t = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, t);
-  fill(gl, t, source, { wrap, mip, format });
+  fill(gl, t, source, options);
   return t;
 }
-export function fill(gl, t, source, { wrap = false, mip = true, format } = {}) {
+export function fill(gl, t, source, { wrap = false, mip = true, gray = false, format } = {}) {
   gl.bindTexture(gl.TEXTURE_2D, t);
   if (source.data) {
     const [internal, f, type] = format;
     gl.texImage2D(gl.TEXTURE_2D, 0, internal, source.width, source.height, 0, f, type, source.data);
-  } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  } else if (gray) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, source); // a quarter of the memory
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
-  if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+  if (!mip) return;
+  gl.generateMipmap(gl.TEXTURE_2D);
+  if (gl.slant) {
+    const { TEXTURE_MAX_ANISOTROPY_EXT: how, MAX_TEXTURE_MAX_ANISOTROPY_EXT: most } = gl.slant;
+    gl.texParameterf(gl.TEXTURE_2D, how, Math.min(8, gl.getParameter(most)));
+  }
 }
 
 export async function picture(url, options) {

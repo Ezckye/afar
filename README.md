@@ -73,6 +73,8 @@ Some parts that were fun to work out:
 
 - **Eruptions.** Each is a cone with a rounded front, slowed or carried by the wind around it. The drag is tuned so that it reaches Earth exactly when NASA's simulation says, or when its shock was really felt.
 - **Signals.** The waves on each line take exactly as long to cross as the real ones: a second from the Moon, a day from Voyager. A dish points at where its craft was when the signal left, and the check above allows for that.
+- **Air.** Earth's blue edge and the orange line of dusk are not painted on. For every pixel the shader adds up how much sunlight the air scatters toward you, blue six times as much as red, and how much it takes away.
+- **True colors.** Most maps of Mars are too orange and most Neptunes too blue. These were matched to how bright each planet is in red, green and blue light.
 - **Sky photographs.** Three surveys and a gamma-ray map, cut into tiles on the HEALPix grid, with the telescope photos laid on top using the coordinates in their records.
 - **What you can see tonight.** A satellite counts only if it is above the horizon, still in sunlight, and your ground is dark.
 
@@ -89,7 +91,7 @@ Some parts that were fun to work out:
 | Sky surveys | DSS, 2MASS, WISE and Fermi, through [CDS Strasbourg](https://cds.unistra.fr/) and Caltech/IPAC |
 | Milky Way | NASA SVS, from ESA Gaia data |
 | Earth and its clouds | NASA GIBS |
-| Planet maps | [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0, and NASA |
+| Planet maps and heights | NASA, USGS, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0, Björn Jónsson and Askaniy Anpilogov, CC BY 3.0. [What came from where](site/THIRD-PARTY.txt) |
 | Stars, constellations, nebulae | [d3-celestial](https://github.com/ofrohn/d3-celestial), checked against SIMBAD |
 | Their distances, kinds and sizes | [HYG](https://www.astronexus.com/projects/hyg) and [OpenNGC](https://github.com/mattiaverga/OpenNGC), CC BY-SA 4.0, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Open Exoplanet Catalogue](https://github.com/OpenExoplanetCatalogue/open_exoplanet_catalogue) |
 | Cities, cloud forecast | Natural Earth, [Open-Meteo](https://open-meteo.com/) |

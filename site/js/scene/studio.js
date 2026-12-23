@@ -10,7 +10,13 @@ import { len, times } from '../math.js';
 import { sunAxes } from '../storm.js';
 import { roomy } from '../opening.js';
 
-const WRAP = { wrap: true };
+const WRAP = { wrap: true },
+  GRAY = { wrap: true, gray: true };
+/** Worlds that also have a large map, and those we have measured heights for. */
+const LARGE = new Set(['moon', 'mars', 'mercury', 'jupiter', 'pluto']),
+  RELIEF = new Set(['moon', 'mars', 'mercury']);
+/** How many large maps to keep at once. They take 40 MB each on the graphics card. */
+const KEEP = 6;
 
 export async function makeStudio(gl) {
   let stale = true;
@@ -21,19 +27,53 @@ export async function makeStudio(gl) {
   };
   const big = roomy && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096,
     size = big ? '' : '-2k';
-  let land, cities, hot, cool;
-  const earthReady = Promise.all([load(`art/earth${size}.webp`, WRAP), load(`art/night${size}.webp`, WRAP)]).then(
-      two => ([land, cities] = two),
-    ),
+  let earthMaps = null,
+    hot,
+    cool;
+  const earthReady = Promise.all([
+      load(`art/earth${size}.webp`, WRAP),
+      load(`art/night${size}.webp`, WRAP),
+      load(`art/sea${size}.webp`, GRAY),
+      load(`art/earth-relief${size}.webp`, GRAY),
+    ]).then(([map, night, sea, relief]) => (earthMaps = { map, night, sea, relief })),
     sunReady = Promise.all([load('art/sun304.webp'), load('art/sun195.webp')]).then(two => ([hot, cool] = two));
   for (const p of [earthReady, sunReady]) p.catch(() => {}); // the opening reports it
   const sky = await load(`art/sky${size}.webp`, WRAP); // enough to begin with
 
-  const maps = {}; // the planets' pictures, loaded when first needed
-  const mapOf = name => {
-    maps[name] ??= { waiting: load(`art/${name}.webp`, WRAP).then(t => (maps[name] = { texture: t })) };
-    return maps[name].texture;
-  };
+  const maps = new Map(); // the planets' pictures, loaded when first needed, most recently used last
+  function mapOf(name, options = WRAP) {
+    let m = maps.get(name);
+    maps.delete(name);
+    if (!m) {
+      m = { texture: null };
+      load(`art/${name}.webp`, options).then(
+        t => (m.texture = t),
+        () => maps.delete(name), // try again next time
+      );
+    }
+    maps.set(name, m);
+    return m.texture;
+  }
+  /** What a world wears when it is this many pixels from its middle to its edge: a small map at first, then a sharper one. */
+  function wear(name, pixels) {
+    const near = big && pixels > 240,
+      large = near && LARGE.has(name) && mapOf(name + '-4k'),
+      map = large || mapOf(name);
+    if (!map) return null;
+    const relief =
+      RELIEF.has(name) && pixels > 40
+        ? (near && mapOf(name + '-relief-4k', GRAY)) || mapOf(name + '-relief', GRAY)
+        : null;
+    if (near) forget();
+    return { map, relief };
+  }
+  function forget() {
+    const large = [...maps].filter(([name, m]) => name.endsWith('-4k') && m.texture);
+    for (const [name, m] of large.slice(0, Math.max(0, large.length - KEEP))) {
+      gl.deleteTexture(m.texture);
+      maps.delete(name);
+    }
+  }
   let clouds = null,
     sunTaken = Date.now(),
     sunLook = 0.305, // the Sun's radius, as a share of the width of its photograph
@@ -55,10 +95,11 @@ export async function makeStudio(gl) {
     flow: flows(gl),
     draw: marks(gl),
     mapOf,
+    wear,
     earthReady,
     sunReady,
     /** Null until they have arrived. */
-    earthMaps: () => (land ? { map: land, night: cities, clouds } : null),
+    earthMaps: () => (earthMaps ? { ...earthMaps, clouds } : null),
     sunMaps: () => (hot ? { hot, cool, look: sunLook, face: faceOfSun() } : null),
     touch() {
       stale = true;
