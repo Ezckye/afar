@@ -2,14 +2,17 @@
 // moon. When and how close is from JPL's list of close approaches, and the way they take past us from its Horizons service.
 import { get, save, sleep } from '../lib.mjs';
 import { DAY } from '../../site/js/astro.js';
-import { EACH, LUNAR, below, closest, closestToMoon, placeAt } from '../../site/js/passes.js';
+import { EACH, LUNAR, below, closest, closestToMoon, placeAt, spanOf } from '../../site/js/passes.js';
 
 const LIST = 'https://ssd-api.jpl.nasa.gov/cad.api',
   PATHS = 'https://ssd.jpl.nasa.gov/api/horizons.api',
+  // Everything near the Earth that has been followed for less than two months, with the first night on which it was seen.
+  FRESH =
+    'https://ssd-api.jpl.nasa.gov/sbdb_query.api?fields=pdes,first_obs&sb-group=neo&sb-cdata=' + encodeURIComponent('{"AND":["data_arc|LT|61"]}'),
   AU = 149597870.7;
 
 /** How many days back and ahead we look, and how far away a pass still counts, in times the Moon's distance. */
-const BACK = 8,
+const BACK = 30,
   AHEAD = 60,
   WITHIN = 10;
 
@@ -183,7 +186,7 @@ async function withPath(pass, { step, also = [], maxAge }) {
 function tell(p, more = '') {
   const c = closest(p);
   console.log(
-    `  ${new Date(p.at).toISOString().slice(0, 16)}  ${p.name || p.first}: ${(p.km / LUNAR).toFixed(2)} times the Moon, ${p.v} km/s, H ${p.h}, ${p.path.length / EACH} points, ${Math.round(c.km - p.km)} km and ${Math.round((c.at - p.at) / 1000)} s off${p.moon ? `, ${p.moon.km} km from the Moon` : ''}${more}`,
+    `  ${new Date(p.at).toISOString().slice(0, 16)}  ${p.name || p.first}: ${(p.km / LUNAR).toFixed(2)} times the Moon, ${p.v} km/s, H ${p.h}, ${p.path.length / EACH} points, ${Math.round(c.km - p.km)} km and ${Math.round((c.at - p.at) / 1000)} s off${p.moon ? `, ${p.moon.km} km from the Moon` : ''}${p.seen ? `, first seen ${p.seen}` : ''}${more}`,
   );
 }
 
@@ -193,9 +196,13 @@ async function lately(now) {
   const day = ms => new Date(ms).toISOString().slice(0, 10),
     all = await list({ 'date-min': day(now - BACK * DAY), 'date-max': day(now + AHEAD * DAY), 'dist-max': `${WITHIN}LD`, sort: 'date' }),
     out = [];
+  const seen = await get(FRESH, { as: 'json', maxAge: 4 }).then(
+    r => new Map(r.data),
+    e => (console.warn(`  first seen: ${e.message}`), new Map()),
+  );
   for (const pass of all) {
     try {
-      const p = await withPath(pass, { step: 0.5, maxAge: 24 * 9 });
+      const p = await withPath({ ...pass, seen: seen.get(pass.des) ?? null }, { step: 0.5, maxAge: 24 * 9 });
       tell(p);
       out.push(p);
     } catch (e) {
@@ -237,7 +244,7 @@ async function hits() {
         rows = await states(des, falls, RARELY),
         rough = { at, path: packed(rows, at) };
       // Cut it off where it comes down.
-      let [a, b] = [at - 36e5, rows.at(-1)[0]];
+      let [a, b] = [at - 36e5, spanOf(rough)[1]];
       const up = ms => below(placeAt(rough, ms), ms).up;
       if (up(b) < AIR)
         while (b - a > 50) {
