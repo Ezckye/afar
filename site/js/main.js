@@ -111,7 +111,9 @@ function keepClear() {
       [card.left - 6, card.top, card.right, card.bottom],
       [0, -h, w, small ? 92 : 62],
       [0, h - 78, w, h * 2],
-    ];
+    ],
+    keep = $('#keep').getBoundingClientRect();
+  boxes.push([keep.left, keep.top, keep.right, keep.bottom]);
   if (says.textContent && !(small && $('#card').classList.contains('open'))) {
     const s = says.getBoundingClientRect();
     boxes.push([s.left, s.top, s.right, s.bottom]);

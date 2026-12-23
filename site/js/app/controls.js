@@ -21,6 +21,7 @@ import { spotFor, starName } from './spots.js';
 import { findLandmark } from './landmarks.js';
 import { askClouds } from './tonight.js';
 import { openSearch } from './search.js';
+import { keepPicture } from './keep.js';
 import { sendHello, copyLink, updateAddress } from './share.js';
 import { watchEclipse, standAtHome, standInCity, standDeepest, playAgain } from './eclipse.js';
 import { watchSunup, upClose } from './beside.js';
@@ -52,6 +53,7 @@ const DO = {
   },
   find: openSearch,
   real: () => $('#real').showModal(),
+  keep: keepPicture,
   grip: () => openCard(!$('#card').classList.contains('open')),
   back,
   // time
@@ -373,7 +375,7 @@ addEventListener('keydown', e => {
   else if (e.key === '/') {
     e.preventDefault();
     openSearch();
-  } else if (e.key === 'Escape' && state.pick) back();
+  } else if (e.key === 's') keepPicture(); else if (e.key === 'Escape' && state.pick) back();
 });
 for (const d of document.querySelectorAll('dialog'))
   d.addEventListener('click', e => e.target === d && d.close());

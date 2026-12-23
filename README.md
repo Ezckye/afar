@@ -28,6 +28,8 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Go to a place.** About 6,000 craters, seas, mountains and valleys have their names on the ground, and so do 39 landing sites, from Luna 2 to Athena. Open one to read what it is, what is nearby and how high the Sun stands there. Then watch it rise.
 
+**Keep it.** The camera in the corner saves what you see as a picture, up to 3,840 pixels wide.
+
 **Press anything.** All 17,000 satellites, 26,000 stars, 88 constellations and 670 nebulae, clusters and galaxies have a short description: what it is, how far, and what was happening on Earth when its light set out.
 
 ## How right is it?

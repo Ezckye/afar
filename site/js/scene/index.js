@@ -248,6 +248,28 @@ export async function createScene(canvas) {
       px.ratio = ratio;
       studio.touch();
     },
+    /** One frame without the page around it, as large as asked for: a canvas of its own. The picture on the page stays as it was. */
+    photograph(ms, seconds, longest) {
+      const { cover } = scene,
+        was = { ...px },
+        size = (w, h, ratio) => {
+          canvas.width = w;
+          canvas.height = h;
+          Object.assign(px, { w: gl.drawingBufferWidth, h: gl.drawingBufferHeight, ratio });
+        },
+        { clientWidth: w, clientHeight: h } = canvas,
+        ratio = Math.min(longest, ...gl.getParameter(gl.MAX_VIEWPORT_DIMS)) / Math.max(w, h),
+        copy = document.createElement('canvas');
+      size(Math.round(w * ratio), Math.round(h * ratio), ratio);
+      scene.cover = { right: 0, bottom: 0 }; // there is no card in the way
+      render(ms, 0, seconds);
+      Object.assign(copy, { width: px.w, height: px.h });
+      copy.getContext('2d').drawImage(canvas, 0, 0);
+      scene.cover = cover;
+      size(was.w, was.h, was.ratio);
+      render(ms, 0, seconds);
+      return copy;
+    },
     /** Draw less if the computer is struggling, a step at a time. `gap` is the time since the last frame. */
     pace(gap) {
       strain = strain * 0.92 + gap * 0.08;
