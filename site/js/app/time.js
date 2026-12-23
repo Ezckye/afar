@@ -17,6 +17,8 @@ export const time = {
   borrowed: false,
   /** Instead of a steady rate: how fast to go at each moment. */
   pace: null,
+  /** Playing in the past. When it catches up with the present, it stays there. */
+  behind: false,
 };
 /** Times written the way people in the chosen place write them. */
 export let clock = clockIn();
@@ -44,8 +46,10 @@ export function showSpeeds() {
   $('.now').hidden = ages ? !state.years : time.live;
 }
 
+/** Whoever sets out from the present means to go on, also if the last picture is a moment old. So less than two seconds away doesn't count. */
+const lags = (ms, rate) => Date.now() - ms > 2000 * rate;
 export function setTime(ms, rate = time.rate, until = null, borrowed = false, pace = null) {
-  Object.assign(time, { ms, rate, until, borrowed, pace, live: false });
+  Object.assign(time, { ms, rate, until, borrowed, pace, live: false, behind: lags(ms, rate) });
   showSpeeds();
 }
 export function goLive() {
@@ -53,7 +57,7 @@ export function goLive() {
   showSpeeds();
 }
 export function setRate(rate) {
-  Object.assign(time, { rate, until: null, borrowed: false, pace: null });
+  Object.assign(time, { rate, until: null, borrowed: false, pace: null, behind: lags(time.ms, rate) });
   time.live = rate === 1 && Math.abs(time.ms - Date.now()) < 5e3;
   showSpeeds();
 }
@@ -67,8 +71,7 @@ export function tick(dt, end) {
   if (time.pace && time.rate) time.rate = time.pace(time.ms);
   const step = dt * 1000 * time.rate;
   time.ms += step;
-  // Playing forward through the present: stay there.
-  if (time.rate > 1 && !state.replay && !time.until && Math.abs(time.ms - Date.now()) < step * 1.5) goLive();
+  if (time.behind && time.rate > 1 && !state.replay && !time.until && time.ms >= Date.now()) goLive();
   const stop = time.until ?? end;
   if (time.ms > stop && time.ms - step <= stop && step > 0) {
     time.ms = stop;
