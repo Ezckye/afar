@@ -1,0 +1,63 @@
+// What the page knows right now. Everything that shows something reads from here.
+export const state = {
+  /** 'overhead' (Earth from space), 'ground' (your own sky), 'out' (the solar system) or 'sky' (deep space). */
+  view: 'overhead',
+  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { hello } or null. */
+  pick: null,
+  place: null,
+  /** Everything loaded from data/. */
+  data: {},
+  /** The latest from each live feed. */
+  live: { wind: null, kp: null, scales: null, aurora: null, flares: null, clouds: null },
+  /** Feeds that are not answering. */
+  down: new Set(),
+  storms: [],
+  /** Chances to see a satellite with your own eyes, soonest first. Null while they are being worked out. */
+  passes: null,
+  /** The pass being shown from the ground. */
+  pass: null,
+  /** Set while replaying May 2024. */
+  replay: null,
+  trueDistances: false,
+  photosShown: 6,
+};
+
+export let scene = null;
+export const setScene = s => {
+  scene = s;
+};
+
+const listeners = new Set();
+export const onChange = f => listeners.add(f);
+/** Something changed, so the words should too. `fresh` starts the card again from its top. */
+export const changed = (fresh = false) => listeners.forEach(f => f(fresh));
+
+/** Remembered in this browser only. */
+export const store = {
+  get(key) {
+    try {
+      return JSON.parse(localStorage.getItem('afar:' + key));
+    } catch {
+      return null;
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem('afar:' + key, JSON.stringify(value));
+    } catch {
+      // A private window. Nothing is lost but the convenience.
+    }
+  },
+};
+
+export const $ = (selector, root = document) => root.querySelector(selector);
+export const narrow = () => innerWidth <= 760; // as in style.css
+
+let hide;
+export function toast(text) {
+  const box = $('#toast');
+  box.textContent = text;
+  box.classList.add('show');
+  clearTimeout(hide);
+  hide = setTimeout(() => box.classList.remove('show'), 2800);
+}

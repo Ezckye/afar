@@ -1,0 +1,301 @@
+// Everything you can press, drag, pinch, scroll or type.
+import { state, scene, changed, toast, $ } from './state.js';
+import { time, setTime, setRate, goLive, showSpeeds } from './time.js';
+import {
+  choose,
+  go,
+  back,
+  openCard,
+  limits,
+  setPlace,
+  lookUp,
+  watchPass,
+  watchWanderer,
+  lookWithWebb,
+  findInSky,
+} from './navigate.js';
+import { askClouds } from './tonight.js';
+import { openSearch } from './search.js';
+import { sendHello, copyLink } from './share.js';
+import { startReplay, endReplay } from './replay.js';
+import { togglePhone, letGo, nudge } from './phone.js';
+import { forget } from './cards/index.js';
+import { newPhotos } from './cards/views.js';
+import * as places from '../place.js';
+import { clamp, fromSky } from '../math.js';
+import { esc, tidyTarget } from '../words.js';
+
+const view = $('#view');
+const zoomTo = (next, seconds) => scene.camera.go(next, { seconds: scene.calm ? 0 : seconds, ms: time.ms });
+const photo = (tel, id) => state.data.photos.photos.find(p => p.tel === tel && p.id === id);
+
+/** What each button does. Buttons say so in data-do, as "what:with". */
+const DO = {
+  view(name) {
+    endReplay();
+    letGo();
+    go(name);
+  },
+  home() {
+    endReplay();
+    goLive();
+    go('overhead');
+  },
+  find: openSearch,
+  real: () => $('#real').showModal(),
+  grip: () => openCard(!$('#card').classList.contains('open')),
+  back,
+  // time
+  rate: r => setRate(+r),
+  now() {
+    endReplay();
+    state.pass = scene.land.pass = null;
+    goLive();
+    changed();
+  },
+  at: ms => setTime(+ms, 1),
+  play: ms => setTime(+ms, 21600),
+  replay: startReplay,
+  // things
+  craft: key => choose({ craft: key }),
+  world: key => choose({ world: key }),
+  storm: (...id) => choose({ storm: id.join(':') }),
+  photo: (tel, id) => choose({ photo: photo(tel, id) }),
+  lucky() {
+    const list = newPhotos().filter(
+      p => p.sw > 0.012 && !/chart|graph|spectr|illustration|compass|annotated|detail/i.test(p.title),
+    );
+    if (list.length) choose({ photo: list[Math.floor(Math.random() * list.length)] });
+  },
+  more() {
+    state.photosShown += 12;
+    changed();
+  },
+  wider: () => zoomTo({ fov: clamp(scene.camera.view.fov * 9, 1, 60) }, 2),
+  webb: lookWithWebb,
+  hubble(i) {
+    const h = state.data.telescopes.hubble[i];
+    choose({
+      spot: {
+        ra: h.ra,
+        dec: h.dec,
+        dir: fromSky(h.ra, h.dec),
+        name: tidyTarget(h.target),
+        what: `Hubble looked here lately, for “${h.study}”.`,
+        fov: 0.3,
+      },
+    });
+  },
+  insky: findInSky,
+  // your sky
+  ground: lookUp,
+  space() {
+    letGo();
+    if (!time.live) goLive();
+    go('overhead');
+  },
+  pass: i => watchPass(state.passes[i]),
+  satpass(i) {
+    const { sat } = state.pick;
+    watchPass({ ...state.satPasses.list[i], name: scene.satellites.nameOf(sat), i: sat });
+  },
+  again: () => watchPass(state.pass),
+  wanderer: watchWanderer,
+  phone: togglePhone,
+  clouds: askClouds,
+  place() {
+    state.editingPlace = !state.editingPlace;
+    changed();
+    $('#where')?.focus();
+  },
+  city: i => setPlace(places.fromRow(state.data.places[i])),
+  locate() {
+    navigator.geolocation?.getCurrentPosition(
+      p => setPlace(places.nearest(state.data.places, p.coords.latitude, p.coords.longitude)),
+      () => toast('Your browser didn’t share a location. Type a city instead.'),
+      { maximumAge: 6e5, timeout: 12e3 },
+    );
+  },
+  // hello
+  write(key) {
+    state.writingTo = key;
+    changed();
+    $('[data-hello] input')?.focus();
+  },
+  send: sendHello,
+  copy: copyLink,
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-do]');
+  if (!b) return;
+  if (b.tagName === 'A') e.preventDefault();
+  const [what, ...rest] = b.dataset.do.split(':');
+  DO[what]?.(...rest);
+});
+document.addEventListener('submit', e => {
+  if (!e.target.matches('[data-hello]')) return;
+  e.preventDefault();
+  sendHello();
+});
+document.addEventListener('input', e => {
+  const { dataset, id, value, checked } = e.target;
+  if (id === 'where') {
+    const { places: all } = state.data;
+    $('.choices').innerHTML = places
+      .search(all, value)
+      .map(
+        p =>
+          `<button data-do="city:${all.indexOf(p)}">${esc(p[0])}<span class="soft">, ${esc(p[1] && p[1] !== p[0] ? p[1] + ', ' : '')}${esc(p[2])}</span></button>`,
+      )
+      .join('');
+    return;
+  }
+  if (dataset.kind) scene.satellites.shown[dataset.kind] = checked ? 1 : 0;
+  else if (dataset.survey) {
+    scene.sky.survey = dataset.survey;
+    if (scene.camera.view.mode === 'sky' && scene.camera.view.fov > 26) zoomTo({ fov: 14 }, 1.6); // close enough to see it
+  } else if ('lines' in dataset) scene.sky.lines = checked;
+  else if ('faint' in dataset) scene.satellites.faint = checked;
+  else if (dataset.true) {
+    state.trueDistances = dataset.true === '1';
+    zoomTo({ k: state.trueDistances ? 1 : 0.42 }, 3);
+  } else return;
+  scene.touch();
+  forget();
+});
+
+/** What a name on the picture does when pressed. */
+export function pressLabel(act) {
+  if (!act) return;
+  if (act.sky) zoomTo({ mode: 'sky', ...act.sky, fov: Math.min(scene.camera.view.fov, 20) }, 2);
+  else if (act.antennas) go('out');
+  else if (act.ground) lookUp();
+  else if (act.aim) lookWithWebb();
+  else if (act.inSky) state.view === 'ground' ? watchWanderer(act.inSky) : findInSky(act.inSky);
+  else if (act.hello) {
+    state.pick = { hello: true };
+    changed(true);
+  } else choose(act);
+}
+
+// --- On the picture itself ----------------------------------------------------------------------------------------------
+const fingers = new Map();
+let spread = 0, // between two fingers
+  travelled = 0;
+export const held = () => fingers.size > 0;
+/** Set by the opening, which any touch cuts short. */
+export const onFirstTouch = { run() {} };
+
+view.addEventListener('pointerdown', e => {
+  view.setPointerCapture(e.pointerId);
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  travelled = 0;
+  scene.camera.still();
+  view.classList.add('held');
+  onFirstTouch.run();
+});
+view.addEventListener('pointermove', e => {
+  const f = fingers.get(e.pointerId);
+  if (!f) {
+    if (e.pointerType === 'mouse') hover = [e.offsetX, e.offsetY];
+    return;
+  }
+  const dx = e.clientX - f[0],
+    dy = e.clientY - f[1];
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  travelled += Math.abs(dx) + Math.abs(dy);
+  if (fingers.size === 1) {
+    if (state.holding) nudge((-dx * scene.camera.view.fov) / view.clientHeight);
+    else scene.camera.drag(dx, dy, view.clientHeight);
+  } else {
+    const [a, b] = [...fingers.values()],
+      now = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (spread) scene.camera.zoom(spread / now, limits());
+    spread = now;
+  }
+  scene.touch();
+});
+function lift(e) {
+  const tapped = e.type === 'pointerup' && fingers.size === 1 && travelled < 7;
+  fingers.delete(e.pointerId);
+  spread = 0;
+  if (!fingers.size) view.classList.remove('held');
+  if (!tapped) return;
+  const found = scene.pick(e.offsetX, e.offsetY, e.pointerType === 'mouse' ? 12 : 22);
+  if (found) choose(found);
+}
+view.addEventListener('pointerup', lift);
+view.addEventListener('pointercancel', lift);
+view.addEventListener('pointerleave', () => {
+  hover = null;
+});
+
+/** Name whatever the mouse is resting on. Called once a frame. */
+let hover = null,
+  named = null;
+export function nameHovered(labels) {
+  if (!hover || held()) return;
+  const [x, y] = hover;
+  named = scene.pick(x, y, 9);
+  view.classList.toggle('over', !!named);
+  if (named?.sat === undefined || labels.some(l => l.id === 'sat' + named.sat)) return;
+  labels.push({
+    id: 'hover',
+    x,
+    y,
+    text: scene.satellites.nameOf(named.sat),
+    kind: 'sat',
+    rank: 40,
+    fade: 1,
+    act: named,
+  });
+}
+
+/** Where the mouse is, measured from the middle of the picture. */
+const fromMiddle = e => ({
+  x: e.offsetX - scene.last.centre[0],
+  y: e.offsetY - scene.last.centre[1],
+  h: view.clientHeight,
+});
+view.addEventListener(
+  'wheel',
+  e => {
+    e.preventDefault();
+    const turn = clamp(e.deltaY * (e.deltaMode ? 24 : 1), -140, 140) * (e.ctrlKey ? 0.009 : 0.0017);
+    scene.camera.zoom(Math.exp(turn), limits(), fromMiddle(e));
+    scene.touch();
+  },
+  { passive: false },
+);
+view.addEventListener('dblclick', e => {
+  if (scene.camera.view.mode !== 'sky') return;
+  scene.camera.zoom(0.4, limits(), fromMiddle(e));
+  scene.touch();
+});
+view.addEventListener('keydown', e => {
+  const far = e.shiftKey ? 60 : 24,
+    move = { ArrowLeft: [far, 0], ArrowRight: [-far, 0], ArrowUp: [0, far], ArrowDown: [0, -far] }[e.key];
+  if (move) {
+    scene.camera.drag(...move, view.clientHeight);
+    scene.camera.still();
+  } else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
+  else if (e.key === '-') scene.camera.zoom(1.25, limits());
+  else if (e.key === ' ') {
+    time.live = false;
+    time.rate = time.rate ? 0 : 1;
+    showSpeeds();
+  } else return;
+  e.preventDefault();
+  scene.touch();
+});
+addEventListener('keydown', e => {
+  if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey || $('dialog[open]')) return;
+  const name = { 1: 'overhead', 2: 'out', 3: 'sky' }[e.key];
+  if (name) DO.view(name);
+  else if (e.key === '/') {
+    e.preventDefault();
+    openSearch();
+  } else if (e.key === 'Escape' && state.pick) back();
+});
+for (const d of document.querySelectorAll('dialog'))
+  d.addEventListener('click', e => e.target === d && d.close());

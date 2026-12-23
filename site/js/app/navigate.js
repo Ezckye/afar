@@ -1,0 +1,374 @@
+// Moving around: which view we are in, what is chosen, and the flights between them.
+import { state, scene, changed, narrow, $ } from './state.js';
+import { time, clock, setTime, goLive, setZone, showSpeeds, MIN, DAY } from './time.js';
+import { SUN_R, MOON_R, PLANETS, planet, earth, moon, lookToward } from '../astro.js';
+import { RAD, DEG, sub, mul, add, len, unit, cross, clamp, fromSky, toSky } from '../math.js';
+import { anglesOf, standing, UPS } from '../camera.js';
+import { webbAt, spotOf, subjectOf } from './webb.js';
+import { planPasses, passesOf, askClouds, darkHours, isDark, wanderers } from './tonight.js';
+import { findJourney } from './journeys.js';
+import { updateAddress } from './share.js';
+import { store } from './state.js';
+import { tidyTarget } from '../words.js';
+
+const seconds = s => (scene.calm ? 0 : s);
+const fly = (view, s = 3) => scene.camera.go(view, { seconds: seconds(s), ms: time.ms });
+const squeeze = () => (state.trueDistances ? 1 : 0.42);
+const sunward = (key, ms) =>
+  unit(key === 'sun' ? earth(ms) : mul(key === 'moon' ? moon(ms) : planet(key, ms), -1));
+
+/** Where each view starts. */
+const HOME = {
+  overhead() {
+    // Start over the visitor's place, turned a little toward the Sun so that some daylight shows.
+    const { lon } = anglesOf(UPS.earth, standing(state.place, time.ms).up),
+      noon = anglesOf(UPS.earth, sunward('earth', time.ms)).lon,
+      turn = clamp((((noon - lon + 540) % 360) - 180) * 0.3, -28, 28);
+    return {
+      mode: 'world',
+      focus: 'earth',
+      up: 'earth',
+      dist: narrow() ? 47000 : 24500,
+      lon: lon + turn,
+      lat: clamp(state.place.lat * 0.5 + 4, -34, 38),
+      fov: 42,
+      k: 0.42,
+      aside: 0.92,
+      roll: narrow() ? 0 : -14,
+    };
+  },
+  ground: () => ({ mode: 'ground', ...bestDirection() }),
+  out() {
+    const { lon } = anglesOf(UPS.sun, unit(earth(time.ms)));
+    return {
+      mode: 'world',
+      focus: 'sun',
+      up: 'sun',
+      dist: narrow() ? 1.15e9 : 6.9e8,
+      lon: lon + 62,
+      lat: 34,
+      fov: 42,
+      k: squeeze(),
+      aside: 1,
+      roll: narrow() ? -8 : -13,
+    };
+  },
+  sky() {
+    const visit = webbAt(Date.now()),
+      spot = visit && spotOf(visit);
+    return { mode: 'sky', ...(spot ?? { ra: 84, dec: 2 }), fov: 58 };
+  },
+};
+export const startOf = view => HOME[view]();
+
+/** Face whatever is brightest and up. Failing that, face the middle of the sky's daily path. */
+function bestDirection() {
+  const up = ['moon', 'venus', 'jupiter', 'mars', 'saturn']
+    .map(key =>
+      lookToward(
+        state.place,
+        unit(sub(key === 'moon' ? moon(time.ms) : planet(key, time.ms), earth(time.ms))),
+        time.ms,
+      ),
+    )
+    .find(look => look.el > 8);
+  return { az: up?.az ?? (state.place.lat < 0 ? 0 : 180), ...frameFor(up?.el ?? 40) };
+}
+
+/** Change view without moving the camera or closing the card. */
+function setView(view) {
+  state.view = view;
+  document.body.dataset.view = view;
+  const tab = view === 'ground' ? 'overhead' : view;
+  for (const b of document.querySelectorAll('nav button'))
+    b.toggleAttribute('aria-current', b.dataset.do === `view:${tab}`);
+  if (view !== 'ground') state.pass = scene.land.pass = null;
+  if (view !== 'out') {
+    if (time.rate > 3600) time.rate = 3600;
+    if (Math.abs(time.ms - Date.now()) > 9 * DAY) goLive();
+  }
+  showSpeeds();
+}
+export function go(view) {
+  const same = state.view === view;
+  if (state.pass) goLive(); // we were watching a pass that hasn't happened yet
+  if (narrow()) openCard(false);
+  choose(null, { quiet: true });
+  setView(view);
+  fly(HOME[view](), same ? 1.6 : 3);
+  changed(true);
+  updateAddress();
+}
+
+/** The views each kind of thing can be shown in. The first is where to go if we are somewhere else. */
+const BELONGS = {
+  sat: () => ['overhead', 'ground'],
+  craft: () => ['out'],
+  storm: () => ['out'],
+  hello: () => ['out'],
+  photo: () => ['sky'],
+  spot: () => ['sky'],
+  world: key => (key === 'earth' || key === 'moon' ? ['out', 'overhead'] : ['out']),
+};
+const ARRIVE = {
+  sat(i) {
+    scene.satellites.choose(i, time.ms);
+    state.satPasses = null;
+    passesOf(i).then(p => {
+      state.satPasses = p;
+      changed();
+    });
+    if (state.view === 'overhead') followSatellite(i);
+  },
+  craft: flyToCraft,
+  world: flyToWorld,
+  storm(_, moved) {
+    const { focus, dist } = scene.camera.view;
+    if (moved || focus !== 'sun' || dist < 2e8) fly(HOME.out()); // stand back far enough to see it
+  },
+  photo(p) {
+    if (!p.dir) return;
+    const view = $('#view'),
+      wide = (p.sw * 1.5) / (view.clientWidth / view.clientHeight),
+      fov = clamp(Math.max(p.sh * 1.5, wide * (narrow() ? 1 : 1.25)), 0.006, 60);
+    fly({ mode: 'sky', ...toSky(p.dir), fov }, 5);
+  },
+  spot: s => fly({ mode: 'sky', ra: s.ra, dec: s.dec, fov: s.fov ?? 1.2 }, 4.4),
+};
+
+/** Open something, and go and look at it. `null` closes the card. */
+export function choose(pick, { move = true, quiet = false } = {}) {
+  const [kind, value] = pick ? Object.entries(pick)[0] : [];
+  let moved = false;
+  if (kind && !BELONGS[kind](value).includes(state.view)) {
+    setView(BELONGS[kind](value)[0]);
+    moved = true;
+  }
+  state.pick = pick;
+  scene.chosen =
+    !pick || kind === 'world' || kind === 'spot'
+      ? null
+      : kind === 'storm'
+        ? { storm: scene.weather.storms.find(s => s.id === value) }
+        : { [kind]: value };
+  scene.signals.journey = null;
+  if (kind === 'craft') findJourney(value);
+  if (move) ARRIVE[kind]?.(value, moved);
+  scene.touch();
+  if (quiet) return;
+  changed(true);
+  updateAddress();
+  if (pick) openCard();
+}
+export function openCard(open = true) {
+  $('#card').classList.toggle('open', open);
+  $('#card .grip').setAttribute('aria-expanded', open);
+}
+/** Close whatever is open and step back to where the view starts. */
+export function back() {
+  const was = state.pick;
+  if (was?.hello) scene.signals.hello = null;
+  choose(null);
+  if (was && !was.photo && !was.spot && !was.storm && state.view !== 'ground') fly(HOME[state.view](), 2);
+}
+
+function flyToWorld(key) {
+  const home = key === 'earth' || key === 'moon',
+    r = key === 'sun' ? SUN_R : key === 'moon' ? MOON_R : PLANETS[key].r,
+    up = home ? 'earth' : 'sun',
+    a = anglesOf(UPS[up], sunward(key, time.ms)),
+    far = (key === 'saturn' ? 7.4 : 4.3) * (narrow() ? 1.5 : 1);
+  fly(
+    {
+      mode: 'world',
+      focus: key,
+      up,
+      dist: r * far,
+      lon: a.lon + (key === 'sun' ? 0 : 38),
+      lat: clamp(a.lat + 9, -60, 60),
+      fov: 42,
+      k: home ? 0.42 : squeeze(),
+      aside: 1,
+      roll: -12,
+    },
+    3.6,
+  );
+}
+/** Stand so that Earth, the craft and the signal between them are all in view. */
+function flyToCraft(key) {
+  const c = scene.signals.fleet.byKey.get(key);
+  if (!scene.signals.at(c, time.ms)) return;
+  const k = squeeze(),
+    home = earth(time.ms),
+    at = scene.where(key, time.ms, k);
+  if (c.around === 'earth' || c.at === 'moon' || c.aim) {
+    const v = sub(at, home),
+      beside = unit(add(cross(unit(v), UPS.earth), mul(UPS.earth, 0.5)));
+    fly({
+      mode: 'world',
+      focus: 'half:' + key, // halfway there
+      up: 'earth',
+      dist: clamp(len(v) * 2.1, 9e5, 1e7) * (narrow() ? 2 : 1),
+      ...anglesOf(UPS.earth, beside),
+      fov: 42,
+      aside: 1,
+      roll: 0,
+    });
+    return;
+  }
+  const { lon } = anglesOf(UPS.sun, unit(at));
+  fly({
+    ...HOME.out(),
+    dist: clamp(Math.max(len(at), len(home)) * 2.75, 4.2e8, 6e10) * (narrow() ? 2.2 : 1),
+    lon: lon + 74,
+    aside: 1,
+    roll: 0,
+  });
+}
+function followSatellite(i) {
+  const perDay = state.data.satellites.n[i],
+    size = (398600.4418 / ((perDay * 2 * Math.PI) / 86400) ** 2) ** (1 / 3), // Kepler's third law
+    { lon, lat } = anglesOf(UPS.earth, standing(state.place, time.ms).up),
+    p = scene.satellites.at(i, time.ms),
+    g = p ? anglesOf(UPS.earth, unit(p)) : { lon, lat };
+  fly(
+    {
+      mode: 'world',
+      focus: 'earth',
+      up: 'earth',
+      dist: clamp(size * 3.6, 25500, 1.9e5) * (narrow() ? 1.7 : 1),
+      lon: g.lon + 18,
+      lat: clamp(g.lat + 12, -50, 50),
+      fov: 42,
+      aside: 1,
+      roll: 0,
+    },
+    2.6,
+  );
+}
+
+// --- Your own sky -------------------------------------------------------------------------------------------------------
+
+/** Come down to your place and look up. By day, skip ahead to when it gets dark. */
+export function lookUp() {
+  if (!isDark()) {
+    const night = darkHours(Math.max(time.ms, Date.now()));
+    if (night) setTime(night.start + 25 * MIN, 1);
+  }
+  go('ground');
+}
+/** Watch a pass from the ground, a minute every second. */
+export function watchPass(pass) {
+  if (!pass) return;
+  const { start, top, end, fades } = pass;
+  if (state.pick) choose(null, { quiet: true });
+  if (narrow()) openCard(false); // clear the view
+  setTime(start.ms - 25e3, 60, end.ms + 12e3);
+  setView('ground');
+  state.pass = { ...pass, followed: true };
+  scene.land.pass = {
+    i: pass.i,
+    path: pass.path,
+    marks: [
+      { ...toMark(start), text: clock.time(start.ms) },
+      { ...toMark(top), text: `Highest at ${clock.time(top.ms)}` },
+      { ...toMark(end), text: fades ? `Fades at ${clock.time(end.ms)}` : clock.time(end.ms) },
+    ],
+  };
+  const spread = ((end.az - start.az + 540) % 360) - 180,
+    az = narrow() ? start.az : (start.az + spread * (top.el > 60 ? 0.3 : 0.5) + 360) % 360;
+  fly({ mode: 'ground', az, ...frameFor(top.el) }, 3);
+  changed(true);
+  updateAddress();
+}
+/** A narrow screen can't hold a whole pass, so turn with the satellite until someone drags the view. */
+export function turnWithPass(held) {
+  const { pass } = state;
+  if (!pass?.followed || !narrow() || state.holding || scene.camera.flying) return;
+  if (held) pass.followed = false;
+  const next = pass.path.find(([ms]) => ms >= time.ms);
+  if (!next) return;
+  const { az } = scene.camera.view,
+    turn = ((next[1] - az + 540) % 360) - 180;
+  scene.camera.go({ az: (az + turn * 0.05 + 360) % 360 }, { seconds: 0, ms: time.ms });
+}
+/** How to stand so that both the horizon and something at this height fit in the picture. */
+function frameFor(height) {
+  const alt = clamp(height * 0.47, 13, 38),
+    up = Math.tan(Math.max(4, height - alt) * RAD) / 0.82,
+    down = Math.tan(alt * RAD) / 0.6;
+  return { alt, fov: clamp(2 * Math.atan(Math.max(up, down)) * DEG, 56, 90) };
+}
+const toMark = p => ({ az: p.az, alt: p.el });
+/** Turn to a planet or the Moon when it is highest tonight. */
+export function watchWanderer(key) {
+  const w = wanderers(darkHours()).find(w => w.key === key);
+  if (!w) return;
+  state.pass = scene.land.pass = null;
+  setTime(w.best.ms, 1);
+  setView('ground');
+  scene.chosen = { inSky: key };
+  fly({ mode: 'ground', az: w.best.az, ...frameFor(w.best.el) }, 2.4);
+  changed(true);
+}
+
+// --- Places in the sky --------------------------------------------------------------------------------------------------
+
+/** Go and look at whatever Webb is looking at. */
+export function lookWithWebb() {
+  const visit = webbAt(time.ms),
+    spot = visit && spotOf(visit);
+  if (!spot) return;
+  choose({
+    spot: {
+      ...spot,
+      dir: fromSky(spot.ra, spot.dec),
+      name: visit.moving ? subjectOf(visit) : tidyTarget(visit.target),
+      what: `Webb’s target: ${subjectOf(visit)}.`,
+      fov: visit.moving ? 8 : 0.35,
+    },
+  });
+}
+/** Zoom in on a planet or the Moon where it really is among the stars. */
+export function findInSky(key) {
+  const ms = time.ms,
+    v = sub(key === 'moon' ? moon(ms) : key === 'sun' ? [0, 0, 0] : planet(key, ms), earth(ms)),
+    r = key === 'moon' ? MOON_R : key === 'sun' ? SUN_R : PLANETS[key].r,
+    wide = (r / len(v)) * DEG;
+  choose({
+    spot: {
+      ...toSky(v),
+      dir: unit(v),
+      key,
+      name: key === 'moon' ? 'The Moon' : key === 'sun' ? 'The Sun' : PLANETS[key].name,
+      what: 'Where it is among the stars right now. Scroll to move closer.',
+      fov: Math.max(wide * (key === 'saturn' ? 9 : 5), 0.01),
+    },
+  });
+}
+
+// --- Your place ---------------------------------------------------------------------------------------------------------
+
+export function setPlace(place, { save = true } = {}) {
+  state.place = scene.place = place;
+  state.editingPlace = false;
+  state.passes = null;
+  state.live.clouds = null;
+  state.pass = scene.land.pass = null;
+  setZone(place.tz);
+  if (save) store.set('place', place);
+  changed(true);
+  if (state.askedClouds) askClouds();
+  planPasses();
+  if (state.pick?.sat !== undefined) ARRIVE.sat(state.pick.sat);
+  else if (state.view === 'overhead' || state.view === 'ground') fly(HOME[state.view](), 2);
+  scene.touch();
+}
+
+/** How close and how far each view lets you go. */
+export function limits() {
+  const { view } = scene.camera,
+    r = view.focus === 'sun' ? SUN_R : view.focus === 'moon' ? MOON_R : (PLANETS[view.focus]?.r ?? 2e4),
+    nearHome = view.focus === 'earth' && state.view === 'overhead';
+  return { fov: view.mode === 'ground' ? [9, 100] : [0.004, 85], dist: [r * 1.25, nearHome ? 1.4e6 : 9e10] };
+}

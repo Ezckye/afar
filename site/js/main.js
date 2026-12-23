@@ -1,0 +1,252 @@
+// Afar. Opens the page, connects it to the live sky, and keeps it moving.
+import { state, scene, setScene, changed, store, narrow, $ } from './app/state.js';
+import { time, clock, tick, setZone, showSpeeds, MIN } from './app/time.js';
+import { go, turnWithPass } from './app/navigate.js';
+import { openAddress } from './app/share.js';
+import { planPasses } from './app/tonight.js';
+import { showStorms } from './app/replay.js';
+import { useStrip, redraw } from './app/strip.js';
+import { keepFresh } from './app/cards/index.js';
+import { pressLabel, nameHovered, held, onFirstTouch } from './app/controls.js';
+import { createScene } from './scene/index.js';
+import { KINDS, FAMOUS } from './scene/satellites.js';
+import { local, live, repeat, json } from './feeds.js';
+import { makeFleet, addLoopers, stranger, aimOf } from './craft.js';
+import { isConnected } from './dsn.js';
+import { rememberOwners } from './orbits.js';
+import { windMap } from './storm.js';
+import { makeRibbon } from './ribbon.js';
+import { makeLabels } from './labels.js';
+import * as places from './place.js';
+import { titleCase, num } from './words.js';
+
+const view = $('#view');
+let labels, strip;
+
+// --- Opening ------------------------------------------------------------------------------------------------------------
+let begun = 0;
+function begin() {
+  if (begun) return;
+  begun = performance.now();
+  document.body.classList.remove('opening');
+  if (!openAddress()) go('overhead');
+}
+onFirstTouch.run = begin;
+
+// --- The heartbeat ------------------------------------------------------------------------------------------------------
+let last = performance.now(),
+  drawn = 0,
+  still = 0; // seconds since anything moved
+function beat(now) {
+  requestAnimationFrame(beat);
+  const gap = now - last,
+    dt = Math.min(0.1, gap / 1000);
+  last = now;
+  tick(dt, Date.now() + strip.span[1]);
+  still = scene.busy || held() || time.rate > 1 ? 0 : still + dt;
+  if (still > 4 && now - drawn < 46) return; // when nothing is happening, draw less often and save power
+  drawn = now;
+  scene.resize();
+  makeRoom(dt);
+  turnWithPass(held());
+  scene.camera.step(dt, view.clientHeight, held());
+  scene.render(time.ms, time.rate, now / 1000);
+  if (still < 4 && gap < 200 && begun && now - begun > 5000 && !document.hidden) scene.pace(gap); // ignore hiccups while loading
+  nameHovered(scene.last.labels);
+  labels.show(scene.last.labels, keepClear(), view.clientWidth);
+  strip.draw(time.ms, Date.now());
+  const short = state.view === 'out' ? clock.date : clock.time, // a phone has room for less
+    text = time.live || !narrow() ? clock.full(time.ms) : short(time.ms),
+    face = $('.clock');
+  if (face.textContent !== text) face.textContent = text;
+  keepFresh(now);
+}
+/** Tell the picture how much of it the card hides, so it can slide its subject into the open. */
+function makeRoom(dt) {
+  const { cover, calm } = scene,
+    card = $('#card'),
+    box = card.getBoundingClientRect(),
+    hidden = document.body.classList.contains('opening'),
+    small = narrow(),
+    right = hidden || small ? 0 : 1 - (box.left - 10) / view.clientWidth,
+    bottom = hidden || !small || !card.classList.contains('open') ? 0 : 1 - box.top / view.clientHeight,
+    step = calm ? 1 : Math.min(1, dt * 5);
+  if (Math.abs(right - cover.right) + Math.abs(bottom - cover.bottom) > 0.002) scene.touch();
+  cover.right += (right - cover.right) * step;
+  cover.bottom += (bottom - cover.bottom) * step;
+}
+/** Boxes that names must not cover: the card, the header, the sentence and the clock. */
+function keepClear() {
+  const w = view.clientWidth,
+    h = view.clientHeight,
+    small = narrow(),
+    card = $('#card').getBoundingClientRect(),
+    says = $('#says'),
+    boxes = [
+      [card.left - 6, card.top, card.right, card.bottom],
+      [0, 0, w, small ? 92 : 62],
+      [0, h - 78, w, h],
+    ];
+  if (says.textContent && !(small && $('#card').classList.contains('open'))) {
+    const s = says.getBoundingClientRect();
+    boxes.push([s.left, s.top, s.right, s.bottom]);
+  }
+  return boxes;
+}
+
+// --- Start --------------------------------------------------------------------------------------------------------------
+async function start() {
+  try {
+    setScene(await createScene(view));
+  } catch (e) {
+    console.error(e);
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<p class="stop">Afar draws with your graphics card, and this browser won’t let it. Try a recent version of Chrome, Safari, Firefox or Edge.</p>',
+    );
+    return;
+  }
+  window.afar = { scene, state, time, begin }; // for the curious, in the browser's console
+  labels = makeLabels($('#labels'), pressLabel);
+  strip = makeRibbon($('.ribbon'), {
+    onMove: ms => Object.assign(time, { ms, rate: 0, until: null, live: false }) && showSpeeds(),
+  });
+  useStrip(strip);
+  document.fonts.ready.then(() => {
+    labels.clear();
+    redraw();
+  });
+  showSpeeds();
+
+  const [cities, magnetic, craft, stars] = await Promise.all([
+    local.places(),
+    local.magnetic(),
+    local.craft(),
+    local.stars(),
+  ]);
+  Object.assign(state.data, { places: cities, magnetic });
+  scene.signals.fleet = makeFleet(...craft);
+  scene.sky.setStars(stars);
+  state.place = scene.place = store.get('place') ?? places.guess(cities);
+  setZone(state.place.tz);
+  scene.camera.go({ mode: 'sky', ra: 271, dec: -24, fov: 74 }, { seconds: 0, ms: time.ms }); // open on the heart of the Milky Way
+  requestAnimationFrame(beat);
+
+  const loading = [
+    local.starNames().then(d => (scene.sky.names = d)),
+    local.constellations().then(d => scene.sky.setConstellations(d)),
+    local.objects().then(d => (state.data.objects = d)),
+    local.telescopes().then(d => (state.data.telescopes = d)),
+    local.photos().then(d => {
+      state.data.photos = d;
+      scene.sky.setPhotos(d.photos);
+    }),
+    local.satellites().then(freshen).then(useSatellites),
+    local.storms().then(d => {
+      state.storms = d.storms;
+      showStorms();
+    }),
+    local.wind().then(d => {
+      state.month = d.v.map((v, i) => [d.t0 + i * d.step, v, d.d[i]]);
+      scene.weather.setWind(windMap(state.month, Date.now()));
+    }),
+    json('data/accuracy.json').then(showAccuracy),
+  ];
+  Promise.all(loading.map(p => p.catch(e => console.warn('afar:', e.message)))).then(() => {
+    changed();
+    setTimeout(begin, scene.calm || location.hash ? 200 : 1100);
+  });
+  setTimeout(begin, 9000); // on a slow connection, start anyway
+  connect();
+}
+
+/** Orbits drift. If the saved ones are more than three days old, fetch today's instead, or make do. */
+async function freshen(d) {
+  if (Date.now() - Date.parse(d.at) < 3 * 864e5) return d;
+  return live.orbits().then(
+    fresh => rememberOwners(fresh, d),
+    () => d,
+  );
+}
+async function useSatellites(d) {
+  const { satellites, signals } = scene;
+  state.data.satellites = d;
+  satellites.nameOf = i => FAMOUS.find(f => f[0] === d.id[i])?.[1] ?? titleCase(d.name[i]);
+  await satellites.load(d);
+  satellites.named = FAMOUS.map(([id, name]) => ({ i: d.id.indexOf(id), name })).filter(s => s.i >= 0);
+  state.kindCounts = KINDS.map((_, k) => d.kind.filter(x => x === k).length);
+  addLoopers(signals.fleet, d);
+  planPasses();
+}
+/** How well all this has been checked, in the "What's real" panel. */
+function showAccuracy(d) {
+  state.data.accuracy = d;
+  $('#real-antennas').textContent =
+    `Of ${num(d.antennas.count)} readings from ${d.antennas.craft} spacecraft, 95% agree to within ${d.antennas.p95.toFixed(1)}°. ` +
+    'The antennas only report whole degrees, so that is as close as this check can get.';
+  $('#real-storms').textContent =
+    `Of the ${d.storms.count} that reached Earth since ${d.storms.since}, half came more than ${Math.round(d.storms.median)} hours earlier or later than NASA’s last forecast.`;
+}
+
+/** The live feeds. Each is asked again as often as it changes. If one fails, the rest carry on. */
+function connect() {
+  const feed = (name, load, minutes, use) =>
+    repeat(
+      load,
+      minutes * MIN,
+      d => {
+        state.down.delete(name);
+        use(d);
+        changed();
+      },
+      e => {
+        state.down.add(name);
+        console.warn(`afar: ${name}:`, e.message);
+        changed();
+      },
+    );
+  const keep = key => d => {
+    state.live[key] = d;
+  };
+  const { signals, weather } = scene;
+  feed('antennas', live.antennas, 8 / 60, d => {
+    signals.links = d.links.flatMap(l => {
+      const craft = signals.fleet.byDsn.get(l.code) ?? stranger(signals.fleet, l);
+      if (!isConnected(l, craft)) return [];
+      if (!craft.at && !craft.where(Date.now())) craft.aim = { ms: Date.now(), dir: aimOf(l) };
+      return { ...l, craft };
+    });
+  });
+  feed('solar wind', live.solarWind, 5, d => {
+    state.live.wind = d;
+    const recent = d.filter((_, i) => i % 20 === 0).map(r => [r.t, r.v, r.n]);
+    if (state.month) weather.setWind(windMap([...state.month, ...recent], Date.now()));
+  });
+  feed('storm strength', live.kp, 20, keep('kp'));
+  feed('radio and GPS', live.scales, 10, keep('scales'));
+  feed('flares', live.flares, 30, keep('flares'));
+  feed('aurora', live.aurora, 15, d => {
+    state.live.aurora = d;
+    scene.setAurora(d.grid);
+  });
+  feed('eruptions', live.storms, 90, d => {
+    const all = new Map([...state.storms, ...d].map(s => [s.id, s]));
+    state.storms = [...all.values()].sort((a, b) => a.start - b.start);
+    if (!state.replay) showStorms();
+  });
+  feed(
+    'the Sun’s photo',
+    () => scene.setSun(live.sun('304'), live.sun('195'), Date.now()),
+    30,
+    () => {},
+  );
+  const clouds = back => scene.setClouds(live.earth(back));
+  setTimeout(
+    () =>
+      clouds(1)
+        .catch(() => clouds(2))
+        .catch(e => console.warn('afar: clouds:', e.message)),
+    1200,
+  );
+}
+start();

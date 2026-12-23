@@ -1,0 +1,149 @@
+// Everything the page reads from the outside world. If a live source fails, the page keeps the last good answer and says how old it is.
+import { FEED, parseDsn } from './dsn.js';
+import { trim } from './eruption.js';
+import { packOrbits } from './orbits.js';
+
+const NOAA = 'https://services.swpc.noaa.gov',
+  DONKI = 'https://ccmc.gsfc.nasa.gov/DONKI/WS/get'; // NASA's record of eruptions
+export const json = async (url, ms = 25e3) => {
+  const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  return r.json();
+};
+const utc = s => Date.parse(/Z$|[+-]\d\d:?\d\d$/.test(s) ? s : s.replace(' ', 'T') + 'Z');
+
+export const local = {
+  satellites: () => json('data/satellites.json', 60e3),
+  photos: () => json('data/photos.json', 60e3),
+  telescopes: () => json('data/telescopes.json'),
+  storms: () => json('data/storms.json'),
+  wind: () => json('data/wind.json'),
+  may2024: () => json('data/may2024.json'),
+  stars: () => fetch('data/stars.bin').then(r => r.arrayBuffer()),
+  starNames: () => json('data/starnames.json'),
+  constellations: () => json('data/constellations.json'),
+  objects: () => json('data/objects.json'),
+  places: () => json('data/places.json'),
+  magnetic: () => json('data/magnetic.json'),
+  craft: () =>
+    Promise.all([json('data/spacecraft.json'), fetch('data/spacecraft.bin').then(r => r.arrayBuffer())]),
+};
+
+/** Strasbourg, and its copies in South Africa and at Harvard. The next is asked if the last is slow. */
+const DIRECTORIES = ['cds.unistra.fr/cgi-bin', 'vizier.idia.ac.za/viz-bin', 'vizier.cfa.harvard.edu/viz-bin'];
+
+export const live = {
+  antennas: async () => {
+    const r = await fetch(`${FEED}?r=${Math.floor(Date.now() / 5000)}`, { signal: AbortSignal.timeout(15e3) });
+    if (!r.ok) throw new Error(r.status);
+    return parseDsn(await r.text());
+  },
+  /** Speed (km/s), density and the north-south pull of the magnetic field, minute by minute, with the time each gust reaches Earth. */
+  async solarWind() {
+    const d = await json(`${NOAA}/products/geospace/propagated-solar-wind.json`),
+      h = d[0],
+      c = k => h.indexOf(k);
+    const [t, v, n, bz, a] = ['time_tag', 'speed', 'density', 'bz', 'propagated_time_tag'].map(c);
+    return d
+      .slice(1)
+      .map(r => ({
+        t: utc(r[t]),
+        v: +r[v] || null,
+        n: +r[n] || null,
+        bz: r[bz] === null ? null : +r[bz],
+        hits: r[a] ? utc(r[a]) : null,
+      }))
+      .filter(r => r.t);
+  },
+  async kp() {
+    return (await json(`${NOAA}/products/noaa-planetary-k-index-forecast.json`)).map(k => ({
+      t: utc(k.time_tag),
+      kp: +k.kp,
+      ahead: k.observed === 'predicted',
+    }));
+  },
+  async scales() {
+    const d = await json(`${NOAA}/products/noaa-scales.json`);
+    const f = x => ({ r: +x?.R?.Scale || 0, s: +x?.S?.Scale || 0, g: +x?.G?.Scale || 0 });
+    return { now: f(d['0']), today: f(d['1']), tomorrow: f(d['2']), later: f(d['3']) };
+  },
+  async flares() {
+    return (await json(`${NOAA}/json/goes/primary/xray-flares-7-day.json`))
+      .map(f => ({ start: utc(f.begin_time), peak: utc(f.max_time ?? f.begin_time), kind: f.max_class }))
+      .filter(f => f.kind);
+  },
+  async aurora() {
+    const d = await json(`${NOAA}/json/ovation_aurora_latest.json`, 40e3);
+    const g = new Uint8Array(360 * 181);
+    for (const [lon, lat, p] of d.coordinates) g[(lat + 90) * 360 + (lon % 360)] = p;
+    return { t: utc(d['Forecast Time']), grid: g };
+  },
+  /** New eruptions, straight from NASA, with any shocks already felt here. */
+  async storms() {
+    const day = back => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10),
+      ask = (kind, more = '') => json(`${DONKI}/${kind}?startDate=${day(8)}&endDate=${day(-1)}${more}`, 40e3);
+    const [found, shocks] = await Promise.all([ask('CME'), ask('IPS', '&location=Earth')]),
+      felt = new Map(shocks.map(s => [s.activityID, Date.parse(s.eventTime)]));
+    return found.map(record => trim(record, felt)).filter(Boolean);
+  },
+  /** Today's orbits straight from CelesTrak, for when the copy that came with the page is old. */
+  async orbits() {
+    const r = await fetch('https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=csv', {
+      signal: AbortSignal.timeout(60e3),
+    });
+    if (!r.ok) throw new Error(`${r.status} from CelesTrak`);
+    const d = packOrbits(await r.text());
+    if (d.count < 5000) throw new Error('CelesTrak sent too few satellites');
+    return d;
+  },
+  sun: w => `${NOAA}/images/animations/suvi/primary/${w}/latest.png`,
+  /** Yesterday's Earth, stitched from a day of satellite passes. */
+  earth: (back = 1) =>
+    `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&SRS=EPSG:4326&BBOX=-180,-90,180,90&WIDTH=2048&HEIGHT=1024&FORMAT=image/jpeg&LAYERS=VIIRS_NOAA20_CorrectedReflectance_TrueColor&TIME=${new Date(Date.now() - back * 864e5 - 6 * 36e5).toISOString().slice(0, 10)}`,
+  clouds: ({ lat, lon }) =>
+    json(
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(1)}&longitude=${lon.toFixed(1)}&hourly=cloud_cover&forecast_days=3&timeformat=unixtime&timezone=UTC`,
+    ).then(d => d.hourly.time.map((t, i) => ({ t: t * 1000, cover: d.hourly.cloud_cover[i] }))),
+  /** Look a name up in the astronomers' own directory. Null if there is no such thing. */
+  async find(name) {
+    const answered = new AbortController();
+    const ask = async (server, wait) => {
+      await new Promise(done => setTimeout(done, wait));
+      const r = await fetch(`https://${server}/nph-sesame/-oI/S?${encodeURIComponent(name)}`, {
+        signal: AbortSignal.any([answered.signal, AbortSignal.timeout(9e3)]),
+      });
+      if (!r.ok) throw new Error(r.status);
+      const t = await r.text(),
+        m = t.match(/%J\s+(-?[\d.]+)\s+([+-]?[\d.]+)/);
+      return m && { name: t.match(/%I\.0\s+(.+)/)?.[1].trim() ?? name, ra: +m[1], dec: +m[2] };
+    };
+    try {
+      return await Promise.any(DIRECTORIES.map((server, i) => ask(server, i * 1500)));
+    } finally {
+      answered.abort();
+    }
+  },
+};
+
+/** Ask again and again, politely: less often after failures, and never while the page is hidden. */
+export function repeat(load, every, done, failed = () => {}) {
+  let wait = every,
+    timer;
+  const run = async () => {
+    clearTimeout(timer);
+    if (document.hidden) {
+      timer = setTimeout(run, 5e3);
+      return;
+    }
+    try {
+      done(await load());
+      wait = every;
+    } catch (e) {
+      failed(e);
+      wait = Math.min(wait * 2, every * 16, 36e5);
+    }
+    timer = setTimeout(run, wait);
+  };
+  run();
+  return run;
+}

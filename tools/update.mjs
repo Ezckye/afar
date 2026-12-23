@@ -1,0 +1,44 @@
+// Fetches everything the page cannot read live and saves it in site/data. GitHub runs this four times a day.
+// By hand: npm run update, or for only some of it: npm run update storms photos
+import { published, tidy } from './lib.mjs';
+import { satellites } from './sources/satellites.mjs';
+import { spacecraft } from './sources/spacecraft.mjs';
+import { journeys } from './sources/journeys.mjs';
+import { telescopes } from './sources/telescopes.mjs';
+import { photos } from './sources/photos.mjs';
+import { storms } from './sources/storms.mjs';
+import { wind } from './sources/wind.mjs';
+import { accuracy } from './accuracy.mjs';
+
+/** Each job, and the files it writes. Accuracy goes last because it checks the others. */
+const JOBS = {
+  satellites: [satellites, 'satellites.json'],
+  spacecraft: [spacecraft, 'spacecraft.json', 'spacecraft.bin'],
+  journeys: [journeys, 'journeys.json', 'journeys.bin'],
+  telescopes: [telescopes, 'telescopes.json'],
+  photos: [photos, 'photos.json'],
+  storms: [storms, 'storms.json'],
+  wind: [wind, 'wind.json'],
+  accuracy: [accuracy, 'accuracy.json'],
+};
+
+const wanted = process.argv.slice(2),
+  failed = [];
+for (const [name, [job, ...files]] of Object.entries(JOBS)) {
+  if (wanted.length && !wanted.includes(name)) continue;
+  console.log(name);
+  try {
+    const result = await job();
+    if (result) console.log(' ', JSON.stringify(result));
+  } catch (e) {
+    // One source being down should not take the rest with it. Fall back to the last good copy.
+    failed.push(name);
+    const kept = await published(files).catch(() => false);
+    console.warn(
+      `  failed: ${e.message}\n  using ${kept ? 'the copy from the live site' : 'the copy saved with the code'}`,
+    );
+  }
+}
+await tidy();
+if (failed.length) console.warn(`\nCould not refresh: ${failed.join(', ')}`);
+if (failed.length === (wanted.length || Object.keys(JOBS).length)) process.exit(1);

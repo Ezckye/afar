@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Afar</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Everything above you, live: satellites, spacecraft, solar storms, and the sky our telescopes are photographing.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Afar">
+<meta property="og:description" content="Everything above you, live: satellites, spacecraft, solar storms, and the sky our telescopes are photographing.">
+<meta property="og:image" content="https://afar.ezcky.dev/art/preview.jpg">
+<meta property="og:url" content="https://afar.ezcky.dev/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="art/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="art/icon-180.png">
+<link rel="preload" href="fonts/martian-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body class="opening" data-view="overhead">
+<canvas id="view" tabindex="0" role="application" aria-label="A live view of space. Drag to look around, scroll to move closer. The panel beside it says the same things in words."></canvas>
+<div class="shade" aria-hidden="true"></div>
+<div id="labels" aria-hidden="true"></div>
+
+<aside id="card" aria-label="Details"><button class="grip" data-do="grip" aria-label="Show or hide details" aria-expanded="false"></button><div class="inside"></div></aside>
+
+<header>
+  <h1 class="name"><a href="#" data-do="home">Afar</a></h1>
+  <nav aria-label="Places">
+    <button data-do="view:overhead">Overhead</button>
+    <button data-do="view:out">Out there</button>
+    <button data-do="view:sky">Deep sky</button>
+  </nav>
+  <div class="tools">
+    <button data-do="find" aria-keyshortcuts="/">Search</button>
+    <button data-do="real">What’s real</button>
+  </div>
+</header>
+
+<p id="says" aria-live="polite"></p>
+
+<footer id="time">
+  <div class="speeds" role="group" aria-label="Speed of time"></div>
+  <div class="ribbon"><canvas aria-hidden="true"></canvas><input type="range" min="0" max="1000" step="1" aria-label="Move through time"></div>
+  <output class="clock"></output>
+  <button class="now" data-do="now" aria-label="Back to now" hidden><span>Back to </span>now</button>
+</footer>
+
+<dialog id="find" aria-label="Search">
+  <form method="dialog"><input type="search" placeholder="Mars, Hubble, Orion Nebula…" aria-label="Search for a planet, spacecraft, satellite or place in the sky" autocomplete="off" spellcheck="false"><button value="close">Close</button></form>
+  <ul></ul>
+</dialog>
+
+<dialog id="real" aria-labelledby="real-title">
+  <form method="dialog"><button value="close">Close</button></form>
+  <div class="read">
+    <h2 id="real-title">What’s real here</h2>
+    <p>Nearly everything. The pictures are photographs, and every position comes from a measurement.</p>
+    <h3>The pictures</h3>
+    <p><b>The Sun</b> is NOAA’s latest satellite photo, in ultraviolet light that eyes can’t see. The dark patches are holes in its atmosphere where wind escapes. Nobody has a camera on the far side, so that half borrows from this one.</p>
+    <p><b>Earth</b> is a cloudless map from NASA wearing yesterday’s real clouds. Its night side is lit by city lights and by the Moon, in its real place and phase, but brightened so you can see it. <b>The planets</b> are maps made from spacecraft photos. <b>The Milky Way</b> comes from Europe’s Gaia telescope, which has measured nearly two billion stars.</p>
+    <p><b>The solar wind</b> is what blew past Earth over the last 27 days, wrapped back around the Sun. Orange is fast, blue is slow. It assumes the Sun has changed little since, so the far side is an educated guess.</p>
+    <p><b>Storms from the Sun</b> have the size, speed and direction NASA measured. Their texture is invented. So are the hills when you look up from the ground. The sky above them is not.</p>
+    <h3>The positions</h3>
+    <p>Satellites follow orbits published by the US Space Force. Spacecraft follow paths from NASA’s Jet Propulsion Laboratory. As a check, their directions are compared with where NASA’s antennas are really pointing. <span id="real-antennas"></span></p>
+    <p>Signals move at the true speed of light, which is why they seem to crawl. Speed up time to watch one cross.</p>
+    <h3>What’s stretched</h3>
+    <p>Planets and the Sun are drawn larger than life until you get close. In <i>Out there</i>, far distances are squeezed so that Voyager fits on the same screen as Earth. You can switch that off and see how empty it really is.</p>
+    <h3>What to be careful with</h3>
+    <p>Storm arrivals are forecasts. <span id="real-storms"></span> For anything that matters, use <a href="https://www.swpc.noaa.gov/">NOAA’s Space Weather Prediction Center</a>.</p>
+    <p>Your location stays in this browser. If you ask about clouds, a rounded location goes to Open-Meteo to fetch the forecast, and nowhere else. There are no accounts, cookies or trackers.</p>
+    <h3>Where it comes from</h3>
+    <ul>
+      <li>Antennas and spacecraft <span>NASA Deep Space Network, JPL Horizons</span></li>
+      <li>Satellites <span>US Space Force, through <a href="https://celestrak.org/">CelesTrak</a></span></li>
+      <li>Sun, solar wind and auroras <span>NOAA, NASA OMNI, ACE and Wind</span></li>
+      <li>Storms <span>NASA CCMC DONKI</span></li>
+      <li>Webb’s schedule, Hubble’s log <span>STScI and MAST</span></li>
+      <li>Telescope photos <span><a href="https://esawebb.org/">ESA/Webb</a> and <a href="https://esahubble.org/">ESA/Hubble</a>, CC BY 4.0</span></li>
+      <li>Sky surveys <span>DSS, 2MASS, WISE and Fermi, through CDS Strasbourg and Caltech/IPAC</span></li>
+      <li>Stars, nebulae and constellations <span>XHIP and <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>, checked against SIMBAD</span></li>
+      <li>Milky Way <span>NASA SVS, with data from ESA/Gaia/DPAC</span></li>
+      <li>Earth and its clouds <span>NASA GIBS</span></li>
+      <li>Planet maps <span><a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, CC BY 4.0, and NASA</span></li>
+      <li>Cities and weather <span>Natural Earth, <a href="https://open-meteo.com/">Open-Meteo</a>, CC BY 4.0</span></li>
+    </ul>
+    <p style="margin-top:18px">Made by <a href="https://ezcky.dev">Ezcky</a>. Free and open source: <a href="https://github.com/Ezckye/afar">read the code</a>.</p>
+  </div>
+</dialog>
+<div id="toast" role="status"></div>
+<noscript><p class="stop">Afar draws with your graphics card, so it needs JavaScript.</p></noscript>
+</body>
+</html>

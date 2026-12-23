@@ -1,0 +1,217 @@
+// The whole picture. Works out where we are looking from, then lets each layer draw what it knows, from back to front.
+import { openGL } from '../gl/core.js';
+import { makeCamera, squash } from '../camera.js';
+import { PLANETS, EARTH_R, planet, earth, moon, bodyTurn, ground } from '../astro.js';
+import { DEG, add, sub, mul, mix, dot, len, unit, clamp, smooth, apply, fromSky } from '../math.js';
+import { SITES } from '../dsn.js';
+import { makeStudio } from './studio.js';
+import { makeFrame } from './frame.js';
+import { skyLayer } from './sky.js';
+import { satelliteLayer } from './satellites.js';
+import { worldLayer, radiusOf } from './worlds.js';
+import { weatherLayer } from './weather.js';
+import { signalLayer } from './signals.js';
+import { groundLayer } from './ground.js';
+
+export async function createScene(canvas) {
+  const gl = openGL(canvas);
+  if (!gl) throw new Error('This browser has no WebGL 2');
+  const studio = await makeStudio(gl),
+    sky = skyLayer(studio),
+    satellites = satelliteLayer(studio),
+    worlds = worldLayer(studio),
+    weather = weatherLayer(studio),
+    signals = signalLayer(studio),
+    land = groundLayer(studio);
+  const px = { w: 1, h: 1, ratio: 1 };
+  let quality = 1,
+    strain = 0,
+    last = null,
+    atHome = null; // Earth, as last drawn: { at, radius }
+
+  /** Where anything is, on a map where k squeezes far distances. Things close to home keep their true places. */
+  function where(key, ms, k) {
+    if (key === 'sun') return [0, 0, 0];
+    if (key === 'earth') return earth(ms);
+    if (key === 'moon') return moon(ms);
+    if (PLANETS[key]) return squash(planet(key, ms), k, ms);
+    if (key.startsWith('half:')) return mix(earth(ms), where(key.slice(5), ms, k) ?? moon(ms), 0.5);
+    const c = signals.fleet?.byKey.get(key),
+      p = c && signals.at(c, ms);
+    if (!p) return null;
+    const local = c.around === 'earth' || c.at === 'moon' || !c.where(ms);
+    return local ? p : squash(p, k, ms);
+  }
+  const camera = makeCamera(
+    (key, ms, k) => where(key, ms, k) ?? earth(ms),
+    () => scene.place,
+  );
+
+  function render(ms, rate, seconds) {
+    studio.fresh();
+    const f = makeFrame(camera.pose(ms), { ms, seconds, px, calm: scene.calm, quality, cover: scene.cover }),
+      { chosen, place } = scene;
+    f.sun = unit(mul(earth(ms), -1));
+    f.zenith = [0, 0, 1];
+    const here = f.ground > 0 && place ? land.look(f, place) : null;
+    if (here) {
+      f.zenith = here.up;
+      f.daylight = f.ground * smooth(-9, 4, Math.asin(clamp(dot(here.up, here.sun), -1, 1)) * DEG);
+    }
+    gl.viewport(0, 0, px.w, px.h);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    const world = worlds.place(f, where);
+    chooseHiders(f, world, here);
+    if (scene.place && (here || f.dist < 1.6e6)) satellites.follow(ms, rate, place);
+
+    const { view } = camera,
+      to = camera.flying && view.mode === 'sky' ? { dir: fromSky(view.ra, view.dec), fov: view.fov } : null;
+    sky.draw(f, chosen?.photo, to);
+    if (f.space > 0) drawSpace(f, world, chosen);
+    if (f.sky > 0.02) worlds.drawInSky(f, here ? here.site : earth(ms), chosen?.inSky);
+    if (here) {
+      satellites.draw(f, {
+        centre: here.centre,
+        sun: here.sun,
+        fade: f.ground,
+        chosen: chosen?.sat,
+        passing: land.pass?.i,
+      });
+      land.drawPass(f, here);
+      land.draw(f, here);
+      atHome = { at: here.centre };
+    }
+    sky.fetch();
+    last = f;
+  }
+
+  /** Stars and lines pass behind the ball we are circling, and behind Earth or the Sun. */
+  function chooseHiders(f, world, here) {
+    if (here && f.ground > 0.5) f.hide.set([...here.centre, EARTH_R * f.scale]);
+    if (f.space < 0.5) return;
+    const focus = camera.view.mode === 'world' ? camera.view.focus : 'earth',
+      set = (slot, key) => {
+        const w = world.find(w => w.key === key);
+        if (w) f.hide.set([...w.at, w.radius], slot * 4);
+      };
+    if (radiusOf(focus)) set(0, focus);
+    set(1, focus === 'sun' ? 'earth' : 'sun');
+  }
+
+  function drawSpace(f, world, chosen) {
+    const far = f.space * smooth(4e6, 6e7, f.dist), // far enough out to see the solar system
+      around = f.space * smooth(2e5, 6e5, f.dist) * (1 - smooth(9e6, 3e7, f.dist)); // close enough to see the Moon's path
+    if (far > 0) {
+      weather.drawWind(f, far);
+      worlds.drawOrbits(f, far);
+    }
+    signals.drawMoonPath(f, around);
+    signals.drawJourney(f, signals.journey?.home ? around : far);
+    const things = [...world, ...weather.inFlight(f, far, chosen?.storm)].sort((a, b) => b.d - a.d);
+    // The Sun shines through its own storms, so it goes on after them.
+    const sun = things.findIndex(t => t.key === 'sun'),
+      storm = things.findLastIndex(t => t.storm);
+    if (storm > sun) things.splice(storm, 0, ...things.splice(sun, 1));
+    for (const t of things) {
+      if (t.storm) weather.draw(f, t, chosen?.storm);
+      else if (worlds.draw(f, t, far) && t.key === 'earth' && t.size > 60) drawAroundEarth(f, t, chosen);
+    }
+    signals.draw(f, { where, chosen: chosen?.craft });
+  }
+
+  function drawAroundEarth(f, { at, radius }, chosen) {
+    const turn = bodyTurn('earth', f.ms),
+      near = f.space * smooth(1.6e6, 2.5e5, f.dist);
+    if (radius) studio.globe.aurora(f, { at, radius, turn, sun: f.sun, fade: f.space });
+    atHome = { at };
+    if (near <= 0) return;
+    const pin = (place, label) => {
+      const p = add(at, mul(apply(turn, ground(place.lat, place.lon)), f.scale * 1.004)),
+        onOurSide = dot(sub(p, at), p) < radius * radius * -0.02,
+        on = onOurSide && f.screen(p);
+      if (on) f.label({ ...on, fade: near, ...label });
+    };
+    if (scene.place)
+      pin(scene.place, { id: 'here', text: scene.place.name, kind: 'here', rank: 13, act: { ground: true } });
+    for (const s of Object.values(SITES))
+      if (signals.linksAt(f.ms).some(l => l.site === s.key))
+        pin(s, { id: 'site' + s.key, text: s.name, kind: 'site', rank: 6, act: { antennas: true } });
+    satellites.draw(f, { centre: at, sun: f.sun, fade: near, chosen: chosen?.sat });
+  }
+
+  const scene = {
+    camera,
+    where,
+    sky,
+    satellites,
+    weather,
+    signals,
+    land,
+    place: null,
+    /** What is picked out: { craft }, { sat }, { storm }, { photo } or { inSky }. */
+    chosen: null,
+    /** How much of the picture the card hides, as shares of its width and height. */
+    cover: { right: 0, bottom: 0 },
+    calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    get last() {
+      return last;
+    },
+    get busy() {
+      return studio.stale || camera.moving || sky.waiting > 0;
+    },
+    get quality() {
+      return quality;
+    },
+    render,
+    touch: studio.touch,
+    setClouds: studio.setClouds,
+    setSun: studio.setSun,
+    setAurora(grid) {
+      studio.globe.setAurora(grid);
+      studio.touch();
+    },
+    resize() {
+      const most = quality < 0.7 ? 1 : quality < 0.95 ? 1.5 : 2,
+        ratio = Math.min(devicePixelRatio || 1, most),
+        w = Math.max(1, Math.round(canvas.clientWidth * ratio)),
+        h = Math.max(1, Math.round(canvas.clientHeight * ratio));
+      if (w === px.w && h === px.h) return;
+      canvas.width = px.w = w;
+      canvas.height = px.h = h;
+      px.ratio = ratio;
+      studio.touch();
+    },
+    /** Draw less if the computer is struggling, a step at a time. `gap` is the time since the last frame. */
+    pace(gap) {
+      strain = strain * 0.92 + gap * 0.08;
+      if (strain < 40 || quality < 0.4) return; // phones saving power stop at 30 frames a second, which is fine
+      quality -= 0.2;
+      strain = 16;
+    },
+    /** What is under a finger or the mouse, in CSS pixels. */
+    pick(x, y, reach) {
+      if (!last || camera.flying) return null;
+      if (atHome && (last.ground > 0.9 || (last.space > 0.9 && last.dist < 4e5))) {
+        const i = satellites.pick(last, atHome.at, x, y, reach);
+        if (i !== null) return { sat: i };
+      }
+      if (last.space < 0.9) return null;
+      let best = null;
+      for (const w of worlds.place(last, where)) {
+        const on = last.screen(w.at);
+        if (
+          on &&
+          Math.hypot(on.x - x, on.y - y) < w.size + 3 &&
+          (!best || w.d < best.d) &&
+          w.key !== camera.view.focus
+        )
+          best = w;
+      }
+      return best && { world: best.key };
+    },
+    /** How far apart two things are drawn, in km. */
+    gap: (a, b, ms, k) => len(sub(where(a, ms, k), where(b, ms, k))),
+  };
+  return scene;
+}

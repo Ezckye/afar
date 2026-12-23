@@ -1,0 +1,71 @@
+// The clock on the picture. It follows the real one until you move it.
+import { state, $ } from './state.js';
+import { clockIn } from '../words.js';
+
+export const MIN = 6e4,
+  HOUR = 36e5,
+  DAY = 864e5;
+export const time = {
+  ms: Date.now(),
+  /** Seconds of sky time per second of yours. 0 is paused. */
+  rate: 1,
+  /** Following the real clock. */
+  live: true,
+  /** Stop here, if set. */
+  until: null,
+};
+/** Times written the way people in the chosen place write them. */
+export let clock = clockIn();
+export const setZone = zone => {
+  clock = clockIn(zone);
+};
+
+const SPEEDS = [
+  [1, 'Real time'],
+  [60, '1 minute a second'],
+  [3600, '1 hour a second'],
+  [21600, '6 hours a second'],
+];
+export function showSpeeds() {
+  const list = state.view === 'out' ? SPEEDS : SPEEDS.slice(0, state.view === 'ground' ? 2 : 3);
+  $('.speeds').innerHTML = list
+    .map(
+      ([rate, text]) => `<button data-do="rate:${rate}" aria-pressed="${time.rate === rate}">${text}</button>`,
+    )
+    .join('');
+  $('.now').hidden = time.live;
+}
+
+export function setTime(ms, rate = time.rate, until = null) {
+  Object.assign(time, { ms, rate, until, live: false });
+  showSpeeds();
+}
+export function goLive() {
+  Object.assign(time, { ms: Date.now(), rate: 1, until: null, live: true });
+  showSpeeds();
+}
+export function setRate(rate) {
+  time.rate = rate;
+  time.until = null;
+  time.live = rate === 1 && Math.abs(time.ms - Date.now()) < 5e3;
+  showSpeeds();
+}
+
+/** Move on by dt seconds. `end` is as far ahead as we can go. */
+export function tick(dt, end) {
+  if (time.live) {
+    time.ms = Date.now();
+    return;
+  }
+  const step = dt * 1000 * time.rate;
+  time.ms += step;
+  // Playing forward through the present: stay there.
+  if (time.rate > 1 && !state.replay && !time.until && Math.abs(time.ms - Date.now()) < step * 1.5) goLive();
+  const stop = time.until ?? end;
+  if (time.ms > stop) {
+    time.ms = stop;
+    time.rate = 0;
+    time.until = null;
+    showSpeeds();
+  }
+}

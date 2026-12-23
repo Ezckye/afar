@@ -1,0 +1,99 @@
+// Links that open the page on exactly what you are looking at, and messages sent at the speed of light.
+import { state, scene, changed, toast, $ } from './state.js';
+import { goLive, DAY } from './time.js';
+import { choose, go, lookUp, openCard } from './navigate.js';
+import { PLANETS } from '../astro.js';
+import { fromSky } from '../math.js';
+
+/** Strip anything invisible or text-reversing from words that came from a link. */
+const clean = s => s.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, 48);
+const helloAddress = h => `hello/${h.to}/${Math.round(h.at / 1000).toString(36)}/${encodeURIComponent(h.text)}`;
+
+const ADDRESS = {
+  craft: key => `craft/${key}`,
+  world: key => `world/${key}`,
+  photo: p => `photo/${p.tel}/${p.id}`,
+  sat: i => `satellite/${state.data.satellites.id[i]}`,
+  spot: s => `sky/${s.ra.toFixed(4)}/${s.dec.toFixed(4)}/${encodeURIComponent(s.name)}`,
+  hello: () => helloAddress(scene.signals.hello),
+};
+const VIEW = { overhead: '', ground: 'tonight', out: 'out', sky: 'sky' };
+let ours = false; // true while we are the ones changing the address
+export function updateAddress() {
+  const [kind, value] = state.pick ? Object.entries(state.pick)[0] : [],
+    hash = ADDRESS[kind]?.(value) ?? VIEW[state.view];
+  ours = true;
+  history.replaceState(null, '', hash ? '#' + hash : location.pathname + location.search);
+  ours = false;
+}
+
+/** Open whatever the address asks for. Returns false if it asks for nothing we know. */
+export function openAddress() {
+  const [kind, a, b, c] = location.hash
+    .slice(1)
+    .split('/')
+    .map(part => {
+      try {
+        return decodeURIComponent(part);
+      } catch {
+        return '';
+      }
+    });
+  const { fleet } = scene.signals;
+  const open = {
+    out: () => go('out'),
+    tonight: () => lookUp(),
+    craft: () => fleet.byKey.has(a) && choose({ craft: a }),
+    world: () => (PLANETS[a] || a === 'sun' || a === 'moon') && choose({ world: a }),
+    photo() {
+      const p = state.data.photos?.photos.find(p => p.tel === a && p.id === b);
+      return p && choose({ photo: p });
+    },
+    satellite() {
+      const i = state.data.satellites?.id.indexOf(+a) ?? -1;
+      return i >= 0 && choose({ sat: i });
+    },
+    sky() {
+      if (!a) return go('sky');
+      const ra = ((parseFloat(a) % 360) + 360) % 360,
+        dec = parseFloat(b);
+      if (!Number.isFinite(ra) || !(Math.abs(dec) <= 90)) return false;
+      return choose({ spot: { ra, dec, dir: fromSky(ra, dec), name: clean(c || 'A spot in the sky') } });
+    },
+    hello() {
+      const at = parseInt(b, 36) * 1000;
+      return fleet.byKey.has(a) && at > 1.7e12 && at < Date.now() + DAY && startHello(a, at, clean(c ?? ''));
+    },
+  }[kind];
+  return !!open && open() !== false;
+}
+addEventListener('hashchange', () => {
+  if (!ours) openAddress();
+});
+
+/** Follow a message to a craft. It left Earth at `at` and moves at the speed of light, whoever is watching. */
+function startHello(to, at, text) {
+  const c = scene.signals.fleet.byKey.get(to),
+    trip = scene.signals.tripTo(c, at);
+  if (!trip) return false;
+  goLive();
+  choose({ craft: to });
+  scene.signals.hello = { to, at, text, trip };
+  state.pick = { hello: true };
+  changed(true);
+  updateAddress();
+  openCard();
+}
+export function sendHello() {
+  const box = $('[data-hello] input'),
+    text = clean(box.value.trim() || box.placeholder);
+  startHello(state.pick.craft, Date.now(), text);
+}
+export async function copyLink() {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    toast('Link copied. Anyone who opens it sees the same message on its way.');
+  } catch {
+    toast('Copy the address from the address bar.');
+  }
+}
