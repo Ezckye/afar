@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { C, planet, moon, earth, dayTurn, lookFrom, lightTrip } from '../site/js/astro.js';
 import { DEG, add, angle, apply, len, sub, toSky } from '../site/js/math.js';
+import { sunOver, daylight, nextSunrise } from '../site/js/daylight.js';
 import { packOrbits } from '../site/js/orbits.js';
 import { load, where, passes } from '../site/js/sky.worker.js';
 import { tileSquare, tilePoint, tilesIn, photoPoint } from '../site/js/gl/tiles.js';
@@ -40,6 +41,43 @@ test('light takes the right time to reach us', () => {
   const ms = dates[1],
     trip = lightTrip(t => planet('jupiter', t), earth(ms), ms);
   assert.ok(Math.abs(trip - len(sub(real.vectors.jupiter[1], real.vectors.earth[1])) / C) < 1);
+});
+
+test('the Sun stood over the Apollo crews as high as NASA says when they landed', () => {
+  // https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-27_LM_Lunar_Landing.htm. Apollo 16 is missing, because the
+  // table has what was planned for it, and it landed six hours late.
+  for (const [mission, lat, lon, landed, height] of [
+    [11, 0.67408, 23.47297, '1969-07-20T20:17:39Z', 10.8],
+    [12, -3.01239, -23.42157, '1969-11-19T06:54:36Z', 5.1],
+    [14, -3.6453, -17.47136, '1971-02-05T09:18:13Z', 10.3],
+    [15, 26.13222, 3.63386, '1971-07-30T22:16:29Z', 12.2],
+    [17, 20.1908, 30.77168, '1972-12-11T19:54:58Z', 13],
+  ]) {
+    const ours = sunOver('moon', { lat, lon }, Date.parse(landed));
+    assert.ok(Math.abs(ours - height) < 0.35, `Apollo ${mission}: ${ours}`);
+  }
+});
+
+test('it finds daylight and the next sunrise on other worlds', () => {
+  const now = Date.parse('2026-12-23T03:00Z');
+  for (const [world, lat, lon] of [
+    ['moon', -43.3, -11.2],
+    ['moon', -89.67, 129.8],
+    ['mars', -5.4, 137.8],
+    ['mars', 87.3, 55],
+    ['mercury', 85.8, 62.9],
+    ['pluto', 19.5, 178.7],
+    ['earth', 65, -20],
+  ]) {
+    const place = { lat, lon },
+      day = daylight(world, place, now),
+      rise = nextSunrise(world, place, now);
+    assert.ok(day !== null && sunOver(world, place, day) >= 0.99, `${world} ${lat}`);
+    if (rise === null) continue;
+    assert.ok(rise > now && Math.abs(sunOver(world, place, rise)) < 0.05, `${world} ${lat}`);
+    assert.ok(sunOver(world, place, rise + 1e6) > sunOver(world, place, rise - 1e6), `${world} ${lat}`);
+  }
+  assert.equal(daylight('pluto', { lat: -60, lon: 0 }, now), null); // its winter takes decades
 });
 
 /** Write the test orbits the way CelesTrak does, so this covers reading its table too. */

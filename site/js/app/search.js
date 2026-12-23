@@ -7,9 +7,10 @@ import { clamp, fromSky } from '../math.js';
 import { fold } from '../place.js';
 import { live } from '../feeds.js';
 import { esc } from '../words.js';
-import { known, learn } from './know.js';
+import { known } from './know.js';
 import { spotFor, starName, lettered } from './spots.js';
 import { constellationAt } from './webb.js';
+import { everyLandmark, folded, nameGround } from './landmarks.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -19,8 +20,8 @@ let found = [],
   asking;
 
 /** How well a name fits what was typed: the whole of it, its start, the start of a word, or anywhere. */
-function fit(name, typed) {
-  const n = fold(name);
+const fit = (name, typed) => fits(fold(name), typed);
+function fits(n, typed) {
   if (n === typed) return 4;
   if (n.startsWith(typed)) return 3;
   if (n.split(/[\s(-]/).some(word => word.startsWith(typed))) return 2;
@@ -77,6 +78,14 @@ export function search(text) {
       n++;
     }
   }
+  if (typed.length > 1)
+    for (const m of everyLandmark()) {
+      const score = Math.max(...folded(m).map(n => fits(n, typed)));
+      if (score < 2) continue;
+      const { what } = known.about.landmarks.describe(m),
+        fame = m.people ? 1 + Math.log10(m.people) / 10 : m.noted ? 2 : 0.5 + Math.min(0.4, m.km / 5000);
+      add(score, fame, m.name, m.world === 'earth' ? what : `${what} on ${m.world === 'moon' ? 'the Moon' : PLANETS[m.world].name}`, { landmark: m });
+    }
   if (typed.length > 3)
     for (const p of (state.data.photos?.photos ?? []).filter(p => p.dir && fit(p.title, typed)).slice(0, 12))
       add(fit(p.title, typed), -0.5, p.title, p.tel === 'w' ? 'Webb photo' : 'Hubble photo', { photo: p });
@@ -107,11 +116,11 @@ function open(i) {
   choose(found[i].pick);
 }
 export function openSearch() {
-  learn();
+  nameGround();
   dialog.showModal();
   box.value = '';
   found = [];
-  show('Any planet, craft or satellite. Any star, nebula or galaxy.');
+  show('Any planet, craft or satellite. Any star, nebula or galaxy. Any city, or crater on the Moon.');
   box.focus();
 }
 

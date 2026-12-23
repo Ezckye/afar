@@ -1,8 +1,9 @@
 // Moving around: the ground stays under your finger, and what you point at stays put when you zoom.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeCamera } from '../site/js/camera.js';
-import { DEG, add, angle, dot, len, mul, sub, unit } from '../site/js/math.js';
+import { makeCamera, UPS } from '../site/js/camera.js';
+import { bodyTurn, compass } from '../site/js/astro.js';
+import { DEG, add, angle, apply, dot, len, mul, sub, transpose, unit } from '../site/js/math.js';
 
 const R = 6378,
   H = 900,
@@ -75,4 +76,57 @@ test('looking around works close to the ground only, and a flight takes off from
   const after = camera.pose(0, 1);
   assert.ok(angle(before.fwd, after.fwd) < 1e-3 && angle(before.up, after.up) < 1e-3);
   assert.ok(lookingDown(camera.pose(0, 3000)) < 1e-6, 'it ends looking straight at the world again');
+});
+
+/** Mars, turning. `spot` is the ground right below us. */
+const NOW = Date.parse('2026-12-23T03:00Z'),
+  HOUR = 36e5;
+const overMars = view => {
+  const camera = makeCamera(
+    () => ORIGIN,
+    () => null,
+    () => R,
+    bodyTurn,
+  );
+  camera.pose(NOW);
+  camera.go({ mode: 'world', focus: 'mars', up: 'sun', fov: 42, k: 1, lon: 30, lat: 20, roll: 0, ...view }, { seconds: 0, ms: NOW });
+  camera.pose(NOW);
+  return camera;
+};
+const below = (camera, ms) => apply(transpose(bodyTurn('mars', ms)), unit(sub(camera.pose(ms).eye, ORIGIN)));
+
+test('low over a world we turn with it, and from farther away we watch it turn', () => {
+  const low = overMars({ dist: R * 1.3 }),
+    spot = below(low, NOW);
+  for (let h = 1; h <= 12; h++) assert.ok(angle(spot, below(low, NOW + h * HOUR)) < 1e-6, `after ${h} hours`);
+  const far = overMars({ dist: R * 4 }),
+    from = unit(sub(far.pose(NOW).eye, ORIGIN));
+  assert.ok(angle(from, unit(sub(far.pose(NOW + 6 * HOUR).eye, ORIGIN))) < 1e-9);
+});
+
+test('turning with a world does not tip the picture over', () => {
+  const camera = overMars({ dist: R * 1.2 }),
+    before = camera.pose(NOW),
+    after = camera.pose(NOW + 1);
+  assert.equal(camera.view.up, 'mars');
+  for (const axis of ['fwd', 'right', 'up']) assert.ok(angle(before[axis], after[axis]) < 1e-5, axis);
+  assert.ok(Math.abs(dot(UPS.mars, bodyTurn('mars', NOW).map(row => row[2])) - 1) < 1e-6);
+});
+
+test('a place we fly to ends up in the middle of the picture, even next to a pole', () => {
+  for (const [lat, lon, turn] of [
+    [-4.6, 137.4, 0],
+    [68.2, -125.7, 0],
+    [87.3, 55, 0],
+    [-83.9, 160, 180],
+    [-89.7, 129.8, 180],
+  ])
+    for (const dist of [R * 1.1, R * 1.4, R * 3]) {
+      const camera = overMars({}),
+        up = apply(bodyTurn('mars', NOW), compass(lat, lon).up);
+      camera.go({ focus: 'mars', up: 'mars', dist, turn }, { seconds: 0, ms: NOW, onto: up });
+      const { eye, fwd } = camera.pose(NOW),
+        toward = unit(sub(add(ORIGIN, mul(up, R)), eye));
+      assert.ok(angle(toward, fwd) * DEG < 1, `${lat}, ${lon} from ${dist / R} radii`);
+    }
 });

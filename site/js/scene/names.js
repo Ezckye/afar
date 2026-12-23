@@ -1,0 +1,136 @@
+// Names on the ground: craters and seas, the places where craft came down, and cities on Earth. The closer we are, the smaller the
+// things that get one.
+import { add, mul, dot, len, unit, apply, transpose, clamp, smooth, RAD } from '../math.js';
+import { bodyTurn, planet } from '../astro.js';
+import { radiusOf } from './worlds.js';
+import { lineBatch } from './frame.js';
+
+const LEAST = 26, // how wide something has to look before it is named, in CSS pixels
+  STORIED = 9, // the same for places with a story
+  EDGE = 0.13; // seen more sideways than this, near the edge of the world, there is nothing to make out
+
+export function nameLayer({ draw }) {
+  const worlds = new Map(); // what is on each one, widest first
+  let last = null; // the ground in the last picture, for pointing at
+
+  const layer = {
+    shown: true,
+    /** The one under the mouse, which gets its name even if there is little room. */
+    pointed: null,
+    /** Called when we are close to a world. */
+    onClose() {},
+    set(world, landmarks) {
+      worlds.set(
+        world,
+        [...landmarks].sort((a, b) => b.size - a.size),
+      );
+    },
+    /** Start a new picture. */
+    fresh() {
+      last = null;
+    },
+    /** Write the names on a world. `chosen` is the landmark that is open in the card. */
+    draw(f, world, ball, { fade, chosen }) {
+      const real = radiusOf(world),
+        turn = bodyTurn(world, f.ms),
+        eye = apply(transpose(turn), mul(ball.at, -1 / ball.radius)), // where we are in the world's own axes, where its radius is 1
+        high = len(eye) - 1,
+        [w, h] = [f.px.w / f.px.ratio, f.px.h / f.px.ratio],
+        whole = 2.1 * clamp(h / w, 1, 1.5), // from this height a world fills the picture, more or less
+        // From far away it is a picture by itself. The names come in as we close in on it, or zoom in on it from Earth.
+        near = f.sky > 0.5 ? smooth(280, 420, f.pixels(ball.radius, len(ball.at))) : smooth(whole * 1.2, whole, high);
+      if (near <= 0 && chosen?.world !== world) return;
+      if (high < 0.35) layer.onClose(world);
+      last = { world, ball, turn, eye };
+      const found = [],
+        look = m => {
+          const over = dot(m.up, eye);
+          if (over <= 1) return null; // beyond the horizon
+          const far = Math.sqrt(dot(eye, eye) - 2 * over + 1),
+            facing = (over - 1) / far,
+            spot = facing > EDGE && f.screen(add(ball.at, mul(apply(turn, m.up), ball.radius)));
+          return spot && spot.x > 0 && spot.x < w && { m, ...spot, facing, wide: 2 * f.pixels(m.size / 2 / real, far) };
+        };
+      if (near > 0 && layer.shown)
+        for (const m of worlds.get(world) ?? []) {
+          if (2 * f.pixels(m.size / 2 / real, high) < STORIED) break; // too small even right below us, and so is everything after it
+          const seen = look(m),
+            least = m.noted ? STORIED : LEAST;
+          if (!seen || seen.wide < least || m === chosen || m === layer.pointed) continue;
+          seen.rank = m.rank + Math.min(2.4, Math.log2(seen.wide / least) * 0.7);
+          found.push(seen);
+        }
+      found.sort((a, b) => b.rank - a.rank).length = Math.min(found.length, Math.round(clamp((w * h) / 34000, 11, 40)));
+      for (const m of new Set([chosen, layer.pointed])) {
+        const seen = m?.world === world && look(m);
+        if (seen) found.push({ ...seen, rank: m === chosen ? 26 : 40, sure: true });
+      }
+      const toSun = apply(transpose(turn), unit(mul(planet(world, f.ms), -1)));
+      for (const { m, x, y, wide, facing, rank, sure } of found) {
+        const lit = world === 'earth' ? 1 : 0.45 + 0.55 * smooth(-0.1, 0.06, dot(m.up, toSun)); // the night side stays quiet
+        f.label({
+          id: m.id,
+          x,
+          y: m.kind === 'feature' ? y + clamp((wide / 2) * Math.max(facing, 0.3), 3, h / 3) + 3 : m.kind === 'region' ? y - 9 : y,
+          text: m.name,
+          kind: m.kind,
+          rank,
+          on: m === chosen,
+          fade: fade * (sure ? 1 : near * lit * smooth(EDGE, EDGE + 0.12, facing)),
+          act: { landmark: m },
+        });
+      }
+      if (chosen?.world === world && chosen.round) circle(f, chosen, ball, turn, eye, fade);
+    },
+    /** The place under a point of the picture: a city or landing site close by, or else the smallest crater around it. */
+    pick(f, x, y, reach) {
+      if (!last || !layer.shown) return null;
+      const { world, ball, turn, eye } = last,
+        real = radiusOf(world),
+        ray = f.ray(x, y),
+        ahead = dot(ray, ball.at),
+        below = ball.radius ** 2 - dot(ball.at, ball.at) + ahead ** 2;
+      if (below < 0 || ahead < 0) return null;
+      const spot = apply(transpose(turn), mul(add(mul(ray, ahead - Math.sqrt(below)), mul(ball.at, -1)), 1 / ball.radius)),
+        far = len(add(spot, mul(eye, -1))),
+        pixel = 1 / f.pixels(1e-3, far) / 1e3, // how much ground one covers here, in radii
+        most = (f.px.h / f.px.ratio) * 0.6;
+      let best = null,
+        least = Infinity;
+      for (const m of worlds.get(world) ?? []) {
+        const marker = !m.round && m.kind !== 'region',
+          wide = m.size / real / pixel;
+        if (wide < (marker ? 5 : 14)) break;
+        if (m.kind === 'region' || wide > most) continue;
+        const off = Math.acos(clamp(dot(m.up, spot), -1, 1)) / pixel;
+        if (off > (marker ? reach : wide / 2)) continue;
+        const score = marker ? off / 100 : wide;
+        if (score < least) [best, least] = [m, score];
+      }
+      return best;
+    },
+    /** Where a landmark is on the screen now, and how wide it looks. Null if it can't be seen. */
+    spotOf(f, m) {
+      if (!last || last.world !== m.world || dot(m.up, last.eye) <= 1) return null;
+      const at = add(last.ball.at, mul(apply(last.turn, m.up), last.ball.radius)),
+        on = f.screen(at);
+      return on && { ...on, size: m.round ? f.pixels((m.size / 2 / radiusOf(m.world)) * last.ball.radius, len(at)) : 0 };
+    },
+  };
+
+  /** A thin line around the crater that is open in the card. */
+  function circle(f, m, ball, turn, eye, fade) {
+    const wide = m.km / 2 / radiusOf(m.world),
+      e = [-Math.sin(m.lon * RAD), Math.cos(m.lon * RAD), 0],
+      n = [m.up[1] * e[2] - m.up[2] * e[1], m.up[2] * e[0] - m.up[0] * e[2], m.up[0] * e[1] - m.up[1] * e[0]],
+      lines = lineBatch(f.px.ratio),
+      points = Array.from({ length: 97 }, (_, i) => {
+        const a = (i / 96) * 2 * Math.PI,
+          u = add(mul(m.up, Math.cos(wide)), mul(add(mul(e, Math.cos(a)), mul(n, Math.sin(a))), Math.sin(wide)));
+        return dot(u, eye) > 1 ? add(ball.at, mul(apply(turn, u), ball.radius * 1.0004)) : null;
+      });
+    lines.path(points, [1, 1, 1, 0.6 * fade], { width: 1.3 });
+    draw.drawLines(f, lines.list);
+  }
+  return layer;
+}

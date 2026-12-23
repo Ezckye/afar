@@ -10,6 +10,8 @@ export const known = {
   letters: new Map(),
   /** How many planets are known around a star. */
   planets: new Map(),
+  /** Names on the ground of other worlds, as they are in data/names.json. */
+  places: null,
   /** Distance in light-years, spectral class, size class and number in the Hipparcos catalogue. See make-facts.py. */
   star: () => ({}),
 };
@@ -21,11 +23,13 @@ const TEXTS = {
   craft: () => import('../about/craft.js'),
   worlds: () => import('../about/worlds.js'),
   directory: () => import('../about/directory.js'),
+  landmarks: () => import('../about/landmarks.js'),
 };
 async function fetchAll() {
-  const [facts, details, ...texts] = await Promise.all([
+  const [facts, details, places, ...texts] = await Promise.all([
     local.starFacts(),
     local.starDetails(),
+    local.names(),
     ...Object.values(TEXTS).map(load => load()),
   ]);
   const v = new DataView(facts);
@@ -41,6 +45,7 @@ async function fetchAll() {
   };
   for (const [i, letter, constellation] of details.names) known.letters.set(i, [letter, constellation]);
   known.planets = new Map(details.planets);
+  known.places = places;
   known.about = Object.fromEntries(Object.keys(TEXTS).map((name, i) => [name, texts[i]]));
   changed();
 }

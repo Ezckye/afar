@@ -1,5 +1,5 @@
 // One frame's point of view, and the small questions every layer asks about it.
-import { RAD, DEG, dot, sub, mul, len } from '../math.js';
+import { RAD, DEG, add, dot, sub, mul, len, unit } from '../math.js';
 import { earth } from '../astro.js';
 import { squash } from '../camera.js';
 
@@ -50,6 +50,12 @@ export function makeFrame(cam, { ms, seconds, px, calm, quality, cover }) {
         y = (dot(p, up) / z) * zoom + shift[1];
       if (Math.abs(x) > 1.15 || Math.abs(y) > 1.15) return null;
       return { x: ((x * 0.5 + 0.5) * px.w) / px.ratio, y: ((0.5 - y * 0.5) * px.h) / px.ratio };
+    },
+    /** And back: the direction that a point of the picture, in CSS pixels, looks in. */
+    ray(x, y) {
+      const across = (((2 * x * px.ratio) / px.w - 1 - shift[0]) * aspect) / zoom,
+        above = (1 - (2 * y * px.ratio) / px.h - shift[1]) / zoom;
+      return unit(add(fwd, add(mul(right, across), mul(up, above))));
     },
     /** How big a ball of radius r looks from a distance d, in CSS pixels. */
     pixels: (r, d) => (r / Math.sqrt(Math.max(d * d - r * r, r * r * 1e-4))) * perSlope,

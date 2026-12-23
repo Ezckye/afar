@@ -6,6 +6,7 @@ import { RAD, sub, len, unit, dot, clamp, mix, toSky } from '../../math.js';
 import { SITES, dishSize } from '../../dsn.js';
 import { photoPage } from '../../photos.js';
 import { nameOf } from '../../scene/worlds.js';
+import { sunOver } from '../../daylight.js';
 import { SHARP } from '../../gl/closeup.js';
 import {
   num,
@@ -18,6 +19,7 @@ import {
   placeInSky,
   stop,
   upper,
+  clockIn,
   OWNER,
 } from '../../words.js';
 import * as places from '../../place.js';
@@ -25,6 +27,7 @@ import { describe as describeSatellite, path, letGo } from '../../about/satellit
 import { known } from '../know.js';
 import { starFacts, byLetter, starName, thingsIn, brightestIn } from '../spots.js';
 import { describePass } from '../tonight.js';
+import { landmarksOn, nearby, pathTo, sunrise } from '../landmarks.js';
 import { constellationAt } from '../webb.js';
 import { esc, soft, story, link, button, back, rows, facts, thumbs, surveys } from './parts.js';
 import { out, windNow } from './views.js';
@@ -212,7 +215,56 @@ export function world({ world: key }) {
     ])}
     ${here.length ? `<h3>There now</h3>${rows(here.map(c => [`craft:${c.key}`, esc(c.name), scene.signals.linksAt(ms).some(l => l.craft === c) ? 'Talking' : '', esc(c.what)]))}` : ''}
     ${key !== 'earth' && key !== 'sun' ? button('Find it in the sky', `insky:${key}`) : ''}
+    ${sights(key)}
     ${SHARP.includes(key) ? soft('Zoom all the way in for NASA’s sharpest maps. Down there, drag with the right button or with two fingers to turn, or to look up at the horizon.') : ''}`,
+  ];
+}
+
+const toLandmark = m => `landmark:${pathTo(m).map(esc).join(':')}`;
+const nameSwitch = () =>
+  `<h3>Show</h3><div class="checks"><label><input type="checkbox" data-names ${scene.names.shown ? 'checked' : ''}>Names on the ground</label></div>`;
+/** Where to go on a world: the best places, and every craft that came down there. */
+function sights(key) {
+  const all = landmarksOn(key),
+    { SIGHTS, describe } = known.about?.landmarks ?? {};
+  if (!all.length) return '';
+  const best = key === 'earth' ? all.slice(0, 5) : Object.keys(SIGHTS[key] ?? {}).slice(0, 5).map(name => all.find(m => m.name === name)),
+    landed = all.filter(m => m.landed);
+  return `${best.length ? `<h3>Places to see</h3>${rows(best.map(m => [toLandmark(m), esc(m.name), '', describe(m).what]))}` : ''}
+    ${landed.length ? `<h3>Landing sites</h3><p class="links">${landed.map(m => link(esc(m.name), toLandmark(m))).join('')}</p>` : ''}${nameSwitch()}`;
+}
+/** How high Earth hangs over a place on the Moon. The Moon always shows us the same face, so it stays there, but for a little wobble. */
+function earthOver({ lat, lon }) {
+  const high = Math.asin(Math.cos(lat * RAD) * Math.cos(lon * RAD)) / RAD;
+  return high > 8 ? `Always ${Math.round(high)}° up in its sky` : high < -8 ? 'Never rises here' : 'Comes and goes at the horizon';
+}
+/** Anything on the ground with a name: a crater, a sea, a landing site, a city. */
+export function landmark({ landmark: m }) {
+  const { ms } = time,
+    { world, lat, lon, km } = m,
+    { describe } = known.about.landmarks,
+    { what, text } = describe(m),
+    home = world === 'earth',
+    sun = sunOver(world, m, ms),
+    rise = sunrise(m, ms),
+    degrees = (x, [plus, minus]) => `${Math.abs(x).toFixed(1)}° ${x < 0 ? minus : plus}`,
+    moved = time.borrowed && time.rate === 1 && sunOver(world, m, Date.now()) < 0;
+  return [
+    m.name,
+    `${back()}<h2>${esc(m.name)}</h2>${story(...text)}
+    ${facts([
+      ['What', home ? what : `${what} on ${world === 'moon' ? 'the Moon' : PLANETS[world].name}`],
+      m.landed && ['Landed', clock.long(Date.parse(m.landed + 'T12:00Z'))],
+      km && !text[0].includes(' km wide') && ['Across', `${num(km)} km`],
+      m.tz && ['Time there', clockIn(m.tz).full(ms)],
+      ['The Sun', sun > 0 ? `${Math.max(1, Math.round(sun))}° above the horizon` : 'Below the horizon'],
+      world === 'moon' && ['Earth', earthOver(m)],
+      ['Position', `${degrees(lat, 'NS')}, ${degrees(lon, 'EW')}`],
+    ])}
+    ${moved ? `<p class="soft" style="margin-top:10px">It is night there now. This is how it ${ms < Date.now() ? 'looked' : 'will look'} ${stop(clock.day(ms).replace('today', ms < Date.now() ? 'earlier today' : 'later today'))}</p>` : ''}
+    ${m.craft ? button(`Where ${esc(m.name)} is now`, `craft:${m.craft}`) : ''}
+    ${home ? button('Look up from here', 'stand') : ''}${rise ? button('Watch the Sun rise', `sunrise:${Math.round(rise)}`, home || !!m.craft) : ''}
+    <h3>Nearby</h3>${rows(nearby(m).map(({ m: o, far }) => [toLandmark(o), esc(o.name), `${num(far)} km`, describe(o).what]))}${nameSwitch()}`,
   ];
 }
 

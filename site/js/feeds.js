@@ -28,6 +28,9 @@ export const local = {
   constellations: () => json('data/constellations.json'),
   objects: () => json('data/objects.json'),
   places: () => json('data/places.json'),
+  /** Craters, seas and mountains on other worlds, and the thousands of small craters on the Moon that go by a letter. */
+  names: () => json('data/names.json'),
+  letters: () => json('data/letters.json'),
   magnetic: () => json('data/magnetic.json'),
   craft: () =>
     Promise.all([json('data/spacecraft.json'), fetched('data/spacecraft.bin').then(r => r.arrayBuffer())]),

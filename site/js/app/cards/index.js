@@ -81,7 +81,7 @@ const SAY = {
         km = scene.signals.distance(c, time.ms);
       return km > 60 * C ? `Light takes ${lasting(km / C)} to reach ${c.name}.` : '';
     }
-    if (pick?.hello || pick?.world) return '';
+    if (pick?.hello || pick?.world || pick?.landmark) return '';
     if (replay)
       return time.ms < replay.hit
         ? 'May 2024. Eruption after eruption leaves the Sun.'

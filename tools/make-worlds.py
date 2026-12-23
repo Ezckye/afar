@@ -47,8 +47,24 @@ def save(name, image, quality=82):
     print(f'{name:16s} {image.shape[1]} x {image.shape[0]}  {os.path.getsize(path) // 1024} KB')
 
 
+def even(image):
+    """Toward the poles the map's dots cover thinner and thinner slivers of ground, and anything that differs from one sliver to
+    the next looks combed on a ball. This blurs each row sideways until its dots cover as much ground across as they do down."""
+    h, w = image.shape[:2]
+    rows = image.reshape(h, w, -1)
+    wide = 1 / np.maximum(np.cos((0.5 - (np.arange(h) + 0.5) / h) * np.pi), 8 / w)  # how many dots fit in one square of ground
+    size = 0.45 * np.sqrt(wide**2 - 1)
+    keep = np.exp(-2 * (np.pi * np.arange(w // 2 + 1)[None] / w * size[:, None]) ** 2)[..., None]
+    return np.fft.irfft(np.fft.rfft(rows, axis=1) * keep, w, axis=1).reshape(image.shape).astype(np.float32)
+
+
+def one(name, image, quality):
+    save(name, even(image), quality)
+
+
 def both(name, image, quality=82):
     """Once for large screens and once for small ones."""
+    image = even(image)
     save(name + '-4k', image, quality)
     save(name, fit(image, SMALL), quality + 2)
 
@@ -118,7 +134,7 @@ def mercury():
 
 def venus():
     """To the eye Venus is almost blank and almost white. Its streaks belong to ultraviolet photographs, so only a trace stays."""
-    save('venus', screen(contrast(shade('sss/4k_venus_atmosphere.jpg', 0.7138, SMALL), 0.4)), 90)
+    one('venus', screen(contrast(shade('sss/4k_venus_atmosphere.jpg', 0.7138, SMALL), 0.4)), 90)
 
 
 def jupiter():
@@ -126,16 +142,16 @@ def jupiter():
 
 
 def saturn():
-    save('saturn', screen(richer(contrast(linear(load('celestia/saturn.jpg', SMALL)), 1.5), 1.2) * 0.92), 88)
+    one('saturn', screen(richer(contrast(linear(load('celestia/saturn.jpg', SMALL)), 1.5), 1.2) * 0.92), 88)
 
 
 def uranus():
-    save('uranus', screen(contrast(shade('sss/2k_uranus.jpg', 0.6242, 1024), 0.7)), 94)
+    one('uranus', screen(contrast(shade('sss/2k_uranus.jpg', 0.6242, 1024), 0.7)), 94)
 
 
 def neptune():
     """Not much bluer than Uranus. The famous deep blue came from stretching the contrast of Voyager's pictures."""
-    save('neptune', screen(contrast(shade('sss/2k_neptune.jpg', 0.5519, SMALL), 0.25)), 94)
+    one('neptune', screen(contrast(shade('sss/2k_neptune.jpg', 0.5519, SMALL), 0.25)), 94)
 
 
 def pluto():
@@ -150,7 +166,7 @@ def pluto():
 
 
 def relief(name, east, north, steepest, large='-4k', small=''):
-    halves = np.vstack([fit(east, WIDE), fit(north, WIDE)])
+    halves = np.vstack([even(fit(east, WIDE)), even(fit(north, WIDE))])
     save(name + '-relief' + large, 0.5 + 0.5 * halves / steepest, 78)
     save(name + '-relief' + small, 0.5 + 0.5 * fit(halves, SMALL) / steepest, 82)
 
@@ -159,8 +175,9 @@ def from_heights(name, radius):
     """Slopes from a map of heights. Both are in the same unit."""
     heights = cv2.imread(os.path.join(SRC, name), cv2.IMREAD_UNCHANGED).astype(np.float32)
     h, w = heights.shape
+    heights = even(heights)
     lat = np.radians(90 - (np.arange(h, dtype=np.float32) + 0.5) * 180 / h)[:, None]
-    along, down = 2 * np.pi * radius / w * np.maximum(np.cos(lat), 0.02), np.pi * radius / h
+    along, down = 2 * np.pi * radius / w * np.maximum(np.cos(lat), 0.002), np.pi * radius / h
     east = (np.roll(heights, -1, 1) - np.roll(heights, 1, 1)) / (2 * along)
     north = np.zeros_like(heights)
     north[1:-1] = (heights[:-2] - heights[2:]) / (2 * down)

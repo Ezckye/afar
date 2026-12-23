@@ -12,6 +12,7 @@ import { worldLayer, radiusOf } from './worlds.js';
 import { weatherLayer } from './weather.js';
 import { signalLayer } from './signals.js';
 import { groundLayer } from './ground.js';
+import { nameLayer } from './names.js';
 
 export async function createScene(canvas) {
   const gl = openGL(canvas);
@@ -22,7 +23,8 @@ export async function createScene(canvas) {
     worlds = worldLayer(studio),
     weather = weatherLayer(studio),
     signals = signalLayer(studio),
-    land = groundLayer(studio);
+    land = groundLayer(studio),
+    names = nameLayer(studio);
   const px = { w: 1, h: 1, ratio: 1 };
   let quality = 1,
     strain = 0,
@@ -47,10 +49,12 @@ export async function createScene(canvas) {
     (key, ms, k) => where(key, ms, k) ?? earth(ms),
     () => scene.place,
     radiusOf,
+    bodyTurn,
   );
 
   function render(ms, rate, seconds) {
     studio.fresh();
+    names.fresh();
     const f = makeFrame(camera.pose(ms), { ms, seconds, px, calm: scene.calm, quality, cover: scene.cover }),
       { chosen, place } = scene;
     f.sun = unit(mul(earth(ms), -1));
@@ -74,7 +78,8 @@ export async function createScene(canvas) {
       to = camera.flying && view.mode === 'sky' ? { dir: fromSky(view.ra, view.dec), fov: view.fov } : null;
     sky.draw(f, chosen, to);
     if (f.space > 0) drawSpace(f, world, chosen);
-    if (f.sky > 0.02) worlds.drawInSky(f, observer, chosen?.inSky);
+    if (f.sky > 0.02)
+      worlds.drawInSky(f, observer, chosen?.inSky, (key, ball) => names.draw(f, key, ball, { fade: f.sky, chosen: chosen?.landmark }));
     if (here) {
       satellites.draw(f, {
         centre: here.centre,
@@ -120,7 +125,10 @@ export async function createScene(canvas) {
     if (storm > sun) things.splice(storm, 0, ...things.splice(sun, 1));
     for (const t of things) {
       if (t.storm) weather.draw(f, t, chosen?.storm);
-      else if (worlds.draw(f, t, far) && t.key === 'earth' && t.size > 60) drawAroundEarth(f, t, chosen);
+      else if (worlds.draw(f, t, far)) {
+        if (t.size > 200) names.draw(f, t.key, t, { fade: f.space, chosen: chosen?.landmark });
+        if (t.key === 'earth' && t.size > 60) drawAroundEarth(f, t, chosen);
+      }
     }
     signals.draw(f, { where, chosen: chosen?.craft });
   }
@@ -156,8 +164,9 @@ export async function createScene(canvas) {
     weather,
     signals,
     land,
+    names,
     place: null,
-    /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site } or { inSky }. */
+    /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site }, { landmark } or { inSky }. */
     chosen: null,
     /** How much of the picture the card hides, as shares of its width and height. */
     cover: { right: 0, bottom: 0 },
@@ -208,6 +217,8 @@ export async function createScene(canvas) {
         const i = satellites.pick(last, atHome.at, x, y, reach);
         if (i !== null) return { sat: i };
       }
+      const landmark = names.pick(last, x, y, reach);
+      if (landmark) return { landmark };
       if (last.sky > 0.9) {
         const world = worlds.inSky.find(w => Math.hypot(w.x - x, w.y - y) < w.size + reach / 2);
         return world ? { inSky: world.key } : sky.pick(last, x, y, reach);
@@ -228,8 +239,9 @@ export async function createScene(canvas) {
     },
     /** Where something that was picked is on the screen now, with its radius if it is a ball. Null if it can't be seen. */
     spotOf(picked) {
-      const { sat, world, inSky } = picked;
+      const { sat, world, inSky, landmark } = picked;
       if (!last || camera.flying) return null;
+      if (landmark) return names.spotOf(last, landmark);
       if (sat !== undefined) return atHome && satellites.spotOf(last, atHome.at, sat);
       if (inSky) return worlds.inSky.find(w => w.key === inSky) ?? null;
       if (world === undefined) return last.sky > 0.9 ? sky.spotOf(last, picked) : null;

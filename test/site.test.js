@@ -105,6 +105,28 @@ test('nebulae and galaxies: nothing twice, and the famous ones in the right plac
   }
 });
 
+test('names on the ground: widest first, and the famous ones in the right place', () => {
+  const names = data('names'),
+    letters = data('letters');
+  assert.ok(Object.keys(names).length >= 20 && names.moon.length > 1800 && names.mars.length > 1800 && letters.length > 5000);
+  for (const [world, list] of Object.entries(names))
+    list.forEach(([name, code, lat, lon, km], i) => {
+      assert.ok(name && /^[A-Z]{2}$/.test(code) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && km >= 0, `${name} (${world})`);
+      assert.ok(!i || km <= list[i - 1][4], `${name} (${world})`);
+    });
+  for (const [name, lat, lon, km] of letters) assert.ok(/ \p{Lu}{1,2}( (Inner|Outer))?$/u.test(name) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && km > 0, name);
+  // From the gazetteer of the International Astronomical Union.
+  for (const [world, name, lat, lon, km] of [
+    ['moon', 'Tycho', -43.3, -11.22, 85],
+    ['mars', 'Olympus Mons', 18.65, -133.8, 610],
+    ['mercury', 'Caloris Planitia', 31.65, 161.98, 1500],
+    ['pluto', 'Sputnik Planitia', 19.51, 178.69, 1492],
+  ]) {
+    const [, , a, o, wide] = names[world].find(n => n[0] === name);
+    assert.ok(Math.abs(a - lat) < 0.5 && Math.abs(o - lon) < 0.5 && Math.abs(wide / km - 1) < 0.05, `${name}: ${a}, ${o}, ${wide} km`);
+  }
+});
+
 test('storms and the solar wind are in order', () => {
   const { storms } = data('storms'),
     wind = data('wind');

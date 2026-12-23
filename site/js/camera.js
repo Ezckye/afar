@@ -16,12 +16,15 @@ import {
   slerp,
   fromSky,
   apply,
+  transpose,
   spin,
   angle,
 } from './math.js';
-import { ECLIPTIC_UP, earth, earthTurn, ground, compass } from './astro.js';
+import { ECLIPTIC_UP, PLANETS, earth, earthTurn, bodyTurn, ground, compass } from './astro.js';
 
+/** Which way is up. Usually along Earth's axis or the solar system's. Close to another world, along its own. */
 export const UPS = { earth: [0, 0, 1], sun: ECLIPTIC_UP };
+for (const key of ['moon', ...Object.keys(PLANETS)]) UPS[key] ??= bodyTurn(key, Date.now()).map(row => row[2]);
 
 /**
  * Pull distant things closer so the whole solar system fits on one screen. With k = 1 distances are true. With a smaller k they
@@ -124,8 +127,11 @@ function pitchOf({ r, tilt }, dist) {
   return clamp(leanAt(high) + tilt * smooth(1.6, 0.8, high), 0, 1.12) * Math.asin(1 / (1 + high));
 }
 
-/** `where(focus, ms, k)` finds a thing to look at, and `sizeOf(focus)` its radius. `place()` is where the visitor is. */
-export function makeCamera(where, place, sizeOf = () => 0) {
+/**
+ * `where(focus, ms, k)` finds a thing to look at, `sizeOf(focus)` its radius, and `turnOf(focus, ms)` how far it has turned. `place()` is
+ * where the visitor is.
+ */
+export function makeCamera(where, place, sizeOf = () => 0, turnOf = null) {
   let view = BLANK.world,
     from = null, // the pose we are flying from, if we are
     began = 0,
@@ -224,6 +230,26 @@ export function makeCamera(where, place, sizeOf = () => 0) {
     }
   }
 
+  /** Close to a world we turn with its ground, so that it stays below us while day and night sweep over it. Farther out it turns under us. */
+  function carry(ms) {
+    const near = turnOf && smooth(1.6, 0.7, height()),
+      was = moment;
+    moment = ms;
+    if (!near || was === ms) return;
+    const { focus, up, turn } = view,
+      out = around(UPS[up], view.lon, view.lat),
+      below = apply(transpose(turnOf(focus, was)), out), // the spot of the ground under us
+      moved = apply(turnOf(focus, ms), below);
+    if (up !== focus) {
+      // From now on its own axis is up. Turn by the difference, so that nothing moves on the picture.
+      const old = unit(cross(mul(out, -1), UPS[up])),
+        own = unit(cross(mul(out, -1), UPS[focus]));
+      view = { ...view, up: focus, turn: (turn - Math.atan2(dot(cross(old, own), mul(out, -1)), dot(old, own)) * DEG + 360) % 360 };
+    }
+    const { lon, lat } = anglesOf(UPS[focus], slerp(out, moved, near));
+    moveTo(lon, lat);
+  }
+
   const camera = {
     get view() {
       return view;
@@ -236,8 +262,8 @@ export function makeCamera(where, place, sizeOf = () => 0) {
     },
     /** Is the view changing size? That is a bad moment for new names to turn up. */
     rushing: (now = performance.now()) => !!from || now - zoomed < 160,
-    /** Fly somewhere. Anything left out stays as it is. */
-    go(next, { seconds = 2.4, now = performance.now(), ms } = {}) {
+    /** Fly somewhere. Anything left out stays as it is. `onto` points from the middle of a world to the spot to look at. */
+    go(next, { seconds = 2.4, now = performance.now(), ms, onto } = {}) {
       const start = camera.pose(ms, now),
         mode = next.mode ?? view.mode;
       view = mode === view.mode ? { ...view, turn: 0, tilt: 0, ...(mode === 'sky' && { roll: 0 }), ...next } : { ...BLANK[mode], ...next };
@@ -245,9 +271,15 @@ export function makeCamera(where, place, sizeOf = () => 0) {
       from = seconds > 0 ? start : null;
       began = now;
       span = seconds * 1000;
+      if (!onto) return;
+      const { lon, lat } = anglesOf(UPS[view.up], onto),
+        p = poseOf(view, ms),
+        pitch = pitchOf(p, p.dist),
+        ahead = Math.asin(clamp((p.dist / p.r) * Math.sin(pitch))) - pitch; // how far around the ball it is from below us to what we face
+      moveTo(lon, lat - ahead * DEG * Math.cos(view.turn * RAD)); // facing north or south
     },
     pose(ms, now = performance.now()) {
-      moment = ms;
+      carry(ms);
       const b = poseOf(view, ms);
       if (!from) return finish(b);
       const x = clamp((now - began) / span);

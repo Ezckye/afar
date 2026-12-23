@@ -107,6 +107,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
+=== Names on the ground (site/data/names.json, letters.json and landing sites in site/js/about/landmarks.js) ===
+Names of craters, seas, mountains and valleys are those of the International Astronomical Union, https://planetarynames.wr.usgs.gov.
+Taken by tools/make-names.py from the *_locs.ssc files of Celestia, https://github.com/CelestiaProject/CelestiaContent, GPL-2.0-or-later:
+Copyright 2006, 2008 Chris Laurel, 2007-2010 Grant Hutchison, 2022 SevenSpheres, 2023 Askaniy Anpilogov, 2026 Pedro J. Garcia.
+
+Landing sites on the Moon: NASA Space Science Data Coordinated Archive,
+https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html
+Landing sites on Mars: Orbital Data Explorer of the Planetary Data System,
+https://ode.rsl.wustl.edu/mars/pagehelp/Content/Missions_Instruments/Landing_Sites.htm
+Later ones: https://en.wikipedia.org/wiki/List_of_artificial_objects_on_Mars
+
+
 === Martian Grotesk (site/fonts/martian-grotesk.woff2, reduced to the characters this site uses) ===
 SIL Open Font License 1.1, in site/fonts/LICENSE.txt
 

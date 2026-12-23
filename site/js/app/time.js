@@ -13,6 +13,8 @@ export const time = {
   live: true,
   /** Stop here, if set. */
   until: null,
+  /** Set when the page moved the clock by itself, to show a place by day. It puts that right again when you leave. */
+  borrowed: false,
 };
 /** Times written the way people in the chosen place write them. */
 export let clock = clockIn();
@@ -36,22 +38,21 @@ export function showSpeeds() {
   $('.now').hidden = time.live;
 }
 
-export function setTime(ms, rate = time.rate, until = null) {
-  Object.assign(time, { ms, rate, until, live: false });
+export function setTime(ms, rate = time.rate, until = null, borrowed = false) {
+  Object.assign(time, { ms, rate, until, borrowed, live: false });
   showSpeeds();
 }
 export function goLive() {
-  Object.assign(time, { ms: Date.now(), rate: 1, until: null, live: true });
+  Object.assign(time, { ms: Date.now(), rate: 1, until: null, borrowed: false, live: true });
   showSpeeds();
 }
 export function setRate(rate) {
-  time.rate = rate;
-  time.until = null;
+  Object.assign(time, { rate, until: null, borrowed: false });
   time.live = rate === 1 && Math.abs(time.ms - Date.now()) < 5e3;
   showSpeeds();
 }
 
-/** Move on by dt seconds. `end` is as far ahead as we can go. */
+/** Move on by dt seconds. `end` is as far ahead as playing can take us. A jump may go farther. */
 export function tick(dt, end) {
   if (time.live) {
     time.ms = Date.now();
@@ -62,7 +63,7 @@ export function tick(dt, end) {
   // Playing forward through the present: stay there.
   if (time.rate > 1 && !state.replay && !time.until && Math.abs(time.ms - Date.now()) < step * 1.5) goLive();
   const stop = time.until ?? end;
-  if (time.ms > stop) {
+  if (time.ms > stop && time.ms - step <= stop && step > 0) {
     time.ms = stop;
     time.rate = 0;
     time.until = null;

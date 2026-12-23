@@ -9,7 +9,7 @@ const PLANET = `${BALL}
 uniform sampler2D uMap, uRingMap, uSheet; uniform float uVivid, uGrazing, uRinged, uGlow, uCloudy, uGrit; uniform vec3 uGain, uHaze, uFalloff;
 void main() {
   meet(1.); vec3 b = transpose(uTurn) * ball; findOnMap(b); vec3 up = upward(); if (edge <= 0.) discard;
-  vec3 c = linear(read(uMap).rgb); c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, uVivid) * uGain; float sun = dot(up, uSun), seen = max(dot(up, toEye), 0.); vec3 day;
+  vec3 c = linear(readEven(uMap, mapAt, vec2(.8)).rgb); c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, uVivid) * uGain; float sun = dot(up, uSun), seen = max(dot(up, toEye), 0.); vec3 day;
   if (uCloudy > 0.) day = pow(vec3(max(sun, 1e-4)), uFalloff) * pow(vec3(max(seen, .06)), uFalloff - 1.) * smoothstep(-.03, .10, sun); // deep clouds grow dim toward the edge, and blue light does so least
   else {
     // Close up, photographs show finer ground than we have measured. What is light and dark in them is mostly slopes in low sunlight, so

@@ -77,6 +77,30 @@ function moonlight(ms) {
   return mul(toMoon, lit ** 3);
 }
 
+/** Close to the ground in low sunlight, a camera lets in more light. How much more goes by the brightest ground in view. */
+function aperture(f, { at, radius, sun }) {
+  const near = smooth(1.4, 0.5, len(at) / radius - 1);
+  if (!near) return 1;
+  const [x, y] = f.centre,
+    reach = (0.3 * f.px.h) / f.px.ratio;
+  let high = -1; // how high the Sun stands there, from -1 to 1
+  for (const [i, j] of [
+    [0, 0],
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ]) {
+    const ray = f.ray(x + i * reach, y + j * reach),
+      ahead = dot(ray, at),
+      below = radius ** 2 - dot(at, at) + ahead ** 2, // under 0 if we look past the world, and then its edge counts
+      spot = sub(mul(ray, ahead - Math.sqrt(Math.max(0, below))), at);
+    high = Math.max(high, dot(unit(spot), sun));
+  }
+  const light = (2 * Math.max(high, 0)) / (Math.max(high, 0) + 0.7);
+  return lerp(1, clamp(0.5 / (light + 0.02), 1, 6), near * smooth(-0.09, -0.01, high));
+}
+
 export function worldLayer(studio) {
   const { globe, draw, mapOf, wear } = studio;
   const orbits = new Map();
@@ -106,7 +130,17 @@ export function worldLayer(studio) {
       turned.flat = LOOK[key].flat ?? 0;
       const real = radiusOf(key) * f.scale,
         larger = smooth(1.2, 4, ball.radius / real); // drawn as a sign rather than a place, so its night side should show too
-      globe.planet(f, turned, { ...worn, ringMap, ...LOOK[key], glow: 0.0015 + 0.22 * larger, near: studio.near(key) });
+      const look = LOOK[key],
+        open = aperture(f, turned);
+      globe.planet(f, turned, {
+        ...worn,
+        ringMap,
+        ...look,
+        gain: mul(look.gain, open),
+        haze: look.haze && mul(look.haze, open),
+        glow: 0.0015 + 0.22 * larger,
+        near: studio.near(key),
+      });
       if (ringMap) globe.rings(f, turned, ringMap);
     }
   }
@@ -181,8 +215,8 @@ export function worldLayer(studio) {
         });
       return true;
     },
-    /** The Sun, Moon and planets where they are in the sky, seen from Earth. */
-    drawInSky(f, observer, chosen) {
+    /** The Sun, Moon and planets where they are in the sky, seen from Earth. `also` is called for those big enough to show their ground. */
+    drawInSky(f, observer, chosen, also) {
       inSky.length = 0;
       const points = [],
         grow = clamp(f.px.h / f.px.ratio / 900, 0.75, 1.25),
@@ -202,6 +236,7 @@ export function worldLayer(studio) {
         if (big || real > 4) {
           const radius = f.radiusFor(size, 1);
           drawWorld(f, w.key, { at: w.at, radius, sun: unit(mul(w.p, -1)), fade: f.sky * f.exposure });
+          if (real > 200) also(w.key, { at: w.at, radius });
         } else points.push(...w.at, ...AS_STAR[w.key], mag);
         const faint = mag > 5,
           visible = spot && (big || (faint ? f.fov < 25 : f.daylight < 0.75)) && !f.behindHills(w.at);

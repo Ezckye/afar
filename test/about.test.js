@@ -8,6 +8,7 @@ import * as objects from '../site/js/about/objects.js';
 import * as constellations from '../site/js/about/constellations.js';
 import * as craft from '../site/js/about/craft.js';
 import * as directory from '../site/js/about/directory.js';
+import * as landmarks from '../site/js/about/landmarks.js';
 import { WORLDS } from '../site/js/about/worlds.js';
 import { lightLeft } from '../site/js/about/light.js';
 import { LOOPERS } from '../site/js/craft.js';
@@ -118,6 +119,30 @@ test('every spacecraft, antenna site and world has a description', () => {
   allTold(craft.STORY, new Set(fleet.map(c => c.key)));
   for (const key in SITES) for (const text of craft.SITE[key]) reads(text, key);
   for (const key of ['sun', 'moon', ...Object.keys(PLANETS)]) describes({ ...WORLDS[key], text: [WORLDS[key].text].flat() }, key);
+});
+
+test('every place with a name has a description', () => {
+  const says = m => {
+    const { what, text } = landmarks.describe(m);
+    assert.match(what, /^\p{Lu}[^.]*$/u, m.name);
+    describes({ text, facts: [] }, `${m.name} (${m.world})`);
+  };
+  const names = data('names');
+  for (const [world, list] of Object.entries(names)) for (const [name, code, , , km] of list) says({ world, name, code, km });
+  for (const [name, , , km] of data('letters')) says({ world: 'moon', name, near: landmarks.neighborOf(name), code: 'AA', km });
+  for (const [name, region, country, , , , people] of data('places')) says({ world: 'earth', name, region, country, people });
+  for (const [name, , , km, what, text] of landmarks.EARTH) says({ world: 'earth', name, km, what, text });
+  for (const [world, list] of Object.entries(landmarks.LANDINGS))
+    for (const [name, lat, lon, landed, text, key] of list) {
+      says({ world, name, landed, text });
+      assert.ok(Math.abs(lat) < 90 && Math.abs(lon) <= 180, name);
+      assert.ok(Date.parse(landed) > Date.parse('1959-01-01') && Date.parse(landed) < Date.now(), name);
+      if (key) assert.ok(craft.STORY[key], key);
+    }
+  for (const [world, stories] of Object.entries(landmarks.SIGHTS)) allTold(stories, new Set(names[world].map(n => n[0])));
+  assert.equal(landmarks.neighborOf('Gerard Q Inner'), 'Gerard');
+  assert.equal(landmarks.inEnglish({ world: 'moon', code: 'ME', name: 'Mare Imbrium' }), 'Sea of Rains');
+  assert.equal(landmarks.inEnglish({ world: 'mars', code: 'PL', name: 'Hellas Planitia' }), null);
 });
 
 test('light left the stars in the right year', () => {

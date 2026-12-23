@@ -3,6 +3,7 @@ import { state, scene, changed, toast, $ } from './state.js';
 import { goLive, DAY } from './time.js';
 import { choose, go, lookUp, openCard, findInSky } from './navigate.js';
 import { spotAt } from './spots.js';
+import { findLandmark, nameGround, pathTo } from './landmarks.js';
 import { PLANETS } from '../astro.js';
 import { fromSky } from '../math.js';
 
@@ -15,6 +16,7 @@ const ADDRESS = {
   world: key => `world/${key}`,
   photo: p => `photo/${p.tel}/${p.id}`,
   sat: i => `satellite/${state.data.satellites.id[i]}`,
+  landmark: m => `ground/${pathTo(m).map(encodeURIComponent).join('/')}`,
   spot: s => (s.key ? `sky/${s.key}` : `sky/${s.ra.toFixed(4)}/${s.dec.toFixed(4)}/${encodeURIComponent(s.name)}`),
   hello: () => helloAddress(scene.signals.hello),
 };
@@ -31,7 +33,7 @@ export function updateAddress() {
 
 /** Open whatever the address asks for. Returns false if it asks for nothing we know. */
 export function openAddress() {
-  const [kind, a, b, c] = location.hash
+  const [kind, a, b, c, d] = location.hash
     .slice(1)
     .split('/')
     .map(part => {
@@ -50,6 +52,15 @@ export function openAddress() {
     photo() {
       const p = state.data.photos?.photos.find(p => p.tel === a && p.id === b);
       return p && choose({ photo: p });
+    },
+    ground() {
+      const place = () => findLandmark(a, b, ...(c ? [+c, +d] : [])),
+        there = place();
+      if (there) return choose({ landmark: there });
+      if (!isWorld(a)) return false;
+      choose({ world: a }); // the names come a little after the page, so go to the world first
+      const { pick } = state;
+      nameGround().then(() => state.pick === pick && place() && choose({ landmark: place() }));
     },
     satellite() {
       const i = state.data.satellites?.id.indexOf(+a) ?? -1;

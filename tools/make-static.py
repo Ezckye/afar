@@ -100,7 +100,8 @@ places = []
 for f in json.load(open(source('places.json')))['features']:
     p = f['properties']
     if p['POP_MAX'] >= 50000 or p['ADM0CAP']:
-        places.append([p['NAME'], p['ADM1NAME'] or '', p['ADM0NAME'], round(p['LATITUDE'], 3), round(p['LONGITUDE'], 3), p['TIMEZONE'] or '', p['POP_MAX']])
+        names = [(p[k] or '').replace("'", '’').replace('`', '’') for k in ('NAME', 'ADM1NAME', 'ADM0NAME')]
+        places.append([*names, round(p['LATITUDE'], 3), round(p['LONGITUDE'], 3), p['TIMEZONE'] or '', p['POP_MAX']])
 places.sort(key=lambda p: -p[6])
 save('places.json', places)
 

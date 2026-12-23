@@ -1,12 +1,13 @@
 // Afar. Opens the page, connects it to the live sky, and keeps it moving.
 import { state, scene, setScene, changed, store, narrow, $ } from './app/state.js';
-import { time, clock, tick, setZone, showSpeeds, MIN, DAY } from './app/time.js';
+import { time, clock, tick, setTime, setZone, showSpeeds, MIN, DAY } from './app/time.js';
 import { go, turnWithPass } from './app/navigate.js';
 import { openAddress } from './app/share.js';
 import { planPasses } from './app/tonight.js';
 import { showStorms } from './app/replay.js';
 import { learn } from './app/know.js';
 import { nameStars } from './app/spots.js';
+import { nameGround, nearMoon } from './app/landmarks.js';
 import { useStrip, redraw } from './app/strip.js';
 import { keepFresh } from './app/cards/index.js';
 import { pressLabel, nameHovered, held, onFirstTouch } from './app/controls.js';
@@ -35,6 +36,7 @@ function begin() {
   if (begun || !ready) return;
   begun = performance.now();
   document.body.classList.remove('opening');
+  state.view = null; // nowhere yet, so that an address picks the view it belongs to
   if (!openAddress()) go('overhead');
 }
 onFirstTouch.run = begin;
@@ -121,10 +123,11 @@ async function start() {
     );
     return;
   }
+  scene.names.onClose = world => world === 'moon' && nearMoon();
   window.afar = { scene, state, time, begin }; // for the curious, in the browser's console
   labels = makeLabels($('#labels'), pressLabel);
   strip = makeRibbon($('.ribbon'), {
-    onMove: ms => Object.assign(time, { ms, rate: 0, until: null, live: false }) && showSpeeds(),
+    onMove: ms => setTime(ms, 0),
   });
   useStrip(strip);
   document.fonts.ready.then(() => {
@@ -188,6 +191,7 @@ async function start() {
     opening.finish();
     changed();
     learn().then(nameStars);
+    nameGround();
     setTimeout(begin, scene.calm || location.hash ? 200 : 1300);
     setTimeout(findNewPhotos, 6000);
   });

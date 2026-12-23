@@ -7,9 +7,9 @@
 import { clamp } from './math.js';
 
 const FONT = '600 13px "Martian Grotesk", sans-serif', // a little wider than the real thing, which leaves some air
-  BELOW = new Set(['world', 'constellation', 'constellation chosen', 'wind', 'wind small']), // written under their thing, not beside it
+  BELOW = new Set(['world', 'constellation', 'constellation chosen', 'wind', 'wind small', 'feature', 'region']), // written under their thing, not beside it
   ABOVE = new Set(['mark', 'storm', 'passing']), // written over it, clear of the line or cloud it belongs to
-  SHY = new Set(['star', 'site']); // left out when there is no room
+  SHY = new Set(['star', 'site', 'city', 'sight', 'landing']); // left out when there is no room
 
 // Times are in milliseconds.
 const PACE = 240, // between decisions

@@ -23,6 +23,7 @@
 <link rel="modulepreload" href="js/astro.js">
 <link rel="modulepreload" href="js/camera.js">
 <link rel="modulepreload" href="js/craft.js">
+<link rel="modulepreload" href="js/daylight.js">
 <link rel="modulepreload" href="js/dsn.js">
 <link rel="modulepreload" href="js/eruption.js">
 <link rel="modulepreload" href="js/feeds.js">
@@ -38,6 +39,7 @@
 <link rel="modulepreload" href="js/app/controls.js">
 <link rel="modulepreload" href="js/app/journeys.js">
 <link rel="modulepreload" href="js/app/know.js">
+<link rel="modulepreload" href="js/app/landmarks.js">
 <link rel="modulepreload" href="js/app/navigate.js">
 <link rel="modulepreload" href="js/app/phone.js">
 <link rel="modulepreload" href="js/app/replay.js">
@@ -64,6 +66,7 @@
 <link rel="modulepreload" href="js/scene/frame.js">
 <link rel="modulepreload" href="js/scene/ground.js">
 <link rel="modulepreload" href="js/scene/index.js">
+<link rel="modulepreload" href="js/scene/names.js">
 <link rel="modulepreload" href="js/scene/satellites.js">
 <link rel="modulepreload" href="js/scene/signals.js">
 <link rel="modulepreload" href="js/scene/sky.js">
@@ -128,11 +131,13 @@
     <p><b>Earth</b> is a cloudless map from NASA wearing yesterday’s real clouds. Its blue edge, the orange of dusk and the shine on the sea are worked out from the way air and water throw sunlight around. Its night side is lit by city lights and by the Moon, in its real place and phase, but brightened so you can see it.</p>
     <p><b>The planets</b> are maps made from spacecraft photos, in colors close to what you would see through a window. That makes Mars browner and Neptune paler than in most pictures. The slopes on the Moon, Mars and Mercury were measured from orbit. Nobody has photographed the south of Pluto, so it is left blank.</p>
     <p><b>Up close</b>, Earth, the Moon, Mars and Mercury get finer photographs, straight from NASA, for the ground in view. Dots are 100 meters wide on the Moon, and 500 on Earth. Most photos of the Moon were taken in low sunlight, so the page turns their light and dark back into slopes, and lights those from where the Sun is now.</p>
+    <p>Low sunlight would leave the ground too dark to see on a screen, so near it the picture is exposed longer, the way a camera would do it.</p>
     <p><b>The Milky Way</b> comes from Europe’s Gaia telescope, which has measured nearly two billion stars.</p>
     <p><b>The solar wind</b> is what blew past Earth over the last 27 days, wrapped back around the Sun. Orange is fast, blue is slow. It assumes the Sun has changed little since, so the far side is an educated guess.</p>
     <p><b>Storms from the Sun</b> have the size, speed and direction NASA measured. Their texture is invented. So are the hills when you look up from the ground. The sky above them is not.</p>
     <h3>The positions</h3>
     <p>Satellites follow orbits published by the US Space Force. Spacecraft follow paths from NASA’s Jet Propulsion Laboratory. As a check, their directions are compared with where NASA’s antennas are really pointing. <span id="real-antennas"></span></p>
+    <p>Names on other worlds come from the official list of the International Astronomical Union. When you go to a place where it is night, the clock moves to its next or last daylight, and back again when you leave.</p>
     <p>Signals move at the true speed of light, which is why they seem to crawl. Speed up time to watch one cross.</p>
     <h3>What’s stretched</h3>
     <p>Planets and the Sun are drawn larger than life until you get close. In <i>Out there</i>, far distances are squeezed so that Voyager fits on the same screen as Earth. You can switch that off and see how empty it really is.</p>
@@ -154,6 +159,7 @@
       <li>Earth and its clouds <span>NASA’s Global Imagery Browse Services (GIBS), part of its Earth Science Data and Information System (ESDIS)</span></li>
       <li>The Moon, Mars and Mercury up close <span>NASA’s Solar System Treks: NASA/GSFC/Arizona State University, NASA/JPL/USGS, NASA/JHUAPL/Carnegie Institution</span></li>
       <li>Planet maps <span>NASA, USGS, <a href="https://github.com/CelestiaProject/CelestiaContent">Celestia</a>, <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, CC BY 4.0, Björn Jónsson and Askaniy Anpilogov, CC BY 3.0</span></li>
+      <li>Names on other worlds <span>International Astronomical Union, through <a href="https://github.com/CelestiaProject/CelestiaContent">Celestia</a>. Landing sites: NASA</span></li>
       <li>Cities and weather <span>Natural Earth, <a href="https://open-meteo.com/">Open-Meteo</a>, CC BY 4.0</span></li>
     </ul>
     <p style="margin-top:18px">Made by <a href="https://ezcky.dev">Ezcky</a>. Free and open source: <a href="https://github.com/Ezckye/afar">read the code</a>.</p>

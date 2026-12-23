@@ -18,16 +18,19 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Come down.** Zoom in on Earth, the Moon, Mars or Mercury and NASA's sharpest maps load for the ground below you, with yesterday's clouds in 250 meter dots. The camera tips up as you descend, until you see the horizon.
 
+**Go to a place.** More than 4,300 craters, seas, mountains and valleys have their names on the ground, and so do 38 landing sites, from Luna 2 to Athena. Open one to read what it is, what is nearby and how high the Sun stands there. Then watch it rise.
+
 **Press anything.** All 17,000 satellites, 26,000 stars, 88 constellations and 670 nebulae, clusters and galaxies have a short description: what it is, how far, and what was happening on Earth when its light set out.
 
 ## How right is it?
 
-Everything is checked against someone else's answer, not its own. The first four are tests that run before every release.
+Everything is checked against someone else's answer, not its own. The first five are tests that run before every release.
 
 | What | Compared with | Result |
 | --- | --- | --- |
 | Planets and the Moon, seen from the ground | JPL Horizons | within 0.006° |
 | Satellite orbits | The official SGP4 test set | same to the centimeter |
+| The Sun over the Moon's landing sites | NASA's record of five Apollo landings | within 0.3° |
 | The Space Station, seen from Toronto | Skyfield | within 0.013° and 200 m |
 | When you can see it with your own eyes | Skyfield, over ten days | same passes, starting and ending within 10 seconds |
 | Directions to spacecraft | Where NASA's dishes are pointing | 95% within 0.64°, and the feed rounds to whole degrees |
@@ -77,6 +80,7 @@ Some parts that were fun to work out:
 - **Signals.** The waves on each line take exactly as long to cross as the real ones: a second from the Moon, a day from Voyager. A dish points at where its craft was when the signal left, and the check above allows for that.
 - **Air.** Earth's blue edge and the orange line of dusk are not painted on. For every pixel the shader adds up how much sunlight the air scatters toward you, blue six times as much as red, and how much it takes away.
 - **Ground.** The best photographs of the Moon were taken in low sunlight, which paints shadows into the map. Up close the page works out which side each piece was lit from, turns its light and dark back into slopes, and lets the Sun light those from where it is now.
+- **Names.** The closer you are, the smaller the things that get one. They stay put while you move, and never sit on top of each other.
 - **True colors.** Most maps of Mars are too orange and most Neptunes too blue. These were matched to how bright each planet is in red, green and blue light.
 - **Sky photographs.** Three surveys and a gamma-ray map, cut into tiles on the HEALPix grid, with the telescope photos laid on top using the coordinates in their records. The big ones, up to 69,536 pixels wide, arrive in squares: only those in view, and only as sharp as the screen can show.
 - **What you can see tonight.** A satellite counts only if it is above the horizon, still in sunlight, and your ground is dark.
@@ -96,6 +100,7 @@ Some parts that were fun to work out:
 | Earth and its clouds | [NASA GIBS](https://www.earthdata.nasa.gov/gibs), part of ESDIS |
 | The Moon, Mars and Mercury up close | NASA's Solar System Treks, with mosaics from LROC, Viking and MESSENGER |
 | Planet maps and heights | NASA, USGS, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0, Björn Jónsson and Askaniy Anpilogov, CC BY 3.0. [What came from where](site/THIRD-PARTY.txt) |
+| Names on other worlds | International Astronomical Union, through [Celestia](https://github.com/CelestiaProject/CelestiaContent). Landing sites from [NASA](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html) and the [Planetary Data System](https://ode.rsl.wustl.edu/mars/pagehelp/Content/Missions_Instruments/Landing_Sites.htm) |
 | Stars, constellations, nebulae | [d3-celestial](https://github.com/ofrohn/d3-celestial), checked against SIMBAD |
 | Their distances, kinds and sizes | [HYG](https://www.astronexus.com/projects/hyg) and [OpenNGC](https://github.com/mattiaverga/OpenNGC), CC BY-SA 4.0, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Open Exoplanet Catalogue](https://github.com/OpenExoplanetCatalogue/open_exoplanet_catalogue) |
 | Cities, cloud forecast | Natural Earth, [Open-Meteo](https://open-meteo.com/) |

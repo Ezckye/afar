@@ -15,8 +15,10 @@ import {
   lookWithWebb,
   findInSky,
   flyCloser,
+  watchSunrise,
 } from './navigate.js';
 import { spotFor, starName } from './spots.js';
+import { findLandmark } from './landmarks.js';
 import { askClouds } from './tonight.js';
 import { openSearch } from './search.js';
 import { sendHello, copyLink } from './share.js';
@@ -95,6 +97,14 @@ const DO = {
   con: i => choose(spotFor({ con: +i })),
   closer: flyCloser,
   site: key => choose({ site: key }),
+  landmark: (world, name, ...at) => choose({ landmark: findLandmark(world, name, ...at.map(Number)) }),
+  sunrise: ms => watchSunrise(+ms),
+  /** Look up from the place on Earth that is open. It is a visit, so your own place is not forgotten. */
+  stand() {
+    const { name, lat, lon } = state.pick.landmark;
+    setPlace({ ...places.nearest(state.data.places, lat, lon), name }, { save: false });
+    lookUp();
+  },
   // your sky
   ground: lookUp,
   orbit: lookDown,
@@ -165,6 +175,7 @@ document.addEventListener('input', e => {
     if (scene.camera.view.mode === 'sky' && scene.camera.view.fov > 26) zoomTo({ fov: 14 }, 1.6); // close enough to see it
   } else if ('lines' in dataset) scene.sky.lines = checked;
   else if ('faint' in dataset) scene.satellites.faint = checked;
+  else if ('names' in dataset) scene.names.shown = checked;
   else if (dataset.true) {
     state.trueDistances = dataset.true === '1';
     zoomTo({ k: state.trueDistances ? 1 : 0.42 }, 3);
@@ -259,13 +270,16 @@ const PAUSE = 110, // ms
   NEAR = 9, // pixels
   LEFT = 22;
 let hover = null, // where the mouse is, and since when it has rested there
-  named = null;
+  named = null,
+  namedAt = 0;
 function rest(x, y) {
   if (!hover || Math.hypot(x - hover.x, y - hover.y) > 2) hover = { x, y, since: performance.now() };
 }
 /** Name whatever the mouse is resting on. Called once a frame. */
 export function nameHovered(labels, now) {
   let on = null;
+  // Craters lie inside each other, so when the mouse comes to rest again, look again.
+  if (named?.landmark && hover?.since > namedAt && now - hover.since > PAUSE) named = null;
   if (!hover || held()) named = null;
   else if (named) {
     on = scene.spotOf(named);
@@ -275,10 +289,12 @@ export function nameHovered(labels, now) {
     }
   } else if (now - hover.since > PAUSE && !scene.camera.moving && time.rate <= 60) {
     named = scene.pick(hover.x, hover.y, NEAR);
+    namedAt = now;
     on = named && scene.spotOf(named);
     if (!on) hover.since = now; // look again in a moment: something may drift by
   }
   view.classList.toggle('over', !!on);
+  scene.names.pointed = on ? (named.landmark ?? null) : null; // its name belongs to the map
   const [kind, i] = on ? Object.entries(named)[0] : [],
     id = kind + i;
   if (!NAME[kind] || labels.some(l => l.id === id)) return;

@@ -30,19 +30,30 @@ void meet(float size) {
 /** Straight up from the surface there. */
 vec3 upward() { return normalize(rounded(ball)); }
 
-vec2 mapAt, stepX, stepY;
+vec2 mapAt, stepX, stepY; float slim;
 /** Find a direction on a map of the whole ball. The two ends of the map meet at longitude 180, and that jump must not count as detail. */
 void findOnMap(vec3 b) {
-  mapAt = vec2(.5 + atan(b.y, b.x) / (2. * PI), .5 - asin(clamp(b.z, -1., 1.)) / PI);
+  mapAt = vec2(.5 + atan(b.y, b.x) / (2. * PI), .5 - asin(clamp(b.z, -1., 1.)) / PI); slim = 1. / max(length(b.xy), .004);
   stepX = dFdx(mapAt); stepY = dFdy(mapAt); stepX.x -= round(stepX.x); stepY.x -= round(stepY.x);
 }
 vec4 read(sampler2D map) { return textureGrad(map, mapAt, stepX * .8, stepY * .8); }
+/**
+ * For the maps of tools/make-worlds.py. Toward the poles their dots cover thinner and thinner slivers of ground (\`slim\` is how many fit in
+ * a square) but hold no more detail across than down, so we can look as closely as the ground allows. Blending a few of them hides
+ * what compression did to each, which would look combed.
+ */
+vec4 readEven(sampler2D map, vec2 at, vec2 part) {
+  vec2 across = stepX * part * vec2(1. / slim, 1.), down = stepY * part * vec2(1. / slim, 1.); if (slim < 3.) return textureGrad(map, at, across, down);
+  vec4 sum = vec4(0.); float wide = (slim - 3.) / float(textureSize(map, 0).x);
+  for (float i = -3.5; i < 4.; i++) sum += textureGrad(map, at + vec2(wide * i / 8., 0.), across, down);
+  return sum / 8.;
+}
 
 uniform sampler2D uRelief; uniform float uSteep;
 /** Which way is up once the ground leans. The picture has two halves: how it climbs toward the east, and toward the north. */
 vec3 leaning(vec3 b, float moreEast) {
-  vec2 half_ = vec2(1., .5); vec2 at = vec2(mapAt.x, clamp(mapAt.y, .002, .998) * .5);
-  vec2 climb = vec2(textureGrad(uRelief, at, stepX * half_, stepY * half_).r, textureGrad(uRelief, at + vec2(0., .5), stepX * half_, stepY * half_).r) - 128. / 255.; climb.x += moreEast;
+  vec2 part = vec2(1., .5); float rim = max(1. / float(textureSize(uRelief, 0).y), .7 * max(abs(stepX.y), abs(stepY.y))); // stay clear of the other half
+  vec2 at = vec2(mapAt.x, clamp(mapAt.y, rim, 1. - rim) * .5), climb = vec2(readEven(uRelief, at, part).r, readEven(uRelief, at + vec2(0., .5), part).r) - 128. / 255.; climb.x += moreEast;
   vec3 east = normalize(vec3(-b.y, b.x + 1e-5, 0.)); return normalize(b - (east * climb.x + cross(b, east) * climb.y) * 2. * uSteep);
 }
 

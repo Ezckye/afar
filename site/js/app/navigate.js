@@ -1,11 +1,13 @@
 // Moving around: which view we are in, what is chosen, and the flights between them.
 import { state, scene, changed, narrow, $ } from './state.js';
 import { time, clock, setTime, goLive, setZone, showSpeeds, MIN, DAY } from './time.js';
-import { SUN_R, MOON_R, EARTH_R, PLANETS, planet, earth, moon, lookToward } from '../astro.js';
+import { SUN_R, MOON_R, EARTH_R, PLANETS, planet, earth, moon, bodyTurn, lookToward } from '../astro.js';
 import { SITES } from '../dsn.js';
-import { RAD, DEG, sub, mul, add, len, unit, cross, clamp, fromSky, toSky } from '../math.js';
+import { RAD, DEG, sub, mul, add, len, unit, cross, clamp, apply, fromSky, toSky } from '../math.js';
 import { anglesOf, standing, UPS } from '../camera.js';
 import { photoRoll } from '../gl/tiles.js';
+import { radiusOf } from '../scene/worlds.js';
+import { daylight, dayOf } from '../daylight.js';
 import { webbAt, spotOf, subjectOf } from './webb.js';
 import { planPasses, passesOf, askClouds, darkHours, isDark, wanderers } from './tonight.js';
 import { findJourney } from './journeys.js';
@@ -14,7 +16,8 @@ import { store } from './state.js';
 import { tidyTarget } from '../words.js';
 
 const seconds = s => (scene.calm ? 0 : s);
-const fly = (view, s = 3) => scene.camera.go(view, { seconds: seconds(s), ms: time.ms });
+/** Fly somewhere, in this many seconds. `onto` points from the middle of a world to the spot to look at. */
+const fly = (view, s = 3, onto) => scene.camera.go(view, { seconds: seconds(s), ms: time.ms, onto });
 const squeeze = () => (state.trueDistances ? 1 : 0.42);
 const sunward = (key, ms) =>
   unit(key === 'sun' ? earth(ms) : mul(key === 'moon' ? moon(ms) : planet(key, ms), -1));
@@ -118,6 +121,7 @@ const BELONGS = {
   /** From the ground, what is up can stay where it is: we only turn to it. */
   spot: s => (state.view === 'ground' && placeOf(s).el > 2 ? ['ground'] : ['sky']),
   site: () => ['overhead', 'out'],
+  landmark: ({ world }) => (world === 'earth' ? ['overhead'] : world === 'moon' ? ['out', 'overhead'] : ['out']),
   world: key => (key === 'earth' || key === 'moon' ? ['out', 'overhead'] : ['out']),
 };
 const ARRIVE = {
@@ -132,6 +136,7 @@ const ARRIVE = {
   },
   craft: flyToCraft,
   world: flyToWorld,
+  landmark: flyToLandmark,
   site(key) {
     if (state.view === 'overhead') fly({ ...HOME.overhead(), ...above(SITES[key]) }, 2.6);
   },
@@ -163,6 +168,7 @@ const placeOf = s => lookToward(state.place, s.dir, time.ms);
 /** Open something, and go and look at it. `null` closes the card. */
 export function choose(pick, { move = true, quiet = false } = {}) {
   const [kind, value] = pick ? Object.entries(pick)[0] : [];
+  if (time.borrowed && time.borrowed !== (kind === 'world' ? value : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
     setView(BELONGS[kind](value)[0]);
@@ -192,10 +198,12 @@ export function openCard(open = true) {
 }
 /** Close whatever is open and step back to where the view starts. */
 export function back() {
-  const was = state.pick;
+  const was = state.pick,
+    world = was?.landmark?.world;
   if (was?.hello) scene.signals.hello = null;
+  if (world && world !== 'earth') return choose({ world }, { move: false }); // stay, and choose another place there
   choose(null);
-  const stay = ['photo', 'spot', 'storm', 'site'].some(kind => was?.[kind] !== undefined);
+  const stay = ['photo', 'spot', 'storm', 'site', 'landmark'].some(kind => was?.[kind] !== undefined);
   if (was && !stay && state.view !== 'ground') fly(HOME[state.view](), 2);
 }
 
@@ -220,6 +228,42 @@ function flyToWorld(key) {
     },
     3.6,
   );
+}
+/** Come down to a place on a world, low enough to fill the view with it. The camera leans, so the horizon shows behind the small ones. */
+function flyToLandmark(m) {
+  if (!m.people) byDay(m); // cities have lights
+  const r = radiusOf(m.world),
+    lowest = r * (CLOSEST[m.world] - 1) * 1.15;
+  fly(
+    {
+      mode: 'world',
+      focus: m.world,
+      up: m.world,
+      dist: r + (narrow() ? clamp((m.km ?? 0) * 10, lowest * 2, r * 4) : clamp((m.km ?? 0) * 3, lowest, r * 2)), // a card leaves little room on a phone
+      fov: 42,
+      k: m.world === 'earth' || m.world === 'moon' ? 0.42 : squeeze(),
+      aside: 1,
+      roll: 0,
+      turn: m.lat < -72 ? 180 : 0, // over the south pole there is no more south to stand in, so look at it from the north
+    },
+    4,
+    apply(bodyTurn(m.world, time.ms), m.up),
+  );
+}
+/** There is little to see of the ground by night, so go to the nearest moment when the Sun is up there. */
+function byDay(m) {
+  const now = time.borrowed ? Date.now() : time.ms, // if we moved the clock ourselves, start from the real time again
+    light = daylight(m.world, m, now) ?? now;
+  if (light !== now) setTime(light, 1, null, m.world);
+  else if (time.borrowed) goLive();
+}
+/** See the Sun come up over the landmark that is open. It takes about twenty seconds. `rise` is when. */
+export function watchSunrise(rise) {
+  const { world } = state.pick.landmark,
+    day = dayOf(world),
+    from = rise - day / 100,
+    to = rise + day / 25;
+  setTime(from, clamp((to - from) / 22e3, 60, 21600), to, world);
 }
 /** Stand so that Earth, the craft and the signal between them are all in view. */
 function flyToCraft(key) {
@@ -284,9 +328,8 @@ export function lookUp() {
   }
   go('ground');
 }
-/** Look down on your place from as high as the Space Station flies. The camera leans, so it hangs a little south of there. */
+/** Look down on your place from as high as the Space Station flies. */
 export function lookDown() {
-  const { lon, lat } = anglesOf(UPS.earth, standing(state.place, time.ms).up);
   if (state.pick) choose(null, { quiet: true });
   if (narrow()) openCard(false); // clear the view
   fly(
@@ -295,13 +338,12 @@ export function lookDown() {
       focus: 'earth',
       up: 'earth',
       dist: EARTH_R + 420,
-      lon,
-      lat: Math.max(lat - 5, -85),
       fov: 42,
       aside: 1,
       roll: 0,
     },
     4.5,
+    standing(state.place, time.ms).up,
   );
 }
 /** Watch a pass from the ground, a minute every second. */
