@@ -287,9 +287,12 @@ export const ON_RIDE = {
   /** Go to a moment, a little before it. */
   to(key) {
     const r = state.ride,
-      m = r.moments.find(m => m.key === key);
+      i = r.moments.findIndex(m => m.key === key),
+      m = r.moments[i];
     if (!m) return;
-    cut(scene.calm ? m.t : Math.max(r.film.from, r.film.when(r.film.seen(m.t) - 1.4)));
+    // Its gas needs a while to grow in the sunlight, and without a film nobody would get to see it.
+    const later = key === 'lit' ? Math.max(0, Math.min(30, (r.moments[i + 1]?.t ?? r.film.to) - m.t - 1)) : 0;
+    cut(scene.calm ? m.t + later : Math.max(r.film.from, r.film.when(r.film.seen(m.t) - 1.4)));
     changed();
   },
   /** Let the film hold the camera again. */

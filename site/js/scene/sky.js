@@ -151,9 +151,9 @@ export function skyLayer(studio) {
         open = chosen?.photo,
         lean = leanOf(f),
         [overhead, eclipsed] = f.air.uLit,
-        photo = eclipsed ? 0 : smooth(34, 15, fov) * sky * (1 - 0.9 * f.daylight * f.ground),
+        photo = eclipsed || f.watch ? 0 : smooth(34, 15, fov) * sky * (1 - 0.9 * f.daylight * f.ground),
         // Darker as we lean in, to match the photographs that take over from it.
-        dim = lerp(0.24, 0.95 * lerp(1, 0.4, smooth(36, 12, fov)), sky) * f.exposure ** 1.6 * (1 - 0.8 * f.glare);
+        dim = lerp(0.24, 0.95 * lerp(1, 0.4, smooth(36, 12, fov)), sky) * f.exposure ** 1.6 * (1 - 0.8 * f.glare) * (f.watch ? smooth(4, 18, fov) : 1); // through a telescope at a rocket, there is only a blur of it
       if (photo < 1 || tiles.sharp < 0.97)
         studio.backdrop.draw(f, { dim, fade: 1, sun: f.sun, zenith: [...f.zenith, f.ground], air: f.air });
       const near = open ? smooth(0.12, 0.5, open.sw / fov) : 0; // how much of the view the open photo fills

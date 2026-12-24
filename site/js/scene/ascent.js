@@ -459,7 +459,8 @@ export function ascentLayer(studio) {
       count = padSmoke(f, s, ground, puffs, dense),
       corners = trailOf(f, s),
       pixel = f.radiusFor(1, 1) / f.px.ratio, // how large one dot of the picture is, seen from 1 away
-      tint = puffs.red ? mix(WHITE, RUST, 0.85 * Math.exp(-Math.max(0, s.t) / 18)) : WHITE;
+      tint = puffs.red ? mix(WHITE, RUST, 0.85 * Math.exp(-Math.max(0, s.t) / 18)) : WHITE,
+      low = { ...light, uSunlight: sunlightAt(0, dot(apply(s.turn, compass(on.pad.lat, on.pad.lon).up), s.sun)) }; // the cloud stays on the ground, where the Sun may have set
     if (corners) gpu.trail(f, light, ribbon, corners, tint);
     const fire = () => {
       const steps = f.quality < 0.7 ? 16 : 26;
@@ -523,9 +524,9 @@ export function ascentLayer(studio) {
     const split = main ? len(put(0, 0, main.p.mouth)) : 0;
     let behind = 0;
     while (behind < count && order[behind].d > split) behind++;
-    if (behind) gpu.puffs(f, light, cloud, behind, tint);
+    if (behind) gpu.puffs(f, low, cloud, behind, tint);
     fire();
-    if (count > behind) gpu.puffs(f, light, cloud.subarray(behind * 8), count - behind, tint);
+    if (count > behind) gpu.puffs(f, low, cloud.subarray(behind * 8), count - behind, tint);
   }
   let order = [];
   /** From the ground, the fire is a light in the sky, long after nobody could make out its shape. High up its gas goes out to all sides, and shines in the Sun. */
