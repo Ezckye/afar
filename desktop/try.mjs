@@ -26,6 +26,7 @@ app.on('console', m => m.type() === 'error' && errors.push(m.text().slice(0, 300
 const page = await app.firstWindow();
 took.window = since();
 page.on('pageerror', e => errors.push(e.message.slice(0, 300)));
+page.on('console', m => m.type() === 'error' && errors.push(`page: ${m.text().slice(0, 300)}`));
 const opened = await page.waitForFunction(() => window.afar && !document.body.classList.contains('opening'), null, { timeout: 90000, polling: 250 }).then(() => true, () => false);
 took.open = since();
 if (!opened) {
@@ -35,6 +36,9 @@ if (!opened) {
     return { address: location.href, title: document.title, classes: document.body.className, shown: document.visibilityState, files: files.length, last: files.slice(-5).map(f => [f.name, Math.round(f.responseEnd)]), says: document.body.innerText.trim().slice(0, 400) };
   });
   console.log('Afar did not open.', JSON.stringify(await Promise.race([there.catch(e => e.message), wait(10)]), null, 2), errors);
+  const graphics = app.evaluate(async ({ app }) => ({ may: app.getGPUFeatureStatus(), has: await app.getGPUInfo('basic').catch(e => e.message) }));
+  console.log('Graphics:', JSON.stringify(await Promise.race([graphics.catch(e => e.message), wait(10)])));
+  console.log('Asked again:', await Promise.race([page.evaluate(() => !!document.createElement('canvas').getContext('webgl2')).catch(e => e.message), wait(10)]));
   await page.screenshot({ path: join(folder, 'not-open.png'), timeout: 10000 }).catch(() => {});
   process.exit(1);
 }
