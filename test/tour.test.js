@@ -6,6 +6,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { NEXT, STOPS, SURPRISES } from '../site/js/about/tour.js';
 import { GROUPS, THINGS, fresh, inGroup, thingAt } from '../site/js/explore.js';
 import { NAMES } from '../site/js/about/exo.js';
+import { HOME, MISSIONS, SUBJECTS } from '../site/js/about/news.js';
+import { ROCKETS } from '../site/js/about/rockets.js';
+import { PORTS } from '../site/js/about/spaceports.js';
 import { UP_CLOSE } from '../site/js/about/beside.js';
 import { GREAT as QUAKES } from '../site/js/about/quakes.js';
 import { GREAT as CYCLONES } from '../site/js/about/cyclones.js';
@@ -42,6 +45,8 @@ const constellations = data('constellations'),
   photos = new Set(data('photos').photos.map(p => `${p.tel}/${p.id}`)),
   paths = data('cyclones').paths,
   cities = new Set(data('places').map(([name]) => name)),
+  satellites = new Set(data('satellites').id),
+  craft = new Set(data('spacecraft').craft.map(c => c.key)),
   kinds = [...share.match(/KIND_PATHS = \{(.+)\}/)[1].matchAll(/'([\w-]+)'/g)].map(m => m[1]);
 
 /** For each kind of page: whether the rest of an address leads to one of them. */
@@ -65,6 +70,11 @@ const THERE = {
   now: a => Object.hasOwn(TOPICS, a),
   shower: (a, year) => (year ? Object.hasOwn(STORMS, `${a}/${year}`) : Object.hasOwn(SHOWERS, a)),
   born: a => Date.parse(a) < Date.now(),
+  craft: a => craft.has(a),
+  satellite: a => satellites.has(+a),
+  rocket: a => ROCKETS.some(r => r.key === a),
+  spaceport: a => PORTS.some(p => p.key === a),
+  sky: (ra, dec, name) => !ra || (+ra >= 0 && +ra < 360 && Math.abs(+dec) <= 90 && decodeURIComponent(name).length > 3),
   launch(a, how, ...rest) {
     if (how === 'watch' && rest[0] === 'home') rest.shift();
     return a === 'next' && ['ride', 'watch'].includes(how) && ['day', 'dusk', 'night', undefined].includes(rest[0]) && rest.length < 2; // all others are gone after a while
@@ -117,6 +127,12 @@ test('so is everything in Explore, each with a picture and a line of its own', (
   assert.equal(GROUPS.reduce((sum, g) => sum + inGroup(g.key).length, 0), THINGS.length);
   // The last two parts of the page share a row of six, or two rows of three.
   assert.deepEqual(GROUPS.slice(-2).map(g => inGroup(g.key).length), [4, 2]);
+});
+
+test('and every place that a story in the news can lead to', () => {
+  const whole = ['', 'launches', 'planets', 'comets', 'comets/visitors', 'passing', 'stars', 'tonight', 'out', 'shower/next', 'eclipse/next', 'sky', 'asteroids'];
+  for (const to of [HOME[0], ...SUBJECTS.map(s => s[1]), ...Object.values(MISSIONS)]) assert.ok(whole.includes(to) || leads(to), `there is no ${to}`);
+  for (const to of Object.values(MISSIONS)) assert.ok(SUBJECTS.some(s => s[1] === to), to);
 });
 
 test('Explore knows which of its pages somebody is on', () => {

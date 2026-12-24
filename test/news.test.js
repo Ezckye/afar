@@ -1,7 +1,9 @@
 // Space news: what the sources send becomes headlines that can be read, every one of them with its source, and leads to the thing it is about.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newsUrl, FEEDS, KEPT, fromApi, fromFeed, isNews, merge, recent, carriedOn, lineOf, teaserOf, plainUrl } from '../site/js/news.js';
+import { readFileSync } from 'node:fs';
+import { newsUrl, FEEDS, KEPT, fromApi, fromFeed, guide, isNews, merge, recent, carriedOn, lineOf, teaserOf, plainUrl, topOf, playlist } from '../site/js/news.js';
+import * as about from '../site/js/about/news.js';
 
 const DAY = 864e5,
   now = Date.parse('2026-12-24T12:00:00Z'),
@@ -87,6 +89,19 @@ test('addresses lose what they say about the reader, and only pages on the web c
   for (const bad of ['', null, 'nasa.gov', 'ftp://nasa.gov', 'javascript:void 0']) assert.equal(plainUrl(bad), null);
 });
 
+test('headlines stay as they are, except where they shout or stand for a date', () => {
+  const title = text => fromApi({ results: [sent({ title: text })] })[0].title;
+  assert.equal(title('SENATE CLEARS NASA AUTHORIZATION, NOW TO THE PRESIDENT'), 'Senate Clears NASA Authorization, Now to the President');
+  assert.equal(title('UK Government Confirms It Has No Plans to Join EU’s IRIS2 Programme'), 'UK Government Confirms It Has No Plans to Join EU’s IRIS2 Programme');
+  assert.equal(title('APOD: 2026 December 24 &#8211; A Christmas Tree Star Cluster in X-Rays'), 'Picture of the day: A Christmas Tree Star Cluster in X-Rays');
+  // What the pages of NASA have around their texts is not a text.
+  const text = summary => fromApi({ results: [sent({ title: 'Something new', summary, authors: [] })] })[0];
+  assert.equal(text('APOD Science APOD APOD: 2026 December 24 – A Christmas Tree Star Cluster in X-Rays').text, undefined);
+  assert.equal(text('NASA astronaut Anil Menon posted this image from the station on Dec. 14, 2026. Image credit: NASA').text, 'NASA astronaut Anil Menon posted this image from the station on Dec. 14, 2026.');
+  const blog = text('Written by Lucy Thompson, Senior Research Scientist at the University of New Brunswick Earth planning date: Friday, December 18, 2026 The rover woke up to a cold morning and drove on.');
+  assert.deepEqual([blog.by, blog.text], ['Lucy Thompson', 'The rover woke up to a cold morning and drove on.']);
+});
+
 test('writers are named, but not when it is only the source again', () => {
   const by = (...names) => fromApi({ results: [sent({ news_site: 'NASA', authors: names.map(name => ({ name })) })] })[0].by;
   assert.equal(by('Sandra Erwin', 'Jeff Foust'), 'Sandra Erwin and Jeff Foust');
@@ -126,6 +141,19 @@ test('shopping, films and games stay out, and nothing else does', () => {
     'The new Star Wars film has a trailer',
   ])
     assert.ok(!isNews({ title }), title);
+  // Forms, notes for those who work there, and what companies have written about themselves.
+  for (const s of [
+    { title: 'Protected: The Space Industry’s Next Giant Leap', from: 'SpaceNews', url: 'https://spacenews.com/protected/' },
+    { title: 'Moog to Provide Cruise Stage Thrusters for NASA’s SkyFall Mars Mission', from: 'SpaceNews', by: 'Moog Inc.' },
+    { title: 'MVPCU: The Game-Changing Centralized Power Conditioning Unit', from: 'SpaceNews', by: 'Airbus' },
+    { title: 'Seagate Space and LEAP Partner to Expand Offshore Launch Capabilities', from: 'SpaceNews', by: 'Seagate Space' },
+    { title: 'LEAP: Legged Exploration Across the Plume', from: 'NASA', url: 'https://www.nasa.gov/directorates/stmd/niac/leap-legged-exploration-across-the-plume-2/' },
+    { title: 'NASA Data to Discovery Challenge', from: 'NASA', url: 'https://www.nasa.gov/directorates/stmd/prizes-challenges-crowdsourcing-program/nasa-data-to-discovery-challenge/' },
+  ])
+    assert.ok(!isNews(s), s.title);
+  assert.ok(isNews({ title: 'Italian startup Space Industries maps growth plans for new factory', from: 'SpaceNews', by: 'Caleb Henry' }));
+  assert.ok(isNews({ title: 'NASA Announces New Awards for 11 Innovative Aerospace Concepts', from: 'NASA', url: 'https://www.nasa.gov/directorates/stmd/niac/nasa-announces-new-awards-for-11-innovative-aerospace-concepts/' }));
+  assert.ok(isNews({ title: 'NASA Moves Forward on Phase II Design for a Kilometer-Wide “Super Telescope” on the Moon', from: 'Universe Today', by: 'Andy Tomaswick' }));
   for (const title of [
     'SpaceX launches Amazon Leo satellites from Florida',
     'Space Force awards $4 billion deal for satellites',
@@ -157,4 +185,105 @@ test('news gets old, in some places slower than in others', () => {
   assert.deepEqual(carriedOn(old, [s('ESO', 0), s('ESO', 4)]).map(k => Math.round((now - k.at) / DAY)), [5, 8]);
   assert.deepEqual(carriedOn(old, []), old);
   for (const f of FEEDS) assert.ok(f.url.startsWith('https://') && f.days >= KEPT, f.from);
+});
+
+const json = name => JSON.parse(readFileSync(new URL(`../site/data/${name}.json`, import.meta.url))),
+  FLIGHT = { id: '7bf22b01-938a-4b64-ad1e-d3f372f78a34', slug: 'falcon-9-block-5-ussf-494' },
+  leads = guide(about, { objects: json('objects'), photos: json('photos').photos, launches: [FLIGHT] }),
+  to = (title, more) => leads({ title, from: 'NASA', url: '', ...more })?.to ?? null;
+
+test('a story leads to the thing it is about', () => {
+  // Real headlines of December 2026.
+  for (const [there, ...titles] of [
+    ['close/25544', 'NASA orders emergency spacewalks to replace space station cooling system pump', 'Sudden ISS Cooling Loop Failure Prompts At Least Two EVAs This Week', 'NASA Sets Coverage for Crew-13 Dragon Space Station Relocation'],
+    ['rocket/starship', 'Starship Flight 16 Lifts Off, Booster Returns for a Catch', 'SpaceX Super Heavy Booster Heads to Launch Pad', 'Starship’s triumph in Texas this week is a victory for NASA, too'],
+    ['rocket/sls', 'NASA Sets Artemis III Short Stack Rollout, Tanking Test Coverage', 'Congress is no longer reaffirming the Space Launch System'],
+    ['rocket/miura-5', 'PLD Space Completes Key MIURA 5 Engine and Integrated Stage Tests'],
+    ['rocket/ariane-6', 'Ariane 6 to launch MetOp-SGB1 weather satellite'],
+    ['launches', 'Launch Preview: Falcon 9, Soyuz, and Electron to launch during penultimate week of 2026 highlighted by Starship', 'Rocket Report: Europe reuse plans keep flailing, Can we fix the launch crisis?'],
+    ['world/moon', 'NASA Awards Contracts to Expand Moon Base Development', 'Private companies will land astronauts on the Moon. But who’s calling the shots?', 'Italy and NASA Formalise Agreement to Build and Launch Lunar Habitat'],
+    ['ground/mars/Curiosity', 'Curiosity Blog, Sols 5104-5110: Imaging Sedimentological Features at ‘Valle Grande’', 'NASA’s Curiosity Mars Rover Becomes Longest-Operating Surface Mission'],
+    ['ground/mars/Perseverance', 'Perseverance Update: The Martian Graffiti Artist'],
+    ['craft/odyssey', 'NASA Odyssey’s Final Images of Mars Show Cratered Landscape'],
+    ['world/mars', 'Could Hungry Martian Microbes Be Breathing in the Red Planet’s Thin Air?'],
+    ['world/venus', 'Could Life Have Ever Existed on Venus?'],
+    ['world/saturn', 'Hubble tracks new decagon encircling Saturn’s south pole'],
+    ['world/enceladus', 'Carbon-Rich Molecules Write the Rules of Enceladus’s Ocean Floor'],
+    ['world/titan', 'NASA’s Dragonfly Gears Up to Probe Titan, Element by Element'],
+    ['craft/clipper', 'Hello Earth, Goodbye Earth. The Europa Clipper’s Parting Shots of Our Planet'],
+    ['craft/bepi', 'How did a secret dust help blindly test BepiColombo’s instruments?'],
+    ['small/ryugu', 'Asteroid Ryugu Once Harbored an Underground, Almost-Freshwater Ocean Perfect for Prebiotic Chemistry'],
+    ['small/bennu', 'Asteroid Bennu Delivered the Missing Pieces of Life’s Energy Molecule'],
+    ['comets/3i-atlas', 'New Study Shows that 3I/ATLAS is Similar to Objects in the Solar System'],
+    ['shower/geminids', 'Picture of the day: Geminids Between Winter Walnut Trees'],
+    ['star/betelgeuse', 'Astronomers find strongest evidence yet that Betelgeuse has a companion'],
+    ['planets/trappist-1', 'Trappist-1 System Could Be Plagued By False Positive Biosignatures, Says Paper'],
+    ['craft/roman', 'NASA Reflects on Roman’s First Light', 'The Roman’s Detailed View of a Changing Galaxy'],
+    ['close/webb', 'The JWST Spots Exomoons and Other Oddities in Orion'],
+    ['close/20580', 'NASA’s Hubble Catches an Exploding Star'],
+    ['photo/h/potm2612a', 'Hubble Reveals the Darker Side of Star Formation'],
+    ['satellite/27424', 'Aqua Satellite Eyes Punjab Fires'],
+    ['spaceport/saxavord', 'UK Government’s Ownership Stake in SaxaVord Revealed to Be Around 35%'],
+    ['now/storms', 'Cyclones Spinning in Opposite Directions'],
+    ['tonight', 'Top Skywatching Events for 2027'],
+    ['stars', 'Stars Dance and Sing with Gaia'],
+    ['', 'So many satellites, so few rockets: 6 ideas to fix the launch crisis', 'ESO statement on approval of launch of one million space data centres'],
+    [null, 'French Space Minister Surprised by Abrupt Removal of MaiaSpace CEO', 'Senate Clears NASA Authorization, Now to the President', 'ESA to Launch European Crew Capsule Call as Early as February 2027'],
+  ])
+    for (const title of titles) assert.equal(to(title), there, title);
+  assert.match(to('NGC 1365: The Great Barred Spiral Galaxy'), /^sky\/53\.4019\/-36\.1407\/Great%20Barred/);
+  assert.match(to('Hubble revisits Crab Nebula to track 25 years of expansion'), /^sky\/83\.625\/22\.0167\/Crab%20Nebula$/);
+});
+
+test('names that mean something else lead nowhere wrong', () => {
+  for (const [title, not] of [
+    ['NASA Selects Voyager Technologies To Deliver Technology Demonstrator For Their Moon Base', 'close/voyager1'],
+    ['Inaugural Flight of Callisto Reusable Rocket Demonstrator Slips to 2028', 'world/callisto'],
+    ['Northern Coalsack Nebula', 'sky/192.5/-62.5/Coalsack%20Nebula'],
+    ['Astronomers weigh a neutron star', 'rocket/neutron'],
+    ['Saturn V: how it was built', 'world/saturn'],
+    ['A hot Jupiter with a tail', 'world/jupiter'],
+    ['Project Mercury, 65 years on', 'world/mercury'],
+    ['The Hubble tension is still there', 'close/20580'],
+    ['Chinese space station gets a new crew', 'close/25544'],
+    ['Ceres-1 rocket fails on its way up', 'small/ceres'],
+    ['M10 motorway closed for a rocket stage', 'sky/254.2877/-4.1003/M10'],
+    ['Companies compete for the radio spectrum', 'rocket/spectrum'],
+  ])
+    assert.notEqual(to(title), not, title);
+  assert.equal(to('Chinese space station gets a new crew'), 'satellite/48274');
+});
+
+test('what a story says further down helps if its headline names nothing, and so do a launch and the address of the page', () => {
+  assert.equal(to('Humanity now has its first Fully Recoverable Rocket', { text: 'Both stages of Starship came back in one piece.' }), 'rocket/starship');
+  assert.equal(to('Christmas in Low Earth Orbit', { text: 'Seen from here, the lights look like the Moon.' }), 'close/25544');
+  assert.equal(to('Venus, seen anew', { text: 'It is brighter than Mars.' }), 'world/venus');
+  assert.deepEqual(leads({ title: 'Live coverage: SpaceX to launch satellites', from: 'Spaceflight Now', url: '', launches: [FLIGHT.id] }), { to: `launch/${FLIGHT.slug}`, name: 'the launch', flight: FLIGHT });
+  assert.equal(to('Live coverage: SpaceX to launch satellites', { launches: ['of last year'] }), '');
+  assert.equal(to('NASA Learned How to Fly Spacecraft for Decades on Single Tank of Fuel', { url: 'https://science.nasa.gov/missions/lro/how-to-fly/' }), 'craft/lro');
+  // The observatories write about their own pictures.
+  assert.match(to('Webb looks at Cassiopeia A', { from: 'ESA/Webb', id: 'weic2624' }), /^photo\/w\/weic2624/);
+});
+
+test('the top story is the one that most of them write about now, and a round through the news shows each place once', () => {
+  const s = (id, from, hours, where) => ({ id, title: `Story ${id}`, from, at: now - hours * 36e5, to: where, name: where }),
+    stories = [s('a', 'NASA', 1, 'world/venus'), s('b', 'SpaceNews', 5, 'close/25544'), s('c', 'NASA', 6, 'close/25544'), s('d', 'ESA', 9, 'close/25544'), s('e', 'NASA', 10, 'launches'), s('f', 'ESA', 10, 'launches'), s('g', 'SpaceNews', 10, 'launches'), s('h', 'Arstechnica', 11, 'launches'), s('i', 'ESO', 12, undefined)],
+    top = topOf(stories, now, about);
+  assert.deepEqual([top.story.id, top.from.length], ['b', 3], 'launches in general are not one story');
+  const round = playlist(stories, now, about);
+  assert.equal(round[0].id, 'b');
+  assert.equal(new Set(round.map(r => r.to ?? r.id)).size, round.length);
+  assert.ok(round.length >= 4);
+  assert.equal(topOf([], now, about), null);
+  assert.deepEqual(playlist([], now, about), []);
+});
+
+test('who writes is told in one or two sentences', () => {
+  for (const [key, [name, line]] of Object.entries(about.SOURCES)) {
+    assert.ok(name.length > 2 && name.length < 24, key);
+    assert.match(line, /^\p{Lu}.{20,150}\.$/u, key);
+    assert.doesNotMatch(line, /[—'"]| {2}/, key);
+  }
+  for (const f of FEEDS) assert.ok(about.SOURCES[f.from], f.from);
+  for (const [rank, , name, words] of about.SUBJECTS) assert.ok(rank >= 1 && name && !/[.—'"]$/.test(name) && words, name);
 });
