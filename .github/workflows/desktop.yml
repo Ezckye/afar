@@ -1,4 +1,5 @@
-# Packs the app for Linux, Windows and Mac, opens each one on a computer of that kind, and keeps the pictures and the packages for two weeks.
+# Packs the app for Linux, Windows and Mac, opens each one on a computer of that kind and takes pictures. The packages then lie in a draft of a
+# release, which only those who may write to this repository can see. Nothing is public until one of them publishes it.
 name: Try the app
 
 on:
@@ -69,3 +70,30 @@ jobs:
           path: desktop/Afar-*
           compression-level: 0
           retention-days: 14
+
+  draft:
+    name: Draft of a release
+    needs: try
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: made
+      - name: Put it there
+        run: |
+          tag="app-v$(node -p "require('./desktop/package.json').version")"
+          mkdir files
+          find made -name 'Afar-*.zip' -o -name 'Afar-*.gz' | xargs -I{} mv {} files/
+          for from in made/pictures-*; do
+            for f in "$from"/*; do mv "$f" "files/$(basename "$from" | sed 's/pictures-//')-$(basename "$f")"; done
+          done
+          ls -l files
+          gh release delete "$tag" --yes 2> /dev/null || true
+          gh release create "$tag" files/* --draft --prerelease --target "$GITHUB_SHA" --title "Afar for Mac, Windows and Linux: an experiment" --notes-file desktop/README.md
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -11,9 +11,7 @@ const HOME = process.env.AFAR_AT ?? 'https://afar.ezcky.dev/', // somewhere else
   BEHIND = process.platform !== 'win32',
   AWAY = [0, 5, 10, 20], // minutes without a touch until the view fills the screen; 0 is never
   here = import.meta.dirname,
-  PICTURE = MAC ? undefined : join(here, 'icons', 'afar.png'), // a Mac takes it from the app itself
-  /** Some window managers treat a window of exactly the size of the screen as one that wants to be alone, so Chromium takes a pixel off. */
-  MORE = process.platform === 'linux' ? 1 : 0;
+  PICTURE = MAC ? undefined : join(here, 'icons', 'afar.png'); // a Mac takes it from the app itself
 
 // --- What the app remembers ---------------------------------------------------------------------------------------------
 
@@ -111,7 +109,7 @@ const ask = (window, what) => window?.webContents.executeJavaScript(`window.afar
 function fill(display, look, { rest = 0, drift = false, ...options }) {
   const { x, y, width, height } = display.bounds,
     window = new BrowserWindow({
-      ...{ x, y, width: width + MORE, height: height + MORE, frame: false, hasShadow: false, roundedCorners: false, resizable: false, movable: false, skipTaskbar: true },
+      ...{ x, y, width, height, frame: false, hasShadow: false, roundedCorners: false, resizable: false, movable: false, skipTaskbar: true },
       ...{ enableLargerThanScreen: true, backgroundColor: '#000000', show: false, title: 'Afar', webPreferences: PAGE },
       ...options,
     }),
@@ -120,7 +118,10 @@ function fill(display, look, { rest = 0, drift = false, ...options }) {
   webContents.setAudioMuted(true);
   webContents.on('did-finish-load', () => webContents.insertCSS('body > :not(#view) { visibility: hidden !important; }')); // not even while it opens
   webContents.on('did-finish-load', () => webContents.executeJavaScript(`(${bare})(${JSON.stringify(how)})`).catch(e => console.warn('afar:', e.message)));
-  window.once('ready-to-show', () => window.showInactive());
+  window.once('ready-to-show', () => {
+    window.showInactive();
+    window.setBounds(display.bounds); // Chromium takes a pixel off a window as large as the screen, because some window managers want to be alone with one
+  });
   window.loadURL(HOME + (look?.hash ?? '')).catch(() => window.destroy()); // without a connection, before there is a copy
   return window;
 }
