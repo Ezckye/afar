@@ -7,7 +7,7 @@
 // do not fit together. Now the page names the whole set, so it is always one or the other.
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT } from './lib.mjs';
 
@@ -47,7 +47,18 @@ export async function stamp(site, kept, { PACKER = 'as it is', bundle } = packer
   // What the page's scripts import is listed in the page, so that it is all asked for at once.
   if (ahead) text = text.replace(/(<link rel="modulepreload" href="js\/[^"]+">\n)+/, ahead.map(f => `<link rel="modulepreload" href="js/${f}">\n`).join(''));
   await writeFile(page, text.replaceAll('="js/', `="js-${name}/`).replace('="style.css"', `="style-${name}.css"`));
+  await writeFile(join(site, 'files.json'), JSON.stringify(await sums(site)));
   return name;
+}
+/** What the files with fixed names look like in this release: a short sum for each, so that a browser knows which of its copies still hold. See sw.js. */
+async function sums(site) {
+  const all = {};
+  for (const dir of ['art', 'data', 'fonts', 'models'])
+    for (const f of (await readdir(join(site, dir), { recursive: true, withFileTypes: true }).catch(() => [])).filter(f => f.isFile())) {
+      const path = join(f.parentPath, f.name);
+      all[relative(site, path)] = createHash('sha256').update(await readFile(path)).digest('hex').slice(0, 8);
+    }
+  return all;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

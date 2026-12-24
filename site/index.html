@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Afar</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Everything above you, live: satellites, spacecraft, solar storms, and the sky our telescopes are photographing.">
 <meta name="theme-color" content="#000000">
@@ -14,6 +14,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="art/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="art/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/martian-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="js/opening.js"></script>
@@ -84,6 +85,7 @@
 <link rel="modulepreload" href="js/app/beside.js">
 <link rel="modulepreload" href="js/app/born.js">
 <link rel="modulepreload" href="js/app/controls.js">
+<link rel="modulepreload" href="js/app/copy.js">
 <link rel="modulepreload" href="js/app/cyclones.js">
 <link rel="modulepreload" href="js/app/eclipse.js">
 <link rel="modulepreload" href="js/app/exo.js">
@@ -380,6 +382,9 @@
     <h3>The news</h3>
     <p>Headlines and first sentences are those of the writers. Only where a whole headline is in capitals do we make them small. Stories stay for ten days, and those of the observatories for four months. Ads, films, games, what companies write about themselves, and what only matters to people who work or study at NASA are left out.</p>
     <p>The picture is not from the story. It shows what the story is about, the way it always looks here. The page finds that out from the names in the headline and the first sentences, so once in a while it is wrong.</p>
+    <h3>Without a connection</h3>
+    <p>Your browser keeps a copy of Afar and of what you have looked at. So it opens at once when you come back, and most of it even on a plane. Whatever is live, and the photos of the telescopes, need a connection.</p>
+    <p>On a phone or tablet, choose “Add to Home Screen” in the browser’s menu, and Afar opens like an app.</p>
     <h3>What to be careful with</h3>
     <p>Storm arrivals are forecasts. <span id="real-storms"></span> For anything that matters, use <a href="https://www.swpc.noaa.gov/">NOAA’s Space Weather Prediction Center</a>.</p>
     <p>Your location, your birthday and the graphics settings stay in this browser. If you ask about clouds, a rounded location goes to Open-Meteo to fetch the forecast, and nowhere else. There are no accounts and no cookies.</p>

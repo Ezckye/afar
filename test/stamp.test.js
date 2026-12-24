@@ -1,7 +1,8 @@
 // Publishing: a visitor gets all of one release, never some files from before it and some from after.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFile, cp, mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { appendFile, cp, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +14,8 @@ const from = fileURLToPath(new URL('../site/', import.meta.url)),
 async function fresh(room, name, change) {
   const site = join(room, name);
   for (const f of ['index.html', 'style.css', 'js']) await cp(join(from, f), join(site, f), { recursive: true });
+  await mkdir(join(site, 'fonts'));
+  await writeFile(join(site, 'fonts/one.woff2'), 'a font');
   if (change) await appendFile(join(site, 'js/words.js'), change);
   return site;
 }
@@ -37,6 +40,10 @@ test('each release has files of its own, and the last ones stay for pages that a
   for (const f of (await readdir(join(first, `js-${one}`), { recursive: true })).filter(f => f.endsWith('.js') && !f.startsWith('vendor')))
     for (const [, path] of (await readFile(join(first, `js-${one}`, f), 'utf8')).matchAll(/(?:from|import|import\(|URL\()\s*'(\.[^']+)'/g))
       assert.ok(join(`js-${one}`, dirname(f), path).startsWith(`js-${one}/`) && (await exists(join(first, `js-${one}`, dirname(f), path))), `${f} asks for ${path}`);
+
+  // A list tells the browsers that kept a copy which files are still the same.
+  const list = JSON.parse(await readFile(join(first, 'files.json'), 'utf8'));
+  assert.equal(list['fonts/one.woff2'], createHash('sha256').update('a font').digest('hex').slice(0, 8));
 
   // New data and the same code: the same name, so nobody has to download the code again.
   assert.equal(await stamp(await fresh(room, 'again'), kept), one);

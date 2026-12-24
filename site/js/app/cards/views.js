@@ -40,6 +40,7 @@ function passList() {
 /** What comes next, in order of time, whatever it is. What is still on its way to this page joins in later. */
 function comingUp() {
   const { passes, place } = state,
+    until = Date.now() + 40 * DAY,
     lights = auroraTonight(),
     list = [
       ...(passes ?? []).slice(0, 2).map((p, i) => ({ at: p.start.ms, row: passRow(p, i) })),
@@ -47,8 +48,8 @@ function comingUp() {
       rocketAhead(),
       asteroidAhead(),
       showerAhead(),
-      eclipseAhead(),
-    ].filter(x => x && x.at < Date.now() + 40 * DAY);
+      eclipseAhead(until),
+    ].filter(x => x && x.at < until);
   return `<h3>Coming up</h3>${list.length ? rows(list.sort((a, b) => a.at - b.at).map(({ row: [what, name, when, more] }) => [what, name, shorter(when), more])) : soft('Working it out…')}${passes?.length ? cloudsThen() : ''}`;
 }
 /** Things to do, with their pictures. */

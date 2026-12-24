@@ -1,5 +1,6 @@
 // Afar. Opens the page, connects it to the live sky, and keeps it moving.
 import { state, scene, setScene, changed, store, narrow, $ } from './app/state.js';
+import { keepCopy } from './app/copy.js';
 import { time, clock, tick, setTime, setZone, showSpeeds, MIN, DAY } from './app/time.js';
 import { go, turnWithPass } from './app/navigate.js';
 import { followEclipse } from './app/eclipse.js';
@@ -301,6 +302,7 @@ async function start() {
   opening.finish();
   setTimeout(begin, scene.calm || location.hash ? 200 : 600);
   everything.then(() => setTimeout(() => scene.sharpen().catch(e => console.warn('afar: sharper maps:', e.message)), 1500));
+  everything.then(() => setTimeout(keepCopy, 5000));
 }
 
 /** Orbits drift. If the saved ones are more than three days old, fetch today's instead, or make do. */

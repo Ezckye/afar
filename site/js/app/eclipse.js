@@ -17,6 +17,15 @@ export function nextEclipses() {
   if (!coming || coming[0].span()[1] < now) coming = eclipsesAfter(now - 0.2 * DAY, 8).filter(e => e.span()[1] > now);
   return coming;
 }
+let first = null;
+/** Only the very next one, which is found much sooner than all of them. */
+export function nextEclipse() {
+  const now = Date.now(),
+    goesOn = e => e?.span()[1] > now;
+  if (goesOn(coming?.[0])) return coming[0];
+  for (let n = 1; !goesOn(first); n++) first = eclipsesAfter(now - 0.2 * DAY, n).at(-1);
+  return first;
+}
 let total = null;
 /** The next one in which the Moon covers all of the Sun. That can be years away. */
 export function nextTotal() {

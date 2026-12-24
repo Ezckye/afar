@@ -2,7 +2,7 @@
 import { state } from '../state.js';
 import { time, clock } from '../time.js';
 import { known } from '../know.js';
-import { nextEclipses, famousEclipses, goodCities, bestCity, sunFrom, shadowSpeed } from '../eclipse.js';
+import { nextEclipse, nextEclipses, famousEclipses, goodCities, bestCity, sunFrom, shadowSpeed } from '../eclipse.js';
 import * as places from '../../place.js';
 import { esc, soft, story, button, back, rows, facts } from './parts.js';
 import { num, plural, clockIn, placeInSky, upper } from '../../words.js';
@@ -124,10 +124,10 @@ function eclipseList(except) {
   const [next, famous] = [nextEclipses(), famousEclipses()].map(list => list.filter(e => e.key !== except.key));
   return `<h3>Eclipses to come</h3>${rows(next.slice(0, 5).map(line))}${famous.length ? `<h3>Famous eclipses</h3>${rows(famous.map(line))}` : ''}`;
 }
-/** The next one, for the list of what is coming up. */
-export function eclipseAhead() {
-  const [next] = nextEclipses();
-  if (!next) return null;
+/** The next one, for the list of what is coming up, if it comes before this moment. */
+export function eclipseAhead(until) {
+  const next = nextEclipse();
+  if (next.peak > until) return null;
   const [what, title, day, where] = line(next),
     here = atHome(next);
   return { at: next.peak, row: [what, title, day, `${where ? `${where}. ` : ''}From ${esc(state.place.name)}: ${here[0].toLowerCase()}${here.slice(1)}.`] };
