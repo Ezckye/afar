@@ -24,6 +24,7 @@ import { sayExo } from './exo.js';
 import { sayRocks } from './rocks.js';
 import { sayFlybys } from './flybys.js';
 import { sayComets } from './comets.js';
+import { saySmall } from './small.js';
 import { years } from '../years.js';
 
 const inside = $('#card .inside'),
@@ -134,6 +135,7 @@ const SAY_OF = {
   rock: sayRocks,
   flyby: sayFlybys,
   comet: sayComets,
+  small: saySmall,
   landmark: m => (m.number ? sayVolcano(m) : ''),
 };
 function sayFor(pick) {

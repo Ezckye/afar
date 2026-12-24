@@ -34,6 +34,7 @@ import { ON_WORLDS, pressWorlds, setApart, showOnly, worldsNow } from './exo.js'
 import { ON_ROCKS, pressFinding, rocksNow, setRound, setTurn } from './rocks.js';
 import { ON_FLYBYS, files as passing, flybysNow, pressFlybys } from './flybys.js';
 import { ON_COMETS, cometsNow, pressComets } from './comets.js';
+import { ON_SMALL, files as smallFiles, pageOf, pressSmall, smallNow } from './small.js';
 import { byName, calledBy, findRock, whoIs, whoIsNow } from './rockfiles.js';
 import { greatOnes, lookCloser, watchWaves } from './restless.js';
 import { known } from './know.js';
@@ -74,6 +75,7 @@ const DO = {
     if (state.rocks) return rocksNow();
     if (state.flybys) return flybysNow();
     if (state.comets) return cometsNow();
+    if (state.small) return smallNow();
     if (state.view === 'stars') return setYears(0);
     if (state.shower || state.born?.there) return lookUp();
     if (state.eclipse) return go(state.view === 'sky' ? 'sky' : 'out');
@@ -137,7 +139,7 @@ const DO = {
   happening: (topic = 'all') => choose({ now: topic }),
   cyclone: id => choose({ cyclone: [...known.storms, ...(state.nature?.storms ?? [])].find(c => c.id === id) }),
   days: replayDays,
-  playdays: () => (state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : state.pick?.born === 'light' ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
+  playdays: () => (state.small ? pressSmall() : state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : state.pick?.born === 'light' ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
   daybefore: () => stepDays(-1),
   dayafter: () => stepDays(1),
   berg: id => choose({ berg: state.nature.ice.find(b => b.id === id) }),
@@ -179,6 +181,9 @@ const DO = {
   /** The comets: all of them, the visitors from other stars, or one by its name in the address, and the year of its visit. */
   comet: (what = 'all') => ON_COMETS.open(what),
   comets: (what, ...more) => ON_COMETS[what](...more),
+  /** Small worlds in their real shapes: all of them in a row, or one by its key. */
+  small: (what = 'all') => ON_SMALL.open(what),
+  smalls: (what, ...more) => ON_SMALL[what](...more),
   // your sky
   ground: lookUp,
   orbit: lookDown,
@@ -293,6 +298,7 @@ export function pressLabel(act) {
   if (spot) choose(spot, { move });
   else if (act.part) choose({ beside: { id: state.pick.beside.id, part: act.part } });
   else if (act.inSky) findInSky(act.inSky, { move });
+  else if (act.place !== undefined) choose({ small: pageOf(state.small.world, act.place) });
   else if (act.ground) lookUp();
   else if (act.aim) lookWithWebb();
   else if (act.hello) {
@@ -427,7 +433,7 @@ export function nameHovered(labels, now) {
       named = on = null;
       hover.since = now;
     }
-  } else if (now - hover.since > PAUSE && !scene.camera.moving && (time.rate <= 60 || state.exo || state.flybys || state.comets || (state.rocks && !state.rocks.playing))) {
+  } else if (now - hover.since > PAUSE && !scene.camera.moving && (time.rate <= 60 || state.exo || state.flybys || state.comets || state.small || (state.rocks && !state.rocks.playing))) {
     named = scene.pick(hover.x, hover.y, NEAR);
     namedAt = now;
     on = named && scene.spotOf(named);
@@ -438,9 +444,13 @@ export function nameHovered(labels, now) {
   const [kind, i] = on ? Object.entries(named)[0] : [],
     id = kind + (i?.id ?? i);
   if (!NAME[kind] || labels.some(l => l.id === id)) return;
-  labels.push({ id, x: on.x, y: on.y, text: NAME[kind](i), kind, rank: 40, fade: 1, act: named });
+  labels.push({ id, x: on.x, y: on.y + (kind === 'small' ? on.size + 6 : 0), text: NAME[kind](i), kind: LOOK[kind] ?? kind, rank: 40, fade: 1, act: named });
 }
+/** Names that look like those of another kind. */
+const LOOK = { small: 'lump', place: 'part' };
 const NAME = {
+  small: key => scene.small.titleOf(smallFiles.all.get(key)),
+  place: i => state.small.world.names[i][0],
   sat: i => scene.satellites.nameOf(i),
   star: i => starName(i, ''),
   thing: i => scene.sky.things[i].name,
@@ -485,7 +495,7 @@ view.addEventListener('keydown', e => {
     scene.camera.still();
   } else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
   else if (e.key === '-') scene.camera.zoom(1.25, limits());
-  else if (e.key === ' ' && (state.days || state.flybys || state.comets || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
+  else if (e.key === ' ' && (state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
   else if (e.key === ' ') {
     time.live = false;
     time.rate = time.rate ? 0 : 1;

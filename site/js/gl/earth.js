@@ -5,9 +5,10 @@
 import { program } from './core.js';
 import { BALL, BALL_V, ballSetUp } from './ball.js';
 import { LENS, NOISE_MAP } from './shared.js';
+import { mul, smooth, sub } from '../math.js';
 
 const EARTH = `${BALL}${NOISE_MAP}${LENS}
-uniform sampler2D uMap, uClouds, uAfter, uNight, uSea; uniform float uCloudy, uShare, uAir; uniform vec3 uMoon;
+uniform sampler2D uMap, uClouds, uAfter, uNight, uSea; uniform float uCloudy, uShare, uAir, uWithin, uHigh; uniform vec3 uMoon;
 /** Finer maps of what is in view, as big as the screen, and which of them there are. (See closeup.js.) */
 uniform sampler2D uLandSheet, uCloudSheet, uNightSheet; uniform vec3 uSheets;
 vec4 onSheet(sampler2D sheet, float there) { return there > 0. ? texelFetch(sheet, ivec2(gl_FragCoord.xy), 0) : vec4(0.); }
@@ -29,10 +30,10 @@ vec3 through(float h, float c) { return exp(-(AIR + OZONE + .015) * max(0., airm
 
 /** The light air adds along our line of sight, whether that ends on the ground or passes by. A few samples, spread where the air is. */
 vec3 airlight(bool ends) {
-  float seen = dot(ball, toEye), turn = dot(toEye, uSun), high = max(0., past - 1.); vec3 sum = vec3(0.); int count = ends ? 4 : 6;
+  float seen = dot(ball, toEye), turn = dot(toEye, uSun), high = max(0., past - 1.), above = exp(-uHigh); vec3 sum = vec3(0.); int count = ends ? 4 : 6;
   for (int i = 0; i < count; i++) {
     float share = (float(i) + .5) / float(count), s, weight;
-    if (ends) { float h = -log(share) * uAir; s = sqrt(seen * seen + 2. * h + h * h) - seen; weight = (1. + h) / (s + seen) / float(count); }
+    if (ends) { float h = -log(mix(above, 1., share)) * uAir; s = sqrt(seen * seen + 2. * h + h * h) - seen; weight = (1. + h) / (s + seen) / float(count) * (1. - above); } // none of the air above us
     else { float z = share - .5; s = sqrt(uAir) * z * (2.35 + 5.2 * z * z); weight = sqrt(2. * PI / uAir) * exp(-high / uAir) / float(count); } // spread like a bell
     vec3 p = (ends ? ball : across) + toEye * s; float r = length(p), h = max(0., r - 1.) / uAir; p /= r;
     // Light that was scattered on its way is not all lost: much of it still gets here. That keeps dusk blue instead of brown.
@@ -40,6 +41,17 @@ vec3 airlight(bool ends) {
   }
   float haze = .4375 / (4. * pow(1.5625 + 1.5 * turn, 1.5));                                                             // dust throws light forward
   return sum * (AIR * .1875 * (1. + turn * turn) * 1.35 + (ends ? .002 : .012) * haze);
+}
+
+/** The same for somebody within the air who looks past the ground: from here out into space, with most of the samples close by, where blue comes from. */
+vec3 airAhead() {
+  vec3 eye = -uFrom, sum = vec3(0.); float far = length(eye), ahead = dot(eye, toEye), top = (ahead > 0. ? past : far) + 5. * uAir, way = ahead + sqrt(max(0., top * top - past * past)), turn = dot(toEye, uSun), before = airmass(uHigh, abs(ahead) / far);
+  for (int i = 0; i < 12; i++) {
+    float share = (float(i) + .5) / 12.; vec3 p = eye - toEye * way * pow(share, 1.7); float r = length(p), h = max(0., r - 1.) / uAir; p /= r;
+    float c = dot(p, toEye), lost = ahead > 0. ? airmass(h, c) - before : before - airmass(h, -c); // only the air between here and there
+    sum += exp(-(AIR + OZONE) * (max(0., airmass(h, dot(p, uSun))) * .55 + max(0., lost)) - h) * pow(share, .7);
+  }
+  return sum * way * 1.7 / 12. / uAir * (AIR * .1875 * (1. + turn * turn) * 1.35 + .012 * .4375 / (4. * pow(1.5625 + 1.5 * turn, 1.5)));
 }
 
 /**
@@ -94,13 +106,15 @@ vec3 surface(vec3 up, vec3 b) {
 }
 
 void main() {
-  meet(1.); vec3 up = upward(), b = transpose(uTurn) * up; findOnMap(b); if (past - 1. > uAir * 8. && past > 1.022) discard;
+  meet(1.); if (uWithin > 0. && dot(uFrom, toEye) > 0.) edge = 0.; // the ground is behind us
+  vec3 up = upward(), b = transpose(uTurn) * up; findOnMap(b); if (past - 1. > uAir * 8. && past > 1.022) discard;
   left = uShade[0].w > 0. ? moonPast(b) : 1.;
   vec3 c = edge > 0. ? film(surface(up, b)) * edge : vec3(0.);
   if (edge < 1.) {
     float glow = 0.; // close up, on the night side: a thin layer of air 95 km high glows faintly by itself
     if (uAir < .0013) { for (int i = 0; i < 3; i++) { float low = 1.0132 + float(i) * .0006; glow += sqrt(max(0., pow(low + .0016, 2.) - past * past)) - sqrt(max(0., low * low - past * past)); } glow *= glow * smoothstep(.10, -.22, dot(normalize(across), uSun)); }
-    c += film(airlight(false) * SUNLIGHT * left + vec3(.42, 1., .40) * glow * .45) * (1. - edge);
+    vec3 light = uWithin < 1. ? airlight(false) : vec3(0.); if (uWithin > 0.) light = mix(light, airAhead(), uWithin);
+    c += film(light * SUNLIGHT * left + vec3(.42, 1., .40) * glow * .45) * (1. - edge);
   }
   float there = whole(edge > 0. ? ball : normalize(across)); color = vec4(c * uFade, edge * uFade) * there;
 }`;
@@ -111,9 +125,15 @@ export function earthDrawer(gl) {
   return (f, ball, { map, clouds, after, share = 0, night, sea, relief, moon, near = {} }) => {
     // Seen from far away the air would be thinner than a pixel. Never draw it quite that thin.
     const pixels = f.pixels(ball.radius / f.scale, Math.hypot(...ball.at) / f.scale) * f.px.ratio,
-      air = Math.min(0.012, Math.max(0.00125, 1.4 / pixels));
+      air = Math.min(0.012, Math.max(0.00125, 1.4 / pixels)),
+      high = Math.hypot(...ball.at) / ball.radius - 1,
+      within = smooth(0.024, 0.014, high);
     earth.use({
       ...ballSetUp(f, ball, 1 + Math.max(0.024, air * 8)),
+      // From within the air, there is some of it on every side.
+      ...(within && { uX: f.right, uY: f.up, uOff: sub(f.fwd, mul(ball.at, 1 / ball.radius)), uReach: 5 }),
+      uWithin: within,
+      uHigh: Math.min(high / air, 60),
       uMap: map,
       uClouds: clouds ?? map,
       uAfter: after ?? clouds ?? map,

@@ -9,10 +9,9 @@
 import { createRequire } from 'node:module';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { MODELS } from './models.mjs';
-import { openness } from './openness.mjs';
+import { bundle, keeper, pack, round } from './pack.mjs';
 import { SHAPES } from './shapes.mjs';
 import { fileOf } from '../site/js/model.js';
 
@@ -324,51 +323,6 @@ function order(g, skins) {
   return { pos: pick(g.pos, 3), nor: pick(g.nor, 3), uv: pick(g.uv, 2), joint: pick(g.joint, 1), index, parts };
 }
 
-/** Numbers that change little from one to the next pack well as their differences, with the first bytes of all of them before the second. */
-function planes(values, k, bytes) {
-  const n = values.length / k,
-    all = [];
-  for (let j = 0; j < k; j++) {
-    const low = new Uint8Array(n),
-      high = new Uint8Array(n);
-    let last = 0;
-    for (let i = 0; i < n; i++) {
-      const v = values[i * k + j],
-        d = bytes === 2 ? ((v - last) << 16) >> 16 : ((v - last) << 24) >> 24,
-        z = bytes === 2 ? ((d << 1) ^ (d >> 31)) & 0xffff : ((d << 1) ^ (d >> 31)) & 0xff;
-      low[i] = z & 255;
-      high[i] = z >> 8;
-      last = v;
-    }
-    all.push(low);
-    if (bytes === 2) all.push(high);
-  }
-  return Buffer.concat(all);
-}
-/** Triangles, each corner counted back from the newest one so far. Small numbers take one byte. */
-function corners(index) {
-  const bytes = [];
-  let next = 0;
-  for (const i of index) {
-    let back = next - i;
-    if (!back) next++;
-    while (back > 127) {
-      bytes.push((back & 127) | 128);
-      back >>= 7;
-    }
-    bytes.push(back);
-  }
-  return Buffer.from(bytes);
-}
-/** A direction as a point on an unfolded octahedron, in two bytes. */
-function fold([x, y, z]) {
-  const s = Math.abs(x) + Math.abs(y) + Math.abs(z);
-  let u = x / s,
-    v = y / s;
-  if (z < 0) [u, v] = [(1 - Math.abs(v)) * (u < 0 ? -1 : 1), (1 - Math.abs(u)) * (v < 0 ? -1 : 1)];
-  return [Math.round(u * 127), Math.round(v * 127)];
-}
-
 /** The picture of a material, no sharper than it can ever be seen: `fine` pixels to a meter. */
 async function paint(skin, g, part, r) {
   const { material: m } = skin,
@@ -425,22 +379,6 @@ async function onAverage({ color, rough, metal }, { paint, gloss }) {
   return paint || gloss ? [...color.map((c, i) => c * dye[i]), rough * g, metal * b] : undefined;
 }
 
-/** A shape in the units of the file, packed: { n, triangles, data }. `uv` holds two shorts for each corner, or nothing. */
-async function pack(g, middle, radius, wide, uv) {
-  const n = g.joint.length,
-    seen = await openness(g, middle, radius),
-    pos = new Int16Array(n * 3),
-    nor = new Int8Array(n * 2),
-    open = new Uint8Array(n);
-  for (let i = 0; i < n; i++) {
-    for (let k = 0; k < 3; k++) pos[i * 3 + k] = Math.round(((g.pos[i * 3 + k] - middle[k]) / wide) * 32767);
-    nor.set(fold([g.nor[i * 3], g.nor[i * 3 + 1], g.nor[i * 3 + 2]]), i * 2);
-    open[i] = Math.round(seen[i] * 255);
-  }
-  const all = [planes(pos, 3, 2), planes(nor, 2, 1), planes(open, 1, 1), planes(g.joint, 1, 1), planes(uv ?? new Int16Array(n * 2), 2, 2), corners(g.index)];
-  return { n, triangles: g.index.length / 3, data: gzipSync(Buffer.concat(all), { level: 9 }) };
-}
-
 async function make(root, name) {
   const r = MODELS[name],
     began = Date.now(),
@@ -468,14 +406,8 @@ async function make(root, name) {
   // A rough shape goes first, so that there is something to see at once.
   const crude = step('made crude', order(simplify(fewer, { triangles: 24e3, error: radius * 0.006, crumb: radius * 0.02, care: [0.03, 0], ...r.first }), pieces.skins)),
     uv = new Int16Array(n * 2),
-    files = [],
+    { pieces: files, keep } = keeper(),
     parts = [];
-  let at = 0;
-  const keep = data => {
-    files.push(data);
-    at += data.length;
-    return [at - data.length, data.length];
-  };
   const painted = step('painted', await Promise.all(g.parts.map(part => paint(pieces.skins[part.skin], g, part, r))));
   g.parts.forEach((part, i) => {
     const { low, high } = painted[i];
@@ -493,23 +425,17 @@ async function make(root, name) {
     for (const [kind, data] of Object.entries(pictures)) if (data) p[kind] = keep(data);
     parts.push(p);
   }
-  const round = (v, d = 4) => (typeof v === 'number' ? +v.toFixed(d) : Array.isArray(v) ? v.map(x => round(x, d)) : v),
-    head = {
-      shapes,
-      radius: round(radius),
-      wide: round(wide, 6),
-      low: round(low.map((v, i) => v - middle[i])),
-      high: round(high.map((v, i) => v - middle[i])),
-      joints: pieces.joints.map(j => ({ name: j.name, on: j.on, at: round(j.at.map((v, i) => v - middle[i])) })),
-      parts: parts.map(p => ({ ...p, color: round(p.color), rough: round(p.rough), metal: round(p.metal), before: p.before && round(p.before, 3) })),
-    };
-  let text = JSON.stringify(head);
-  text += ' '.repeat((4 - ((8 + Buffer.byteLength(text)) % 4)) % 4);
-  const start = Buffer.alloc(8);
-  start.write('AFAR', 0, 'latin1');
-  start.writeUInt32LE(Buffer.byteLength(text), 4);
+  const head = {
+    shapes,
+    radius: round(radius),
+    wide: round(wide, 6),
+    low: round(low.map((v, i) => v - middle[i])),
+    high: round(high.map((v, i) => v - middle[i])),
+    joints: pieces.joints.map(j => ({ name: j.name, on: j.on, at: round(j.at.map((v, i) => v - middle[i])) })),
+    parts: parts.map(p => ({ ...p, color: round(p.color), rough: round(p.rough), metal: round(p.metal), before: p.before && round(p.before, 3) })),
+  };
   await mkdir(path.join(out, 'models'), { recursive: true });
-  const all = Buffer.concat([start, Buffer.from(text), ...files]);
+  const all = bundle(head, files);
   await writeFile(path.join(out, fileOf(name)), all);
   console.log(
     `${name}: ${whole.index.length / 3} to ${fine.triangles} triangles (off by ${(fewer.off * 1000).toFixed(1)} mm), ${n} corners, ${parts.length} parts, ` +

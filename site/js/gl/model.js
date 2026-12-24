@@ -1,9 +1,10 @@
 // Spacecraft up close. Each is drawn at its true size, with sunlight, the shadows it throws on itself, light from the planet below, and
 // that planet mirrored in whatever is shiny.
 //
-// Everything else on the page is painted from back to front, without depth. A spacecraft has too many parts for that, so it gets a
-// picture of its own, with depth, and that is laid over the rest.
+// Everything else on the page is painted from back to front, without depth. A spacecraft has too many parts for that, so it goes on a sheet of
+// its own, see sheet.js.
 import { program, texture } from './core.js';
+import { sheetOf } from './sheet.js';
 import { LENS, FILM } from './shared.js';
 import { openModel, shapeOf, STRIDE } from '../model.js';
 import { add, mul, cross, unit, len, dot, clamp, apply, transpose, times } from '../math.js';
@@ -117,26 +118,6 @@ uniform vec3 uAt; uniform vec2 uDeep;
 void main() { gl_Position = lens(uAt); gl_Position.z = uDeep.x * gl_Position.w + uDeep.y; gl_PointSize = 3.; }`;
 const SPY_F = 'out vec4 color; void main() { color = vec4(1.); }';
 
-const LAY_V = 'out vec2 vAt; void main() { vAt = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)); gl_Position = vec4(vAt * 2. - 1., 0., 1.); }';
-/** Lays the craft over the rest of the picture. If the Sun is in view, that goes on as well: a disc behind the craft, and its glare over everything. */
-const LAY_F = `
-in vec2 vAt; out vec4 color;
-uniform sampler2D uSheet; uniform float uFade, uSunWide, uPower, uBig, uFine, uWorld; uniform mat3 uView; uniform vec2 uLens, uShift; uniform vec3 uSun, uTint, uWorldAt, uAir;
-void main() {
-  color = texture(uSheet, vAt) * uFade; vec3 s = uView * uSun; if (s.z > .3) return;
-  vec3 ray = normalize(vec3((vAt * 2. - 1. - uShift) / uLens, -1.)); float off = atan(length(cross(ray, s)), dot(ray, s)), disc = clamp((uSunWide - off) / uFine + .5, 0., 1.);
-  if (disc > 0. && color.a < 1.) {
-    vec3 through = vec3(1.);
-    if (uWorld > 0.) { vec3 w = uView * uWorldAt; float along = dot(w, ray), past = sqrt(max(0., dot(w, w) - along * along)); if (along > 0.) through = past < 1. ? vec3(0.) : exp(-uAir * exp((1. - past) * 796.)); }
-    color.rgb += through * disc * (1. - color.a) * uFade;
-  }
-  if (uPower <= 0.) return;
-  // Glare is made in the lens, so its size goes by the picture. The blades of the shutter draw it out into a star.
-  float e = max(0., off - uSunWide) * uLens.y, big = sqrt(uPower) * uBig; vec2 way = ray.xy + s.xy / s.z * ray.z * -1.; float a = atan(way.y, way.x);
-  float star = pow(abs(cos(a * 7. + .4)), 30.) * (.55 + .45 * cos(a * 5. + 2.)) + .5 * pow(abs(cos(a * 9. + 1.3)), 60.) * (.5 + .5 * cos(a * 4.));
-  float glare = 1.1 * exp(-e / (.018 * big + .002)) + .42 * exp(-e / (.07 * big + .002)) + .13 * exp(-e / .32) * big + .5 * max(star, 0.) * exp(-e / (.12 * big + .002));
-  color.rgb += uTint * glare * uPower * uFade;
-}`;
 /** Points spread over the face of the Sun, to find out how much of it the craft leaves free. */
 const FACE = [[0, 0], ...[0, 1, 2, 3, 4, 5].map(i => [Math.cos((i * Math.PI) / 3) * 0.75, Math.sin((i * Math.PI) / 3) * 0.75])];
 
@@ -146,7 +127,8 @@ const SHADE = 2048;
 const FRESH = 120;
 
 export function models(gl) {
-  let craft, shade, lay, spy, sheet, dark,
+  const sheet = sheetOf(gl);
+  let craft, shade, spy, dark,
     cast = null, // the shadow picture as it was last made
     asking = null, // questions about what can be seen that the graphics card has yet to answer
     askedAt = 0,
@@ -156,42 +138,12 @@ export function models(gl) {
   function ready() {
     craft ??= program(gl, CRAFT_V, CRAFT_F);
     shade ??= program(gl, SHADE_V, SHADE_F);
-    lay ??= program(gl, LAY_V, LAY_F);
+    sheet.ready();
     spy ??= program(gl, SPY_V, SPY_F);
   }
   const plain = color => texture(gl, { data: new Uint8Array(color), width: 1, height: 1 }, { mip: false, format: [gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE] });
   let white;
 
-  /** A picture as large as the screen, with depth. Its edges are smoothed, and `plain` holds the result. */
-  function makeSheet(w, h) {
-    if (sheet?.w === w && sheet.h === h) return;
-    if (sheet) {
-      gl.deleteTexture(sheet.plain);
-      for (const b of [sheet.paint, sheet.depth]) gl.deleteRenderbuffer(b);
-      for (const b of [sheet.rough, sheet.smooth]) gl.deleteFramebuffer(b);
-    }
-    const buffer = kind => {
-        const b = gl.createRenderbuffer();
-        gl.bindRenderbuffer(gl.RENDERBUFFER, b);
-        gl.renderbufferStorageMultisample(gl.RENDERBUFFER, Math.min(w * h > 3.2e6 ? 2 : 4, gl.getParameter(gl.MAX_SAMPLES)), kind, w, h);
-        return b;
-      },
-      paint = buffer(gl.RGBA8),
-      depth = buffer(gl.DEPTH_COMPONENT24),
-      rough = gl.createFramebuffer(),
-      smooth = gl.createFramebuffer(),
-      flat = gl.createTexture();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, rough);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, paint);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
-    gl.bindTexture(gl.TEXTURE_2D, flat);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, smooth);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, flat, 0);
-    sheet = { w, h, paint, depth, rough, smooth, plain: flat };
-  }
   function makeDark() {
     if (dark) return;
     const map = gl.createTexture(),
@@ -280,29 +232,10 @@ export function models(gl) {
         model = { ...head, shape: null, parts: head.parts.map(p => ({ ...p, maps: null })) };
       const take = async which => {
         const { at, ...size } = head.shapes[which],
-          { corners, index } = await shapeOf(size, await piece(at)),
-          vao = gl.createVertexArray(),
-          buffers = [gl.createBuffer(), gl.createBuffer()];
-        gl.bindVertexArray(vao);
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0]);
-        gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW);
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers[1]);
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
-        for (const [slot, count, type, even, from] of [
-          [0, 3, gl.SHORT, true, 0],
-          [1, 2, gl.UNSIGNED_BYTE, false, 6],
-          [2, 2, gl.BYTE, true, 8],
-          [3, 2, gl.SHORT, true, 12],
-        ]) {
-          gl.enableVertexAttribArray(slot);
-          gl.vertexAttribPointer(slot, count, type, even, STRIDE, from);
-        }
-        gl.bindVertexArray(null);
-        const old = model.shape;
-        model.shape = { which, vao, buffers, triangles: size.triangles };
-        if (!old) return;
-        gl.deleteVertexArray(old.vao);
-        for (const b of old.buffers) gl.deleteBuffer(b);
+          card = onCard(gl, await shapeOf(size, await piece(at))),
+          old = model.shape;
+        model.shape = { which, ...card, triangles: size.triangles };
+        if (old) offCard(gl, old);
       };
       const picture = async at => {
         const blob = new Blob([await piece(at)], { type: 'image/webp' }),
@@ -345,7 +278,6 @@ export function models(gl) {
         end = Math.max(near * 2, far + radius * 1.02),
         back = transpose(turn); // from the axes of the sky to those of the craft
       makeDark();
-      makeSheet(w, h);
       gl.bindVertexArray(model.shape.vao);
       gl.disable(gl.BLEND);
       gl.enable(gl.DEPTH_TEST);
@@ -353,10 +285,7 @@ export function models(gl) {
       // Shadows only reach as far as what is in view, so that they are sharp up close.
       const shadows = throwShadows(model, joints, apply(back, sun), apply(back, look.at), Math.min(radius * 1.02, look.dist * 1.1)),
         shadeTurn = times(shadows.turn, back);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, sheet.rough);
-      gl.viewport(0, 0, w, h);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      sheet.open(w, h);
       gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       const shared = {
         ...f.view,
@@ -408,27 +337,7 @@ export function models(gl) {
       const face = facePoints(f, { sun, wide: glare.wide }, end);
       askAbout([...points, ...face], { ...f.view, uDeep: shared.uDeep });
       free += ((face.length ? face.filter(p => seen.get(p.key) ?? true).length / face.length : 1) - free) * 0.3;
-      gl.disable(gl.DEPTH_TEST);
-      gl.enable(gl.BLEND);
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, sheet.rough);
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, sheet.smooth);
-      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      lay.use({
-        ...f.view,
-        uSheet: sheet.plain,
-        uFade: fade,
-        uSun: sun,
-        uSunWide: glare.wide,
-        uTint: glare.color,
-        uPower: glare.power * free,
-        uBig: glare.big ?? 1,
-        uFine: (2 * Math.tan(Math.atan(1 / f.zoom))) / h,
-        uWorld: shared.uWorld,
-        uWorldAt: shared.uWorldAt,
-        uAir: world?.air ?? [0, 0, 0],
-      });
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      sheet.lay(f, { sun, glare: { ...glare, power: glare.power * free }, world, fade });
       return glare.power * free * (f.screen(sun) ? 1 : 0.3);
     },
   };
@@ -440,6 +349,32 @@ export function models(gl) {
     image.close();
     return t;
   }
+}
+
+/** Put a shape on the graphics card: { vao, buffers }. And take it off again. */
+export function onCard(gl, { corners, index }) {
+  const vao = gl.createVertexArray(),
+    buffers = [gl.createBuffer(), gl.createBuffer()];
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0]);
+  gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers[1]);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
+  for (const [slot, count, type, even, from] of [
+    [0, 3, gl.SHORT, true, 0],
+    [1, 2, gl.UNSIGNED_BYTE, false, 6],
+    [2, 2, gl.BYTE, true, 8],
+    [3, 2, gl.SHORT, true, 12],
+  ]) {
+    gl.enableVertexAttribArray(slot);
+    gl.vertexAttribPointer(slot, count, type, even, STRIDE, from);
+  }
+  gl.bindVertexArray(gl.empty);
+  return { vao, buffers };
+}
+export function offCard(gl, { vao, buffers }) {
+  gl.deleteVertexArray(vao);
+  for (const b of buffers) gl.deleteBuffer(b);
 }
 
 /**

@@ -81,7 +81,7 @@ export function makeFrame(cam, { ms, seconds, px, calm, quality, cover }) {
       return this.ground > 0.5 && dot(dir, this.zenith) < 0.08;
     },
     label(l) {
-      if (l.kind !== 'part') l.fade *= 1 - this.by;
+      if (l.kind !== 'part' && l.kind !== 'lump') l.fade *= 1 - this.by;
       if (l.fade > 0.05) labels.push(l);
     },
   };

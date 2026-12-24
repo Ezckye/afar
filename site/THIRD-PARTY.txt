@@ -157,6 +157,73 @@ The paths of the great ones on each of their visits: its Horizons API, https://s
 How bright some of them get: Minor Planet Center of the International Astronomical Union, https://www.minorplanetcenter.net/iau/MPCORB/CometEls.txt
 
 
+=== Small worlds up close (site/data/small.json, and site/models/row-2.bin and the files there that are named after an asteroid, a comet or a
+moon) ===
+Put together by tools/make-small.mjs from the catalogs, shapes and maps of Celestia, https://github.com/CelestiaProject/CelestiaContent. How large
+they are, how they turn, how the moons go around, and the names on them: GPL-2.0-or-later, and of Arrokoth CC BY 4.0. Copyright 2001-2026 Grant
+Hutchison, Chris Laurel, Askaniy Anpilogov, Pedro J. Garcia, SevenSpheres, AstroChara, domi9, DaveBowman2001, SpaceExplorer, LunaTheSilly, LukeCEL,
+Andrew Tribick, Hleb Valoshka, Fridger Schrempp, Clint Weisbrod, Deon Ramsey and Pat Suwalski. The names are those of the International Astronomical
+Union. Where the asteroids and comets are: orbit database of the Minor Planet Center, as above.
+
+Shapes, with these changes: single corners that stuck out of the large ones smoothed away, some made of fewer triangles, all of them packed.
+  Apophis: from its light curves, after P. Pravec et al., Icarus 233, 48 (2014), as found in https://github.com/evan-a-blosser-1/Ring-Analysis.
+    How it tumbles: C.-H. Lee et al., Astronomy and Astrophysics 661, L3 (2022). Its size: M. Brozović et al., Icarus 300, 115 (2018).
+  Arrokoth: S. Porter, New Horizons Arrokoth Shape Model Collection, NASA Planetary Data System (2024), https://doi.org/10.26007/97r3-1e19, CC0.
+  Pan, Daphnis, Atlas, Prometheus, Pandora, Epimetheus, Janus, Telesto, Calypso, Helene, Hyperion: P. Thomas, J. Joseph and T. Ansty, Saturn Small
+    Moon Shape Models V1.0, NASA Planetary Data System (2018), https://doi.org/10.26033/ewy3-jy61, CC0.
+  2001 SN263 and its moons: T. M. Becker et al., Shape model of Asteroid (153591) 2001 SN263 V1.0, NASA Planetary Data System (2020),
+    https://doi.org/10.26033/7h7w-bx62, CC0.
+  Bacchus: L. A. M. Benner et al. (1999). Geographos: R. S. Hudson and S. J. Ostro (1999). Toutatis: R. S. Hudson, S. J. Ostro and D. J. Scheeres
+    (2003). All three from Small Body Radar Shape Models V2.0, C. Neese (ed.), NASA Planetary Data System (2004), CC0.
+  1998 KY26, Golevka and Castalia: Scott Hudson, Washington State University, who has allowed any use of them since 2020.
+  Moshup and Squannit: S. Ostro et al. (2006), in K. Lawrence and L. Benner, Radar shape models of asteroids V1.0, NASA Planetary Data System
+    (2020), https://doi.org/10.26033/xtkf-wz81, CC0.
+  Bennu: O. Barnouin, M. Daly, R. Espiritu and the OSIRIS-REx Altimetry Working Group, CC0.
+  Didymos and Dimorphos: T. Daly et al., DART Shapemodel Archive Bundle, NASA Planetary Data System (2023), https://doi.org/10.26007/96fn-p578, CC0.
+  Donaldjohanson: DLR (2025), CC0.
+  Eros: R. W. Gaskell, Gaskell Eros Shape Model V1.0, NASA Planetary Data System (2008), CC0.
+  Itokawa: R. Gaskell et al., Gaskell Itokawa Shape Model V1.0, NASA Planetary Data System (2008), and ISAS/JAXA, CC BY 4.0.
+  Ryugu: S. Watanabe et al. (2019), and ISAS/JAXA, CC BY 4.0.
+  Ida: P. C. Thomas et al., Small Body Optical Shape Models V1.0, NASA Planetary Data System (2021), https://doi.org/10.26033/g5e0-kh52, CC0.
+  Lutetia and Steins: L. Jorda, R. W. Gaskell, M. K. J. Kaasalainen, and for Lutetia also B. Carry, NASA Planetary Data System (2013), CC0.
+  Mathilde, Thebe, Amalthea, Larissa, Proteus, Gaspra and Halley: P. Stooke, Stooke Small Body Shape Models V2.0, NASA Planetary Data System
+    (2016), CC0.
+  Mimas and Phoebe: R. Gaskell, NASA Planetary Data System. Vesta: the Dawn mission, NASA Planetary Data System.
+  Ceres: heights from the US Geological Survey's model of its ground, as Celestia's normal map by FarGetaNik has them, GPL-2.0-or-later.
+  Phobos and Deimos: C. M. Ernst et al. (2023), https://doi.org/10.1186/s40623-023-01814-7, CC BY 4.0.
+  Pallas, Juno, Iris, Hygiea, Eugenia, Sylvia, Elektra, Kleopatra and Interamnia: P. Vernazza et al., Astronomy and Astrophysics 654, A56 (2021),
+    https://doi.org/10.1051/0004-6361/202141781, CC BY 4.0.
+  Psyche: M. K. Shepard et al., Planetary Science Journal 2, 125 (2021), https://doi.org/10.3847/PSJ/abfdba, CC BY 4.0.
+  Nysa: Minker et al. (2026), through DAMIT, https://damit.cuni.cz/projects/damit/, Astronomical Institute of the Charles University, Josef Ďurech
+    and Vojtěch Sidorin, CC BY 4.0.
+  Nix and Hydra: Simon Porter (2021), CC BY 4.0.
+  Dinkinesh and Selam: ItzImcool and domi9, CC BY 4.0. Kamoʻoalewa, Torifune and Metis: ItzImcool, CC BY 4.0. Puck: Askaniy Anpilogov,
+    GPL-2.0-or-later.
+  Churyumov-Gerasimenko: ESA/Rosetta/NAVCAM, CC BY-SA 3.0 IGO, https://creativecommons.org/licenses/by-sa/3.0/igo/.
+
+Maps, with these changes: made gray, with one color for each world, some of them smaller, and some drawn again for the shape they are on.
+  Bennu: Askaniy Anpilogov, and the Lunar and Planetary Laboratory of the University of Arizona. Eros, Phobos and Mathilde: Askaniy Anpilogov after
+    P. Stooke, Stooke Small Bodies Maps V3.0, NASA Planetary Data System (2015), Eros also after pictures by NEAR. Arrokoth: Roman Tkachenko and
+    Askaniy Anpilogov. Nix and Hydra: Askaniy Anpilogov. Puck: Askaniy Anpilogov and Evan Davis. All of these CC BY 3.0,
+    https://creativecommons.org/licenses/by/3.0/.
+  Itokawa and Deimos: P. Stooke, as above. Didymos and Dimorphos: T. Daly et al., as above. CC0.
+  Ryugu: Askaniy Anpilogov, ISAS/JAXA, and Y. Yokota et al., Planetary Science Journal 2, 177 (2021), https://doi.org/10.3847/PSJ/ac14ba, CC BY 4.0.
+  Pan, Daphnis, Atlas, Prometheus, Pandora, Epimetheus, Janus, Telesto, Calypso, Helene and Hyperion: ItzImcool,
+    NASA/JPL-Caltech/Space Science Institute, CC BY 4.0. Proteus: ItzImcool, NASA/JPL, CC BY 4.0. Torifune: ItzImcool, ISAS/JAXA, CC BY 4.0.
+  Metis, Amalthea, Thebe, Gaspra, Ida, Dinkinesh, Selam, Donaldjohanson and Kamoʻoalewa: ItzImcool, CC BY 4.0.
+  Ceres: FarGetaNik and SevenSpheres after pictures by NASA. Vesta: after pictures by NASA. Phoebe: after John van Vliet. Mimas: FarGetaNik after Paul
+    Schenk. Larissa: Astra-Planetshine after Phil Stooke. GPL-2.0-or-later.
+  Churyumov-Gerasimenko: ItzImcool, ESA/Rosetta/NAVCAM and ESA/Rosetta/MPS for OSIRIS Team MPS/UPD/LAM/IAA/SSO/INTA/UPM/DASP/IDA.
+    Lutetia: ItzImcool, ESA 2010 MPS for OSIRIS Team MPS/UPD/LAM/IAA/RSSD/INTA/UPM/DASP/IDA. Steins: ItzImcool, ESA 2008 MPS for OSIRIS Team
+    MPS/UPD/LAM/IAA/RSSD/INTA/UPM/DASP/IDA. All three CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/. Their files (67p-2.bin,
+    lutetia-2.bin and steins-2.bin) may be used under the same license.
+CC BY 4.0 is at https://creativecommons.org/licenses/by/4.0/, and CC0 at https://creativecommons.org/publicdomain/zero/1.0/.
+
+
+=== Outlines that small worlds and passing asteroids are compared with (in site/js/app/cards/scale.js) ===
+Countries, states and islands: Natural Earth, https://www.naturalearthdata.com/, public domain.
+
+
 === Names on the ground (site/data/names.json, letters.json and landing sites in site/js/about/landmarks.js) ===
 Names of craters, seas, mountains and valleys are those of the International Astronomical Union, https://planetarynames.wr.usgs.gov.
 Taken by tools/make-names.py from the *_locs.ssc files of Celestia, https://github.com/CelestiaProject/CelestiaContent, GPL-2.0-or-later:

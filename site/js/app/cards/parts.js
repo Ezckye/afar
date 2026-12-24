@@ -32,6 +32,10 @@ export const facts = pairs =>
     .filter(p => p && p[1])
     .map(([name, value]) => `<dt>${name}</dt><dd>${value}</dd>`)
     .join('')}</dl>`;
+/** To type in another city. */
+export const placeForm =
+  () => `<div class="field"><input id="where" placeholder="Type a city" autocomplete="off" aria-label="Your city"></div>
+  <div class="choices"></div><p style="margin-top:8px">${link('Use my exact location', 'locate')}</p>`;
 /** What opens a place on the ground. */
 export const toLandmark = m => `landmark:${pathTo(m).map(esc).join(':')}`;
 /** What the colors of a line or a sign mean: [color, name] for each. */

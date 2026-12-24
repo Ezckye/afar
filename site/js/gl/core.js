@@ -72,6 +72,8 @@ export function program(gl, vertex, fragment, capture) {
     [gl.INT]: (l, x) => gl.uniform1i(l, x),
     [gl.SAMPLER_2D]: (l, x) => gl.uniform1i(l, x),
     [gl.SAMPLER_2D_SHADOW]: (l, x) => gl.uniform1i(l, x),
+    [gl.SAMPLER_2D_ARRAY]: (l, x) => gl.uniform1i(l, x),
+    [gl.SAMPLER_3D]: (l, x) => gl.uniform1i(l, x),
     [gl.BOOL]: (l, x) => gl.uniform1i(l, x ? 1 : 0),
     [gl.FLOAT_VEC2]: (l, x) => gl.uniform2fv(l, x),
     [gl.FLOAT_VEC3]: (l, x) => gl.uniform3fv(l, x),
@@ -79,6 +81,8 @@ export function program(gl, vertex, fragment, capture) {
     // Our matrices are rows; GL wants columns, so ask it to transpose.
     [gl.FLOAT_MAT3]: (l, x) => gl.uniformMatrix3fv(l, true, x.flat()),
   };
+  /** What kinds of pictures there are, and where each goes. */
+  const slots = { [gl.SAMPLER_2D]: gl.TEXTURE_2D, [gl.SAMPLER_2D_SHADOW]: gl.TEXTURE_2D, [gl.SAMPLER_2D_ARRAY]: gl.TEXTURE_2D_ARRAY, [gl.SAMPLER_3D]: gl.TEXTURE_3D };
   return {
     p,
     use(values) {
@@ -87,10 +91,11 @@ export function program(gl, vertex, fragment, capture) {
       for (const k in values) {
         const l = where[k];
         if (!l) continue;
+        const slot = slots[kind[k].type];
         let x = values[k];
-        if (kind[k].type === gl.SAMPLER_2D || kind[k].type === gl.SAMPLER_2D_SHADOW) {
+        if (slot) {
           gl.activeTexture(gl.TEXTURE0 + unit);
-          gl.bindTexture(gl.TEXTURE_2D, x);
+          gl.bindTexture(slot, x);
           x = unit++;
         }
         set[kind[k].type](l, x);

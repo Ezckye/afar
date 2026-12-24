@@ -9,17 +9,13 @@ import { family } from '../../photos.js';
 import { num, count, lasting, stop, tidyTarget } from '../../words.js';
 import { auroraTonight, cloudsAt, darkHours, describePass, describeWanderer, wanderers } from '../tonight.js';
 import { webbAt, webbNext, spotOf, subjectOf, inStars } from '../webb.js';
-import { esc, soft, link, button, rows, thumbs, surveys } from './parts.js';
+import { esc, soft, link, button, rows, placeForm, thumbs, surveys } from './parts.js';
 import { eclipseList } from './eclipse.js';
 import { nextShower, shootingStars } from './showers.js';
 import { flyUps } from './beside.js';
 import { lately } from './restless.js';
 import { starButton } from './born.js';
 import { nextPassing } from './flybys.js';
-
-const placeForm =
-  () => `<div class="field"><input id="where" placeholder="Type a city" autocomplete="off" aria-label="Your city"></div>
-  <div class="choices"></div><p style="margin-top:8px">${link('Use my exact location', 'locate')}</p>`;
 
 function passList(many) {
   const { passes } = state;
@@ -176,6 +172,7 @@ export function out() {
     ${button('Replay the great storm of May 2024', 'replay')}
     <h3>Asteroids</h3><p>More than one and a half million are known. You can see every one of them on its path around the Sun, and how they were found.</p>${button('See every known asteroid', 'rock:all')}${button('Those that pass the Earth', 'flyby:all', true)}
     <h3>Comets</h3><p>Halley’s, Hale-Bopp and thousands more, with their tails, and the three that came from other stars.</p>${button('See every known comet', 'comet:all')}
+    <h3>Small worlds up close</h3><p>Asteroids, comets and little moons in their real shapes, side by side. Or put one on your city, and see how large it is.</p>${button('See them side by side', 'small:all')}
     ${eclipseList()}
     <h3>Distances</h3><div class="checks">
       <label><input type="radio" name="true" data-true="0" ${state.trueDistances ? '' : 'checked'}>Squeezed, so everything fits</label>

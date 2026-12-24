@@ -5,14 +5,14 @@
 import { LENS, FILM } from './shared.js';
 import { cross, unit, mul, len, dot, add } from '../math.js';
 
-/** vQ is measured in radii from the middle. uFrom runs from the eye to the middle, also in radii. */
+/** vQ is measured in radii from the middle of the square, which is uOff away from the middle of the ball. uFrom runs from the eye to that, also in radii. */
 export const BALL_V = `${LENS}
-uniform vec3 uFrom, uX, uY; uniform float uRadius, uReach; out vec2 vQ;
-void main() { vQ = (vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.) * uReach; gl_Position = lens((uFrom + uX * vQ.x + uY * vQ.y) * uRadius); }`;
+uniform vec3 uFrom, uX, uY, uOff; uniform float uRadius, uReach; out vec2 vQ;
+void main() { vQ = (vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.) * uReach; gl_Position = lens((uFrom + uOff + uX * vQ.x + uY * vQ.y) * uRadius); }`;
 
 export const BALL = `
 in vec2 vQ; out vec4 color;
-uniform vec3 uX, uY, uZ, uFrom, uSun, uPole; uniform vec4 uLong; uniform mat3 uTurn; uniform float uFlat, uFade;
+uniform vec3 uX, uY, uZ, uOff, uFrom, uSun, uPole; uniform vec4 uLong; uniform mat3 uTurn; uniform float uFlat, uFade;
 const float PI = 3.14159265;
 vec3 toEye, across, ball; float past, edge;
 /** Spinning planets are a little flat, and small moons are long as well. This stretches one until it is round, which makes the rest easy. */
@@ -23,7 +23,7 @@ vec3 unrounded(vec3 v) { return v - uPole * (dot(v, uPole) * uFlat / (1. + uFlat
  * \`across\` is that nearest point, \`ball\` is where the line meets the surface (once rounded), and \`edge\` fades the rim over one pixel.
  */
 void meet(float size) {
-  vec3 o = uX * vQ.x + uY * vQ.y; toEye = -normalize(uFrom + o);
+  vec3 o = uOff + uX * vQ.x + uY * vQ.y; toEye = -normalize(uFrom + o);
   vec3 p = rounded(o) / size, along = normalize(rounded(uFrom + o));
   across = p - along * dot(p, along); past = length(across); edge = clamp((1. - past) / max(fwidth(past), 1e-7) + .5, 0., 1.);
   ball = across - along * sqrt(max(0., 1. - past * past));
@@ -122,6 +122,7 @@ export function ballSetUp(f, { at, radius, turn, sun, fade, flat = 0, long = 0, 
     uFrom: mul(at, 1 / radius),
     uRadius: radius,
     uReach: rim(reach * (1 + long)),
+    uOff: [0, 0, 0],
     uTurn: turn,
     uPole: turn.map(row => row[2]),
     uFlat: flat / (1 - flat),

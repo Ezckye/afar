@@ -97,6 +97,8 @@ export const local = {
   flybys: () => json('data/flybys.json'),
   /** Every known comet: its path, and how bright it is. See comets.js. */
   comets: () => json('data/comets.json', 60e3),
+  /** The small worlds that have a shape: where each is and how it turns. See small.js. */
+  small: () => json('data/small.json', 60e3),
   magnetic: () => json('data/magnetic.json'),
   craft: () =>
     Promise.all([json('data/spacecraft.json'), bytes('data/spacecraft.bin')]),

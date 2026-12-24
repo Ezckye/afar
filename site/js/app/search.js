@@ -26,6 +26,7 @@ import { byName, calledBy, findRock, learnNames, whoIs } from './rockfiles.js';
 import { readCode } from '../rocks.js';
 import { files as passing } from './flybys.js';
 import { VISITORS, cometsHere, files as cometFiles, visitOf } from './comets.js';
+import { files as smallFiles, pageOf, smallHere } from './small.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -63,6 +64,9 @@ const COMETS = {
   all: ['Comets', 'Every known one, where it is now', 'Every known comet', 'Great comets', 'Tails of comets', 'Sungrazers'],
   visitors: ['Visitors from other stars', 'The three that came from outside the solar system', 'Interstellar objects', 'Interstellar visitors', 'From other stars', 'Alien spacecraft'],
 };
+
+/** What the row of small worlds is called, and what else people may type for it. */
+const SMALL = ['Small worlds, side by side', 'Asteroids up close', 'Shapes of asteroids', 'Comets up close', 'Small moons', 'Size comparison', 'Potato moons'];
 
 /** How well a name fits what was typed: the whole of it, its start, the start of a word, or anywhere. */
 const fit = (name, typed) => fits(fold(name), typed);
@@ -201,6 +205,12 @@ export function search(text) {
       add(score, c.great ? 2.2 : (c.known ? 0.3 : -0.8) + c.at / 1e5, name, c.great ? STORY[c.key][0] : `Comet, ${VISITORS.includes(c.key) ? '' : visitOf(c) > Date.now() ? 'next ' : ''}closest to the Sun in ${year}`, { comet: c.key });
     }
   }
+  if (typed.length > 2) add(Math.max(...SMALL.map(way => fit(way, typed))), 2.6, SMALL[0], 'Asteroids, comets and moons in their real shapes', { small: 'all' });
+  if (typed.length > 1 && known.about)
+    for (const w of smallFiles.all?.values() ?? []) {
+      add(fit(w.name, typed), 2.7, `${w.name}, up close`, known.about.small.STORY[w.key][0], { small: w.key });
+      if (typed.length > 2) for (const [i, [name, , , size]] of (w.names ?? []).entries()) add(fit(name, typed) - 0.5, 0.4 + Math.min(0.4, size / 1000), name, `${upper(known.about.small.sortOf(w.names[i][4]))} on ${w.name}`, { small: pageOf(w, i) });
+    }
   const satellites = state.data.satellites;
   if (satellites && typed.length > 1) {
     let n = 0;
@@ -287,6 +297,7 @@ export function openSearch() {
   const again = () => dialog.open && box.value && box.dispatchEvent(new Event('input')); // whoever types fast gets to see them too
   learnNames().then(again, () => {});
   cometsHere().then(again, () => {});
+  smallHere().then(again, () => {});
   dialog.showModal();
   box.value = '';
   found = [];

@@ -18,6 +18,7 @@ import { KINDS, rocksNow } from './rocks.js';
 import { findRock, plain as plainRock } from './rockfiles.js';
 import { files as passing, flybysHere } from './flybys.js';
 import { cometsHere, files as cometFiles, partsOf } from './comets.js';
+import { smallHere, files as smallFiles } from './small.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
 import { fold } from '../place.js';
@@ -51,6 +52,7 @@ const ADDRESS = {
   },
   flyby: des => `passing${des === 'all' ? '' : `/${flybyPath(des)}`}`,
   comet: what => `comets${what === 'all' ? '' : `/${what}`}`,
+  small: what => `small${what === 'all' ? '' : `/${what}`}`,
   shape: i => `stars/${plain(scene.sky.constellations[i].name)}${state.fromEarth ? '/ages' : ''}`,
   /** The visitor's own birthday is nobody else's business, so it isn't in the address. */
   born: page => `born${state.born && !state.born.own && page !== 'ask' ? `/${state.born.day}` : ''}${page === 'night' ? '/night' : ''}`,
@@ -208,6 +210,19 @@ export function openAddress() {
           if (state.pick !== pick) return;
           const { key } = partsOf(what);
           if (key === 'visitors' || cometFiles.byKey.has(key)) choose({ comet: what });
+          else updateAddress();
+        },
+        () => {},
+      );
+    },
+    small() {
+      choose({ small: 'all' });
+      if (!a) return;
+      const { pick } = state;
+      smallHere().then(
+        () => {
+          if (state.pick !== pick) return;
+          if (smallFiles.all.has(a)) choose({ small: b ? `${a}/${b}` : a });
           else updateAddress();
         },
         () => {},

@@ -1,5 +1,6 @@
-// Day and night on other worlds: how high the Sun stands over a place, and when it next comes up there.
+// Day and night on other worlds: how high the Sun stands over a place, when it next comes up there, and when the light is good.
 import { planet, bodyTurn, compass, DAY } from './astro.js';
+import { standing } from './camera.js';
 import { MOONS, monthOf } from './moons.js';
 import { DEG, apply, transpose, unit, mul, dot, clamp } from './math.js';
 
@@ -49,4 +50,29 @@ export function nextSunrise(world, place, ms) {
     return high;
   }
   return null;
+}
+
+/**
+ * A good moment to look down at something that stands on the Earth, and from where: { ms, lon }. The Sun is on its way down, and shines from the side for someone
+ * who looks more or less to the north, from `lon` degrees around, counted from the south by way of the east. Where the Sun hardly rises now, go on to a day when
+ * it does.
+ */
+export function goodLight(place, from = Date.now()) {
+  const apart = a => ((((a + 180) % 360) + 360) % 360) - 180;
+  for (let day = 0; day < 200; day += 8) {
+    const all = Array.from({ length: 97 }, (_, i) => {
+        const ms = from + day * DAY + i * 9e5,
+          { site, north, east, up } = standing(place, ms),
+          sun = unit(mul(site, -1));
+        return { ms, high: dot(sun, up), east: dot(sun, east), south: -dot(sun, north) };
+      }),
+      most = Math.max(...all.map(a => a.high));
+    if (most < 0.28) continue;
+    const want = Math.min(most * 0.72, 0.66),
+      best = all.filter(a => a.east < 0).reduce((a, b) => (Math.abs(b.high - want) < Math.abs(a.high - want) ? b : a)),
+      sun = Math.atan2(best.east, best.south) * DEG,
+      [left, right] = [apart(sun + 58), apart(sun - 58)];
+    return { ms: best.ms, lon: Math.abs(left) <= Math.abs(right) ? left : right };
+  }
+  return { ms: from, lon: 0 };
 }

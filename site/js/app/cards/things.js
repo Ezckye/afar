@@ -4,6 +4,7 @@ import { time, clock, MIN, HOUR, DAY } from '../time.js';
 import { C, AU, BODIES, earth, sighted, lightTrip, lookToward } from '../../astro.js';
 import { MOONS, moonsOf, monthOf, reachOf } from '../../moons.js';
 import { shadowOver } from '../../shadow.js';
+import { SHAPED } from '../../small.js';
 import { RAD, sub, len, unit, dot, clamp, mix, toSky } from '../../math.js';
 import { SITES, dishSize } from '../../dsn.js';
 import { photoPage } from '../../photos.js';
@@ -241,7 +242,7 @@ export function world({ world: key }) {
     ])}
     ${here.length ? `<h3>There now</h3>${rows(here.map(c => [`craft:${c.key}`, esc(c.name), scene.signals.linksAt(ms).some(l => l.craft === c) ? 'Talking' : '', esc(c.what)]))}` : ''}
     ${moonList(key)}
-    ${MOONS[key] ? button(`Go to ${the(MOONS[key].of)}`, `world:${MOONS[key].of}`) : ''}${key !== 'earth' && key !== 'sun' ? button('Find it in the sky', `insky:${key}`, !!MOONS[key]) : ''}
+    ${shapeOf(key) ? button('See its real shape', `small:${key}`) : ''}${MOONS[key] ? button(`Go to ${the(MOONS[key].of)}`, `world:${MOONS[key].of}`, !!shapeOf(key)) : ''}${key !== 'earth' && key !== 'sun' ? button('Find it in the sky', `insky:${key}`, !!MOONS[key]) : ''}
     ${sights(key)}
     ${SHARP.includes(key) ? soft('Zoom all the way in for NASA’s sharpest maps. Down there, drag with the right button or with two fingers to turn, or to look up at the horizon.') : ''}`,
   ];
@@ -278,11 +279,15 @@ function orbitFacts(key, about) {
     [`Goes around ${the(of)} in`, lasting(monthOf(key) * 86400)],
   ];
 }
-/** The moons of a planet, nearest first. */
+/** Do we have the real shape of this moon, which is no ball? */
+const shapeOf = key => SHAPED.moons[MOONS[key]?.of]?.includes(key);
+/** The moons of a planet, nearest first, and then those that are too small to be round. */
 function moonList(key) {
-  const list = key === 'earth' ? ['moon'] : moonsOf(key);
+  const list = key === 'earth' ? ['moon'] : moonsOf(key),
+    small = (SHAPED.moons[key] ?? []).filter(moon => !list.includes(moon));
   if (!list.length || !known.about) return '';
-  return `<h3>${list.length === 1 ? 'Its moon' : 'Moons'}</h3>${rows(list.map(moon => [`world:${moon}`, nameOf(moon).replace('The ', ''), '', known.about.worlds.WORLDS[moon].line]))}`;
+  return `<h3>${list.length === 1 ? 'Its moon' : 'Moons'}</h3>${rows(list.map(moon => [`world:${moon}`, nameOf(moon).replace('The ', ''), '', known.about.worlds.WORLDS[moon].line]))}
+    ${small.length ? `<h3>Little moons, up close</h3><p class="links">${small.map(moon => link(upper(moon), `small:${moon}`)).join('')}</p>` : ''}`;
 }
 
 const nameSwitch = () =>
@@ -460,3 +465,4 @@ export { exo } from './exo.js';
 export { rock } from './rocks.js';
 export { flyby } from './flybys.js';
 export { comet } from './comets.js';
+export { small } from './small.js';

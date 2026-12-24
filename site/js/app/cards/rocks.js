@@ -6,6 +6,7 @@ import { inStars } from '../webb.js';
 import { calledAt, calledBy, files, wanted } from '../rockfiles.js';
 import { KINDS, howMany, isKind, knownBy, whenThere } from '../rocks.js';
 import { passOf } from '../flybys.js';
+import { SHAPED } from '../../small.js';
 import { AU, C, earth } from '../../astro.js';
 import { GROUPS } from '../../rocks.js';
 import { COLORS } from '../../scene/rocks.js';
@@ -129,12 +130,13 @@ function one(texts) {
     how = texts.lostness(who),
     group = GROUPS[path.group] === 'behind' ? 'ahead' : GROUPS[path.group],
     near = passOf(who),
+    shape = SHAPED.rocks[who.number || who.first],
     numbered = who.number ? `Asteroid ${who.number}${who.first && who.first !== name ? `, first called ${who.first}` : ''}` : '';
   return [
     name,
     `${back()}<h2>${esc(name)}</h2>${who.name && numbered ? soft(esc(numbered)) : ''}
     ${story(...text)}
-    ${who.number === 134340 ? button('Fly up to Pluto', 'world:pluto') : ''}${near ? button(WATCH[near.kind] ?? WATCH.pass, `flyby:${esc(near.pass.des)}`) : ''}
+    ${who.number === 134340 ? button('Fly up to Pluto', 'world:pluto') : ''}${shape ? button('See it up close', `small:${shape}`) : ''}${near ? button(WATCH[near.kind] ?? WATCH.pass, `flyby:${esc(near.pass.des)}`, !!shape) : ''}
     ${how === 'lost' || how === 'gone' ? '' : `<h3>${isNow() ? 'Right now' : `On ${clock.date(time.ms)}`}</h3>${facts(escaped(whereItIs(who, path, texts)))}`}
     <h3>What we know</h3>${facts(escaped(list))}
     <h3>How it was found</h3>${story(...found)}

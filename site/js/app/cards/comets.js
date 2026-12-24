@@ -8,6 +8,7 @@ import { VISITORS, dayOf, files, fromHere, magAt, pageOf, returns, visitOf, year
 import { SUN_R, earth } from '../../astro.js';
 import { PULL, closestDay, nearestToUs, pathFor, stateOf } from '../../comets.js';
 import { SHOWERS } from '../../meteors.js';
+import { SHAPED } from '../../small.js';
 import { COLOR } from '../../scene/comets.js';
 import { len, sub, toSky } from '../../math.js';
 import { clockIn, count, distance, num, placeInSky, plural, upper } from '../../words.js';
@@ -198,7 +199,7 @@ function one(c, texts) {
     name,
     `${back()}<h2>${esc(name)}</h2>${it.name === name ? '' : soft(esc(it.name))}
     ${story(...texts.tell(it))}
-    ${button(running ? 'Stop' : over ? 'Watch it again' : round ? (returns(it) ? 'Watch it go around' : 'Watch it leave') : 'Watch it go by', 'comets:play')}${button(view === 'near' ? 'See its whole path' : 'Fly along with it', 'comets:near', true)}
+    ${button(running ? 'Stop' : over ? 'Watch it again' : round ? (returns(it) ? 'Watch it go around' : 'Watch it leave') : 'Watch it go by', 'comets:play')}${button(view === 'near' ? 'See its whole path' : 'Fly along with it', 'comets:near', true)}${SHAPED.comets[it.key] ? button('See its core up close', `small:${SHAPED.comets[it.key]}`, true) : ''}
     ${then?.length ? `<h3>In ${yearOf(visit)}</h3>${story(...then)}` : ''}
     ${itsVisit(c, texts)}
     ${oldDates(visit)}

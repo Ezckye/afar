@@ -28,6 +28,8 @@ export const distance = km =>
       : km < 1e12
         ? `${(km / 1e9).toFixed(km < 1e10 ? 2 : 1)} billion km`
         : `${(km / 1e12).toFixed(2)} trillion km`;
+/** How large something is, from a few meters to a thousand kilometers: "540 m", "8.7 km", "940 km". */
+export const sizeIn = km => (km < 0.9995 ? `${Number((km * 1000).toPrecision(2))} m` : km < 9.95 ? `${Number(km.toFixed(1))} km` : `${num(Math.round(km))} km`);
 /** How long light takes: "21 minutes", "1 day 28 minutes". */
 export function lasting(s) {
   if (s < 1) return 'under a second';

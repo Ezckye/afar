@@ -186,7 +186,7 @@ export function globes(gl) {
     },
     /** Several thin shells, from 100 to 300 km up, stand in for the height of the curtains. */
     aurora(f, ball) {
-      if (!haveAurora) return;
+      if (!haveAurora || Math.hypot(...ball.at) < ball.radius * 1.05) return; // from below it would take another way to draw it
       const shells = 7;
       for (let i = 0; i < shells; i++) {
         const high = i / (shells - 1),

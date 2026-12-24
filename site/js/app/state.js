@@ -2,7 +2,7 @@
 export const state = {
   /** 'overhead' (Earth from space), 'ground' (your own sky), 'out' (the solar system), 'stars' (those around the Sun) or 'sky' (deep space). */
   view: 'overhead',
-  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { eclipse }, { beside }, { years }, { shower }, { now }, { quake }, { cyclone }, { berg }, { plate }, { star }, { shape }, { exo }, { rock }, { born }, { hello } or null. */
+  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { eclipse }, { beside }, { years }, { shower }, { now }, { quake }, { cyclone }, { berg }, { plate }, { star }, { shape }, { exo }, { rock }, { flyby }, { comet }, { small }, { born }, { hello } or null. */
   pick: null,
   place: null,
   /** Everything loaded from data/. */
@@ -18,6 +18,8 @@ export const state = {
   pass: null,
   /** Set while replaying May 2024. */
   replay: null,
+  /** The small world that is open, or the row of them. See small.js. */
+  small: null,
   /** The eclipse being watched: { e, stand, … }. See eclipse.js. */
   eclipse: null,
   /** The meteor shower being watched. See showers.js. */

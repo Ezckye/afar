@@ -18,6 +18,7 @@ import { byYear as rocksByYear, bent, unbent } from './rocks.js';
 import { files } from './rockfiles.js';
 import { files as passing } from './flybys.js';
 import { byDay, magAt, yearsShown } from './comets.js';
+import { lightNow } from './small.js';
 import { WAYS, comingAt, crossingTime, crossings, dimmed, share, wobbleOf } from '../exo.js';
 import { num } from '../words.js';
 
@@ -205,6 +206,11 @@ const SHOW = {
       bars: nights.map(({ noon, worth }) => ({ from: noon + 0.14 * DAY, to: noon + 0.86 * DAY, v: clamp(1 - (worth - best) / 9, 0.05, 1), color: ICE })),
     };
   },
+  /** How bright a small world looks from the Earth as it turns. */
+  small() {
+    const { from, to, at } = lightNow();
+    return { fixed: [from, to], ticks: ticksOf(from, to), light: { at, color: AMBER } };
+  },
   /** The three from other stars: how close to the Sun the closest of them is. */
   visitors() {
     const { from, to, tour } = state.comets,
@@ -252,7 +258,7 @@ const comingMost = p => wobbleOf(p) * (1 + p.ecc);
 function ticksOf(from, to) {
   const days = (to - from) / DAY;
   if (days < 8) {
-    const hours = days < 0.4 ? 1 : days < 1 ? 3 : days < 2.4 ? 6 : 24,
+    const hours = days < 0.03 ? 1 / 12 : days < 0.08 ? 1 / 4 : days < 0.18 ? 1 / 2 : days < 0.4 ? 1 : days < 1 ? 3 : days < 2.4 ? 6 : 24,
       first = new Date(from).setHours(0, 0, 0, 0);
     return Array.from({ length: (9 * 24) / hours }, (_, i) => first + i * hours * HOUR)
       .filter(t => t > from && t < to)
@@ -287,8 +293,9 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets } = state,
-    special = rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small } = state,
+    turning = small?.world && lightNow(),
+    special = rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -314,6 +321,7 @@ export function update() {
       comets?.from,
       comets?.to,
       special === 'comets' && byDay().length,
+      turning && small.key + turning.from,
       live.kp?.length,
       scene.weather.storms.length,
       !!data.telescopes,

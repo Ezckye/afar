@@ -63,7 +63,8 @@ export function nameLayer({ draw }) {
           if (up <= 0) return null; // beyond the horizon
           const far = Math.sqrt(dot(eye, eye) - 2 * dot(at, eye) + dot(at, at)),
             facing = up / far,
-            spot = facing > EDGE && f.screen(add(ball.at, mul(apply(turn, at), ball.radius)));
+            p = facing > EDGE && add(ball.at, mul(apply(turn, at), ball.radius)),
+            spot = p && !f.covered?.(p) && f.screen(p);
           return spot && spot.x > 0 && spot.x < w && { m, ...spot, facing, wide: 2 * f.pixels(m.size / 2 / real, far) };
         };
       if (near > 0 && layer.shown)
