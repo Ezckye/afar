@@ -22,6 +22,7 @@ import { files as passing, flybysHere } from './flybys.js';
 import { cometsHere, files as cometFiles, partsOf } from './comets.js';
 import { smallHere, files as smallFiles } from './small.js';
 import { hasPage, liftoffsHere } from './liftoffs.js';
+import { BESIDE, HOME, NEAR, readRide } from './ride.js';
 import { openExplore } from './explore.js';
 import { openAbout } from './visits.js';
 import { openBoard } from './board.js';
@@ -61,8 +62,8 @@ const ADDRESS = {
   small: what => `small${what === 'all' ? '' : `/${what}`}`,
   liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
   ride(what) {
-    const [slug, light] = what.split('/');
-    return `launch/${slug}/ride${light ? `/${light}` : ''}`;
+    const { slug, seat, light } = readRide(what);
+    return ['launch', slug, ...(seat === BESIDE ? ['ride'] : seat === NEAR ? ['watch'] : ['watch', 'home']), ...(light ? [light] : [])].join('/');
   },
   shape: i => `stars/${plain(scene.sky.constellations[i].name)}${state.fromEarth ? '/ages' : ''}`,
   /** The visitor's own birthday is nobody else's business, so it isn't in the address. */
@@ -285,7 +286,12 @@ export function openAddress(address = location.hash.slice(1)) {
     launches: () => toLaunch('all'),
     rockets: () => toLaunch('rockets'),
     spaceports: () => toLaunch('ports'),
-    launch: () => (b === 'ride' ? choose({ ride: c ? `${a}/${c}` : a }) : toLaunch(a || 'all')),
+    launch() {
+      if (b !== 'ride' && b !== 'watch') return toLaunch(a || 'all');
+      const home = b === 'watch' && c === 'home',
+        light = home ? d : c;
+      choose({ ride: [a, ...(b === 'ride' ? [] : [home ? HOME : NEAR]), ...(light ? [light] : [])].join('/') });
+    },
     rocket: () => toLaunch(a ? `rocket/${a}` : 'rockets'),
     spaceport: () => toLaunch(a ? `port/${a}` : 'ports'),
     now() {

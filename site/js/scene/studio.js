@@ -3,6 +3,7 @@ import { texture, fill, picture } from '../gl/core.js';
 import { backdrop } from '../gl/backdrop.js';
 import { globes } from '../gl/globe.js';
 import { landscape } from '../gl/land.js';
+import { shoreline } from '../gl/shore.js';
 import { flows } from '../gl/flow.js';
 import { marks } from '../gl/marks.js';
 import { pins } from '../gl/pins.js';
@@ -157,6 +158,7 @@ export async function makeStudio(gl) {
     backdrop: galaxy,
     sharpenSky,
     land: landscape(gl),
+    shore: shoreline(gl),
     flow: flows(gl),
     draw: marks(gl),
     pins: pins(gl),

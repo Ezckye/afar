@@ -38,6 +38,10 @@ export function groundLayer(studio) {
     draw(f, here) {
       const { east, north, up, sun, seed } = here;
       land(f, { uEast: east, uNorth: north, uZenith: [...up, 1], uSun: sun, uSeed: seed, uFade: f.ground, ...f.air });
+      layer.drawWinds(f, here);
+    },
+    /** The names of the winds, along the horizon. */
+    drawWinds(f, here) {
       WINDS.forEach((text, i) => {
         const on = f.screen(here.toward(i * 45, -3.2));
         if (on)

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crossing, makeCamera, UPS } from '../site/js/camera.js';
-import { bodyTurn, compass } from '../site/js/astro.js';
+import { EARTH_R, bodyTurn, compass, earth } from '../site/js/astro.js';
 import { DEG, add, angle, apply, dot, len, mul, sub, transpose, unit } from '../site/js/math.js';
 
 const R = 6378,
@@ -187,4 +187,20 @@ test('two orders at almost the same moment make one flight', () => {
     assert.ok(angle(p.fwd, two[i].fwd) < 1e-3);
     assert.ok(len(sub(p.eye, [i * 100, 0, 0])) > R * 1.5, 'and it never leads through the world');
   });
+});
+
+test('someone who watches a rocket stands on the ground, and not where the last one stood', () => {
+  const camera = makeCamera(
+      () => ORIGIN,
+      () => ({ lat: 31.2, lon: 121.5 }),
+      () => R,
+    ),
+    ms = Date.parse('2026-12-24T09:00Z'),
+    up = () => len(sub(camera.pose(ms).eye, earth(ms))) - EARTH_R;
+  camera.go({ mode: 'ground', place: { lat: 28.4, lon: -80.6 }, high: 0.003, az: 90, alt: 5, fov: 46 }, { seconds: 0, ms });
+  assert.ok(Math.abs(up() - 0.003) < 1e-4, `${up()} km above the ground`);
+  camera.go({ mode: 'sky', ra: 80, dec: 5, fov: 60 }, { seconds: 0, ms });
+  camera.go({ mode: 'ground', az: 90, alt: 5 }, { seconds: 0, ms });
+  assert.equal(camera.view.high, null);
+  assert.equal(camera.view.place, null);
 });

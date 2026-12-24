@@ -281,6 +281,7 @@ export const SURPRISES = [
   ['ground/earth/Lena Delta', 'Frozen for more than half of the year. Then it blooms.'],
   ['ground/earth/Baikonur', 'Sputnik and Yuri Gagarin left from here.'],
   ['launch/next/ride', 'The next rocket to leave, from right beside it.'],
+  ['launch/next/watch/dusk', 'The next rocket to leave, from the ground, just after sunset.'],
   ['launch/next/ride/night', 'The next rocket to leave, as it would look by night.'],
   ['quake/chile-1960/waves'],
   ['quake/sumatra-2004/waves'],

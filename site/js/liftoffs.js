@@ -300,9 +300,10 @@ export function placeAt(climb, pad, azimuth, t) {
 
 /* ---------- Could you see it ---------- */
 
-const sunAt = ms => apply(transpose(bodyTurn('earth', ms)), unit(mul(planet('earth', ms), -1)));
+/** The way to the Sun, along the axes of the Earth. */
+export const sunAt = ms => apply(transpose(bodyTurn('earth', ms)), unit(mul(planet('earth', ms), -1)));
 /** Whether the Sun shines on something at `p`, in km from the middle of the Earth. */
-const inSunlight = (p, sun) => {
+export const inSunlight = (p, sun) => {
   const along = dot(p, sun);
   return along > 0 || len(sub(p, mul(sun, along))) > R + 12;
 };

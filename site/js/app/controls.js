@@ -308,6 +308,7 @@ document.addEventListener('input', e => {
   else if ('turn' in dataset) setTurn(checked);
   else if (dataset.only) showOnly(dataset.only);
   else if (dataset.light) ON_RIDE.light(dataset.light);
+  else if (dataset.seat) ON_RIDE.seat(dataset.seat);
   else if ('faint' in dataset) scene.satellites.faint = checked;
   else if ('names' in dataset) scene.names.shown = checked;
   else if (dataset.now) scene.restless.shown[dataset.now] = checked;

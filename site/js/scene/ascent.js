@@ -1,6 +1,7 @@
 // Next to a rocket on its way up: where it is, the light that falls on it, its fire and its smoke, and the names of its parts.
 import { rocketry } from '../gl/rocket.js';
 import { poseAt } from '../ascent.js';
+import { curve } from '../shots.js';
 import { SHIP, padOf } from '../pad.js';
 import { HYDROGEN, KEROSENE, METHANE, PROPANE, SOLID, STORED, WAX } from '../rockets.js';
 import { BODIES, EARTH_R, compass, earth, earthTurn } from '../astro.js';
@@ -15,7 +16,7 @@ const read = focus => (focus?.startsWith('rise:') ? focus.slice(5) : null);
 const AIR = [0.0464 + 0.01 + 0.015, 0.108 + 0.028 + 0.015, 0.265 + 0.0013 + 0.015],
   THIN = 8, // km. So much higher, there is a third of the air left
   SUNLIGHT = 1.9,
-  LONG = 256, // the most corners that a ribbon of smoke has
+  LONG = 400, // the most corners that a ribbon of smoke has
   WAY = [1, 0.74, 0.4]; // the color of the line that shows where it has been
 
 /** How much air a path crosses on its way out to space, from so many km up, with `c` for the cosine of its angle from straight up. See gl/earth.js. */
@@ -29,6 +30,20 @@ function airmass(km, c) {
 }
 /** The sunlight that is left up there, as red, green and blue. */
 export const sunlightAt = (km, c) => AIR.map(k => SUNLIGHT * Math.exp(-k * 0.8 * Math.max(0, airmass(km, c))));
+/** For someone on the ground whose way up is `up`: how much of the light of something gets through the air. `p` is where it is, in meters from the eye. */
+function through(p, up) {
+  const far = len(p) / 1000,
+    km = Math.max(0.001, dot(p, up) / 1000 + far ** 2 / 2 / EARTH_R);
+  return AIR.map(k => Math.exp((-k * 0.8 * far * (1 - Math.exp(-km / THIN))) / km));
+}
+/** How much air there is so many km up, in kg for a cubic meter. After the U.S. Standard Atmosphere of 1976. */
+const AIR_AT = curve([[0, 0.088], [20, -1.05], [40, -2.4], [60, -3.51], [80, -4.73], [100, -6.25], [120, -7.65], [150, -8.68], [200, -9.6], [300, -10.7], [400, -11.55], [600, -13]]),
+  airAt = km => 10 ** AIR_AT(km);
+/** The wind high above the ground, in meters a second toward the east and the north. It blows another way at every height, and so it bends the trail. */
+const windAt = km => {
+  const strong = smooth(0.3, 5, km) * (6 + 15 * Math.exp(-(((km - 12) / 7) ** 2)));
+  return [strong * (Math.sin(km * 0.55 + 0.6) + 0.5 * Math.sin(km * 1.31 + 2)), strong * (0.8 * Math.sin(km * 0.43 + 4) + 0.5 * Math.cos(km * 1.07))];
+};
 
 /**
  * What fire looks like, by what burns. `long` counts in widths of the engines, `thick` is how hard it is to see through, `shock` how clear the
@@ -103,7 +118,10 @@ export function ascentLayer(studio) {
     },
     /** What the parts are called, by their kind. See about/ascent.js. */
     parts: {},
-    /** The flight to watch: { slug, flight, pad, azimuth, at, afloat, soot }, or null when it is over. `at` is when it leaves, in ms. */
+    /**
+     * The flight to watch: { slug, flight, pad, azimuth, at, afloat, soot, watch }, or null when it is over. `at` is when it leaves, in ms. `watch` is where
+     * someone stands on the ground to see it: { near, over, hills, km, toPad }, see ../lookout.js, or null if we are beside it.
+     */
     set(ride) {
       now = held = null;
       studio.touch();
@@ -141,12 +159,14 @@ export function ascentLayer(studio) {
       return on && read(focus) === on.slug ? [on.flight.tall * 0.00035, 9000] : null;
     },
     prepare(f, view, flying) {
-      f.rise = f.climb = 0;
+      f.rise = f.climb = f.watch = 0;
       if (held !== null && !flying) layer.set(null);
       if (!on) return;
       near = f.dist;
       moving = f.ms !== before;
       before = f.ms;
+      if (on.watch && f.ground > 0) f.watch = f.ground;
+      if (f.watch) return;
       const s = stateOf(f.ms);
       if (len(sub(f.base, focusOf(s))) > Math.max(1, f.dist * 0.5)) return;
       f.climb = smooth(90, 900, f.dist) * smooth(5e4, 2e4, f.dist);
@@ -158,6 +178,7 @@ export function ascentLayer(studio) {
       return !!on && moving && near < 400;
     },
     draw,
+    drawUp,
     pick(x, y, reach) {
       let best = null,
         least = 1;
@@ -188,7 +209,7 @@ export function ascentLayer(studio) {
       }
     }
     const pad = padOf(flight.shape, { afloat, stand: flight.stand });
-    Object.assign(on, { shapes, nests, padShape: gpu.shape(pad.mesh), padWide: pad.wide, puffs: puffsFrom(flight, afloat) });
+    Object.assign(on, { shapes, nests, padShape: gpu.shape(pad.mesh), padWide: pad.wide, lamps: pad.lamps, puffs: puffsFrom(flight, afloat) });
   }
 
   /** Smoke from the pad, worked out beforehand: when each ball of it leaves, which way, how far it gets, and how large it grows. */
@@ -214,10 +235,8 @@ export function ascentLayer(studio) {
     };
   }
 
-  function draw(f, chosen) {
-    if (f.climb) drawWay(f);
-    if (!f.rise) return;
-    load();
+  /** All that a frame has to know about it, wherever we look from: where it is, what burns, and the light that falls on it. */
+  function survey(f) {
     const s = stateOf(f.ms),
       { flight } = on,
       { t, km } = s,
@@ -250,14 +269,16 @@ export function ascentLayer(studio) {
         uLamps: mul([1, 0.97, 0.9], 0.62 * night * smooth(0.5, 0.12, km)),
         uGain: gain,
         uSpace: space,
-      };
-    spots = [];
-    const turnPad = s.turn,
-      ground = mul(sub(add(earth(f.ms), padAt(turnPad)), f.eye), 1000);
-    if (len(ground) < 60e3) drawYard(f, s, light, ground);
-    // Now all that is solid. Whatever is far away has to fit in as well.
-    gpu.open(f, { near: clamp((away - big) * 0.4, 0.5, 40), far: 4e5 });
-    const cans = [...moved.values()].filter(m => m.off === 0).map(({ p }) => ({ can: [p.spot?.[0] ?? 0, p.spot?.[1] ?? 0, p.r, 0], ends: [p.from, p.to] })),
+        uHome: [0, 0, 0],
+      },
+      ground = mul(sub(add(earth(f.ms), padAt(s.turn)), f.eye), 1000);
+    return { s, put, base, ground, axes, away, big, night, air, thin, fires, moved, space, sunlight, light, main, bright };
+  }
+  /** Everything about it that is solid, as gpu.hulls wants it. */
+  function solidOf({ s, put, axes, moved, ground }) {
+    const { flight } = on,
+      { t } = s,
+      cans = [...moved.values()].filter(m => m.off === 0).map(({ p }) => ({ can: [p.spot?.[0] ?? 0, p.spot?.[1] ?? 0, p.r, 0], ends: [p.from, p.to] })),
       solid = [...moved.values()].map(({ p, at, turn, off }) => {
         const own = p.spot ? spin2(p.turn) : null,
           whole = turnBy(axes, turn, own),
@@ -272,14 +293,29 @@ export function ascentLayer(studio) {
           hot: p.stage > 0 && p.engines.length && !flight.shape.stages[p.stage].cooled ? [smooth(1, 14, t - flight.times.stages[p.stage].light) * (t < flight.times.stages[p.stage].cut ? 1 : Math.exp((flight.times.stages[p.stage].cut - t) / 3)), p.mouth, Math.max(0.6, p.engines[0].r * 2.6)] : [0, 0, 1],
         };
       });
-    if (len(ground) < 30e3) {
-      const { up } = compass(on.pad.lat, on.pad.lon),
-        way = wayOut();
-      solid.push({ shape: on.padShape, at: ground, turn: transpose([way, cross(up, way), up].map(v => apply(turnPad, v))) });
-    }
-    gpu.hulls(solid, light);
+    if (len(ground) < 30e3) solid.push({ shape: on.padShape, at: ground, turn: transpose(padAxes(s)) });
+    return solid;
+  }
+  /** The axes of the pad: the way it flies, to the left, and up. */
+  function padAxes(s) {
+    const { up } = compass(on.pad.lat, on.pad.lon),
+      way = wayOut();
+    return [way, cross(up, way), up].map(v => apply(s.turn, v));
+  }
+
+  function draw(f, chosen) {
+    if (f.climb) drawWay(f);
+    if (!f.rise) return;
+    load();
+    const now = survey(f),
+      { s, put, ground, away, big, moved, space, sunlight, light } = now;
+    spots = [];
+    if (len(ground) < 60e3) drawYard(f, s, light, ground);
+    // Now all that is solid. Whatever is far away has to fit in as well.
+    gpu.open(f, { near: clamp((away - big) * 0.4, 0.5, 40), far: 4e5 });
+    gpu.hulls(solidOf(now), light);
     gpu.soften();
-    drawSmoke(f, s, light, { put, base, ground, fires, moved, air, thin, main, night });
+    drawSmoke(f, now);
     layer.shine = Math.max(...sunlight) / SUNLIGHT;
     gpu.close(f, {
       sun: s.sun,
@@ -288,6 +324,69 @@ export function ascentLayer(studio) {
       fade: f.space * f.rise,
     });
     nameParts(f, s, moved, put, chosen);
+  }
+
+  /** As someone on the ground sees it: the land, the rocket above it, what that leaves in the air, and its light on all of this. */
+  function drawUp(f, here) {
+    load();
+    const now = survey(f),
+      { ground, away, big, night, main, light } = now,
+      { watch } = on,
+      { up, east, north, sun } = here,
+      high = dot(up, sun),
+      fade = f.ground * f.exposure,
+      shown = fade * (watch.near ? 1 : smooth(-1.5, 0.5, Math.asin(clamp(dot(now.base, up) / len(now.base), -1, 1)) / RAD));
+    spots = [];
+    light.uHome = up;
+    // At dusk, what is in the shadow is about as bright as the sky that lights it. And a telescope gathers light.
+    const dusk = smooth(-0.3, -0.02, high) ** 2 * smooth(0.2, 0, high);
+    light.uAbove = light.uAbove.map((v, i) => (v + [0.032, 0.056, 0.14][i] * dusk) * (1 + 7 * night * smooth(4, 0.8, f.fov)));
+    let shore = null;
+    if (watch.near) {
+      const at = main ? now.put(0, 0, main.p.mouth - 12 * main.wide) : now.base,
+        left = through(at, up),
+        axes = padAxes(now.s),
+        lamps = on.lamps.map(p => p.reduce((sum, v, i) => add(sum, mul(axes[i], v)), ground));
+      shore = {
+        ...f.air,
+        uEast: east,
+        uNorth: north,
+        uZenith: [...up, 1],
+        uSun: sun,
+        uSunlight: sunlightAt(0, high),
+        uSky: light.uAbove,
+        // To eyes that are used to the dark, its fire is as bright as day.
+        uFire: at,
+        uFirelight: main ? main.kind.light.map((v, i) => v * left[i] * now.bright ** 0.7 * main.power ** 0.3 * Math.exp(lerp(Math.log(3e3), Math.log(1.6e6), night))) : [0, 0, 0],
+        uLampAt: lamps.flat(),
+        uLamplight: mul([1, 0.95, 0.86], 2e4 * night),
+        uOver: watch.over,
+        uToPad: watch.toPad * RAD,
+        uFar: watch.km * 1000,
+        uHigh: -dot(ground, up) - (watch.km * 1000) ** 2 / 2 / (EARTH_R * 1000),
+        uHills: watch.hills * RAD,
+        uSeed: here.seed,
+        uTime: f.view.uTime % 600,
+        uFade: fade,
+      };
+      studio.shore(f, { ...shore, uFront: 0 });
+      now.lamps = lamps;
+    }
+    gpu.open(f, { near: clamp((Math.min(away, len(ground)) - big) * 0.3, 1, 5e4), far: 4e6 });
+    if (f.pixels(big / 2, away) > 0.6) gpu.hulls(solidOf(now), light);
+    gpu.soften();
+    if (now.lamps && night > 0)
+      for (const at of now.lamps) {
+        const far = len(at);
+        gpu.glow(f, { at, size: Math.max(f.radiusFor(8, far), 7), tint: mul([1, 0.95, 0.86], 0.85 * night), deep: far * 0.9 });
+      }
+    drawSmoke(f, now, up);
+    gpu.close(f, { sun: mul(f.fwd, -1), glare: { wide: 0, color: [0, 0, 0], power: 0 }, fade: shown });
+    if (!watch.near && shown > 0 && now.fires.length && smooth(0.06, -0.12, high) < 0.5 && away > 25e4) {
+      const spot = f.screen(now.base);
+      if (spot) f.label({ id: 'now', ...spot, text: 'Here, but too faint to see', kind: 'date', rank: 9, fade: shown });
+    }
+    if (shore) studio.shore(f, { ...shore, uFront: 1 });
   }
   /** From farther away: the way that it has come, and the one that lies ahead. */
   function drawWay(f) {
@@ -353,12 +452,13 @@ export function ascentLayer(studio) {
   }
 
   /** Fire and smoke, from the far side to the near one. */
-  function drawSmoke(f, s, light, { put, ground, fires, moved, air, thin, main, night }) {
+  function drawSmoke(f, { s, put, ground, light, fires, moved, thin, main, night }, up = null) {
     const { flight, puffs } = on,
       { km } = s,
       dense = fires.length ? Math.max(...fires.map(({ kind }) => kind.smoke)) : 0,
       count = padSmoke(f, s, ground, puffs, dense),
-      corners = trailOf(f, s, put),
+      corners = trailOf(f, s),
+      pixel = f.radiusFor(1, 1) / f.px.ratio, // how large one dot of the picture is, seen from 1 away
       tint = puffs.red ? mix(WHITE, RUST, 0.85 * Math.exp(-Math.max(0, s.t) / 18)) : WHITE;
     if (corners) gpu.trail(f, light, ribbon, corners, tint);
     const fire = () => {
@@ -376,8 +476,11 @@ export function ascentLayer(studio) {
           below = dot(nozzle, mul(axes[2], -1)) > 0, // are we on the side that the fire comes out of?
           fade = Math.exp(-Math.max(0, thin - 0.3) * (fuel === SOLID ? 0.34 : 0.62)),
           floor = Math.max(0.5, (s.km * 1000 + flight.stand + (p.from ?? 0)) / Math.max(0.05, dot(s.z, s.up))),
-          long = wide * kind.long * (1 + 0.9 * Math.min(thin, 2.2)) * lerp(0.35, 1, power);
-        if (far > 60e3) continue;
+          long = wide * kind.long * (1 + 0.9 * Math.min(thin, 2.2)) * lerp(0.35, 1, power),
+          left = up ? through(nozzle, up) : [1, 1, 1],
+          seen = color => color.map((v, i) => v * left[i]);
+        if (up) spark(f, { at: nozzle, axes, wide, long, power, kind, far, left, night, thin, own: m.off === 0 });
+        if (up ? wide / far < pixel * 0.35 : far > 60e3) continue;
         gpu.fire(f, {
           at: nozzle,
           axes,
@@ -388,15 +491,16 @@ export function ascentLayer(studio) {
           nest: on.nests.get(p),
           deep: far - (below ? wide * 2.5 : 0),
           floor: Math.max(0, floor),
-          heart: kind.heart,
-          body: kind.body,
-          rim: kind.rim,
+          heart: seen(kind.heart),
+          body: seen(kind.body),
+          rim: seen(kind.rim),
           thick: kind.thick * Math.exp(-thin * 1.1),
           shock: kind.shock * power * smooth(2.2, 0.4, thin),
           jet: p.fire.jet,
           steps,
           gain: 0.5,
         });
+        if (up) continue;
         if (thin > 1.1 && m.off === 0) {
           const strong = power * smooth(1.1, 3, thin),
             sunny = Math.max(...light.uSunlight) / SUNLIGHT;
@@ -424,10 +528,56 @@ export function ascentLayer(studio) {
     if (count > behind) gpu.puffs(f, light, cloud.subarray(behind * 8), count - behind, tint);
   }
   let order = [];
+  /** From the ground, the fire is a light in the sky, long after nobody could make out its shape. High up its gas goes out to all sides, and shines in the Sun. */
+  function spark(f, { at, axes, wide, long, power, kind, far, left, night, thin, own }) {
+    const s = now,
+      speck = f.radiusFor(1, far), // how large something is out there that looks as large as a dot on an ordinary screen
+      drowned = lerp(smooth(500, 150, far / 1000), 1, night), // by day the sky in front of it is brighter from far away
+      strong = (wide * wide * power * (49 / 3.4) / (far / 1000) ** 2) ** 0.22 * drowned, // 1 for a Falcon 9 on a pad that is 7 km away
+      seen = (c, k) => c.map((v, i) => v * left[i] * strong * k),
+      tail = axes[2],
+      flat = cross(tail, unit(at)),
+      sheer = len(flat), // 1 if we see it from the side, and 0 from right behind it
+      small = smooth(1.7, 0.6, wide / speck), // is it too small for the fire itself?
+      middle = add(at, mul(tail, Math.min(wide * 9, far * 0.1))),
+      deep = far * 0.98;
+    if (!drowned) return;
+    if (own && thin > 2) drawBell(f, { s, at, axes, wide, power, kind, far, left, night });
+    gpu.glow(f, { at: middle, size: Math.min(far * 0.14, speck * 190) * strong ** 0.4, tint: seen(kind.light, 0.12 * night), deep });
+    gpu.glow(f, { at: middle, size: Math.max(wide * 30, speck * 54 * strong ** 0.6), tint: seen(kind.light, lerp(0.1, 0.36, night)), deep });
+    if (small <= 0) return;
+    gpu.streak(f, {
+      at,
+      along: tail,
+      side: sheer > 0.02 ? unit(flat) : f.right,
+      long: Math.max(long * 1.1, (speck * lerp(11, 17, night) * strong ** 0.5) / Math.max(sheer, 0.3)),
+      wide: Math.max(wide * 2.6, speck * lerp(4.4, 7.5, night) * strong ** 0.3),
+      heart: seen(kind.heart, lerp(0.9, 2.4, night) * small),
+      body: seen(kind.body, lerp(0.8, 1.6, night) * small),
+      deep,
+    });
+    gpu.glow(f, { at: add(at, mul(tail, speck * 1.5)), size: speck * lerp(10, 20, night) * strong ** 0.3, tint: seen(add(kind.light, [0.35, 0.3, 0.2]), lerp(0.35, 0.8, night) * small), deep });
+  }
+  /**
+   * The gas behind it, where the air is thin. It pushes out against the air that comes at the rocket, and where the two push equally hard is the edge of
+   * the bowl. So how wide that is follows from how hard the engines push, how fast it goes, and how much air there is.
+   */
+  function drawBell(f, { s, at, axes, wide, power, kind, far, left, night }) {
+    const push = 2.4e6 * wide * wide * power, // newtons, going by how large the engines are together
+      fast = Math.max(0.5, on.flight.climb.speed(s.t)) * 1000,
+      nose = (0.75 * Math.sqrt(push / (Math.PI * airAt(s.km) * fast * fast))) / 1000,
+      long = 22 * nose ** 0.45 + 3,
+      big = f.pixels(nose * 4500, far), // about half of how wide it looks
+      shine = smooth(2, 7, big) * lerp(0.05, 1, night) * (0.72 + kind.smoke * 0.5) * power ** 0.3,
+      seen = (c, k) => c.map((v, i) => v * left[i] * shine * k);
+    if (big > 2) gpu.bell(f, { at, axes, nose, long, tint: seen([0.7, 0.82, 1], 0.42 * clamp(nose, 0.12, 9) ** -0.12), inner: seen(kind.light, 0.3 * clamp(nose, 0.04, 2) ** -0.3 * 0.3), from: s.from, sun: s.sun });
+  }
+
   /** The cloud at the pad, as it is now. The farthest ball comes first. */
   function padSmoke(f, s, ground, { list, size }, dense) {
     order = [];
-    if (s.t > 150 || len(ground) > 40e3) return 0;
+    const long = f.watch ? 90 : 30; // from afar one sees it hang there for minutes
+    if (s.t > long * 5 || len(ground) > 40e3) return 0;
     const { up, east, north } = compass(on.pad.lat, on.pad.lon),
       way = wayOut(),
       side = cross(up, way),
@@ -441,7 +591,7 @@ export function ascentLayer(studio) {
         along = 6 * size + b.reach * gone,
         high = r * 0.42 + b.rises * 46 * size * (1 - Math.exp(-age / 9)),
         p = add(ground, add(add(mul(w, Math.cos(b.turn) * along), mul(v, Math.sin(b.turn) * along)), add(mul(u, high), mul(e, 2.4 * age)))),
-        thick = smooth(0, 0.35, age) * Math.exp(-Math.max(0, age - 5) / 30) * 0.95;
+        thick = smooth(0, 0.35, age) * Math.exp(-Math.max(0, age - 5) / long) * 0.95;
       if (thick > 0.01) order.push({ d: len(p), p, r, thick, seed: b.seed, hot: 1.5 * Math.exp(-age * 2.6), dark: soot * Math.exp(-age / 5) });
     }
     order.sort((a, b) => b.d - a.d);
@@ -449,15 +599,17 @@ export function ascentLayer(studio) {
     return order.length;
   }
   /** The smoke behind it: where the rocket was a moment ago, and before, blown down by its own fire at first. */
-  function trailOf(f, s, put) {
+  function trailOf(f, s) {
     const { flight } = on,
-      { t } = s;
+      { t } = s,
+      far = !!f.watch, // from the ground, one sees all of it, and what the wind makes of it
+      wind = compass(on.pad.lat, on.pad.lon);
     if (t < 0.2) return 0;
     const turn = s.turn,
       home = earth(f.ms),
       places = [];
     let age = 0.03;
-    while (places.length < 110 && age < Math.min(t, 150)) {
+    while (places.length < (far ? LONG / 2 : 110) && age < Math.min(t, far ? 1e3 : 150)) {
       const then = t - age,
         fires = flight.firesAt(then);
       if (fires.length) {
@@ -470,15 +622,19 @@ export function ascentLayer(studio) {
           low = Math.min(...fires.map(({ p }) => p.mouth + (p.spot ? p.from : 0))),
           blown = wide * 34 * (1 - Math.exp(-age / 0.4)) * Math.exp(-thin),
           down = Math.min(low - blown, low),
-          at = add(home, apply(turn, add(pose.at, mul(pose.z, down / 1000)))),
-          r = wide * (1.25 + 3.4 * age ** 0.55) * (1 + 1.9 * Math.min(thin, 3)),
+          blow = far ? mul(windAt(km), age / 1000) : [0, 0],
+          at = add(home, apply(turn, add(add(pose.at, mul(pose.z, down / 1000)), add(mul(wind.east, blow[0]), mul(wind.north, blow[1]))))),
+          puffed = wide * (1.25 + 3.4 * age ** 0.55) * (1 + 1.9 * Math.min(thin, 3)) * (far ? lerp(1, 1.6, strong) : 1),
           floor = (len(sub(at, home)) - EARTH_R) * 1000,
           rel = mul(sub(at, f.eye), 1000),
-          fade = smooth(0.02, 0.34, age) * Math.exp(-age / 60) * Math.exp(-Math.max(0, thin - 1.4) * 0.8) * smooth(-2, 9, floor);
-        places.push({ p: rel, r, along: km * 1000 + flight.climb.far(then) * 1000 + then * 26, dense: (strong + cold) * fade * smooth(0.2, 1.1, t), hot: (strong > 0.4 ? 1.1 : 0.35) * Math.exp(-age * 7) });
+          r = far ? Math.max(puffed, f.radiusFor(1.3, len(rel))) : puffed, // never so thin that it breaks up into dots, but fainter instead
+          fade = smooth(0.02, 0.34, age) * Math.exp(-age / (far ? lerp(130, 420, strong) : 60)) * Math.exp(-Math.max(0, thin - 1.4) * 0.8) * smooth(-2, 9, floor);
+        places.push({ p: rel, r, along: km * 1000 + flight.climb.far(then) * 1000 + then * 26, dense: (strong + cold) * fade * Math.sqrt(puffed / r) * smooth(0.2, 1.1, t), hot: (strong > 0.4 ? 1.1 : 0.35) * Math.exp(-age * 7), air: Math.min(400, Math.max(0, airmass(km, dot(apply(turn, pose.up), s.sun)))) });
       }
-      age *= 1.085;
-      age += 0.004;
+      // Close behind it a lot happens in a moment. Farther back, a place every second and a half is enough, and there is none where the air is too thin for smoke.
+      const step = age * 0.085 + 0.004;
+      age += far ? Math.min(step, 1.4) : step;
+      if (far && age > 4 && flight.climb.height(t - age) > 75) while (age < t && flight.climb.height(t - age) > 75) age += 1;
     }
     if (places.length < 2) return 0;
     places.forEach((q, i) => {
@@ -488,7 +644,7 @@ export function ascentLayer(studio) {
         flat = cross(along, unit(q.p)),
         side = len(flat) > 0.05 ? unit(flat) : f.right,
         end = i === places.length - 1 ? 0 : 1;
-      for (const u of [-1.3, 1.3]) ribbon.set([...q.p, q.r, ...side, u, q.along, q.dense * end, q.hot, 0], (i * 2 + (u > 0 ? 1 : 0)) * 12);
+      for (const u of [-1.3, 1.3]) ribbon.set([...q.p, q.r, ...side, u, q.along, q.dense * end, q.hot, q.air], (i * 2 + (u > 0 ? 1 : 0)) * 12);
     });
     return places.length * 2;
   }

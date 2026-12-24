@@ -28,7 +28,7 @@ import { leaveFlybys, showFlybys } from './flybys.js';
 import { leaveComets, showComets } from './comets.js';
 import { leaveSmall, showSmall } from './small.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
-import { closePart, leaveRide, showRide } from './ride.js';
+import { BESIDE, closePart, leaveRide, readRide, showRide } from './ride.js';
 import { store } from './state.js';
 import { LY } from '../stars.js';
 import { tidyTarget } from '../words.js';
@@ -173,7 +173,7 @@ const BELONGS = {
   comet: what => (/\/sky$/.test(what) ? ['ground'] : ['out']),
   small: what => (/\/here$/.test(what) ? ['overhead'] : ['out']),
   liftoff: () => ['overhead'],
-  ride: () => ['overhead'],
+  ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
   /** The day can be asked for over whatever is on the picture. */
   born: page => (page === 'light' ? ['stars'] : page === 'night' ? ['ground'] : ['stars', 'overhead', 'ground', 'out', 'sky']),
 };
@@ -643,7 +643,7 @@ export function limits() {
   const climbing = scene.ascent.reach(view.focus);
   if (climbing) return { fov: [0.004, 85], dist: climbing, haste: 1.3 };
   const r = scene.sizeOf(view.focus) || 2e4,
-    fov = view.mode === 'ground' ? [state.eclipse ? 1.3 : 9, 100] : [0.004, 85];
+    fov = view.mode === 'ground' ? [state.ride ? 0.15 : state.eclipse ? 1.3 : 9, 100] : [0.004, 85];
   if (view.focus === 'earth' && state.view === 'overhead') return { fov, dist: [r * closest('earth'), 1.4e6] };
   if (state.rocks) return { fov, dist: [3e7, 3e11] }; // as far as the farthest of them go
   if (state.flybys) return { fov, dist: [r * closest('earth'), 4e7] };

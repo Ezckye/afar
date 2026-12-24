@@ -32,7 +32,7 @@ function shipOf(tool) {
   tool.strut([-0.87 * long, -3.4, 21], [-0.87 * long, 3.4, 21], 0.12, 'white', 5);
 }
 
-/** The pad of a rocket, as one shape for the graphics card, and how `wide` its concrete is. `afloat` is for those that leave from a ship. */
+/** The pad of a rocket, as one shape for the graphics card, how `wide` its concrete is, and where its three brightest `lamps` are. `afloat` is for those that leave from a ship. */
 export function padOf(shape, { afloat = false, stand = 4 } = {}) {
   const tool = clay(),
     tall = tallOf(shape),
@@ -84,5 +84,10 @@ export function padOf(shape, { afloat = false, stand = 4 } = {}) {
       });
     }
   }
-  return { mesh: tool.done(), wide };
+  const high = tall * 1.32 * 0.86;
+  let lamps = [[-wide * 0.9, -wide * 0.8, 6], [-wide * 0.9, wide * 0.8, 6], [x - tall * 0.1, 0, tall * 0.86]];
+  if (tall >= 32) lamps[2] = [x - side, 0, stand + tall * 1.06 + 1];
+  if (tall > 28) lamps = [[-wide * 0.8, -wide * 0.8, high], [-wide * 0.8, wide * 0.8, high], lamps[2]];
+  if (afloat) lamps = [[-0.87 * SHIP[0], 0, 26], [SHIP[0] * 0.96, 0, 3], lamps[2]];
+  return { mesh: tool.done(), wide, lamps };
 }

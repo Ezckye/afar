@@ -55,6 +55,7 @@ const TEXTS = {
   tour: () => import('../about/tour.js'),
   liftoffs: () => import('../about/liftoffs.js'),
   ascent: () => import('../about/ascent.js'),
+  lookout: () => import('../about/lookout.js'),
   rockets: () => import('../about/rockets.js'),
   spaceports: () => import('../about/spaceports.js'),
 };

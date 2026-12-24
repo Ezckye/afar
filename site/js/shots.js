@@ -37,7 +37,7 @@ export function curve(points) {
 }
 
 /** When it is time to look at a stage that has done its work and lets go. */
-const parting = ({ cut, off }) => Math.max(cut, off - 4) - 2;
+export const parting = ({ cut, off }) => Math.max(cut, off - 4) - 2;
 /** The moments that are worth a closer look: from when to when, and how many seconds may pass there in each second of the film. */
 function slowly({ times: T, end }, light) {
   const list = [
@@ -52,6 +52,31 @@ function slowly({ times: T, end }, light) {
   if (T.nose < end) list.push([T.nose - 2, T.nose + 6, 1.8]);
   if (T.tower) list.push([T.tower - 1, T.tower + 3.5, 1.8]);
   return list;
+}
+
+/**
+ * A film of a flight, from one of its moments to another, of which `rate(t)` seconds pass in each second. The answer has `takes`, how long the film is,
+ * `seen(t)`, how many seconds of it are over by then, and `when(seen)`, the other way around.
+ */
+export function paced(from, to, rate) {
+  const n = Math.ceil((to - from) / STEP),
+    gone = new Float64Array(n + 1);
+  for (let i = 1; i <= n; i++) gone[i] = gone[i - 1] + STEP / rate(from + (i - 0.5) * STEP);
+  const seen = t => {
+      const x = clamp((t - from) / STEP, 0, n - 1e-6),
+        i = Math.floor(x);
+      return lerp(gone[i], gone[i + 1], x - i);
+    },
+    when = s => {
+      let [a, b] = [0, n];
+      while (b - a > 1) {
+        const m = (a + b) >> 1;
+        if (gone[m] > s) b = m;
+        else a = m;
+      }
+      return Math.min(to, from + (a + clamp((s - gone[a]) / (gone[b] - gone[a] || 1))) * STEP);
+    };
+  return { from, to, takes: seen(to), rate, seen, when };
 }
 
 /** Where the camera starts, in degrees from the way it flies: where the Sun lights what we see from the side, and the tower isn't in the way. `sun` is where that stands, along the same axes. */
@@ -82,23 +107,8 @@ export function filmOf(flight, sun = [0, -1, 0.5]) {
     to = end + AFTER,
     arrives = light - LOOK,
     rate = t => clamp(Math.min(lerp(1.2, 34, smooth(8, 90, t)), ...slow.map(([a, b, r]) => r + 0.5 * Math.max(0, a - t, t - b))), 1, 34),
-    n = Math.ceil((to - from) / STEP),
-    gone = new Float64Array(n + 1);
-  for (let i = 1; i <= n; i++) gone[i] = gone[i - 1] + STEP / rate(from + (i - 0.5) * STEP);
-  const seen = t => {
-      const x = clamp((t - from) / STEP, 0, n - 1e-6),
-        i = Math.floor(x);
-      return lerp(gone[i], gone[i + 1], x - i);
-    },
-    when = s => {
-      let [a, b] = [0, n];
-      while (b - a > 1) {
-        const m = (a + b) >> 1;
-        if (gone[m] > s) b = m;
-        else a = m;
-      }
-      return Math.min(to, from + (a + clamp((s - gone[a]) / (gone[b] - gone[a] || 1))) * STEP);
-    };
+    film = paced(from, to, rate),
+    { seen, when } = film;
 
   // The places of the camera, one after the other: [moment, lon, lat, fit, aim]. Those of the events come first, and the rest fill the time between them.
   const a = startAt(sun),
@@ -147,13 +157,8 @@ export function filmOf(flight, sun = [0, -1, 0.5]) {
   all.sort((x, y) => x.t - y.t);
   const along = Object.fromEntries(['lon', 'lat', 'fit', 'aim'].map(what => [what, curve(all.map(k => [seen(k.t), k[what]]))]));
   return {
-    from,
+    ...film,
     arrives,
-    to,
-    takes: seen(to),
-    rate,
-    seen,
-    when,
     shot(t) {
       const s = seen(t);
       return {

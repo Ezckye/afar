@@ -21,7 +21,7 @@ import {
   spin,
   angle,
 } from './math.js';
-import { ECLIPTIC_UP, BODIES, earth, earthTurn, bodyTurn, ground, compass } from './astro.js';
+import { ECLIPTIC_UP, EARTH_R, BODIES, earth, earthTurn, bodyTurn, ground, compass } from './astro.js';
 
 /** Which way is up. Usually along Earth's axis or the solar system's, and among the stars the Galaxy's. Close to another world, along its own. */
 export const UPS = { earth: [0, 0, 1], sun: ECLIPTIC_UP, galaxy: fromSky(192.8595, 27.1283) };
@@ -113,8 +113,8 @@ const BLANK = {
     skim: false,
   },
   sky: { mode: 'sky', ra: 0, dec: 0, fov: 60, aside: 1, roll: 0 },
-  /** `place` is where to stand, if that is not where the visitor is. */
-  ground: { mode: 'ground', place: null, az: 180, alt: 24, fov: 62, aside: 1 },
+  /** `place` is where to stand, if that is not where the visitor is. `high` is how far our eyes are above the ground, in km, if that matters. */
+  ground: { mode: 'ground', place: null, high: null, az: 180, alt: 24, fov: 62, aside: 1 },
 };
 const ease = t => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 /** Without the rush in the middle, for long ways. */
@@ -238,7 +238,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
     if (v.mode === 'ground') {
       const s = standing(v.place ?? place(), ms);
       return {
-        base: s.site,
+        base: v.high === null ? s.site : add(earth(ms), mul(s.up, EARTH_R + v.high - 2)),
         back: mul(s.up, 2),
         dist: 2,
         fwd: s.toward(v.az, v.alt),

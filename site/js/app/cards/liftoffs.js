@@ -24,8 +24,9 @@ function dayOf(l) {
   if (['Y', 'FY'].includes(l.sure)) return `${new Date(l.at).getUTCFullYear()}`;
   return `${/^[QH]/.test(l.sure) ? 'by ' : ''}${monthly.format(l.at)}`;
 }
-/** To go up beside it. */
+/** To go up beside it, and to watch it from the ground: near its pad, or from the visitor's own city. */
 const rideWith = (l, text = 'Ride along with it') => (canRide(l) ? button(text, `ride:${esc(l.slug)}`) : ''),
+  watchIt = (l, from = 'near', where = 'the ground') => (canRide(l) ? button(`Watch it from ${where}`, `ride:${esc(l.slug)}/${from}`, true) : ''),
   rideOne = l => rideWith(l, `Ride along with the ${l?.over ? 'last' : 'next'} one`);
 const RESULT = { [FAILED]: 'It failed', [PARTLY]: 'It went wrong in part', [FLYING]: 'On its way up' },
   /** One line of a list. `on` is the page it stands on, 'rocket' or 'port', and need not be said again. */
@@ -88,7 +89,7 @@ function thisYear(gone) {
   return `<p>${over ? `In ${year}, ${num(last.year)} rockets set out for orbit` : `${upper(count(last.year, 'rocket'))} ${last.year === 1 ? 'has' : 'have'} set out for orbit in ${year} so far`}.${last.year > 30 ? ` That is one every ${hours} hours.` : ''}</p>`;
 }
 /** The next one: a clock if the minute is known, and otherwise about how long. */
-const next = l => (l ? `<h3>Next</h3>${l.exact ? until(l.at) : l.at > Date.now() ? `<p>In about ${lasting((l.at - Date.now()) / 1000)}.</p>` : ''}${rows([row(l)])}${rideWith(l)}` : '');
+const next = l => (l ? `<h3>Next</h3>${l.exact ? until(l.at) : l.at > Date.now() ? `<p>In about ${lasting((l.at - Date.now()) / 1000)}.</p>` : ''}${rows([row(l)])}${rideWith(l)}${watchIt(l)}` : '');
 function everyLaunch() {
   const now = Date.now(),
     { more } = state.liftoffs,
@@ -183,7 +184,7 @@ function direction(l) {
 function fromHere(l) {
   const s = sightOf(l),
     far = `${upper(l.port.name)} is ${distance(farOff(l))} from ${state.place.name}.`,
-    say = text => `<h3>From ${esc(state.place.name)}</h3><p>${esc(text)}</p>`;
+    say = text => `<h3>From ${esc(state.place.name)}</h3><p>${esc(text)}</p>${s ? watchIt(l, 'home', esc(state.place.name)) : ''}`;
   if (s === undefined) return say(`${far}${farOff(l) > 3700 ? ' That is too far to see it climb.' : ''}`);
   if (!s) return say(`${far} ${l.over ? 'It stayed' : 'It stays'} below your horizon.`);
   const where = `${placeInSky(s.best)}, ${minutes(s.best.t)} after it ${l.over ? 'left' : 'leaves'}`,
@@ -221,7 +222,7 @@ function one(l) {
     name,
     `${back()}<h2>${esc(whole(name))}</h2>${soft(`${name === rocket ? 'From' : `${esc(rocket)} from`} ${esc(l.port.name)}`)}
     ${whenItIs(l, now)}
-    ${rideWith(l)}${left ? button(lit ? 'Back to the launch' : 'Show what it left up there', 'liftoffs:light', !lit) : ''}
+    ${rideWith(l)}${watchIt(l)}${left ? button(lit ? 'Back to the launch' : 'Show what it left up there', 'liftoffs:light', !lit) : ''}
     ${left && lit ? `<p class="soft" style="margin-top:12px">These dots are all that is left of it up there: ${plural(up, 'object')}.</p>` : ''}
     <h3>What it carries</h3>${cargo(l)}${orbit ? story(orbit[1]) : ''}
     ${facts([

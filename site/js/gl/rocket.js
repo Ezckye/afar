@@ -11,7 +11,13 @@ const DEEP = 'uniform vec2 uDeep;';
 const LIGHT = `
 uniform vec3 uSun, uSunlight, uUp, uAbove, uBelow, uFire, uFirelight, uLamps;
 /** The light of the fire at a place, as if it all came from one spot. */
-vec3 glowAt(vec3 p, vec3 n, float wrap) { vec3 to = uFire - p; float d2 = dot(to, to); return uFirelight * max(0., (dot(n, to) / sqrt(d2 + 1e-3) + wrap) / (1. + wrap)) / (d2 + 60.); }`;
+vec3 glowAt(vec3 p, vec3 n, float wrap) { vec3 to = uFire - p; float d2 = dot(to, to); return uFirelight * max(0., (dot(n, to) / sqrt(d2 + 1e-3) + wrap) / (1. + wrap)) / (d2 + 60.); }
+/** For someone on the ground, whose way up is uHome: how much light gets through the air from there. What is missing, the sky behind it fills up. */
+uniform vec3 uHome;
+vec4 veiled(vec3 c, vec3 p) {
+  if (dot(uHome, uHome) < .5) return vec4(c, 1.); float far = length(p) * .001, km = max(.001, dot(p, uHome) * .001 + far * far / 12756.);
+  vec3 left = exp(-vec3(.0571, .1208, .2250) * far * (1. - exp(-km / 8.)) / km); return vec4(c * left, dot(left, vec3(.3333)));
+}`;
 
 const HULL_V = `${LENS}${DEEP}
 in vec3 aAt, aFace; in vec4 aPaint; uniform vec3 uAt; uniform mat3 uTurn; out vec3 vP, vN, vOwn; out vec4 vPaint;
@@ -57,7 +63,7 @@ void main() {
   vec3 plain = paint * (1. - metal) * (lit * uSunlight + soft + glow), f0 = mix(vec3(shine), paint, metal), bounce = f0 + (1. - f0) * side * (1. - rough) * mix(1., .4, metal);
   vec3 c = plain + bounce * (mirrored(reflect(-v, n)) * mix(1., .55, rough) + uLamps * .25 + glow * .7) + lit * uSunlight * (f0 + (1. - f0) * pow(1. - max(dot(normalize(uSun + v), v), 0.), 5.)) * min(gloss(n, v, uSun, rough), 9.);
   if (kind == 5 && uHot.x > 0.) { float u = clamp((vOwn.z - uHot.y) / uHot.z, 0., 1.); c += (vec3(1., .17, .022) * .62 * exp(-pow((u - .14) / .24, 2.)) + vec3(.6, .045, .004) * .2 * smoothstep(1., .1, u)) * uHot.x * (.75 + .5 * grime); } // the engine of an upper stage glows with heat
-  color = vec4(film(c * uGain), 1.);
+  color = veiled(film(c * uGain), vP);
 }`;
 
 /** Fire: a cloud of glowing gas that a ray of sight goes through. It is worked out along the axes of the rocket, with z in the direction the gas goes. */
@@ -110,6 +116,47 @@ void main() {
   color = vec4(film(sum * uSize * (f1 - f0) / 14. / past * uGain), 0.);
 }`;
 
+/**
+ * The same from far away, high above the ground. There the gas spreads as far as what is left of the air lets it, which makes a bowl that is open
+ * at the back, with the rocket just inside its nose. It shines in the sunlight, except for what is still in the shadow of the Earth. All of this is in
+ * km, along the axes of the fire. uNose is how far the nose of the bowl is ahead of the engines, uLong how far back one can see it, and uFrom the
+ * way from the middle of the Earth. uInner is the light of the fire itself.
+ */
+const BELL_F = `${NOISE_MAP}${FILM}
+in vec3 vRay; out vec4 color; uniform mat3 uAxes; uniform vec3 uEye, uTint, uInner, uFrom, uSunny; uniform float uNose, uLong, uTime;
+/** The sunlight at a point. Near the edge of the shadow it has crossed a lot of air, and is red. */
+vec3 sunAt(vec3 p) {
+  vec3 q = uFrom + p; float s = dot(q, uSunny), high = s > 0. ? 1e3 : sqrt(max(dot(q, q) - s * s, 0.)) - 6378.;
+  return mix(vec3(1., .46, .20), vec3(1.), smoothstep(8., 75., high)) * smoothstep(5., 40., high);
+}
+void main() {
+  // Inside the bowl, r² < 4 n (z + n). Count from the point of the ray that is closest to the engines, because that keeps the numbers small.
+  vec3 d = normalize(uAxes * vRay), o = uEye - d * dot(uEye, d); float mid = -dot(uEye, d), n = uNose, a = max(dot(d.xy, d.xy), 1e-6), b = dot(o.xy, d.xy) - 2. * n * d.z, k = b * b - a * (dot(o.xy, o.xy) - 4. * n * (o.z + n));
+  if (k <= 0.) discard;
+  k = sqrt(k); float from = max((-b - k) / a, -mid), to = (-b + k) / a, back = (uLong * 6. - o.z) / d.z; if (d.z > 1e-4) to = min(to, back); if (d.z < -1e-4) from = max(from, back);
+  if (to <= from) discard;
+  // It is densest near its axis, so look there more closely.
+  float mean = -dot(o.xy, d.xy) / a, wide = max(sqrt(4. * n * max(o.z + d.z * mean + n, n * .3)) * .9, length(o.xy + d.xy * mean)), f0 = atan((from - mean) / wide), f1 = atan((to - mean) / wide);
+  float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); vec3 sum = vec3(0.);
+  for (int i = 0; i < 30; i++) {
+    float u = tan(mix(f0, f1, (float(i) + .35 + .3 * dither) / 30.)); vec3 p = o + d * (mean + u * wide); float behind = max(p.z + n, n * .01), r = dot(p.xy, p.xy) / (4. * n * behind);
+    float gas = .20 + 1.7 * smoothstep(.42, .88, r) * smoothstep(1., .90, r) + 1.3 * exp(-r * 11.), swirl = .55 + .9 * noise(vec3(p.xy / sqrt(4. * n * behind) * 2.6 + 7., log(behind / n + .2) * 1.7 - uTime * .22));
+    sum += (uTint * sunAt(p) + uInner / (1. + dot(p, p) / (9. * n * n))) * gas * swirl * n / (behind + n * .5) * exp(-max(p.z, 0.) / uLong) * smoothstep(6., 2.5, p.z / uLong) * (1. + u * u);
+  }
+  color = vec4(film(sum * wide * (f1 - f0) / 30. / n), 0.);
+}`;
+
+/** The fire of a rocket so far away that it is only a short bright line, and white where it leaves the engines. */
+const STREAK_V = `${LENS}
+uniform vec3 uAt, uAlong, uSide; uniform float uLong, uWide, uDeepAt; out vec2 vQ;
+void main() { vQ = vec2(float(gl_VertexID & 1) * 2. - 1., mix(-.3, 1., float(gl_VertexID >> 1))); gl_Position = lens(uAt + uAlong * vQ.y * uLong + uSide * vQ.x * uWide); gl_Position.z = uDeepAt * gl_Position.w; }`;
+const STREAK_F = `${FILM}
+in vec2 vQ; out vec4 color; uniform vec3 uHeart, uBody;
+void main() {
+  float y = max(vQ.y, 0.), x = vQ.x / mix(.34, .60, sqrt(y)); vec3 c = uHeart * exp(-x * x * 4.5 - y * 6.) + uBody * exp(-x * x * 1.9 - y * 2.4) * smoothstep(1., .55, y);
+  color = vec4(max(film(c * smoothstep(-.3, .02, vQ.y) * smoothstep(1., .7, abs(vQ.x))), 0.), 0.);
+}`;
+
 /** Smoke is made of soft balls. Each instance: where it is, how large, how dense, a number of its own, how much it glows, and how dark it is. */
 const PUFF_V = `${LENS}${DEEP}
 in vec4 aBall, aLook; out vec2 vQ; out vec3 vP; flat out vec4 vLook; flat out float vSize; uniform vec3 uRight, uTop;
@@ -124,23 +171,23 @@ void main() {
   float facing = dot(n, uSun), lit = pow(clamp(facing * .55 + .5, 0., 1.), 1.4), behind = pow(max(dot(normalize(vP), uSun), 0.), 6.);
   vec3 sun = uSunlight * (lit * (.62 + .38 * smoothstep(.2, .8, lumps)) + behind * (1. - body) * .9), sky = mix(uBelow, uAbove, smoothstep(-.7, .8, dot(n, uUp))) * (.72 + .5 * lumps);
   vec3 white = mix(uSmoke, vec3(.18, .165, .15), vLook.w), c = white * (sun * .82 + sky + uLamps * .5) + white * glowAt(vP, n, .8) + vLook.z * vec3(1., .50, .16) * (.5 + lumps) * body;
-  color = vec4(film(c * uGain), 1.) * alpha;
+  color = veiled(film(c * uGain), vP) * alpha;
 }`;
 
 /** The smoke behind it is a long ribbon that always faces us, shaded like a tube. Its lumps stay where they are in the air, and grow as it spreads. */
 const TRAIL_V = `${LENS}${DEEP}
-in vec4 aBall, aSide, aMore; out vec3 vP, vSide; out vec4 vMore; out float vU;
-void main() { vU = aSide.w; vSide = aSide.xyz; vP = aBall.xyz + aSide.xyz * (aSide.w * aBall.w); vMore = vec4(aBall.w, aMore.xyz); gl_Position = lens(vP); gl_Position.z = uDeep.x * gl_Position.w + uDeep.y; }`;
+in vec4 aBall, aSide, aMore; out vec3 vP, vSide, vSun; out vec4 vMore; out float vU;
+void main() { vU = aSide.w; vSide = aSide.xyz; vSun = 1.9 * exp(-vec3(.0571, .1208, .2250) * min(aMore.w, 400.)); vP = aBall.xyz + aSide.xyz * (aSide.w * aBall.w); vMore = vec4(aBall.w, aMore.xyz); gl_Position = lens(vP); gl_Position.z = uDeep.x * gl_Position.w + uDeep.y; }`;
 const TRAIL_F = `${NOISE_MAP}${FILM}${LIGHT}
-in vec3 vP, vSide; in vec4 vMore; in float vU; out vec4 color; uniform vec3 uSmoke; uniform float uGain;
+in vec3 vP, vSide, vSun; in vec4 vMore; in float vU; out vec4 color; uniform vec3 uSmoke; uniform float uGain;
 vec3 lumps(vec3 q) { float a = noise(q * 1.3), b = noise(q * 2.9 + 11.), c = noise(q * 6.7 + 29.); return vec3(a, b, a * .5 + b * .32 + c * .18); }
 void main() {
   float wide = vMore.x, octave = log2(max(wide, .1)), low = floor(octave); vec3 q = vec3(vU * wide, vMore.y, 3.) / exp2(low), two = mix(lumps(q), lumps(q * .5), octave - low);
   float r = abs(vU) + (two.z - .5) * 1.05, body = smoothstep(1., .22, r), alpha = 1. - exp(-body * vMore.z * 2.4); if (alpha < .004) discard;
   vec3 back = normalize(-vP), side = normalize(vSide), out_ = normalize(back - side * dot(back, side)), n = normalize(side * (vU + (two.x - .5) * 1.3) + out_ * sqrt(max(.05, 1. - min(vU * vU, .95))) + (two.y - .5) * cross(side, out_) * 1.4);
   float lit = pow(clamp(dot(n, uSun) * .55 + .5, 0., 1.), 1.4), behind = pow(max(dot(-back, uSun), 0.), 6.);
-  vec3 c = uSmoke * (uSunlight * (lit * (.62 + .38 * smoothstep(.2, .8, two.z)) + behind * (1. - body) * .9) * .82 + mix(uBelow, uAbove, smoothstep(-.7, .8, dot(n, uUp))) * (.72 + .5 * two.z) + glowAt(vP, n, .8)) + vMore.w * vec3(1., .50, .16) * (.5 + two.z) * body;
-  color = vec4(film(c * uGain), 1.) * alpha;
+  vec3 c = uSmoke * (vSun * (lit * (.62 + .38 * smoothstep(.2, .8, two.z)) + behind * (1. - body) * .9) * .82 + mix(uBelow, uAbove, smoothstep(-.7, .8, dot(n, uUp))) * (.72 + .5 * two.z) + glowAt(vP, n, .8)) + vMore.w * vec3(1., .50, .16) * (.5 + two.z) * body;
+  color = veiled(film(c * uGain), vP) * alpha;
 }`;
 
 /** The ground around the pad. Up close a photograph with 30 meters a dot is only a blur, so give it grain, a pad of concrete, and what shadow and fire do there. */
@@ -184,9 +231,9 @@ void main() {
 /** A bright light spreads in the lens. */
 const GLOW_F = `
 in vec2 vQ; out vec4 color; uniform vec3 uTint;
-void main() { float r = length(vQ); color = vec4(uTint * (exp(-r * r * 7.) * .55 + exp(-r * 4.2) * .45) * smoothstep(1., .7, r), 0.); }`;
+void main() { float r = length(vQ), grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5; vec3 c = uTint * (exp(-r * r * 7.) * .55 + exp(-r * 4.2) * .45) * smoothstep(1., .7, r); color = vec4(max(c + step(.001, c) * grain / 255., 0.), 0.); }`;
 const GLOW_V = `${LENS}
-uniform vec3 uAt, uRight, uTop; uniform float uSize, uDeepAt; uniform vec2 uStretch; out vec2 vQ;
+uniform vec3 uAt, uRight, uTop; uniform float uSize, uDeepAt; out vec2 vQ;
 void main() { vQ = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.; gl_Position = lens(uAt + (uRight * vQ.x + uTop * vQ.y) * uSize); gl_Position.z = uDeepAt * gl_Position.w; }`;
 
 /** The numbers that put a distance into the depth of the sheet. */
@@ -194,7 +241,7 @@ export const depths = (near, far) => [(far + near) / (far - near), (-2 * far * n
 
 export function rocketry(gl) {
   const sheet = sheetOf(gl);
-  let hull, fire, fan, puff, trail, grain, pad, glow, ball, ribbon, look;
+  let hull, fire, fan, bell, streak, puff, trail, grain, pad, glow, ball, ribbon, look;
   const box = () => {
     gl.bindVertexArray(gl.empty);
     gl.drawArrays(gl.TRIANGLES, 0, 36);
@@ -212,6 +259,8 @@ export function rocketry(gl) {
       hull = program(gl, HULL_V, HULL_F);
       fire = program(gl, FIRE_V, FIRE_F);
       fan = program(gl, FAN_V, FAN_F);
+      bell = program(gl, FAN_V, BELL_F);
+      streak = program(gl, STREAK_V, STREAK_F);
       puff = program(gl, PUFF_V, PUFF_F);
       trail = program(gl, TRAIL_V, TRAIL_F);
       grain = program(gl, YARD_V, GRAIN_F);
@@ -364,6 +413,19 @@ export function rocketry(gl) {
       square();
       gl.enable(gl.DEPTH_TEST);
     },
+    /** The gas high above the ground, as seen from below. `at` is where it comes out, in meters from the eye, and `from` that place from the middle of the Earth, in km. */
+    bell(f, { at, axes, nose, long, tint, inner, from, sun }) {
+      const along = v => axes.map(a => a[0] * v[0] + a[1] * v[1] + a[2] * v[2]);
+      gl.disable(gl.DEPTH_TEST);
+      bell.use({ ...look, uAxes: axes, uEye: along(at).map(v => -v / 1000), uFrom: along(from), uSunny: along(sun), uNoise: gl.noise, uNose: nose, uLong: long, uTint: tint, uInner: inner, uTime: f.view.uTime % 512 });
+      square();
+      gl.enable(gl.DEPTH_TEST);
+    },
+    /** Fire that is hardly larger than a dot, from `at` along `along`. */
+    streak(f, { at, along, side, long, wide, heart, body, deep }) {
+      streak.use({ ...look, uAt: at, uAlong: along, uSide: side, uLong: long, uWide: wide, uHeart: heart, uBody: body, uDeepAt: look.deepAt(deep) });
+      square();
+    },
     /** `list` has eight numbers for each ball of smoke, the farthest first. */
     puffs(f, light, list, count, smoke) {
       if (!count) return;
@@ -373,7 +435,7 @@ export function rocketry(gl) {
       gl.bufferData(gl.ARRAY_BUFFER, list.subarray(0, count * 8), gl.DYNAMIC_DRAW);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
     },
-    /** `list` has twelve numbers for each corner, two corners for every place along it: the place and how wide it is, which way its edge is, and [along, dense, glowing]. */
+    /** `list` has twelve numbers for each corner, two corners for every place along it: the place and how wide it is, which way its edge is, and [along, dense, glowing, how much air the sunlight crosses to get there]. */
     trail(f, light, list, corners, smoke) {
       if (corners < 4) return;
       trail.use({ ...look, ...light, uNoise: gl.noise, uSmoke: smoke });

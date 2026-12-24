@@ -1,14 +1,16 @@
-// Riding along beside a rocket, from its last seconds on the ground until its engines stop: the clock, the camera, and what the visitor does.
+// Watching a rocket on its way up, from right beside it, from the ground near its pad, or from the visitor's own city: the clock, the camera, and what the
+// visitor does.
 import { state, scene, changed, narrow, onChange, $ } from './state.js';
 import { time, setTime, setRate, goLive, showSpeeds, DAY, MIN } from './time.js';
-import { choose, fly, startOf } from './navigate.js';
+import { choose, fly, setView, startOf } from './navigate.js';
 import { updateAddress } from './share.js';
 import { known } from './know.js';
 import { askAgain, files, launchAt, liftoffsHere, wayFor } from './liftoffs.js';
 import { flightOf, loadOf, momentsOf } from '../ascent.js';
 import { awayFor, filmOf } from '../shots.js';
+import { EYES, filmFrom, seeFrom, sightsOf, standFor } from '../lookout.js';
 import { ODD, shapeOf } from '../rockets.js';
-import { FAILED, HELD, ahead, waysInto } from '../liftoffs.js';
+import { FAILED, HELD, ahead, sunAt, waysInto } from '../liftoffs.js';
 import { sunOver } from '../daylight.js';
 import { rise } from '../scene/ascent.js';
 import { clamp, lerp, smooth } from '../math.js';
@@ -27,7 +29,12 @@ const SPEEDS = [
   DIVE = 6;
 
 /** The lights that someone can ask for. Otherwise it is that of its own time, if we know it. */
-const ASKED = ['day', 'dusk', 'night'];
+const ASKED = ['day', 'dusk', 'night'],
+  usual = (l, seat) => (l.timed ? 'real' : seat === BESIDE ? 'day' : 'dusk');
+/** Where one can be: right beside it, on the ground near its pad, or at home. In an address, the last two are "watch" and "watch/home". */
+export const BESIDE = 'beside',
+  NEAR = 'near',
+  HOME = 'home';
 /** Whether there is a rocket to ride along with: we have to know how it is built. */
 export const canRide = l => !!l?.family && !l.family.stranger && !ODD.has(l.family.key);
 /** The next one that leaves, or else the last one that did. */
@@ -50,22 +57,31 @@ function directionOf(l) {
   return others.length ? { azimuth: others[others.length >> 1], how: 'way' } : { azimuth: 90, how: 'east' };
 }
 
-/** A moment close to its own, at which there is the light that was asked for. */
-function momentFor(l, light) {
+/** A moment close to its own, at which there is the light that was asked for. `seat` is where we are. */
+function momentFor(l, light, seat) {
   if (light === 'real') return l.at;
   const all = Array.from({ length: 145 }, (_, i) => l.at + (i - 72) * 10 * MIN).map(ms => ({ ms, up: sunOver('earth', l.pad, ms) })),
     [least, most] = [Math.min, Math.max].map(f => f(...all.map(a => a.up))),
-    want = { day: Math.min(38, most), dusk: clamp(-5, least, most), night: Math.max(-35, least) }[light],
+    // From the ground, dusk is best a little later, when the sky is darker, and the Sun still shines on what is high up.
+    want = { day: Math.min(38, most), dusk: clamp(seat === BESIDE ? -5 : -8, least, most), night: Math.max(-35, least) }[light],
     // In the evening, the Sun goes down.
     cost = ({ ms, up }, i) => Math.abs(up - want) + (light === 'dusk' && up > (all[i - 1] ?? all[0]).up ? 20 : 0) + Math.abs(ms - l.at) / DAY / 2;
   return all.reduce((best, a, i) => (cost(a, i) < best.cost ? { ms: a.ms, cost: cost(a, i) } : best), { ms: l.at, cost: Infinity }).ms;
 }
-/** Put it on its pad, in the light that was chosen. */
+/** What can be seen from the visitor's own city, if anything of it comes up over the horizon there. */
+const fromHome = r => state.place && seeFrom({ flight: r.flight, pad: r.launch.pad, azimuth: r.azimuth, place: state.place, sun: sunAt(r.at + MIN) });
+/** Put it on its pad, in the light that was chosen, and us where we want to be. */
 function dress(r) {
-  const { launch: l, flight } = r,
+  const { launch: l, flight, told } = r,
     { ascent } = scene,
-    flown = l.stages?.[0]?.flight ?? 1;
-  r.at = momentFor(l, r.light);
+    flown = l.stages?.[0]?.flight ?? 1,
+    { tellMoments } = known.about.ascent,
+    { tellSights } = known.about.lookout;
+  r.at = momentFor(l, r.light, r.seat);
+  r.home = fromHome(r);
+  if (r.seat === HOME && !r.home) r.seat = NEAR;
+  r.stand = r.seat === NEAR ? standFor(l.port, l.pad, r.azimuth, flight.tall) : r.seat === HOME ? state.place : null;
+  r.see = r.seat === NEAR ? seeFrom({ flight, pad: l.pad, azimuth: r.azimuth, place: r.stand, near: true, sun: sunAt(r.at + MIN) }) : r.seat === HOME ? r.home : null;
   ascent.set({
     slug: r.slug,
     flight,
@@ -75,21 +91,30 @@ function dress(r) {
     afloat: !!l.port.afloat,
     soot: flown > 1 ? clamp(0.25 + (flown - 2) * 0.06, 0, 0.85) : 0, // nobody washes them
     name: r.name,
+    watch: r.see && { ...r.stand, near: r.seat === NEAR, toPad: r.see.pad.az },
   });
-  ascent.parts = r.parts;
-  r.film = filmOf(flight, ascent.sunFrom(r.at));
+  ascent.parts = r.see ? {} : r.parts;
+  r.film = r.see ? filmFrom(flight, r.see) : filmOf(flight, ascent.sunFrom(r.at));
+  r.moments = r.see ? tellSights(sightsOf(flight, r.see), { ...told, see: r.see }) : tellMoments(momentsOf(flight), told);
+  r.k = -1;
 }
 
 /** Whether it is on its way right now, or about to leave. */
 const rightNow = (l, end) => l.exact && ![FAILED, HELD].includes(l.status) && Date.now() > l.at - 90e3 && Date.now() < l.at + end * 1000;
 
+/** What "next/near/night" means: which launch, where we are, and in which light. */
+export function readRide(what) {
+  const [slug, ...more] = what.split('/'),
+    seat = more[0] === NEAR || more[0] === HOME ? more.shift() : BESIDE;
+  return { slug, seat, light: more[0] };
+}
 /**
- * Open one, by the name of its launch in the address, or the "next" one. After a slash, it may say in which light: "next/night". Called by
- * choose, which has closed whatever was there.
+ * Open one, by the name of its launch in the address, or the "next" one. After a slash it may say where we are, unless that is right beside it, and in
+ * which light: "next/night", "next/near", "next/home/dusk". Called by choose, which has closed whatever was there.
  */
 export async function showRide(what) {
   const { pick } = state,
-    [slug, asked] = what.split('/'),
+    { slug, seat, light: asked } = readRide(what),
     late = !files.list || !known.about;
   if (late) {
     state.ride = { slug, waiting: true, speeds: SPEEDS };
@@ -100,7 +125,7 @@ export async function showRide(what) {
   }
   const l = slug === 'next' ? nextOne() : launchAt(slug);
   if (!canRide(l)) return choose({ liftoff: l ? l.slug : 'all' });
-  const { tellMoments, partsOf, firesOf } = known.about.ascent,
+  const { partsOf, firesOf } = known.about.ascent,
     { deckOf } = known.about.liftoffs,
     { many, ship } = loadOf(l.name, l.ship),
     { key } = l.family,
@@ -116,10 +141,16 @@ export async function showRide(what) {
       flight,
       azimuth,
       how,
-      moments: tellMoments(momentsOf(flight), told),
+      told,
       parts: partsOf(flight, told),
       fires: firesOf(shape),
-      light: ASKED.includes(asked) ? asked : l.timed ? 'real' : 'day',
+      light: ASKED.includes(asked) ? asked : usual(l, seat),
+      /** Where we are, and if that is on the ground: the place, and what can be seen from there. */
+      seat,
+      stand: null,
+      see: null,
+      /** Whether we look through a telescope all the time. */
+      close: false,
       /** The moment that was last, by its place in the list. */
       k: -1,
       /** Whether the visitor holds the camera. */
@@ -131,12 +162,14 @@ export async function showRide(what) {
       speeds: SPEEDS,
     };
   state.ride = r;
-  nameIt(r);
   fly(startOf('overhead'), 0); // away from whatever rocket we were at before
   dress(r);
+  nameIt(r);
+  takeSeat(r);
   if (scene.calm) {
-    setTime(r.at + 7000, 0, null, 'ride');
-    hold(r, 7, 0);
+    const t = r.see ? Math.max(r.film.from, 12) : 7;
+    setTime(r.at + t * 1000, 0, null, 'ride');
+    hold(r, t, 0);
   } else {
     if (r.live === null) play(r.film.from);
     else goLive();
@@ -149,10 +182,14 @@ export async function showRide(what) {
   changed(true);
   updateAddress();
 }
-/** Now that we know which one it is, say so in the address, together with the light if someone asked for one. */
+/** Now that we know which one it is, say so in the address, together with where we are, and with the light if someone asked for one. */
 function nameIt(r) {
-  const usual = r.launch.timed ? 'real' : 'day';
-  state.pick = { ride: r.light === usual ? r.slug : `${r.slug}/${r.light}` };
+  state.pick = { ride: [r.slug, ...(r.seat === BESIDE ? [] : [r.seat]), ...(r.light === usual(r.launch, r.seat) ? [] : [r.light])].join('/') };
+}
+/** From the ground we look up, and from beside it down. */
+function takeSeat(r) {
+  const view = r.seat === BESIDE ? 'overhead' : 'ground';
+  if (state.view !== view) setView(view);
 }
 /** Something else is being opened: `kind` says what. */
 export function leaveRide(kind) {
@@ -162,6 +199,7 @@ export function leaveRide(kind) {
   goLive();
   if (r.waiting) return;
   scene.ascent.leave();
+  if (state.view === 'ground') setView('overhead');
   fly(startOf('overhead'), 2.6); // for those pages that leave the camera where it is
 }
 
@@ -188,7 +226,7 @@ function cut(t) {
     scene.exposure = 0;
   }
   mark(r, null);
-  Object.assign(r, { free: false, from: null, view: null });
+  Object.assign(r, { free: false, from: null, view: null, shift: 0 });
 }
 /** The button on the strip, the one on the card, and the space bar. */
 export function pressRide() {
@@ -257,26 +295,51 @@ export const ON_RIDE = {
   /** Let the film hold the camera again. */
   follow() {
     const { camera, ascent } = scene,
-      { lon, lat, dist } = camera.view;
-    Object.assign(state.ride, { free: false, view: null, from: { lon, lat, dist, aim: ascent.aim, gone: 0 } });
+      { lon, lat, dist, az, alt, fov } = camera.view;
+    Object.assign(state.ride, { free: false, view: null, from: state.ride.see ? { az, alt, fov, gone: 0 } : { lon, lat, dist, aim: ascent.aim, gone: 0 } });
     changed();
+  },
+  /** Look through a telescope, or with the bare eye. */
+  telescope() {
+    const r = state.ride;
+    r.close = !r.close;
+    if (r.free) ON_RIDE.follow();
+    changed();
+  },
+  /** Go to where we can see it from beside it, from the ground, or from home. The moment stays the same. */
+  seat(where) {
+    const r = state.ride;
+    r.seat = where;
+    r.close = false;
+    dressAgain(r);
+    // If nothing of it can be seen from there at that moment, begin with the first thing that can.
+    const t = now(r);
+    if (t < r.film.from || t >= r.film.to - 1) cut(r.film.from);
+    else if (!scene.calm) scene.exposure = 0;
+    changed(true);
   },
   /** By day, at dusk or by night. */
   light(which) {
-    const r = state.ride,
-      t = now(r),
-      { rate, pace } = time;
+    const r = state.ride;
     r.light = which;
-    nameIt(r);
-    dress(r);
-    if (rate && pace) play(t);
-    else setTime(r.at + t * 1000, rate, null, 'ride');
-    r.live = null;
-    follow(r);
+    dressAgain(r);
     changed();
-    updateAddress();
   },
 };
+/** After a change of the light, or of the place: go on from the same moment of the flight. */
+function dressAgain(r) {
+  const t = now(r),
+    { rate, pace } = time;
+  dress(r);
+  nameIt(r);
+  takeSeat(r);
+  Object.assign(r, { live: null, free: false, from: null, view: null });
+  if (rate && pace) play(t);
+  else setTime(r.at + t * 1000, rate, null, 'ride');
+  hold(r, t, 0);
+  follow(r);
+  updateAddress();
+}
 /** One of its parts was pressed. The film stops there, so that there is time to read. */
 export function openPart(key) {
   const r = state.ride;
@@ -316,8 +379,32 @@ function shotAt(r, t) {
   ascent.aim = shot.aim * (1 - far);
   return { dist, lon: shot.lon, lat: Math.max(ascent.lowest(time.ms, dist) + 0.7, lerp(shot.lat, OUT.lat[before ? 0 : 1], smooth(0.25, 1, far))), aim: ascent.aim };
 }
+/** From the ground: look to where it is, or on the way back to there. */
+function holdUp(r, t, dt) {
+  const { film, from, stand, see } = r;
+  // The telescope comes and goes within a moment or two.
+  r.shift = clamp((r.shift ?? 0) + (r.close ? dt : -dt) / 1.4);
+  let look = film.shot(t, roomLeft(), smooth(0, 1, r.shift));
+  if (from) {
+    from.gone += dt / BACK;
+    const u = smooth(0, 1, from.gone);
+    look = { az: from.az + ((((look.az - from.az + 540) % 360) + 360) % 360 - 180) * u, alt: lerp(from.alt, look.alt, u), fov: Math.exp(lerp(Math.log(from.fov), Math.log(look.fov), u)) };
+    if (u >= 1) r.from = null;
+  }
+  // Once the sound is here, everything trembles, and less and less as the rocket gets away.
+  const heard = !scene.calm && playing() ? see.heard(t) : null;
+  if (heard !== null) {
+    const loud = smooth(0, 1.2, t - see.sound) * (see.pad.km / see.at(heard).km) ** 1.5 * 0.0011 * Math.min(look.fov, 12),
+      s = performance.now() / 1000;
+    look.alt += loud * (Math.sin(s * 61) + Math.sin(s * 47 + 1) + Math.sin(s * 83 + 2) * 0.7);
+    look.az += loud * (Math.sin(s * 53 + 3) + Math.sin(s * 71 + 4)) * 0.7;
+  }
+  scene.camera.go({ mode: 'ground', place: stand, high: EYES, aside: 1, ...look }, { seconds: 0, ms: time.ms });
+  r.view = scene.camera.view;
+}
 /** Put the camera where the film wants it, or on the way back to there. */
 function hold(r, t, dt) {
+  if (r.see) return holdUp(r, t, dt);
   const { camera, ascent } = scene,
     { from } = r;
   let shot = shotAt(r, t);
@@ -338,7 +425,7 @@ function follow(r) {
   const k = r.moments.findLastIndex(m => m.t <= now(r)),
     news = k !== r.k || playing() !== r.runs;
   r.k = k;
-  scene.ascent.naming = !playing();
+  scene.ascent.naming = !playing() && !r.see;
   return news;
 }
 let spoken = 0;
@@ -360,7 +447,7 @@ export function followRide(dt) {
     changed();
   }
   if (!r.free) hold(r, t, dt);
-  else {
+  else if (!r.see) {
     // Stay above the ground, also when time runs backward.
     const low = ascent.lowest(time.ms, camera.view.dist) + 0.5;
     if (camera.view.lat < low) camera.go({ lat: low, turn: camera.view.turn, tilt: camera.view.tilt }, { seconds: 0, ms: time.ms });

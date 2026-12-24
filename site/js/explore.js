@@ -21,7 +21,7 @@ export const THINGS = [
   { key: 'station', group: 'overhead', to: 'close/25544', at: /^close\/\d/, name: 'The Space Station', line: 'Go in close, and stay for one of its sixteen sunrises a day.', since: '2026-12-23T14:29' },
   { key: 'years', group: 'overhead', to: 'years', at: /^years/, name: 'The sky fills up', line: 'Every satellite, on the day it was launched.', since: '2026-12-23T14:37' },
 
-  { key: 'ride', group: 'earth', to: 'launch/next/ride', at: /^launch\/[^/]+\/ride/, name: 'Ride along with a rocket', line: 'Right beside it, from the pad up into orbit.', since: '2026-12-24T08:30' },
+  { key: 'watch', group: 'earth', to: 'launch/next/watch/dusk', at: /^launch\/[^/]+\/(ride|watch)/, name: 'Watch a rocket leave', line: 'From the ground, from your own city, or from right beside it.', since: '2026-12-24T09:20' },
   { key: 'launches', group: 'earth', to: 'launches', at: /^(launch|rocket|spaceport)/, name: 'Rocket launches', line: 'A countdown to the next one, and the way it flies.', since: '2026-12-24T05:19' },
   { key: 'now', group: 'earth', to: 'now', at: /^(now|iceberg|plate|cyclone\/\d)/, name: 'Happening on Earth', line: 'Storms, earthquakes, volcanoes, icebergs and fires, right now.', since: '2026-12-23T18:06' },
   { key: 'low', group: 'earth', to: 'ground/earth/San Francisco', at: /^ground\/earth/, name: 'Low over a city', line: 'Real photos of the ground, from the height of an airliner.', since: '2026-12-24T05:42' },

@@ -114,10 +114,10 @@ export async function createScene(canvas) {
     f.exposure = scene.exposure;
     f.zenith = [0, 0, 1];
     const here = f.ground > 0 && place ? land.look(f, place) : null;
-    f.air = { uLit: [1, 0, 1], uNorthward: [0, 0, 1], uAround: ALL, uMoon: [0, 0, 1, 0] };
+    f.air = { uLit: [1, 0, 1], uNorthward: [0, 0, 1], uAround: ALL, uMoon: [0, 0, 1, 0], uTowns: 1 };
     f.moonlight = 0;
     if (here) lightUp(f, here, place);
-    f.hush = here && meteors.shower ? 0.35 : 1; // the lines of the constellations would look too much like shooting stars
+    f.hush = here && meteors.shower ? 0.35 : f.watch ? 0.3 : 1; // the lines of the constellations would look too much like shooting stars, or like the trail of a rocket
     f.quiet = !!f.air.uLit[1] || chosen?.eclipse?.kind === 'moon'; // in an eclipse, only the brightest stars keep their names
     const world = worlds.place(f, where),
       observer = here ? here.site : earth(ms);
@@ -152,7 +152,9 @@ export async function createScene(canvas) {
       comets.drawInSky(f, here);
       meteors.draw(f, here, rate);
       land.drawPass(f, here);
-      land.draw(f, here);
+      if (f.watch) ascent.drawUp(f, here);
+      if (f.watch && ascent.ride.watch.near) land.drawWinds(f, here); // it has drawn a ground of its own
+      else land.draw(f, here);
       atHome = lately ? { at: here.centre } : null;
     }
     waiting = studio.pieces.pump();
@@ -175,7 +177,7 @@ export async function createScene(canvas) {
       phase = 180 - angle(toMoon, here.sun) * DEG, // 0 when it is full
       full = 10 ** (-0.4 * (0.026 * phase + 4e-9 * phase ** 4)); // half a Moon gives far less than half the light
     f.moonlight = Math.sqrt(full) * smooth(-0.01, 0.3, dot(toMoon, here.up));
-    f.air = { uLit: [eclipsed?.overhead ?? 1, eclipsed ? 1 : 0, lens], uNorthward: here.north, uAround: eclipsed?.around ?? ALL, uMoon: [...toMoon, f.moonlight] };
+    f.air = { uLit: [eclipsed?.overhead ?? 1, eclipsed ? 1 : 0, lens], uNorthward: here.north, uAround: eclipsed?.around ?? ALL, uMoon: [...toMoon, f.moonlight], uTowns: f.watch && ascent.ride.watch.near ? 0.1 : 1 };
     f.daystar = { ...sight, stop, high };
   }
 
