@@ -186,6 +186,17 @@ HUBBLE = [(r'^(E$|E\?|cE|E\d)', 1), (r'^(E-S0|S0|SB0|S\?$)', 2), (r'^S(B|AB)?ab?
 # --- The near ones ----------------------------------------------------------------------------------------------------------
 
 
+def agreed(long, short, infrared, flat, barred):
+    """How long a galaxy is, in minutes of arc, and how flat it looks: `long` by `short` in OpenNGC, unless the infrared survey says something quite different."""
+    if not long > 0:
+        return infrared, flat
+    ratio = short / long if short > 0 else flat
+    small = long < 0.55 * infrared  # for one in thirty, OpenNGC has only the bright middle. The others are 0.87 times as long as the infrared survey makes them.
+    # A bar makes the infrared light look flatter than the disk is, and rounder it only looks in small ones, faint ones, and those that we see from the side.
+    wrong = flat < 0.68 * ratio and not barred or flat > max(1.75 * ratio, 0.6) and max(long, infrared) > 1 and long < 2 * infrared
+    return 0.87 * infrared if small else long, flat if wrong or small and not barred else ratio
+
+
 def near(table, distances, volume, ngc, quasars):
     t = fits(table)
     # Quasars are kept in a list of their own. In some of them you can see the galaxy around it, and those that are not far away stay here.
@@ -232,9 +243,8 @@ def near(table, distances, volume, ngc, quasars):
         name = whole(name)
         names[i] = [*([f'M {int(r["M"])}'] if r['M'] else []), name, *(n for n in names[i] if n and n != name and not n.startswith('M '))]
         G['angle'][i] = number(r['PosAng'])
-        G['arc'][i] = number(r['MajAx'], G['arc'][i])
-        if r['MajAx'] and r['MinAx']:
-            G['ratio'][i] = LEAN.get(name) or number(r['MinAx']) / number(r['MajAx'])  # the infrared light, mostly of old stars, looks rounder than the disk is
+        G['arc'][i], G['ratio'][i] = agreed(number(r['MajAx']), number(r['MinAx']), G['arc'][i], G['ratio'][i], G['bar'][i] > 1)
+        G['ratio'][i] = LEAN.get(name) or G['ratio'][i]
         G['kind'][i] = G['kind'][i] or hubble(r)
         if G['arc'][i] > 15:  # the infrared survey lost part of the light of those that fill a large piece of the sky
             G['mag'][i] = min(G['mag'][i], number(r['V-Mag'], 99) - 0.1 - (OURS['V'] - OURS['K']))
