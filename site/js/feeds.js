@@ -101,6 +101,8 @@ export const local = {
   small: () => json('data/small.json', 60e3),
   /** The rocket launches of the coming months and of the last weeks. See liftoffs.js. */
   liftoffs: () => json('data/liftoffs.json'),
+  /** What people have written on the board, for as long as GitHub itself doesn't answer. See board.js. */
+  board: () => json('data/board.json'),
   magnetic: () => json('data/magnetic.json'),
   craft: () =>
     Promise.all([json('data/spacecraft.json'), bytes('data/spacecraft.bin')]),

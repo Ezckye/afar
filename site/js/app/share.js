@@ -22,6 +22,9 @@ import { files as passing, flybysHere } from './flybys.js';
 import { cometsHere, files as cometFiles, partsOf } from './comets.js';
 import { smallHere, files as smallFiles } from './small.js';
 import { hasPage, liftoffsHere } from './liftoffs.js';
+import { openExplore } from './explore.js';
+import { openAbout } from './visits.js';
+import { openBoard } from './board.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
 import { fold } from '../place.js';
@@ -114,15 +117,23 @@ function toLaunch(what) {
     else updateAddress();
   });
 }
+/** The address of what is on the picture. */
+export function addressNow() {
+  const [kind, value] = state.pick ? Object.entries(state.pick)[0] : [],
+    onTour = state.tour && guided();
+  return (onTour ? `tour/${state.tour.stop.key}` : (ADDRESS[kind]?.(value) ?? (state.replay ? 'out/may-2024' : VIEW[state.view]))) ?? '';
+}
 let ours = false; // true while we are the ones changing the address
 export function updateAddress() {
-  const [kind, value] = state.pick ? Object.entries(state.pick)[0] : [],
-    onTour = state.tour && guided(),
-    hash = onTour ? `tour/${state.tour.stop.key}` : (ADDRESS[kind]?.(value) ?? (state.replay ? 'out/may-2024' : VIEW[state.view]));
+  const hash = $('dialog[open][data-address]')?.dataset.address ?? addressNow();
   ours = true;
   history.replaceState(null, '', hash ? '#' + hash : location.pathname + location.search);
   ours = false;
 }
+
+/** A page that lies over the picture has an address of its own for as long as it is open. */
+const watching = new MutationObserver(updateAddress);
+for (const d of document.querySelectorAll('dialog[data-address]')) watching.observe(d, { attributeFilter: ['open', 'data-address'] });
 
 /** Open one of the storms or icebergs, as soon as we have heard of them. Until then, and if it is gone, show the page about all of them. */
 function fromNature(topic, list, id, openIt) {
@@ -155,12 +166,16 @@ export function openAddress(address = location.hash.slice(1)) {
         return '';
       }
     });
-  const { fleet } = scene.signals;
+  const { fleet } = scene.signals,
+    over = show => {
+      if (!state.view) go('overhead'); // so that there is something behind it
+      show();
+    };
   const open = {
-    tour() {
-      if (!state.view) go('overhead'); // the words come a little after the page
-      startTour(a);
-    },
+    tour: () => over(() => startTour(a)), // the words come a little after the page
+    explore: () => over(openExplore),
+    about: () => over(openAbout),
+    feedback: () => over(() => openBoard(/^\d+$/.test(a) ? +a : 0)),
     out() {
       if (a !== 'may-2024') return go('out');
       if (!state.view) go('out');
@@ -366,6 +381,7 @@ export function openAddress(address = location.hash.slice(1)) {
 addEventListener('hashchange', () => {
   if (ours) return;
   if (!/^#tour/.test(location.hash)) setAside();
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
   openAddress();
 });
 

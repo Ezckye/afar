@@ -46,6 +46,7 @@ import { ON_TOUR, setAside, surprise, tidy } from './tour.js';
 import { ON_SEAT, rise, seated, setMoving, toggleFull } from './seat.js';
 import { openExplore } from './explore.js';
 import { openAbout } from './visits.js';
+import { ON_BOARD } from './board.js';
 import { touring } from './cards/tour.js';
 import { forget } from './cards/index.js';
 import { newPhotos } from './cards/views.js';
@@ -82,6 +83,8 @@ const DO = {
   },
   find: openSearch,
   real: openAbout,
+  /** What people say about this page, and a place to say something. */
+  board: (what = 'open', ...more) => ON_BOARD[what](...more),
   seat: (what = 'toggle') => ON_SEAT[what](),
   full: toggleFull,
   keep: keepPicture,
@@ -251,7 +254,7 @@ const DO = {
   copy: copyLink,
 };
 /** These leave the tour as it is. With all others someone wants to see something else, so it has to wait. */
-const STAYS = new Set(['tour', 'surprise', 'rate', 'playdays', 'keep', 'grip', 'real', 'find', 'explore', 'seat', 'full']);
+const STAYS = new Set(['tour', 'surprise', 'rate', 'playdays', 'keep', 'grip', 'real', 'find', 'explore', 'board', 'seat', 'full']);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-do]');
   if (!b) return;
@@ -259,8 +262,8 @@ document.addEventListener('click', e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return; // in a tab or a window of its own
     e.preventDefault();
   }
-  b.closest('#explore')?.close();
   const [what, ...rest] = b.dataset.do.split(':');
+  if (what !== 'board' || !b.closest('#board')) b.closest('dialog')?.close(); // whatever it opens is somewhere else
   if (!STAYS.has(what)) setAside();
   DO[what]?.(...rest);
 });
@@ -562,5 +565,9 @@ addEventListener('keydown', e => {
     back();
   }
 });
-for (const d of document.querySelectorAll('dialog'))
-  d.addEventListener('click', e => e.target === d && d.close());
+// Pressing beside a page closes it, but not if someone only let go there after marking some text.
+for (const d of document.querySelectorAll('dialog')) {
+  let beside = false;
+  d.addEventListener('pointerdown', e => (beside = e.target === d));
+  d.addEventListener('click', e => e.target === d && beside && d.close());
+}

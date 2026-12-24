@@ -1,5 +1,5 @@
 // Counts this visit. The numbers are only shown on the page about Afar, and only asked for once somebody opens it.
-import { $ } from './state.js';
+import { openPage, $ } from './state.js';
 import { ACCOUNT, countIn, countUrl, sayVisits, totalUrls } from '../visits.js';
 import { num } from '../words.js';
 
@@ -33,7 +33,7 @@ export async function countVisit() {
 
 /** The page about Afar: what is real here, the keys, who made it, and how many have been here. */
 export function openAbout() {
-  $('#real').showModal();
+  openPage($('#real'));
   showVisits();
 }
 let asked = 0;

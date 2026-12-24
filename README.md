@@ -115,6 +115,8 @@ The last row is not about this project. It is there because the page shows those
 - The light of your birthday is out there, but nobody can see light from the side as it flies past. The golden bubble only shows how far it has come. A birthday star fits to within half a year, or a whole one if you are over 80, because there are only so many that you can see.
 - Moonlight on Earth's night side comes from where the Moon really is, but it is brightened so you can see it.
 
+**Say what is missing or wrong.** [Feedback](https://afar.ezcky.dev/#feedback) is a board of suggestions, improvements and comments, each with a picture of the part of Afar that it is about, and a mark once it is planned or done. Anyone can read it. To write, you need a GitHub account.
+
 For anything that matters, use [NOAA's Space Weather Prediction Center](https://www.swpc.noaa.gov/).
 
 ## Run it yourself
@@ -130,6 +132,8 @@ npm run update    # fetch fresh data into site/data, which takes a few minutes
 ## How it works
 
 The site is plain HTML, CSS and JavaScript modules, drawn with WebGL 2. No framework, no build step, no accounts and no cookies. Your location and your birthday stay in your browser. The published page counts its visits with [GoatCounter](https://www.goatcounter.com/help/privacy), which keeps no internet addresses and is never told what anyone looks at. A copy that you run yourself counts nothing. If you publish one, put a name of your own in [visits.js](site/js/visits.js), or none.
+
+What people write under Feedback are the [issues](https://github.com/Ezckye/afar/issues) of this repository. The page opens GitHub's form with everything filled in, and asks GitHub for the list when somebody opens the board. The label `planned` marks what is coming, and closing an issue marks it as done or as not planned. The label `hidden` takes it off the board. The repository's name is in [board.js](site/js/board.js), for whoever wants a board of their own.
 
 ```
 site/js/           the math: orbits, planets, storms, light time, places, wording

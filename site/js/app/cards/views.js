@@ -81,7 +81,8 @@ export function overhead() {
     ${toSee()}
     ${comingUp()}
     ${lately()}
-    ${kinds()}`,
+    ${kinds()}
+    <h3>Something missing, or wrong?</h3>${soft('Say so, or see what others have said.')}${button('Feedback', 'board', true)}`,
   ];
 }
 

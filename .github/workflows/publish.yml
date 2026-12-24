@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  issues: read # what people have written on the board
   pages: write
   id-token: write
 
@@ -40,6 +41,8 @@ jobs:
           restore-keys: sources-
       - name: Fetch today's data
         run: npm run update
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         continue-on-error: true # each source falls back to its last good copy, so publish anyway
       - name: Check today's data
         run: node --test test/site.test.js

@@ -94,6 +94,11 @@ export const store = {
 };
 
 export const $ = (selector, root = document) => root.querySelector(selector);
+/** Open one of the pages that lie over the picture. There is never more than one. */
+export function openPage(dialog) {
+  for (const d of document.querySelectorAll('dialog[open]')) if (d !== dialog) d.close();
+  if (!dialog.open) dialog.showModal();
+}
 export const narrow = () => innerWidth <= 760; // as in style.css
 
 let hide;

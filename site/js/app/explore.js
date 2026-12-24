@@ -1,6 +1,6 @@
 // The page with everything there is, a picture and a line for each. It also remembers, in this browser only, what has been opened already, so
 // that what is new can be pointed out until then.
-import { state, onChange, store, $ } from './state.js';
+import { state, onChange, openPage, store, $ } from './state.js';
 import { GROUPS, THINGS, fresh, inGroup, thingAt } from '../explore.js';
 import { photoUrl } from '../photos.js';
 import { partOf, photosOf } from '../days.js';
@@ -70,6 +70,6 @@ export function openExplore() {
   sheet.innerHTML = GROUPS.map(
     ({ key, name, far }) => `<section><div><h3>${name}</h3><p>${far}</p></div><ul>${inGroup(key).map(t => tile(t, novel)).join('')}</ul></section>`,
   ).join('');
-  if (!dialog.open) dialog.showModal();
+  openPage(dialog);
   dialog.scrollTop = 0;
 }

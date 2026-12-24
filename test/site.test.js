@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SHOWERS, STORMS } from '../site/js/meteors.js';
+import { BECAME, KINDS } from '../site/js/board.js';
 
 const site = fileURLToPath(new URL('../site/', import.meta.url)),
   read = path => readFileSync(join(site, path), 'utf8'),
@@ -155,6 +156,16 @@ test('launches: each has its rocket, its pad and its time', () => {
   });
   for (const p of Object.values(pads)) assert.ok(p.name && within(p.lat, 90) && within(p.lon, 180) && places[p.at]?.name, p.name);
   for (const [name, number, when, rocket, pad] of before) assert.ok(name && number && Number.isFinite(when) && rockets[rocket] && pads[pad], name);
+});
+
+test('the board: every post has a kind, a title and a time', () => {
+  const { at, posts } = data('board');
+  assert.ok(Date.parse(at) > Date.UTC(2026, 11, 1));
+  assert.equal(new Set(posts.map(p => p.n)).size, posts.length);
+  for (const { n, kind, title, words, ms, became } of posts) {
+    assert.ok(Object.hasOwn(KINDS, kind) && title && typeof words === 'string' && ms > Date.UTC(2026, 0, 1), `post ${n}`);
+    assert.ok(!became || Object.hasOwn(BECAME, became), `post ${n}`);
+  }
 });
 
 test('everything the page needs to start is asked for at once', () => {

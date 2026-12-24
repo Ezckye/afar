@@ -1,5 +1,5 @@
 // Find anything: a planet, a craft, one of 17,000 satellites, a star, a galaxy, a photograph.
-import { state, scene, $ } from './state.js';
+import { state, scene, openPage, $ } from './state.js';
 import { clock } from './time.js';
 import { choose, go } from './navigate.js';
 import { BODIES, PLANETS } from '../astro.js';
@@ -35,6 +35,7 @@ import { THINGS } from '../explore.js';
 import { openExplore } from './explore.js';
 import { canFill, sit, toggleFull } from './seat.js';
 import { openAbout } from './visits.js';
+import { openBoard } from './board.js';
 import { openAddress } from './share.js';
 
 const dialog = $('#find'),
@@ -50,6 +51,7 @@ const HERE = [
   ['Explore', 'Everything there is here, with a picture of each', openExplore, 'What’s new', 'New features', 'All features', 'Menu', 'Overview', 'Everything', 'Index'],
   ['Window seat', 'Everything but the view goes away, and the view drifts by', sit, 'Immersive mode', 'Screensaver', 'Hide the interface', 'Zen mode', 'Cinema mode', 'Ambient mode', 'Relax'],
   ['Surprise me', 'Somewhere you didn’t ask for', surprise, 'Random place', 'Anything', 'Feeling lucky'],
+  ['Feedback', 'Say what is missing or wrong, and read what others have said', openBoard, 'Suggestions', 'Improvements', 'Comments', 'Ideas', 'Report a bug', 'Something is wrong', 'Contact', 'Board'],
   ['About Afar', 'What is real here, the keys, and who made it', openAbout, 'What’s real', 'Keyboard shortcuts', 'Privacy', 'Sources', 'Credits', 'Who made this'],
 ];
 if (canFill) HERE.push(['Full screen', 'Without the browser around it', toggleFull, 'Fullscreen']);
@@ -339,7 +341,7 @@ export function openSearch() {
   learnNames().then(again, () => {});
   cometsHere().then(again, () => {});
   smallHere().then(again, () => {});
-  dialog.showModal();
+  openPage(dialog);
   box.value = '';
   found = [];
   show('Any planet, moon, craft or satellite. Any asteroid, by its name or number. Any comet. Any star, nebula or galaxy, and planets of other stars. Any city, or crater on the Moon.');

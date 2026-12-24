@@ -1,0 +1,20 @@
+# The page fills this in through the address: see site/js/board.js. Its test compares the names of the fields.
+name: Improvement
+description: "Something in Afar that could be better, or that doesn't work."
+labels: [improvement]
+body:
+  - type: textarea
+    id: words
+    attributes:
+      label: In your own words
+      description: "What happens, and what did you expect? If it doesn't work, say which browser and device you use."
+    validations:
+      required: false
+  - type: input
+    id: where
+    attributes:
+      label: Where in Afar
+      description: The address of the page it is about, if it is about one.
+      placeholder: https://afar.ezcky.dev/#world/saturn
+    validations:
+      required: false
