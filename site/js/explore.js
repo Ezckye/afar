@@ -4,6 +4,7 @@
 /** The parts of the page, from where you stand to the farthest. The first word of each is that of the button that leads there. */
 export const GROUPS = [
   { key: 'overhead', name: 'Overhead', far: 'Your own sky, and a little above it' },
+  { key: 'you', name: 'You', far: 'Your voice, and the day you were born' },
   { key: 'if', name: 'What if', far: 'The same sky, with something else in it' },
   { key: 'earth', name: 'The Earth', far: 'From space, and down to the ground' },
   { key: 'out', name: 'Out there', far: 'Around the Sun, minutes to hours away at the speed of light' },
@@ -22,6 +23,10 @@ export const THINGS = [
   { key: 'eclipses', group: 'overhead', to: 'eclipse/next', at: /^eclipse/, name: 'Eclipses', line: 'Race along with the Moon’s shadow, or stand under it.', since: '2026-12-23T13:11' },
   { key: 'station', group: 'overhead', to: 'close/25544', at: /^close\/\d/, name: 'The Space Station', line: 'Go in close, and stay for one of its sixteen sunrises a day.', since: '2026-12-23T14:29' },
   { key: 'years', group: 'overhead', to: 'years', at: /^years/, name: 'The sky fills up', line: 'Every satellite, on the day it was launched.', since: '2026-12-23T14:37' },
+
+  { key: 'echo', group: 'you', to: 'echo', at: /^echo(\/(?!voyager).+)?$/, name: 'Call the Moon', line: 'Say something, and hear it come back at the speed of light.', since: '2026-12-24T18:58' },
+  { key: 'wait', group: 'you', to: 'echo/voyager1', at: /^echo\/voyager/, name: 'An echo from Voyager', line: 'Say something now, and hear it again in two days.', since: '2026-12-24T18:57' },
+  { key: 'born', group: 'you', to: 'born', at: /^born/, name: 'Your birthday star', line: 'Its light set out when you were born.', since: '2026-12-23T20:05' },
 
   { key: 'swap', group: 'if', to: 'swap/jupiter', at: /^swap(\/(?!.+\/(rise|sun)$).+)?$/, name: 'Jupiter for a Moon', line: 'Or Saturn, or Mars: over your own city, at this moment.', since: '2026-12-24T17:51' },
   { key: 'comesup', group: 'if', to: 'swap/saturn/rise', at: /^swap\/[^/]+\/rise$/, name: 'Saturn comes up', line: 'First the rings, then the rest of it, over the hills.', since: '2026-12-24T17:50' },
@@ -45,7 +50,6 @@ export const THINGS = [
   { key: 'voyager', group: 'out', to: 'close/voyager1', at: /^close\/[a-z]/, name: 'Voyager, Webb and Parker', line: 'Go and stand next to the craft that went farthest.', since: '2026-12-23T16:04' },
 
   { key: 'stars', group: 'stars', to: 'stars', at: /^stars$|^star\//, name: 'Among the stars', line: 'Fly to any of 26,000, each at its real distance.', since: '2026-12-23T19:31' },
-  { key: 'born', group: 'stars', to: 'born', at: /^born/, name: 'Your birthday star', line: 'Its light set out when you were born.', since: '2026-12-23T20:05' },
   { key: 'planets', group: 'stars', to: 'planets', at: /^planets/, name: 'Planets of other stars', line: 'All that are known, and trips to the strangest of them.', since: '2026-12-23T21:49' },
   { key: 'shapes', group: 'stars', to: 'stars/orion', at: /^stars\//, name: 'Constellations in depth', line: 'Orion only looks like a hunter from here.', since: '2026-12-23T19:31' },
 

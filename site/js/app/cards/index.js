@@ -28,6 +28,7 @@ import { saySmall } from './small.js';
 import { sayHoles } from './holes.js';
 import { sayGalaxies } from './galaxies.js';
 import { saySwap } from './swap.js';
+import { sayEcho } from './echo.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
@@ -165,6 +166,7 @@ const SAY_OF = {
   hole: sayHoles,
   galaxy: sayGalaxies,
   swap: saySwap,
+  echo: sayEcho,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),
@@ -178,8 +180,9 @@ function sayOf(pick) {
 /** In the news, it is a headline, and who has it. On the tour, its own sentence comes first. Later the one of the page takes over, if it has any. */
 function sayFor(pick) {
   if (reading() && !touring()) return newsLine();
-  const { line, first } = tourLine();
-  return [first ? line : sayOf(pick) || line, ''];
+  const { line, first } = tourLine(),
+    said = first ? line : sayOf(pick) || line;
+  return Array.isArray(said) ? said : [said, '']; // some have a smaller one below it
 }
 /** Put the right sentence on the picture. */
 export function speak() {

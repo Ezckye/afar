@@ -38,6 +38,7 @@ import { ON_SMALL, files as smallFiles, pageOf, pressSmall, smallNow } from './s
 import { ON_HOLES, openHolePart, pressHoles } from './holes.js';
 import { ON_GALAXIES, pressGalaxies } from './galaxies.js';
 import { ON_SWAP } from './swap.js';
+import { ON_ECHO } from './echo.js';
 import { ON_LIFTOFFS, portAt } from './liftoffs.js';
 import { ON_RIDE, openPart, pressRide } from './ride.js';
 import { byName, calledBy, findRock, whoIs, whoIsNow } from './rockfiles.js';
@@ -231,6 +232,9 @@ const DO = {
   /** Another world in place of the Moon, and how it is watched: "saturn/rise". Or one after the other: "all". */
   swap: (what = 'jupiter') => choose({ swap: what }),
   swaps: (what, ...more) => ON_SWAP[what](...more),
+  /** Call the Moon, or somebody farther away, with one's own voice. */
+  echo: (key = 'moon') => ON_ECHO.open(key),
+  call: (what, ...more) => ON_ECHO[what](...more),
   /** Rocket launches: the list of them, one by its name in the address, or the page of a spaceport or a rocket. */
   liftoff: (what = 'all') => ON_LIFTOFFS.open(what),
   liftoffs: (what, ...more) => ON_LIFTOFFS[what](...more),

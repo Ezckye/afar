@@ -7,11 +7,13 @@ export const store = {
       return null;
     }
   },
+  /** Returns whether it worked. */
   set(key, value) {
     try {
       localStorage.setItem('afar:' + key, JSON.stringify(value));
+      return true;
     } catch {
-      // A private window. Nothing is lost but the convenience.
+      return false; // A private window. Mostly, nothing is lost but the convenience.
     }
   },
 };

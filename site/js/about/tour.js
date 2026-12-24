@@ -272,6 +272,9 @@ export const SURPRISES = [
   ['hole/the-earth'],
   ['hole/m87/fall'],
   // Another world in place of the Moon. So do these.
+  ['echo'],
+  ['echo/mars'],
+  ['echo/voyager1'],
   ['swap/jupiter'],
   ['swap/saturn'],
   ['swap/earth'],

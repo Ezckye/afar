@@ -2,10 +2,10 @@
 // world after the other. The numbers are in ../swap.js, and scene/worlds.js draws it.
 import { state, scene, changed, narrow, toast, $ } from './state.js';
 import { time, clock, setTime, goLive, MIN, HOUR, DAY } from './time.js';
-import { choose, fly, openCard } from './navigate.js';
+import { choose, fly, openCard, sideView } from './navigate.js';
 import { togglePhone } from './phone.js';
 import { RINGS, STANDINS, fullOver, hidesSun, newMoons, riseOf, seenFrom, sizeOf, standsAt, wideAt } from '../swap.js';
-import { UPS, anglesOf } from '../camera.js';
+import { UPS } from '../camera.js';
 import { earth, lookToward, moon } from '../astro.js';
 import { DEG, RAD, add, clamp, cross, dot, len, lerp, mul, smooth, sub, unit } from '../math.js';
 
@@ -102,13 +102,8 @@ function standOutside({ key }) {
     along = unit(way),
     sun = unit(mul(earth(ms), -1)),
     side = sub(sun, mul(along, dot(sun, along))),
-    from = unit(add(len(side) > 0.08 ? unit(side) : unit(cross(along, UPS.sun)), mul(UPS.sun, 0.28))),
-    { clientHeight: h } = $('#view'),
-    small = narrow(),
-    reach = len(way) / 2 + sizeOf(key) * (key === 'saturn' ? RINGS : 1), // from the middle to the farther edge
-    room = small ? 0.63 : $('#card').getBoundingClientRect().left / h, // how much wider than high it is where nothing covers it
-    onRight = dot(along, cross(UPS.sun, from)) > 0; // the one that is not the Earth stands higher
-  return { mode: 'world', focus: 'half:moon', up: 'sun', fov: 42, dist: (reach * 1.14) / (Math.tan(21 * RAD) * Math.max(0.55, room)), ...anglesOf(UPS.sun, from), k: 0.42, aside: 1, roll: (onRight ? 1 : -1) * (small ? 58 : 14) };
+    from = unit(add(len(side) > 0.08 ? unit(side) : unit(cross(along, UPS.sun)), mul(UPS.sun, 0.28)));
+  return sideView('moon', from, len(way) / 2 + sizeOf(key) * (key === 'saturn' ? RINGS : 1), 0.42); // to the farther edge
 }
 
 // --- What is shown -----------------------------------------------------------------------------------------------------------------------

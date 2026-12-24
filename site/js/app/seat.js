@@ -79,7 +79,7 @@ export const setMoving = on => {
 for (const kind of ['pointermove', 'pointerdown', 'wheel', 'keydown']) addEventListener(kind, () => seated() && wake(), { capture: true, passive: true });
 
 /** Whether something else decides where we look. */
-export const busy = () => state.ride || state.galaxies || state.hole?.view === 'fall' || state.eclipse || state.shower || state.swap || state.pass || state.born?.there || (state.tour && !state.tour.aside);
+export const busy = () => state.ride || state.galaxies || state.hole?.view === 'fall' || state.eclipse || state.shower || state.swap || state.echo || state.pass || state.born?.there || (state.tour && !state.tour.aside);
 /** Let the view go by for `dt` seconds. `there` says for how long we have been here. */
 export function passBy(dt, there) {
   const { camera } = scene;

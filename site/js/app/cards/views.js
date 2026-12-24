@@ -15,6 +15,7 @@ import { showerAhead, shootingStars } from './showers.js';
 import { lately } from './restless.js';
 import { asteroidAhead } from './flybys.js';
 import { rocketAhead } from './liftoffs.js';
+import { echoesAhead } from './echo.js';
 import { news, row, unseen } from '../explore.js';
 import { THINGS } from '../../explore.js';
 
@@ -45,6 +46,7 @@ function comingUp() {
     list = [
       ...(passes ?? []).slice(0, 2).map((p, i) => ({ at: p.start.ms, row: passRow(p, i) })),
       lights?.chance > 1 && { at: darkHours().start, row: ['ground', `${place.lat < 0 ? 'Southern' : 'Northern'} lights`, 'tonight', `${lights.line} ${lights.more}`] },
+      ...echoesAhead(),
       rocketAhead(),
       asteroidAhead(),
       showerAhead(),

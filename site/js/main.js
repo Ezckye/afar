@@ -18,6 +18,7 @@ import { followSmall, smallEnd, turnSmall } from './app/small.js';
 import { followHoles, holeClock, turnHoles } from './app/holes.js';
 import { followGalaxies, galaxyClock, pairPhotos, turnGalaxies } from './app/galaxies.js';
 import { followSwap } from './app/swap.js';
+import { followEcho } from './app/echo.js';
 import { followTour } from './app/tour.js';
 import { followNews, useNews } from './app/news.js';
 import { knowWays, useLiftoffs, watchClock } from './app/liftoffs.js';
@@ -122,6 +123,7 @@ function beat(now) {
   }
   if (followGalaxies(dt, held())) speak();
   if (followSwap(dt, held())) speak();
+  followEcho();
   if (followRide(dt)) {
     speak();
     moveGauges();
@@ -163,7 +165,7 @@ function beat(now) {
   keepFresh(now);
 }
 /** The same on a phone while the card is closed: two worlds, one of them low in the picture, must not lie behind the sentence. */
-const besideWords = () => (state.swap?.how === 'outside' ? 0.25 : 0);
+const besideWords = () => (state.swap?.how === 'outside' ? 0.25 : state.echo ? 0.28 : 0);
 /** Tell the picture how much of it the card hides, so it can slide its subject into the open. */
 function makeRoom(dt) {
   const { cover, calm } = scene,

@@ -7,7 +7,7 @@
 import { clamp } from './math.js';
 
 const FONT = '600 13px "Martian Grotesk", sans-serif', // a little wider than the real thing, which leaves some air
-  BELOW = new Set(['world', 'constellation', 'constellation chosen', 'wind', 'wind small', 'feature', 'region', 'plate', 'ring', 'lump', 'lump on']), // written under their thing, not beside it
+  BELOW = new Set(['world', 'echo', 'constellation', 'constellation chosen', 'wind', 'wind small', 'feature', 'region', 'plate', 'ring', 'lump', 'lump on']), // written under their thing, not beside it
   ABOVE = new Set(['mark', 'storm', 'passing']), // written over it, clear of the line or cloud it belongs to
   SHY = new Set(['star', 'star lit', 'site', 'city', 'sight', 'landing', 'volcano', 'date']); // left out when there is no room
 

@@ -74,25 +74,27 @@ export function signalLayer(studio) {
       draw.drawLines(f, lines.list);
     },
 
-    draw(f, { where, chosen }) {
+    /** `only` leaves out all but one, and what the antennas are doing: somebody is about to call it. */
+    draw(f, { where, chosen, only }) {
       if (!layer.fleet) return;
       const lines = lineBatch(f.px.ratio),
         turn = earthTurn(f.ms),
         home = where('earth', f.ms, f.k),
         stretch = shownRadius(f, 'earth', len(sub(home, f.eye))) / EARTH_R,
         talking = new Map();
-      for (const l of layer.linksAt(f.ms)) {
+      for (const l of only ? [] : layer.linksAt(f.ms)) {
         if (!talking.has(l.craft)) talking.set(l.craft, []);
         talking.get(l.craft).push(l);
       }
       for (const c of layer.fleet.list) {
+        if (only && c.key !== only) continue;
         const real = layer.at(c, f.ms),
           p = real && where(c.key, f.ms, f.k);
         if (!p) continue;
         const at = f.rel(p),
           on = f.screen(at),
           links = talking.get(c),
-          mine = chosen === c.key,
+          mine = chosen === c.key || only === c.key,
           local = c.around === 'earth' || c.at === 'moon',
           crowded = c.at || (c.around === 'earth' && f.dist > 4e7), // its name would sit on top of a planet's
           near = local ? smooth(2e5, 6e5, f.dist) : smooth(2e7, 1e8, f.dist);

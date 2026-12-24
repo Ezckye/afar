@@ -30,6 +30,7 @@ import { leaveSmall, showSmall } from './small.js';
 import { closeHolePart, leaveHoles, showHoles } from './holes.js';
 import { leaveGalaxies, reach as reachOfGalaxies, showGalaxies } from './galaxies.js';
 import { leaveSwap, showSwap } from './swap.js';
+import { leaveEcho, showEcho } from './echo.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
 import { BESIDE, closePart, leaveRide, readRide, showRide } from './ride.js';
 import { store } from './state.js';
@@ -41,6 +42,23 @@ const seconds = s => (scene.calm ? 0 : s);
 export const fly = (view, s = 3, onto) => scene.camera.go(view, { seconds: seconds(s), ms: time.ms, onto });
 const squeeze = () => (state.trueDistances ? 1 : 0.42);
 const sunward = (key, ms) => unit(key === 'sun' ? earth(ms) : mul(planet(key, ms), -1));
+
+/**
+ * Stand so that the Earth and something else are at the two ends of the picture. `from` points to where we stand, across the line between them, and
+ * `reach` is how far it is from its middle to whatever sticks out farthest.
+ */
+export function sideView(key, from, reach, k) {
+  const { clientHeight: h } = $('#view'),
+    small = narrow(),
+    room = small ? 0.63 : $('#card').getBoundingClientRect().left / h, // how much wider than high it is where nothing covers it
+    along = sub(scene.where(key, time.ms, k), earth(time.ms)),
+    right = unit(cross(UPS.sun, from)),
+    x = dot(along, right),
+    lies = Math.atan2(dot(along, cross(from, right)), x) * DEG, // which way it goes on a level picture
+    // The one that is not the Earth stands higher. On a phone, it is always at the top left: the words are below it, and the buttons on the right.
+    wanted = small ? 122 : x > 0 ? 14 : 166;
+  return { mode: 'world', focus: `half:${key}`, up: 'sun', fov: 42, dist: (reach * 1.14) / (Math.tan(21 * RAD) * Math.max(0.55, room)), ...anglesOf(UPS.sun, from), k, aside: 1, roll: ((wanted - lies + 540) % 360) - 180 };
+}
 
 /** Looking down on a place on Earth, with it a little below the middle. */
 const above = place => ({
@@ -185,6 +203,7 @@ const BELONGS = {
   hole: () => ['sky'],
   galaxy: () => ['sky'],
   swap: what => (/\/outside$/.test(what) ? ['overhead'] : ['ground']),
+  echo: key => [key === 'moon' ? 'overhead' : 'out'],
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
   /** The day can be asked for over whatever is on the picture. */
@@ -222,6 +241,7 @@ const ARRIVE = {
   hole: showHoles,
   galaxy: showGalaxies,
   swap: showSwap,
+  echo: showEcho,
   liftoff: showLiftoffs,
   ride: showRide,
   born: showBorn,
@@ -270,10 +290,11 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveHoles(kind);
   leaveGalaxies(kind);
   leaveSwap(kind, value);
+  leaveEcho(kind);
   leaveLiftoffs(kind);
   leaveRide(kind);
   turnTo(kind, value);
-  if (time.borrowed && !state.comets && !(state.swap && kind === 'spot') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
+  if (time.borrowed && !state.comets && !(state.swap && kind === 'spot') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'echo', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
     setView(BELONGS[kind](value)[0]);
@@ -295,7 +316,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'swap', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'swap', 'echo', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -651,6 +672,7 @@ export function setPlace(place, { save = true } = {}) {
   else if (state.pick?.shower) watchShower(state.pick.shower);
   else if (state.comets) showComets(state.comets.what);
   else if (state.swap) showSwap(state.swap.what);
+  else if (state.echo) showEcho(state.echo.key);
   else if (state.small?.view === 'here') showSmall(state.small.what);
   else if (state.view === 'overhead' || state.view === 'ground') fly(HOME[state.view](), 2);
   scene.touch();

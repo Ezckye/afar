@@ -33,6 +33,8 @@ import { onMap, slugOf } from '../galaxies.js';
 import { rocketOf, titleOf } from './cards/liftoffs.js';
 import { titleOf as titleOfSwap } from './cards/swap.js';
 import { KEYS as STANDINS } from './swap.js';
+import { titleOf as titleOfCall } from './cards/echo.js';
+import { CALLED } from '../echo.js';
 import { whenOf } from '../liftoffs.js';
 import { setAside, startTour, surprise } from './tour.js';
 import { THINGS } from '../explore.js';
@@ -108,6 +110,12 @@ const HOLES = {
 const SWAPS = {
   jupiter: ['Swap the Moon', 'Put a planet in its place, over your own city', 'What if', 'Replace the Moon', 'Instead of the Moon', 'In place of the Moon', 'Another moon', 'Planets as the Moon', 'A planet in the sky', 'Without the Moon'],
   all: ['One world after the other', 'From Pluto to Jupiter, each in place of the Moon', 'Planets side by side', 'Size of the planets', 'How big are the planets', 'Planet sizes'],
+};
+
+/** Calling the Moon and others with one's own voice. The rest of them are found as "Call Mars" and so on. */
+const CALLS = {
+  moon: ['Call the Moon', 'Say something, and hear it come back', 'Echo from the Moon', 'Talk to the Moon', 'Speak to the Moon', 'Voice to the Moon', 'Moonbounce', 'Earth–Moon–Earth', 'Microphone', 'Speed of light', 'Light delay', 'Shout into space', 'Hello Moon'],
+  voyager1: ['An echo from Voyager 1', 'Say something now, and hear it again in two days', 'Call Voyager 1', 'Talk to Voyager', 'Two light-days'],
 };
 
 /** The pages about the galaxies around us. Each place there and each galaxy with a name is also found by that. */
@@ -290,6 +298,10 @@ export function search(text) {
       const title = titleOfSwap(key); // only by its start, or "moon" would find all of them
       if (key !== 'moon' && [title, title.replace(/^A /, ''), title.replace('in place', 'instead')].some(way => fold(way).startsWith(typed))) add(3, 1.9, title, known.about?.swap?.WORLDS[key].line ?? 'Over your own city', { swap: key });
     }
+  }
+  if (typed.length > 2) {
+    for (const [who, [name, more, ...ways]] of Object.entries(CALLS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { echo: who });
+    for (const who of CALLED) if (!CALLS[who] && fold(titleOfCall(who)).startsWith(typed)) add(3, 1.9, titleOfCall(who), 'With your own voice', { echo: who });
   }
   if (typed.length > 1) for (const h of known.about?.holes.HOLES ?? []) add(Math.max(...[h.name, ...h.also].map(way => fit(way, typed))), 2.7, h.kind === 'if' ? h.name.replace('one', 'a black hole') : h.name, h.kind === 'if' ? h.line : `Black hole. ${h.line}`, { hole: h.key });
   if (typed.length > 2) {

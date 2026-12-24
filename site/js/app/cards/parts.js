@@ -15,8 +15,8 @@ export const story = (...texts) =>
     .map(t => `<p>${esc(t)}</p>`)
     .join('');
 export const link = (text, what) => `<button class="link" data-do="${what}">${text}</button>`;
-export const button = (text, what, second = false) =>
-  `<button class="act${second ? ' second' : ''}" data-do="${what}">${text}</button>`;
+export const button = (text, what, second = false, more = '') =>
+  `<button class="act${second ? ' second' : ''}" data-do="${what}"${more}>${text}</button>`;
 export const back = (text = 'Back') => `<button class="back" data-do="back">${text}</button>`;
 /** The same on the first page of a feature: to the page with all of them. */
 export const toExplore = '<button class="back" data-do="explore">Explore</button>';

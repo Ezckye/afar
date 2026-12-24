@@ -6,6 +6,7 @@ import { MOONS, moonsOf, monthOf, reachOf } from '../../moons.js';
 import { shadowOver } from '../../shadow.js';
 import { SHAPED } from '../../small.js';
 import { onMap } from '../../galaxies.js';
+import { isEcho } from '../echo.js';
 import { RAD, sub, len, unit, dot, clamp, mix, toSky } from '../../math.js';
 import { SITES, dishSize } from '../../dsn.js';
 import { photoPage } from '../../photos.js';
@@ -93,7 +94,7 @@ export function craft({ craft: key }) {
       ? `<h3>Say hello</h3>${soft('Write a few words and watch them travel. You get a link to share.')}
         <form class="field" data-hello><input maxlength="48" placeholder="Hello from ${esc(state.place?.name ?? 'Earth')}" aria-label="Your message"></form>
         ${button('Send it', 'send')}<p class="soft" style="margin-top:9px">This is a simulation. Only NASA can really transmit to ${esc(c.name)}.</p>`
-      : `<h3>Say hello</h3><p>Send a message at the speed of light. It would arrive ${stop(clock.soon(ms + reply * 1000, ms))}</p>${button('Write one', `write:${key}`)}`;
+      : `<h3>Say hello</h3><p>Send a message at the speed of light. It would arrive ${stop(clock.soon(ms + reply * 1000, ms))}</p>${button('Write one', `write:${key}`)}${isEcho(key) ? button('Say it instead', `echo:${key}`, true) : ''}`;
   return [
     c.name,
     `${back()}<h2>${esc(c.name)}</h2>${story(known.about?.craft.STORY[key] ?? c.what)}${close ? button('Fly up to it', `beside:${close}`) : ''}${signal}
@@ -249,7 +250,7 @@ export function world({ world: key }) {
     ])}
     ${here.length ? `<h3>There now</h3>${rows(here.map(c => [`craft:${c.key}`, esc(c.name), scene.signals.linksAt(ms).some(l => l.craft === c) ? 'Talking' : '', esc(c.what)]))}` : ''}
     ${moonList(key)}
-    ${shapeOf(key) ? button('See its real shape', `small:${key}`) : ''}${MOONS[key] ? button(`Go to ${the(MOONS[key].of)}`, `world:${MOONS[key].of}`, !!shapeOf(key)) : ''}${key !== 'earth' && key !== 'sun' ? button('Find it in the sky', `insky:${key}`, !!MOONS[key]) : ''}
+    ${shapeOf(key) ? button('See its real shape', `small:${key}`) : ''}${MOONS[key] ? button(`Go to ${the(MOONS[key].of)}`, `world:${MOONS[key].of}`, !!shapeOf(key)) : ''}${key !== 'earth' && key !== 'sun' ? button('Find it in the sky', `insky:${key}`, !!MOONS[key]) : ''}${isEcho(key) ? button('Call it', `echo:${key}`, true) : ''}
     ${sights(key)}
     ${SHARP.includes(key) ? soft('Zoom all the way in for NASA’s sharpest maps. Down there, drag with the right button or with two fingers to turn, or to look up at the horizon.') : ''}`,
   ];
@@ -465,6 +466,7 @@ export { beside } from './beside.js';
 export { yearsCard as years } from './years.js';
 export { shower } from './showers.js';
 export { swap } from './swap.js';
+export { echo } from './echo.js';
 export { now } from './restless.js';
 export { quake, plate } from './quakes.js';
 export { cyclone } from './cyclones.js';
