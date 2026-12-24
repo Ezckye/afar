@@ -6,7 +6,7 @@ import {
   BANDS, GRAINS, PULL, along, awake, brightness, closestDay, coast, codeOf, daysWithin, dustOf, pathFor, pathOf, readComets, stateOf, throughDust, turnOf, windAt,
 } from '../site/js/comets.js';
 import { fromJulian, readRows } from '../tools/horizons.mjs';
-import { gather, readBright, readList } from '../tools/sources/comets.mjs';
+import { gather, readBright, readLines, readList } from '../tools/sources/comets.mjs';
 import { AU, DAY, ECLIPTIC_UP } from '../site/js/astro.js';
 import { DEG, RAD, angle, cross, dot, len, mul, sub, unit } from '../site/js/math.js';
 
@@ -133,6 +133,29 @@ test('two lists become one', () => {
   assert.equal(of('C/1995').length, 7); // nothing is known of how bright it is
   assert.equal(of('C/2007')[10], of('C/2007')[6]); // gone on its closest day
   assert.equal(new Date(of('3D')[10] * DAY).toISOString().slice(0, 10), '1852-09-26'); // lost, and last seen then
+});
+
+test('the list of the Minor Planet Center also comes as lines of text', () => {
+  const list = readLines(
+    [
+      '    CJ95O010  1997 03 29.6884  0.911359  0.994936  130.5984  283.3688   88.9864  20200707  -2.0  4.0  C/1995 O1 (Hale-Bopp)                                    MPC106342',
+      '0001P         1986 01 20.4321  0.604387  0.966180  111.2268   58.2875  162.3035  20200707   4.0  6.0  1P/Halley                                                 98, 1083',
+      '',
+    ].join('\n'),
+  );
+  assert.deepEqual(list.get('1995 O1'), { name: 'C/1995 O1 (Hale-Bopp)', q: 0.911359, e: 0.994936, i: 88.9864, w: 130.5984, node: 283.3688, tp: Date.UTC(1997, 2, 29) + 0.6884 * DAY, m: -2, n: 4 });
+  assert.equal(list.get('1P').m, 4);
+  // What it doesn't have, JPL may know: this one counts how fast they wake up in another way.
+  const jpl = readList({
+      fields: ['full_name', 'epoch', 'q', 'e', 'i', 'w', 'om', 'tp', 'first_obs', 'last_obs', 'M1', 'K1'],
+      data: [
+        ['C/1995 O1 (Hale-Bopp)', '2454724.5', '.91741434', '.99496070', '89.2170899', '130.6620205', '282.9487539', '2450538.4378483', '1993-04-27', '2022-07-09', '4.8', '4'],
+        ['C/1898 F1 (Perrine)', '2414363.5', '1.095264', '0.980505', '72.5298', '47.3029', '263.9366', '2414366.5', '1898-03-20', null, '6.3', '10'],
+        ['C/2021 T1 (Lemmon)', '2459500.5', '3.05', '1', '140.3', '226', '167', '2459533.5', '2021-10-03', null, '13', null],
+      ],
+    }),
+    rows = gather(jpl, list).comets.map(row => [row[0].split(' (')[0], ...row.slice(7, 9)]);
+  assert.deepEqual(rows, [['C/1898 F1', 6.3, 4], ['1P/Halley', 4, 6], ['C/1995 O1', -2, 4], ['C/2021 T1', 13, 4]]);
 });
 
 test('the list that the page gets', () => {

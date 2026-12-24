@@ -1,12 +1,16 @@
-// Every comet whose path is known. The list and the paths are from JPL. How bright they are, and the latest paths of those that come back, are
-// from the Minor Planet Center. Those with a story of their own also get the exact paths of their great visits, from JPL's Horizons service.
+// Every comet whose path is known. The list and the paths are from JPL. How bright the ones of these years are, and the latest paths of those that
+// come back, are from the Minor Planet Center. Those with a story also get the exact paths of their great visits, from JPL's Horizons service.
 import { get, lastCopy, save } from '../lib.mjs';
 import { fromJulian, pathAt } from '../horizons.mjs';
 import { DAY } from '../../site/js/astro.js';
 import { codeOf } from '../../site/js/comets.js';
 
-const LIST = 'https://ssd-api.jpl.nasa.gov/sbdb_query.api?fields=full_name,epoch,q,e,i,w,om,tp,first_obs,last_obs&full-prec=1&sb-kind=c',
-  BRIGHT = 'https://www.minorplanetcenter.net/Extended_Files/cometels.json.gz';
+const LIST = 'https://ssd-api.jpl.nasa.gov/sbdb_query.api?fields=full_name,epoch,q,e,i,w,om,tp,first_obs,last_obs,M1,K1&full-prec=1&sb-kind=c',
+  /** The same list twice. While one of the files is being made again, it can be empty. */
+  BRIGHT = [
+    ['https://www.minorplanetcenter.net/Extended_Files/cometels.json.gz', { as: 'json', maxAge: 20, tries: 2 }, readBright],
+    ['https://www.minorplanetcenter.net/iau/MPCORB/CometEls.txt', { maxAge: 20 }, readLines],
+  ];
 
 /**
  * Comets with a story, by the name they have in the address of their page. `at` are the visits that we show, as days on which they were about
@@ -23,16 +27,16 @@ const GREAT = {
   'tsuchinshan-atlas': { des: 'C/2023 A3', at: ['2024-09-27'], m: 5.3, n: 3.2, look: { dust: 1, gas: 0.5, span: 80 } },
   west: { des: ['C/1975 V1-A', 'C/1975 V1'], at: ['1976-02-25'], m: 4.6, n: 3.6, look: { dust: 1.2, gas: 0.6, span: 40, rays: 0.7 } },
   'ikeya-seki': { des: ['C/1965 S1-A', 'C/1965 S1'], at: ['1965-10-21'], m: 5, n: 3, look: { dust: 1, gas: 0.3, span: 40, rays: 0.5 } },
-  lovejoy: { des: 'C/2011 W3', at: ['2011-12-16'], m: 7, n: 2, look: { dust: 1, gas: 0.2, span: 20 }, gone: '2012-03-01' },
-  ison: { des: 'C/2012 S1', at: ['2013-11-28'], m: 7, n: 2.7, look: { dust: 0.6, gas: 0.8, span: 40 }, gone: '2013-12-01' },
+  lovejoy: { des: 'C/2011 W3', at: ['2011-12-16'], m: 7, n: 2, look: { dust: 1, gas: 0.2, span: 20 }, gone: '2011-12-20' },
+  ison: { des: 'C/2012 S1', at: ['2013-11-28'], m: 7, n: 2.7, look: { dust: 0.6, gas: 0.8, span: 40 }, gone: '2013-11-28T18:00Z' },
   donati: { des: 'C/1858 L1', at: ['1858-09-30'], m: 3.9, n: 4, look: { dust: 1, gas: 0.6, span: 60 } },
   arend: { des: 'C/1956 R1', at: ['1957-04-08'], m: 4.4, n: 4, look: { dust: 1, gas: 0.6, span: 90 } },
   bennett: { des: 'C/1969 Y1', at: ['1970-03-20'], m: 3.6, n: 4, look: { dust: 1, gas: 0.6, span: 60 } },
   kohoutek: { des: 'C/1973 E1', at: ['1973-12-28'], m: 5.7, n: 3.6, look: { dust: 0.7, gas: 0.6, span: 60 } },
-  'atlas-2025': { des: 'C/2024 G3', at: ['2025-01-13'], m: 4.9, n: 3.4, look: { dust: 1.2, gas: 0.2, span: 25, rays: 0.7 }, gone: '2025-03-01' },
+  'atlas-2025': { des: 'C/2024 G3', at: ['2025-01-13'], m: 4.9, n: 3.4, look: { dust: 1.2, gas: 0.2, span: 25, rays: 0.7 }, gone: '2025-01-18' },
   lemmon: { des: 'C/2025 A6', at: ['2025-11-08'], m: 6.8, n: 4, look: { dust: 0.5, gas: 1.2, span: 60 } },
   'panstarrs-2026': { des: 'C/2025 R3', at: ['2026-04-19'], m: 6.5, n: 4, look: { dust: 0.6, gas: 1.1, span: 50 } },
-  maps: { des: 'C/2026 A1', at: ['2026-04-04'], m: 11, n: 3, look: { dust: 0.8, gas: 0.1, span: 20 }, gone: '2026-04-05' },
+  maps: { des: 'C/2026 A1', at: ['2026-04-04'], m: 11, n: 3, look: { dust: 0.8, gas: 0.1, span: 20 }, gone: '2026-04-04T10:00Z' },
   'great-1577': { des: 'C/1577 V1', at: ['1577-11-06'], m: 1.4, n: 3.2, look: { dust: 1.1, gas: 0.5, span: 50, rays: 0.4 } },
   'great-1680': { des: 'C/1680 V1', at: ['1680-12-18'], m: 5.2, n: 3, look: { dust: 1.2, gas: 0.4, span: 40 } },
   'great-1744': { des: 'C/1743 X1', at: ['1744-03-01'], m: 0.6, n: 4, look: { dust: 1.3, gas: 0.3, span: 40, rays: 1 } },
@@ -72,7 +76,8 @@ const day = ms => Math.round((ms / DAY) * 1e4) / 1e4,
   number = (x, digits) => +(+x).toPrecision(digits),
   /** A path in the order that the page reads: how close in au, the shape, three angles, and the day when it is closest to the Sun, since 1970. */
   path = ({ q, e, i, w, node, tp }) => [number(q, 7), +(+e).toFixed(7), +(+i).toFixed(4), +(+w).toFixed(4), +(+node).toFixed(4), day(tp)],
-  dayOf = text => (text ? Math.round(Date.parse(text.replace(/\?\?/g, '01')) / DAY) : null);
+  /** Days are kept as numbers, with a fraction if the text has a time. */
+  dayOf = text => (text ? day(Date.parse(text.replace(/\?\?/g, '01'))) : null);
 
 /** An A in front means that it was taken for a comet, and is a rock. The first visitor from another star is worth an exception. */
 const isRock = (name, code) => /^A\//.test(name) && !/I$/.test(code);
@@ -95,6 +100,8 @@ export function readList({ fields, data }) {
       tp: fromJulian(+r.tp),
       first: r.first_obs ?? null,
       last: r.last_obs ?? null,
+      m: r.M1 == null ? null : +r.M1,
+      n: r.K1 ? +(r.K1 / 2.5).toFixed(2) : null, // JPL counts this in another way
     };
     if (!piece) out.set(code, c);
     else if (!pieces.has(code)) pieces.set(code, c);
@@ -123,6 +130,40 @@ export function readBright(list) {
   }
   return out;
 }
+/** The same from lines of text, where each number has its place. See https://docs.minorplanetcenter.net/mpc-ops-docs/orbits/comet-orbit-format/ */
+export function readLines(text) {
+  const number = (line, from, to) => (line.slice(from - 1, to).trim() ? +line.slice(from - 1, to) : null);
+  return readBright(
+    text
+      .split('\n')
+      .filter(line => line.length > 102)
+      .map(line => ({
+        Year_of_perihelion: number(line, 15, 18),
+        Month_of_perihelion: number(line, 20, 21),
+        Day_of_perihelion: number(line, 23, 29),
+        Perihelion_dist: number(line, 31, 39),
+        e: number(line, 42, 49),
+        Peri: number(line, 52, 59),
+        Node: number(line, 62, 69),
+        i: number(line, 72, 79),
+        H: number(line, 92, 95),
+        G: number(line, 97, 100),
+        Designation_and_name: line.slice(102, 158).trim(),
+      })),
+  );
+}
+async function brightHere() {
+  for (const [url, options, read] of BRIGHT) {
+    try {
+      const out = read(await get(url, options));
+      if (out.size >= 500) return out;
+      throw new Error(`only ${out.size} comets from ${url}`);
+    } catch (e) {
+      console.warn(`  ${e.message}`);
+    }
+  }
+  return new Map(); // JPL has something for most of them too
+}
 
 /**
  * One line for each: name, path (six numbers), how bright and how fast it wakes up, the year since when it is known if its name doesn't say so,
@@ -141,7 +182,8 @@ export function gather(list, bright, great = {}) {
       melts = year > 1978 && p.q < 0.06,
       gone = FELL[code] ? dayOf(FELL[code]) : lost ? dayOf(a?.last ?? null) : melts ? day(p.tp) : null,
       since = /^\d/.test(name) && a?.first ? +a.first.slice(0, 4) : null,
-      row = [name, ...path(p), b?.m ?? null, b?.n ?? null, since, gone];
+      { m = null, n = null } = [b, a].find(x => x && x.m !== null && x.m !== undefined) ?? {},
+      row = [name, ...path(p), m, m === null ? null : (n ?? 4), since, gone];
     while (row.length > 7 && row.at(-1) === null) row.pop();
     rows.push(row);
   }
@@ -190,10 +232,11 @@ async function visits() {
 }
 
 export async function comets(now = Date.now()) {
-  const list = readList(await get(LIST, { as: 'json', maxAge: 20 })),
-    bright = readBright(await get(BRIGHT, { as: 'json', maxAge: 20 }));
-  if (list.size < 3000 || bright.size < 500) throw new Error(`only ${list.size} comets, ${bright.size} with their brightness`);
-  const out = { from: 'JPL and the Minor Planet Center', at: new Date(now).toISOString(), ...gather(list, bright, await visits()) };
+  const list = readList(await get(LIST, { as: 'json', maxAge: 20 }));
+  if (list.size < 3000) throw new Error(`only ${list.size} comets`);
+  const out = { from: 'JPL and the Minor Planet Center', at: new Date(now).toISOString(), ...gather(list, await brightHere(), await visits()) },
+    bright = out.comets.filter(c => (c[7] ?? null) !== null).length;
+  if (bright < 1000) throw new Error(`only ${bright} comets with their brightness`);
   await save('comets.json', out);
-  return { comets: out.comets.length, bright: bright.size, great: Object.keys(out.great).length };
+  return { comets: out.comets.length, bright, great: Object.keys(out.great).length };
 }
