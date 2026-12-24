@@ -33,6 +33,8 @@ import { onMap, slugOf } from '../galaxies.js';
 import { rocketOf, titleOf } from './cards/liftoffs.js';
 import { titleOf as titleOfSwap } from './cards/swap.js';
 import { KEYS as STANDINS } from './swap.js';
+import { titleOf as titleOfStar } from './cards/suns.js';
+import { KEYS as STARS_HERE } from '../suns.js';
 import { titleOf as titleOfCall } from './cards/echo.js';
 import { CALLED } from '../echo.js';
 import { whenOf } from '../liftoffs.js';
@@ -110,6 +112,16 @@ const HOLES = {
 const SWAPS = {
   jupiter: ['Swap the Moon', 'Put a planet in its place, over your own city', 'What if', 'Replace the Moon', 'Instead of the Moon', 'In place of the Moon', 'Another moon', 'Planets as the Moon', 'A planet in the sky', 'Without the Moon'],
   all: ['One world after the other', 'From Pluto to Jupiter, each in place of the Moon', 'Planets side by side', 'Size of the planets', 'How big are the planets', 'Planet sizes'],
+};
+
+/** Another star in place of the Sun. So is each of these. */
+const DAYLIGHTS = {
+  arcturus: ['Swap the Sun', 'Put another star in its place, over your own city', 'What if', 'Replace the Sun', 'Instead of the Sun', 'In place of the Sun', 'Another sun', 'Another star', 'A different sun', 'A star in the sky', 'A giant star in the sky'],
+  all: ['One star after the other', 'From a black hole to the Sun of the far future', 'Stars side by side', 'Size of the stars', 'How big are the stars', 'Star sizes', 'Colors of the sky', 'Why is the sky blue'],
+  hole: ['Noon without the Sun', 'A black hole as heavy as the Sun in its place', 'Stars at noon', 'Stars by day', 'Without the Sun', 'No Sun', 'If the Sun went out', 'The Sun as a black hole'],
+  'alpha/night': ['A night with a second sun', 'Under Alpha Centauri, with Toliman in the sky', 'Two suns', 'Second sun', 'Double star', 'Toliman'],
+  'rigel/night': ['A night as light as day', 'What a bright Moon would do under Rigel', 'Moonlight as bright as day'],
+  'trappist/warm': ['Daylight under TRAPPIST-1', 'From as close as it takes to be warm', 'Sky of TRAPPIST-1', 'Color of the sky on another planet', 'Alien sky', 'Skies of other planets'],
 };
 
 /** Calling the Moon and others with one's own voice. The rest of them are found as "Call Mars" and so on. */
@@ -308,6 +320,13 @@ export function search(text) {
     }
   }
   if (typed.length > 2) {
+    for (const [what, [name, more, ...ways]] of Object.entries(DAYLIGHTS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { suns: what });
+    for (const key of STARS_HERE) {
+      const title = titleOfStar(key); // only by its start, or "sun" would find all of them
+      if (key !== 'sun' && [title, title.replace(/^(A|The) /, '')].some(way => fold(way).startsWith(typed))) add(3, 1.9, title, known.about?.suns?.STARS[key].line ?? 'Over your own city', { suns: key });
+    }
+  }
+  if (typed.length > 2) {
     for (const [who, [name, more, ...ways]] of Object.entries(CALLS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { echo: who });
     for (const who of CALLED) if (!CALLS[who] && fold(titleOfCall(who)).startsWith(typed)) add(3, 1.9, titleOfCall(who), 'With your own voice', { echo: who });
   }
@@ -384,7 +403,7 @@ export function search(text) {
     for (const p of (state.data.photos?.photos ?? []).filter(p => p.dir && fit(p.title, typed)).slice(0, 12))
       add(fit(p.title, typed), -0.5, p.title, p.tel === 'w' ? 'Webb photo' : 'Hubble photo', { photo: p });
   // Whatever is in Explore can be found by the name that it has there.
-  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to)) add(fit(name, typed), 2.6, name, line, { to });
+  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to)) add(fit(name, typed), 2.6, name, line, { to });
   // Headlines that have all of these words in them, the newest first, after everything that goes by that name.
   if (typed.length > 3) {
     const words = typed.split(' ').filter(Boolean),

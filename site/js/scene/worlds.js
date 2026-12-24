@@ -369,7 +369,8 @@ export function worldLayer(studio) {
       inSky.length = 0;
       const points = [],
         { instead } = layer,
-        all = WORLDS.filter(key => key !== 'earth' && (key !== instead?.key || key === 'moon')).map(key => ({ ...seen(f, key, observer), fade: 1 })); // what stands in for the Moon is gone from its own place
+        { star } = f, // stands in for the Sun, and is not drawn here
+        all = WORLDS.filter(key => key !== 'earth' && (key !== instead?.key || key === 'moon') && !(star && (key === 'sun' || (key !== 'moon' && !star.planets)))).map(key => ({ ...seen(f, key, observer), fade: 1 })); // what stands in for the Moon is gone from its own place
       // Zoom in on a planet, and its moons come into view.
       for (const home of [...all])
         for (const key of FAMILY[home.key]) {
@@ -383,20 +384,20 @@ export function worldLayer(studio) {
           nameInstead(f, w, drawInstead(f, w), observer, also);
           continue;
         }
-        if (f.hidden(at, true) && !(key === 'sun' && instead)) continue;
-        if (key === 'moon' && f.daystar && angle(at, f.daystar.toSun) < 0.05) continue; // a new Moon is lost in sunlight, or in front of the Sun
+        if (f.hidden(at, true) && !(key === 'sun' && instead) && !(key === 'moon' && star)) continue;
+        if (key === 'moon' && f.daystar && !(star?.half > 0.02) && angle(at, f.daystar.toSun) < 0.05) continue; // a new Moon is lost in sunlight, or in front of the Sun
         const real = f.pixels(radiusOf(key), d),
           spot = f.screen(at),
           big = key === 'sun' || key === 'moon',
-          mag = big ? 0 : brightness(key, f.ms);
+          mag = big ? 0 : Math.max(brightness(key, f.ms) - (star ? 2.5 * Math.log10(star.light) : 0), -6);
         if (!spot && real < 200) continue;
-        const size = big && !instead ? largeEnough(f, real) : real,
+        const size = big && !instead && !star ? largeEnough(f, real) : real,
           round = big || real > (home ? 0.9 : 4),
           apart = home ? angle(at, home.at) : 1,
           behind = home && d > home.d && apart < radiusOf(home.key) / home.d;
         if (round) {
           const radius = f.radiusFor(size, 1),
-            ball = { at, radius, sun, fade: f.sky * f.exposure * fade };
+            ball = { at, radius, sun, fade: f.sky * f.exposure * fade * (star?.moonlight ?? 1) };
           if (key === 'sun' && f.daystar) {
             drawDaystar(f, ball);
             ball.fade *= 1 - f.ground;

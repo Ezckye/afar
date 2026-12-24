@@ -28,6 +28,7 @@ import { saySmall } from './small.js';
 import { sayHoles } from './holes.js';
 import { sayGalaxies } from './galaxies.js';
 import { saySwap } from './swap.js';
+import { saySuns } from './suns.js';
 import { sayEcho } from './echo.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
@@ -166,6 +167,7 @@ const SAY_OF = {
   hole: sayHoles,
   galaxy: sayGalaxies,
   swap: saySwap,
+  suns: saySuns,
   echo: sayEcho,
   liftoff: sayLiftoffs,
   ride: sayRide,

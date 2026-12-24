@@ -38,6 +38,7 @@ import { ON_SMALL, files as smallFiles, pageOf, pressSmall, smallNow } from './s
 import { ON_HOLES, openHolePart, pressHoles } from './holes.js';
 import { ON_GALAXIES, pressGalaxies } from './galaxies.js';
 import { ON_SWAP } from './swap.js';
+import { ON_SUNS } from './suns.js';
 import { ON_ECHO } from './echo.js';
 import { ON_LIFTOFFS, portAt } from './liftoffs.js';
 import { ON_RIDE, openPart, pressRide } from './ride.js';
@@ -110,6 +111,7 @@ const DO = {
     if (state.comets) return cometsNow();
     if (state.small) return smallNow();
     if (state.swap) return ON_SWAP.now();
+    if (state.suns) return ON_SUNS.now();
     if (state.pick?.born === 'way') return ON_BORN.way('now');
     if (state.view === 'stars') return setYears(0);
     if (state.shower || state.born?.there) return lookUp();
@@ -233,6 +235,9 @@ const DO = {
   /** Another world in place of the Moon, and how it is watched: "saturn/rise". Or one after the other: "all". */
   swap: (what = 'jupiter') => choose({ swap: what }),
   swaps: (what, ...more) => ON_SWAP[what](...more),
+  /** And in place of the Sun, by its address, and what the buttons there do. */
+  suns: (what = 'arcturus') => choose({ suns: what }),
+  sunlit: (what, ...more) => ON_SUNS[what](...more),
   /** Call the Moon, or somebody farther away, with one's own voice. */
   echo: (key = 'moon') => ON_ECHO.open(key),
   call: (what, ...more) => ON_ECHO[what](...more),

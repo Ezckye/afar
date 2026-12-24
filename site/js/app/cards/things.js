@@ -466,6 +466,7 @@ export { beside } from './beside.js';
 export { yearsCard as years } from './years.js';
 export { shower } from './showers.js';
 export { swap } from './swap.js';
+export { suns } from './suns.js';
 export { echo } from './echo.js';
 export { now } from './restless.js';
 export { quake, plate } from './quakes.js';

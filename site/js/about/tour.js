@@ -271,6 +271,17 @@ export const SURPRISES = [
   ['hole/ton-618'],
   ['hole/the-earth'],
   ['hole/m87/fall'],
+  // Another star in place of the Sun
+  ['daylight/arcturus'],
+  ['daylight/rigel'],
+  ['daylight/rigel/night'],
+  ['daylight/sirius'],
+  ['daylight/hole'],
+  ['daylight/betelgeuse'],
+  ['daylight/alpha/night'],
+  ['daylight/proxima/warm'],
+  ['daylight/old/rise'],
+  ['daylight/aldebaran/rise'],
   // Another world in place of the Moon. So do these.
   ['echo'],
   ['echo/mars'],

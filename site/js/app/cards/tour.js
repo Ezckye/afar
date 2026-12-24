@@ -6,6 +6,7 @@ import { soft, story, button, rows } from './parts.js';
 import { morph } from './morph.js';
 import { liftoffSoonBar } from './liftoffs.js';
 import { swapBar } from './swap.js';
+import { sunsBar } from './suns.js';
 import { echoBar, echoSoonBar } from './echo.js';
 import { asideBar, newsBar } from './news.js';
 import { playGone } from '../news.js';
@@ -62,6 +63,7 @@ function bar() {
   if (tour) return ['aside', `${button('Back to the tour', 'tour:back')}${button('End it', 'tour:end', true)}`];
   if (surprise && !state.echo) return ['surprise', `${button('Surprise me again', 'surprise')}${button('Enough', 'tour:end', true)}`];
   if (state.swap && pick?.swap) return swapBar();
+  if (state.suns && pick?.suns) return sunsBar();
   if (state.echo) return echoBar();
   if (view === 'overhead' && !pick) return ['invite', liftoffSoonBar() || echoSoonBar() || `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
   return [];

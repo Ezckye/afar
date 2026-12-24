@@ -55,6 +55,7 @@ const TEXTS = {
   holes: () => import('../about/holes.js'),
   galaxies: () => import('../about/galaxies.js'),
   swap: () => import('../about/swap.js'),
+  suns: () => import('../about/suns.js'),
   echo: () => import('../about/echo.js'),
   wake: () => import('../about/wake.js'),
   tour: () => import('../about/tour.js'),

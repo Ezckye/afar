@@ -30,6 +30,7 @@ import { leaveSmall, showSmall } from './small.js';
 import { closeHolePart, leaveHoles, showHoles } from './holes.js';
 import { leaveGalaxies, reach as reachOfGalaxies, showGalaxies } from './galaxies.js';
 import { leaveSwap, showSwap } from './swap.js';
+import { leaveSuns, showSuns } from './suns.js';
 import { leaveEcho, showEcho } from './echo.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
 import { BESIDE, closePart, leaveRide, readRide, showRide } from './ride.js';
@@ -203,6 +204,7 @@ const BELONGS = {
   hole: () => ['sky'],
   galaxy: () => ['sky'],
   swap: what => (/\/outside$/.test(what) ? ['overhead'] : ['ground']),
+  suns: () => ['ground'],
   echo: key => [key === 'moon' ? 'overhead' : 'out'],
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
@@ -241,6 +243,7 @@ const ARRIVE = {
   hole: showHoles,
   galaxy: showGalaxies,
   swap: showSwap,
+  suns: showSuns,
   echo: showEcho,
   liftoff: showLiftoffs,
   ride: showRide,
@@ -290,11 +293,12 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveHoles(kind);
   leaveGalaxies(kind);
   leaveSwap(kind, value);
+  leaveSuns(kind);
   leaveEcho(kind);
   leaveLiftoffs(kind);
   leaveRide(kind);
   turnTo(kind, value);
-  if (time.borrowed && !state.comets && !(state.swap && kind === 'spot') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'echo', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
+  if (time.borrowed && !state.comets && !((state.swap || state.suns) && kind === 'spot') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
     setView(BELONGS[kind](value)[0]);
@@ -316,7 +320,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'swap', 'echo', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'swap', 'suns', 'echo', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -353,7 +357,8 @@ export function back() {
   if (was?.hole && closeHolePart()) return;
   if (was?.hole && was.hole !== 'all') return choose({ hole: was.hole.includes('/') ? was.hole.split('/')[0] : 'all' });
   if (was?.galaxy && was.galaxy !== 'all') return choose({ galaxy: state.galaxies?.via ?? 'all' });
-  if (was?.shower || (was?.swap && state.swap.how !== 'outside')) return lookUp();
+  if (was?.shower || was?.suns || (was?.swap && state.swap.how !== 'outside')) return lookUp();
+  if (state.suns) return choose({ suns: state.suns.what }); // from a star that was up with it
   if (state.swap) return choose({ swap: state.swap.key }); // from outside, or from a star that was up with it
   if (state.shake) return choose({ quake: was.quake });
   if (state.days && !was.cyclone.great) return choose({ cyclone: was.cyclone });
@@ -672,6 +677,7 @@ export function setPlace(place, { save = true } = {}) {
   else if (state.pick?.shower) watchShower(state.pick.shower);
   else if (state.comets) showComets(state.comets.what);
   else if (state.swap) showSwap(state.swap.what);
+  else if (state.suns) showSuns(state.suns.what);
   else if (state.echo) showEcho(state.echo.key);
   else if (state.small?.view === 'here') showSmall(state.small.what);
   else if (state.view === 'overhead' || state.view === 'ground') fly(HOME[state.view](), 2);
@@ -689,7 +695,7 @@ export function limits() {
   const climbing = scene.ascent.reach(view.focus);
   if (climbing) return { fov: [0.004, 85], dist: climbing, haste: 1.3 };
   const r = scene.sizeOf(view.focus) || 2e4,
-    fov = view.mode === 'ground' ? [state.ride ? 0.15 : state.eclipse || state.swap ? 1.3 : 9, 100] : [0.004, 85];
+    fov = view.mode === 'ground' ? [state.ride ? 0.15 : state.eclipse || state.swap || state.suns ? 1.3 : 9, 100] : [0.004, 85];
   if (view.focus === 'earth' && state.view === 'overhead') return { fov, dist: [r * closest('earth'), 1.4e6] };
   if (state.rocks) return { fov, dist: [3e7, 3e11] }; // as far as the farthest of them go
   if (state.flybys) return { fov, dist: [r * closest('earth'), 4e7] };

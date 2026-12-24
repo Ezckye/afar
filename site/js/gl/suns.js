@@ -4,7 +4,7 @@ import { BALL, BALL_V, ballSetUp } from './ball.js';
 import { NOISE_MAP } from './shared.js';
 
 const SURFACE = `${BALL}${NOISE_MAP}
-uniform vec3 uHue, uLimb, uLaw; uniform float uTime, uCells, uRough, uSpots, uBands, uPower, uHalo, uWild, uSoft, uFlames;
+uniform vec3 uHue, uLimb, uLaw; uniform vec4 uUpward; uniform float uTime, uCells, uRough, uSpots, uBands, uPower, uHalo, uWild, uSoft, uFlames;
 vec3 three(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 /** Cells that crowd each other: how deep inside one we are, from 0 in the lanes between them to 1. */
 float crowd(vec3 p, float t) {
@@ -31,7 +31,7 @@ void main() {
   float ragged = uWild > 0. ? mix(1., .5 + noise(vec3(way * 2.2, t)) * (.5 + noise(vec3(way * 7., 40. + t))), uWild) : 1.;
   vec3 halo = uHue * uHalo * (exp(-off * 17.) * mix(.30, .10, uSoft) + exp(-off * 5.) * .07 * ragged + exp(-off * 1.7) * .007) * smoothstep(5., 2., off);
   if (edge > 0.) {
-    vec3 b = transpose(uTurn) * ball; float seen = clamp(dot(upward(), toEye), .001, 1.), heat = 1. - uFlat * 1.1 * (1. - b.z * b.z), wide = length(fwidth(b)) * .7; // a fast spin throws the waist out, and cools it
+    vec3 b = transpose(uTurn) * ball; float seen = clamp(dot(upward(), toEye), uUpward.w > 0. ? .12 : .001, 1.), heat = 1. - uFlat * 1.1 * (1. - b.z * b.z), wide = length(fwidth(b)) * .7; // a fast spin throws the waist out, and cools it
     if (uRough > 0.) heat += uRough * boil(b, wide, t);
     if (uSpots > 0.) { // where magnetic knots keep the heat down, in groups, mostly in two belts
       float belt = exp(-pow((abs(b.z) - .30) / .24, 2.)), group = smoothstep(.56 - .14 * uSpots, .80, noise(b * 3.1 + 3.) * (.62 + .46 * belt) + .12 * uSpots);
@@ -47,13 +47,18 @@ void main() {
     c = uHue * uPower * pow(vec3(max(heat, .05)), uLaw) * pow(vec3(seen), uLimb);
     if (uSoft > 0.) c *= smoothstep(0., uSoft * (.12 + .5 * noise(b * 3.4 + t)), 1. - past);
   }
-  c *= edge;
+  if (uUpward.w <= 0.) c *= edge;
   if (uFlames > 0. && off < .3) { // thin gas above the surface, red with hydrogen
     float high = noise(vec3(way * 6., t * 1.3)) * noise(vec3(way * 15., 9. - t)), tall = .008 + .30 * pow(high, 3.);
     float wisp = smoothstep(.30, .75, noise(vec3(way * 38., off * 46. - t * 5.)) * .6 + noise(vec3(way * 90., off * 80. - t * 8.)) * .4);
     c += vec3(1., .10, .035) * uFlames * (1. - edge) * (smoothstep(.010, 0., off) * .22 + smoothstep(tall, tall * .35, off) * wisp * smoothstep(.02, .09, tall));
   }
-  c = pow(1. - exp(-1.35 * (c + halo)), vec3(1. / 2.2)); // too much light turns white, as it does in a camera
+  c += halo;
+  if (uUpward.w > 0.) { // through the air of the Earth: the lower, the more of it, which leaves yellow and then red
+    float high = degrees(asin(clamp(dot(-toEye, uUpward.xyz), -1., 1.))); c *= exp(-vec3(.026, .099, .242) * (1. / max(.03, sin(radians(max(high, 0.) + 1.5))) - 1.));
+  }
+  c = pow(1. - exp(-1.35 * c), vec3(1. / 2.2)); // too much light turns white, as it does in a camera
+  if (uUpward.w > 0.) c *= edge; // only now, or its edge is as jagged as the picture is coarse
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5;
   color = vec4(c + grain / 255., edge) * uFade;
 }`;
@@ -61,9 +66,9 @@ void main() {
 export function suns(gl) {
   const sun = program(gl, BALL_V, SURFACE);
   return {
-    /** `look` is what scene/among.js worked out for this star. */
-    draw(f, ball, { hue, law, limb, cells, rough, spots, bands, power, halo, wild, soft, flames }) {
-      sun.use({ ...ballSetUp(f, ball, 6), uNoise: gl.noise, uHue: hue, uLaw: law, uLimb: limb, uCells: cells, uRough: rough, uSpots: spots, uBands: bands, uPower: power, uHalo: halo, uWild: wild, uSoft: soft, uFlames: flames });
+    /** `look` is what scene/among.js worked out for this star. `upward` is the way up for someone who sees it from the ground, and 1. */
+    draw(f, ball, { hue, law, limb, cells, rough, spots, bands, power, halo, wild, soft, flames }, upward = [0, 0, 1, 0]) {
+      sun.use({ ...ballSetUp(f, ball, 6), uNoise: gl.noise, uHue: hue, uLaw: law, uLimb: limb, uCells: cells, uRough: rough, uSpots: spots, uBands: bands, uPower: power, uHalo: halo, uWild: wild, uSoft: soft, uFlames: flames, uUpward: upward });
       gl.bindVertexArray(gl.empty);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },

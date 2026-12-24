@@ -28,11 +28,15 @@ import { holeLayer } from './holes.js';
 import { galaxyLayer } from './galaxies.js';
 import { echoLayer } from './echo.js';
 import { wakeLayer } from './wake.js';
+import { starLayer } from './suns.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 import { dayByNight, luxAt, skyUnder } from '../swap.js';
+import { DAYLIGHT, TODAY, nightOf } from '../suns.js';
 import { calm, grainOf } from '../settings.js';
 
-const ALL = new Array(8).fill(1);
+const ALL = new Array(8).fill(1),
+  /** The air in the light of the Sun. */
+  OURS = { uHues: TODAY.flat(), uDisc: [0, 0, 1], uBlaze: [1, 0, 1] };
 const siteOf = (place, ms) => standing(place, ms).site,
   isCity = m => m.kind === 'city';
 
@@ -61,7 +65,8 @@ export async function createScene(canvas) {
     holes = holeLayer(studio, sky),
     galaxies = galaxyLayer(studio),
     echo = echoLayer(studio),
-    wake = wakeLayer(studio, worlds);
+    wake = wakeLayer(studio, worlds),
+    stars = starLayer(studio);
   const px = { w: 1, h: 1, ratio: 1 };
   let last = null,
     waiting = 0, // pictures that are still on their way
@@ -132,8 +137,9 @@ export async function createScene(canvas) {
     f.exposure = scene.exposure;
     f.zenith = [0, 0, 1];
     const here = f.ground > 0 && place ? land.look(f, place) : null;
-    f.air = { uLit: [1, 0, 1], uNorthward: [0, 0, 1], uAround: ALL, uMoon: [0, 0, 1, 0], uTowns: 1, uInstead: [0, 0] };
+    f.air = { uLit: [1, 0, 1], uNorthward: [0, 0, 1], uAround: ALL, uMoon: [0, 0, 1, 0], uTowns: 1, uInstead: [0, 0], ...OURS };
     f.moonlight = 0;
+    f.star = here ? stars.now(f, here.up) : null;
     if (here) lightUp(f, here, place);
     f.hush = here && meteors.shower ? 0.35 : f.watch ? 0.3 : 1; // the lines of the constellations would look too much like shooting stars, or like the trail of a rocket
     f.quiet = !!f.air.uLit[1] || chosen?.eclipse?.kind === 'moon'; // in an eclipse, only the brightest stars keep their names
@@ -157,15 +163,17 @@ export async function createScene(canvas) {
     }
     if (f.hole > 0) holes.draw(f);
     if (f.sky > 0.02 && !here && chosen?.eclipse?.kind === 'moon') eclipse.drawInSky(f, chosen.eclipse, f.sky);
+    if (f.star) stars.draw(f);
     if (f.sky > 0.02)
       worlds.drawInSky(f, observer, chosen?.inSky, (key, ball, seenAt) => names.draw(f, key, ball, { fade: f.sky, chosen: chosen?.landmark, ms: seenAt }));
+    if (f.star) stars.name(f, worlds.inSky);
     if (here) {
       const lately = Math.abs(ms - Date.now()) < 9 * 864e5;
       if (lately)
         satellites.draw(f, {
           centre: here.centre,
           sun: here.sun,
-          fade: f.ground,
+          fade: f.ground * (f.star ? smooth(0.05, 0.5, f.star.light) : 1), // they shine with borrowed light, like the Moon
           chosen: chosen?.sat,
           passing: land.pass?.i,
         });
@@ -183,23 +191,38 @@ export async function createScene(canvas) {
 
   /** How bright the sky is for someone on the ground, by day, by night and during an eclipse. */
   function lightUp(f, here, place) {
+    const { star } = f;
+    if (star) here.sun = f.sun = star.lamp; // the middle of what is up of it
     const high = Math.asin(clamp(dot(here.up, here.sun), -1, 1)) * DEG,
       { instead } = worlds,
       under = instead && skyUnder(instead.key, place, f.ms),
-      eclipsed = instead ? (under.around ? under : null) : skyLight(place, f.ms, siteOf),
+      eclipsed = instead ? (under.around ? under : null) : star ? null : skyLight(place, f.ms, siteOf),
       sight = under ?? eclipsed ?? sunAndMoon(here.site, f.ms),
       day = smooth(-9, 4, high),
       // Close in on the Sun, and the lens stops down until the Sun itself is no longer too bright. In the dark it opens up again.
       near = smooth(0.8, 0.3, angle(f.fwd, here.sun) / (f.fov * RAD)),
-      stop = smooth(26, 9, f.fov) * near * lerp(0.4, 1, smooth(3, 24, high)) * smooth(-3, 1, high) * smooth(0.0004, 0.012, sight.left);
+      stop = star ? 0 : smooth(26, 9, f.fov) * near * lerp(0.4, 1, smooth(3, 24, high)) * smooth(-3, 1, high) * smooth(0.0004, 0.012, sight.left);
     f.zenith = here.up;
-    f.daylight = f.ground * day * (eclipsed ? lerp(0.66, 1, smooth(0.12, 0.5, eclipsed.overhead)) : 1); // even then it is no darker than dusk
+    f.daylight = f.ground * day * (star?.out ?? 1) * (eclipsed ? lerp(0.66, 1, smooth(0.12, 0.5, eclipsed.overhead)) : 1); // even then it is no darker than dusk
     const lens = (1 - 0.94 * stop) * (eclipsed ? 1 - 0.72 * smooth(30, 8, f.fov) * (1 - eclipsed.overhead) : 1);
     const toMoon = unit(sub(moon(f.ms), earth(f.ms))),
       phase = 180 - angle(toMoon, here.sun) * DEG, // 0 when it is full
       full = 10 ** (-0.4 * (0.026 * phase + 4e-9 * phase ** 4)); // half a Moon gives far less than half the light
     f.moonlight = Math.sqrt(full) * smooth(-0.01, 0.3, dot(toMoon, here.up));
-    let bright = 0;
+    let bright = 0,
+      lamp = toMoon; // what lights up the night
+    if (star) {
+      // The Moon and the planets only pass its light on. And with a second sun up there, there is hardly a night.
+      const by = (light, dir) => light * Math.max(0, dot(dir, here.up)) ** 0.7,
+        moonlit = by(0.25 * full * star.light, toMoon),
+        second = star.pair ? by(DAYLIGHT * star.pair.light * star.pair.fade, star.pair.dir) : 0,
+        lux = Math.max(moonlit, second),
+        night = nightOf(lux);
+      if (second > moonlit) lamp = star.pair.dir;
+      f.moonlight = Math.min(1, Math.sqrt(lux / 0.25));
+      ({ bright } = night);
+      f.daylight = Math.max(f.daylight, f.ground * night.out);
+    }
     if (instead) {
       // How much of it is up, how much of its light the air lets through down there, and how flat that falls on the ground.
       const { size } = under,
@@ -212,7 +235,8 @@ export async function createScene(canvas) {
       here.instead = [...under.toMoon, Math.sin(size)];
       f.large = { dir: under.toMoon, size };
     }
-    f.air = { uLit: [eclipsed?.overhead ?? 1, eclipsed ? 1 : 0, lens], uNorthward: here.north, uAround: eclipsed?.around ?? ALL, uMoon: [...toMoon, f.moonlight], uTowns: f.watch && ascent.ride.watch.near ? 0.1 : 1, uInstead: [bright, under?.deep ?? 0] };
+    f.air = { uLit: [eclipsed?.overhead ?? 1, eclipsed ? 1 : 0, lens], uNorthward: here.north, uAround: eclipsed?.around ?? ALL, uMoon: [...lamp, f.moonlight], uTowns: f.watch && ascent.ride.watch.near ? 0.1 : 1, uInstead: [bright, under?.deep ?? 0], ...OURS };
+    if (star) Object.assign(f.air, { uHues: star.hues, uDisc: star.dir, uBlaze: [star.seems, Math.max(star.half, 1e-5), star.out] });
     f.daystar = { ...sight, ...(under && { toMoon: unit(cross(under.toSun, here.north)), size: 0 }), stop, high }; // what stands in for the Moon is drawn in front of the Sun like any other ball
   }
 
@@ -220,6 +244,7 @@ export async function createScene(canvas) {
   function chooseHiders(f, world, here) {
     if (here && f.ground > 0.5) f.hide.set([...here.centre, EARTH_R * f.scale]);
     if (here?.instead) f.hide.set(here.instead, 4);
+    if (here && f.star?.half > 0.002) f.hide.set([...f.star.dir, Math.sin(f.star.half)], 4);
     f.hideStars = f.air.uLit[1] && !here?.instead ? Float32Array.of(...f.hide.slice(0, 4), ...worlds.darkMoon(f)) : f.hide;
     if (f.space < 0.5) return;
     const at = camera.view.focus === 'deep:home' ? galaxies.standIn(f.dist) : camera.view.focus,
@@ -322,6 +347,7 @@ export async function createScene(canvas) {
     galaxies,
     echo,
     wake,
+    stars,
     satellites,
     weather,
     signals,
@@ -347,7 +373,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || echo.busy || wake.busy;
+      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || echo.busy || wake.busy || stars.busy;
     },
     render,
     touch: studio.touch,

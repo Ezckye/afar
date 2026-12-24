@@ -24,6 +24,7 @@ import { lightNow } from './small.js';
 import { NEARBY, roughly } from './holes.js';
 import { howFar, stripOf } from './galaxies.js';
 import { sunLeft, upBetween } from '../swap.js';
+import { standsAt, upBetween as sunnyHours } from '../suns.js';
 import { FROM, TAKES, filmAt, filmTo } from '../holes.js';
 import { LAST_ORBIT, LIGHT_RING, falling, paceAt } from '../holes.js';
 import { WAYS, comingAt, crossingTime, crossings, dimmed, share, wobbleOf } from '../exo.js';
@@ -101,6 +102,16 @@ const SHOW = {
       ...(later ? { fixed: [from, to] } : { span }),
       bands: [...upBetween(key, place, from, to).map(b => ({ ...b, color: AMBER, h: 3 })), ...nightBands(from, to).map(b => ({ ...b, color: NIGHT, h: 14 }))],
     };
+  },
+  /** When it is day, and in the night when the Moon is up, or the second sun of Alpha Centauri. In a film, how high it stands. */
+  suns(now) {
+    const { key, warm, film, base } = state.suns,
+      { place } = state;
+    if (film) return { fixed: [film.from, film.to], ticks: ticksOf(film.from, film.to), light: { ...sampled(film.from, film.to, t => clamp(0.5 + standsAt(place, t).el / 90), 300), color: AMBER } };
+    const span = [-6 * HOUR, 18 * HOUR],
+      later = Math.abs(base - now) > 17 * HOUR, // than today
+      [from, to] = span.map(t => t + (later ? base : now));
+    return { ...(later ? { fixed: [from, to] } : { span }), bands: (key === 'hole' ? [] : sunnyHours(key, warm, place, from, to)).map(b => ({ ...b, color: AMBER, h: 14 })) };
   },
   out(now) {
     const { replay } = state,
@@ -378,9 +389,9 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, ride, swap } = state,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, ride, swap, suns } = state,
     turning = small?.world && lightNow(),
-    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -410,6 +421,7 @@ export function update() {
       turning && small.key + turning.from,
       galaxies?.view === 'zoom',
       swap && [swap.key, swap.how, swap.base, swap.film?.from].join('/'),
+      suns && [suns.key, suns.warm, suns.base, suns.film?.from].join('/'),
       ride && ride.slug + ride.at,
       live.kp?.length,
       scene.weather.storms.length,

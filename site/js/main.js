@@ -18,6 +18,7 @@ import { followSmall, smallEnd, turnSmall } from './app/small.js';
 import { followHoles, holeClock, turnHoles } from './app/holes.js';
 import { followGalaxies, galaxyClock, pairPhotos, turnGalaxies } from './app/galaxies.js';
 import { followSwap } from './app/swap.js';
+import { followSuns } from './app/suns.js';
 import { followEcho } from './app/echo.js';
 import { followTour } from './app/tour.js';
 import { followNews, useNews } from './app/news.js';
@@ -124,6 +125,7 @@ function beat(now) {
   }
   if (followGalaxies(dt, held())) speak();
   if (followSwap(dt, held())) speak();
+  followSuns(dt, held());
   followEcho();
   if (followRide(dt)) {
     speak();

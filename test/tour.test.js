@@ -27,6 +27,7 @@ import { fileOf } from '../site/js/model.js';
 import { fold } from '../site/js/place.js';
 import { STANDINS } from '../site/js/swap.js';
 import { CALLED } from '../site/js/echo.js';
+import { SUNS } from '../site/js/suns.js';
 import { readSmall } from '../site/js/small.js';
 import { lightAway } from '../site/js/words.js';
 
@@ -74,6 +75,7 @@ const THERE = {
   hole: (a, how) => HOLES.some(h => h.key === a) && ['fall', undefined].includes(how),
   echo: a => !a || CALLED.includes(a),
   swap: (a, how) => (a === 'all' && !how) || (Object.hasOwn(STANDINS, a) && ['rise', 'full', 'sun', 'outside', undefined].includes(how)),
+  daylight: (a, ...how) => (a === 'all' && !how.length) || (Object.hasOwn(SUNS, a) && (how[0] === 'warm' ? how.slice(1) : how).every((h, i) => !i && ['rise', 'noon', 'whole', 'night'].includes(h))),
   stars: a => constellations.some(c => plain(c.name) === a),
   galaxies: (a, how) => !a || ['zoom', 'slice'].includes(a) || (a === 'photos' && ['play', undefined].includes(how)) || (!how && AMONG.some(p => p.key === a)),
   galaxy: a => galaxies.has(a),

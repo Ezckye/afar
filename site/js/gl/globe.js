@@ -111,7 +111,7 @@ void main() {
 const HAZE = `
 in vec2 vQ; out vec4 color; uniform vec3 uFrom, uX, uY; uniform float uFade; ${AIR}
 void main() {
-  float r = length(vQ), edge = clamp((1. - r) / max(fwidth(r), 1e-6) + .5, 0., 1.), dim = dayness() * .5 * edge;
+  float r = length(vQ), edge = clamp((1. - r) / max(fwidth(r), 1e-6) + .5, 0., 1.), dim = dayness() * uBlaze.z * .5 * edge;
   color = vec4(air(normalize(uFrom + uX * vQ.x + uY * vQ.y)) * (1. - (1. - edge) * (1. - dim)), dim) * uFade; // so that the dark part of the Moon is just as bright as the sky
 }`;
 

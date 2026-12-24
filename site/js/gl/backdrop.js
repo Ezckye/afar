@@ -26,7 +26,7 @@ float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00
 void main() {
   vec3 d = normalize(transpose(uView) * vec3((vAt - uShift) / uLens, -1.));
   vec3 c = milkyWay(d, length(fwidth(d))) * uDim;
-  if (uZenith.w > 0.) c = mix(c, c * (1. - dayness()) * (1. - .85 * duskness()) * (1. - .72 * uMoon.w) * max(0., 1. - 3.6 * uInstead.x) * .8 + air(d), uZenith.w);
+  if (uZenith.w > 0.) c = mix(c, c * (1. - dayness() * uBlaze.z) * (1. - .85 * duskness() * uBlaze.z) * (1. - .72 * uMoon.w) * max(0., 1. - 3.6 * uInstead.x) * .8 + air(d), uZenith.w);
   color = vec4(c + (grain(gl_FragCoord.xy) - .5) / 255., 1.) * uFade;                                 // a trace of grain hides the steps in smooth gradients
 }`;
 

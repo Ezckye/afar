@@ -51,10 +51,15 @@ uniform vec3 uLit, uNorthward; uniform float uAround[8];
 uniform vec4 uMoon; // the way to the Moon, and how much it lights up the night, from 0 to 1
 uniform float uTowns; // how much light there is from towns, from 0 to 1
 uniform vec2 uInstead; // with another world in the Moon's place: how far its light turns the night into day, and how far it has the Sun behind it, both from 0 to 1
+uniform vec3 uHues[9]; // the colors of the sky in the light of the Sun, or of a star in its place: see WAYS in suns.js
+/** For such a star: the way to its middle, then how light it makes the day (1 as today, 0 not at all), how far it is from its middle to its edge in radians (0 for the Sun), and how far its days outshine the stars. */
+uniform vec3 uDisc, uBlaze;
 float lightToward(vec3 d) {
   float a = atan(dot(d, cross(uNorthward, uZenith.xyz)), dot(d, uNorthward)) / 6.2831853 * 8. + 8., i = floor(a), f = a - i; f = f * f * (3. - 2. * f); int k = int(i);
   return mix(uAround[k % 8], uAround[(k + 1) % 8], f);
 }
+/** Light from that star, as bright as it seems: dimmer, or so bright that it bleaches everything, as in a picture that was exposed for too long. */
+vec3 seems(vec3 c) { if (uBlaze.y > 0.) c /= max(1., max(c.r, max(c.g, c.b))); return uBlaze.x > 1. ? 1. - pow(1. - min(c, 1.), vec3(uBlaze.x)) : c * uBlaze.x; }
 float sunHeight() { return degrees(asin(clamp(dot(uSun, uZenith.xyz), -1., 1.))); }
 float dayness() { return smoothstep(-6., 4., sunHeight()) * (1. - uInstead.y); }
 float duskness() { return smoothstep(-17., -6., sunHeight()) * (1. - smoothstep(2., 12., sunHeight())) * (1. - uInstead.y); }
@@ -67,15 +72,17 @@ vec3 air(vec3 d) {
   if (uMoon.w > 0.) night += uMoon.w * (vec3(.020, .033, .068) + vec3(.012, .014, .014) * low + vec3(.085, .100, .125) * pow(max(0., dot(d, uMoon.xyz)), 14.));
   // Around sunset the light nearest the horizon has crossed the most air, so only orange and red are left of it.
   float glow = pow(toward, 3.);
-  vec3 dusk = mix(vec3(.018, .040, .110), vec3(.060, .130, .300), toward);
-  dusk = mix(dusk, vec3(.42, .30, .34), low * .55 * (.25 + .75 * toward));
-  dusk = mix(dusk, vec3(1., .42, .12), exp(-h * 13.) * glow * .95);
+  vec3 dusk = mix(uHues[5], uHues[6], toward);
+  dusk = mix(dusk, uHues[7], low * .55 * (.25 + .75 * toward));
+  dusk = mix(dusk, uHues[8], exp(-h * 13.) * glow * .95);
   float golden = smoothstep(15., 1., sunHeight()); // the last hour before sunset, and the first after sunrise
-  vec3 day = mix(vec3(.10, .28, .66), vec3(.62, .78, .92), exp(-h * 4.));
-  day = mix(day, vec3(1., .69, .36), exp(-h * 8.) * glow * golden * .8) + mix(vec3(1., .85, .6), vec3(1., .60, .24), golden) * pow(max(0., dot(d, uSun)), 60.) * .6;
-  vec3 c = mix(mix(night, dusk, duskness()), day, dayness());
+  float around = uBlaze.y > 0. ? exp(-30. * pow(max(0., acos(clamp(dot(d, uDisc), -1., 1.)) - uBlaze.y), 2.)) : pow(max(0., dot(d, uSun)), 60.);
+  vec3 day = mix(uHues[0], uHues[1], exp(-h * 4.));
+  day = mix(day, uHues[2], exp(-h * 8.) * glow * golden * .8) + mix(uHues[3], uHues[4], golden) * around * .6;
+  vec3 left = night * (1. - uBlaze.z); // what little light there is anyway
+  vec3 c = mix(mix(night, seems(dusk) + left, duskness()), seems(day) + left, dayness());
   // Air is as blue in the light of a giant planet as it is in the Sun's. There is less of that light, but eyes get used to it.
-  if (uInstead.x > 0.) c += uInstead.x * (1. - dayness()) * (mix(vec3(.10, .28, .66), vec3(.62, .78, .92), exp(-h * 4.)) + vec3(.30, .30, .26) * pow(max(0., dot(d, uMoon.xyz)), 6.));
+  if (uInstead.x > 0.) c += uInstead.x * (1. - dayness()) * (mix(uHues[0], uHues[1], exp(-h * 4.)) + vec3(.30, .30, .26) * pow(max(0., dot(d, uMoon.xyz)), 6.));
   if (uLit.y > 0.) { // under the Moon's shadow it is dusk overhead, with the light of places outside it all around the horizon
     c = mix(vec3(.030, .046, .104) + vec3(.024, .026, .040) * low, c, uLit.x);
     c += (vec3(1., .60, .24) * exp(-h * 13.) * 1.9 + vec3(.56, .27, .25) * exp(-h * 5.5) * .55) * lightToward(d) * pow(1. - uLit.x, 2.5);

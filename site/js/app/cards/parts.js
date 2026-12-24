@@ -12,7 +12,7 @@ export const soft = text => `<p class="soft">${text}</p>`;
 export const story = (...texts) =>
   texts
     .filter(Boolean)
-    .map(t => `<p>${esc(t)}</p>`)
+    .map(t => `<p>${esc(t).replaceAll(' °C', '&nbsp;°C')}</p>`)
     .join('');
 export const link = (text, what) => `<button class="link" data-do="${what}">${text}</button>`;
 export const button = (text, what, second = false, more = '') =>

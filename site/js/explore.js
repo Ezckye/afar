@@ -29,6 +29,9 @@ export const THINGS = [
   { key: 'way', group: 'you', to: 'born/way', at: /^born\/(.+\/)?way/, name: 'Where you were born', line: 'That place in space is empty now. Fly back there.', since: '2026-12-24T19:50' },
   { key: 'born', group: 'you', to: 'born', at: /^born(?!\/(.+\/)?way)/, name: 'Your birthday star', line: 'Its light set out when you were born.', since: '2026-12-23T20:05' },
 
+  { key: 'daylight', group: 'if', to: 'daylight/arcturus', at: /^daylight(\/(?!old|proxima|trappist).+)?$/, name: 'A giant for a Sun', line: 'Put Arcturus, Rigel or another star over your own city.', since: '2026-12-24T20:52' },
+  { key: 'oldsun', group: 'if', to: 'daylight/old/rise', at: /^daylight\/old/, name: 'The last sunrises', line: 'In 7.7 billion years, the Sun will fill half of the sky.', since: '2026-12-24T20:51' },
+  { key: 'dwarfsky', group: 'if', to: 'daylight/proxima/warm', at: /^daylight\/(proxima|trappist)/, name: 'The sky of a red dwarf', line: 'It would not be red, but gray with a hint of green.', since: '2026-12-24T20:50' },
   { key: 'swap', group: 'if', to: 'swap/jupiter', at: /^swap(\/(?!.+\/(rise|sun)$).+)?$/, name: 'Jupiter for a Moon', line: 'Or Saturn, or Mars: over your own city, at this moment.', since: '2026-12-24T17:51' },
   { key: 'comesup', group: 'if', to: 'swap/saturn/rise', at: /^swap\/[^/]+\/rise$/, name: 'Saturn comes up', line: 'First the rings, then the rest of it, over the hills.', since: '2026-12-24T17:50' },
   { key: 'dark', group: 'if', to: 'swap/saturn/sun', at: /^swap\/[^/]+\/sun$/, name: 'Night for a day and a half', line: 'Saturn slides in front of the Sun, rings and all.', since: '2026-12-24T17:49' },
