@@ -36,6 +36,7 @@ import { setAside, startTour, surprise } from './tour.js';
 import { THINGS } from '../explore.js';
 import { openExplore } from './explore.js';
 import { canFill, sit, toggleFull } from './seat.js';
+import { ON_SETTINGS } from './settings.js';
 import { openAbout } from './visits.js';
 import { openBoard } from './board.js';
 import { files as news, openNews } from './news.js';
@@ -56,6 +57,7 @@ const HERE = [
   ['Space news', 'What newsrooms, agencies and observatories are writing', () => openNews(), 'News', 'Headlines', 'Latest news', 'Articles', 'Current events', 'Press releases'],
   ['Window seat', 'Everything but the view goes away, and the view drifts by', sit, 'Immersive mode', 'Screensaver', 'Hide the interface', 'Zen mode', 'Cinema mode', 'Ambient mode', 'Relax'],
   ['Surprise me', 'Somewhere you didn’t ask for', surprise, 'Random place', 'Anything', 'Feeling lucky'],
+  ['Graphics settings', 'How sharp, smooth and bright the picture is, and what is on it', ON_SETTINGS.open, 'Settings', 'Options', 'Preferences', 'Quality', 'Resolution', 'Performance', 'FPS', 'Frame rate', 'Brightness', 'Slow', 'Lag', 'Battery', 'Save power', 'Save data', 'Hide names', 'Hide labels', 'Reduce motion', 'Animations'],
   ['Feedback', 'Say what is missing or wrong, and read what others have said', openBoard, 'Suggestions', 'Improvements', 'Comments', 'Ideas', 'Report a bug', 'Something is wrong', 'Contact', 'Board'],
   ['About Afar', 'What is real here, the keys, and who made it', openAbout, 'What’s real', 'Keyboard shortcuts', 'Privacy', 'Sources', 'Credits', 'Who made this'],
 ];

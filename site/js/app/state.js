@@ -86,23 +86,7 @@ export const onChange = f => listeners.add(f);
 /** Something changed, so the words should too. `fresh` starts the card again from its top. */
 export const changed = (fresh = false) => listeners.forEach(f => f(fresh));
 
-/** Remembered in this browser only. */
-export const store = {
-  get(key) {
-    try {
-      return JSON.parse(localStorage.getItem('afar:' + key));
-    } catch {
-      return null;
-    }
-  },
-  set(key, value) {
-    try {
-      localStorage.setItem('afar:' + key, JSON.stringify(value));
-    } catch {
-      // A private window. Nothing is lost but the convenience.
-    }
-  },
-};
+export { store } from '../store.js';
 
 export const $ = (selector, root = document) => root.querySelector(selector);
 /** Open one of the pages that lie over the picture. There is never more than one. */

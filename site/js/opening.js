@@ -1,14 +1,11 @@
 // The opening. This runs before the rest of the code has arrived. It starts the downloads and shows how far along they are: the name
 // fills with light, the sky brightens like a long exposure, and a line says how far light has gone in the meantime.
 import { fetchEarly } from './arrivals.js';
-
-/** Phones get pictures half the size. */
-export const roomy =
-  Math.max(screen.width, screen.height) * (devicePixelRatio || 1) > 2000 && !matchMedia('(pointer: coarse)').matches;
+import { calm as stayCalm, own } from './settings.js';
 
 const share = fetchEarly(),
   body = document.body,
-  calm = matchMedia('(prefers-reduced-motion: reduce)').matches,
+  calm = stayCalm(),
   number = new Intl.NumberFormat('en'),
   far = document.querySelector('.arriving .far'),
   here = document.querySelector('.arriving .here');
@@ -17,6 +14,9 @@ const PASSED = [
   [1.5e6, 'Past the Webb telescope.'],
   [384400, 'Past the Moon.'],
 ];
+// So that the styles know as well. See app/settings.js.
+document.documentElement.classList.toggle('calm', calm);
+document.documentElement.classList.toggle('lively', own.motion === 'full');
 let done = false, // everything is here
   stuck = false,
   shown = 0,

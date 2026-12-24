@@ -7,7 +7,7 @@ import { spotAt } from './spots.js';
 import { endReplay } from './replay.js';
 import { updateAddress } from './share.js';
 import { local } from '../feeds.js';
-import { roomy } from '../opening.js';
+import { roomy } from '../settings.js';
 import { UPS, anglesOf, facing } from '../camera.js';
 import { LY } from '../stars.js';
 import { MLY, farAway } from '../scene/galaxies.js';
@@ -50,7 +50,9 @@ export const files = {
   parts: 0,
   quasars: null,
   /** How many parts there will be. A phone that saves data makes do with one, which shows the whole map with a third of the dots. */
-  most: !roomy || globalThis.navigator?.connection?.saveData ? 1 : 3,
+  get most() {
+    return roomy() ? 3 : 1;
+  },
   /** Whether something could not be had. */
   trouble: false,
   /** How many of the photos are in the list. */

@@ -162,7 +162,7 @@ export function skyLayer(studio) {
         tiles.draw(view, f, {
           fov,
           reach: f.reach,
-          h: f.px.h,
+          h: f.px.h / f.grain,
           survey: layer.survey,
           gain: lerp(1.1, 0.7, near),
           calm: lerp(0.35, 3, near), // the photo should stand out from what is around it

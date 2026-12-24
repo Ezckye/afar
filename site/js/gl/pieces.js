@@ -1,6 +1,8 @@
 // Big pictures that come in small pieces, like the photographs of the whole sky and the maps of whole worlds. This asks for the pieces
 // in view, a few at a time and the most useful first. It keeps what was used lately and forgets the rest.
 
+import { own } from '../settings.js';
+
 const down = new Map(); // servers that aren't answering, and when to try them again
 /** How long a server may say nothing, in ms. Whoever is still sending may take as long as it takes, or nothing would ever arrive on a slow connection. */
 const SILENT = 9e3;
@@ -46,7 +48,8 @@ async function load(addresses) {
 export function pieceStore(gl, changed) {
   const cache = new Map(),
     queue = new Map(),
-    most = matchMedia('(pointer: coarse)').matches ? 180e6 : 390e6; // bytes on the graphics card
+    touch = matchMedia('(pointer: coarse)').matches,
+    most = () => (own.detail === 'low' || (touch && own.detail !== 'high') ? 180e6 : 390e6); // bytes on the graphics card
   let busy = 0,
     clock = 0;
   const drop = key => {
@@ -132,9 +135,9 @@ export function pieceStore(gl, changed) {
       pump();
       let bytes = 0;
       for (const o of cache.values()) bytes += o.bytes ?? 0;
-      if (bytes > most)
+      if (bytes > most())
         for (const [key, o] of [...cache].sort((a, b) => a[1].used - b[1].used)) {
-          if (bytes < most * 0.85 || o.used > clock - 5) break;
+          if (bytes < most() * 0.85 || o.used > clock - 5) break;
           if (o.state !== 'ready') continue;
           bytes -= o.bytes ?? 0;
           drop(key);

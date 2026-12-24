@@ -9,12 +9,13 @@ import { daysOf, whereAt } from '../cyclones.js';
 import { photosOf, wholeEarth } from '../days.js';
 import { live } from '../feeds.js';
 import { DEG, angle, apply, clamp, lerp, smooth, transpose } from '../math.js';
-import { roomy } from '../opening.js';
+import { roomy } from '../settings.js';
 
 const READ = 2.2, // seconds more for a day that we have something to say about
   PATIENCE = 6, // how long to wait until all of the next photograph is here
-  FAR = 1500, // km from one day to another, past which we fly there
-  WIDE = roomy ? 2048 : 1024; // pixels around the Earth. Finer pieces come on top of it
+  FAR = 1500; // km from one day to another, past which we fly there
+/** Pixels around the Earth. Finer pieces come on top of it. */
+const wide = () => (roomy() ? 2048 : 1024);
 let going = null; // the clouds that were there before, while they make way for others: { photo, share }
 
 /** The days of a storm that there are photographs of by now. */
@@ -167,7 +168,7 @@ async function fetchDay(s, i) {
   let best = null;
   s.photos[i] = null;
   for (const photo of photosOf(day.date)) {
-    const made = await scene.dayOf(photo, wholeEarth(photo, WIDE), day).catch(e => console.warn('afar: clouds:', e.message));
+    const made = await scene.dayOf(photo, wholeEarth(photo, wide()), day).catch(e => console.warn('afar: clouds:', e.message));
     if (!made) continue;
     const worse = best && best.gaps <= made.gaps ? made : best;
     if (worse) scene.dropDay(worse);

@@ -463,7 +463,7 @@ export function ascentLayer(studio) {
       low = { ...light, uSunlight: sunlightAt(0, dot(apply(s.turn, compass(on.pad.lat, on.pad.lon).up), s.sun)) }; // the cloud stays on the ground, where the Sun may have set
     if (corners) gpu.trail(f, light, ribbon, corners, tint);
     const fire = () => {
-      const steps = f.quality < 0.7 ? 16 : 26;
+      const steps = f.quality < 0.7 ? 16 : f.quality > 1.2 ? 44 : 26;
       for (const { p, power, kind, wide, fuel } of fires) {
         const m = moved.get(p);
         if (!m) continue;

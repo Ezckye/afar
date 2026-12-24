@@ -3,7 +3,10 @@ import { RAD, DEG, add, dot, sub, mul, len, unit } from '../math.js';
 import { earth } from '../astro.js';
 import { squash } from '../camera.js';
 
-export function makeFrame(cam, { ms, seconds, px, calm, quality, cover }) {
+/** In how many steps to go through a cloud: when little is asked of the graphics card, something less, the usual, and when much is. */
+export const stepsAt = ({ quality: q }, least, less, usual, most) => (q < 0.7 ? least : q < 0.95 ? less : q < 1.2 ? usual : most);
+
+export function makeFrame(cam, { ms, seconds, px, calm, quality, grain, cover }) {
   const { eye, right, up, fwd, fov, k } = cam;
   const zoom = 1 / Math.tan((fov * RAD) / 2),
     aspect = px.w / px.h,
@@ -18,7 +21,8 @@ export function makeFrame(cam, { ms, seconds, px, calm, quality, cover }) {
     seconds, // on the clock of the page, which never races
     px,
     calm,
-    quality,
+    quality, // how finely gas, dust and the like are worked out: 1 is the usual
+    grain, // how large a dot of a map may be before a finer map is fetched: 1 is the usual, and less is finer
     zoom,
     aspect,
     scale,

@@ -4,7 +4,7 @@ import { scene, changed } from './state.js';
 import { known } from './know.js';
 import { local, part } from '../feeds.js';
 import { fold } from '../place.js';
-import { roomy } from '../opening.js';
+import { roomy } from '../settings.js';
 import { CARD, FIRST, PATH, nameOf, readCard, readCode, unpack, whenOf } from '../rocks.js';
 import { DAY } from '../astro.js';
 
@@ -15,13 +15,13 @@ const SOME = 1e5,
 export const files = {
   about: null,
   names: null,
-  /** Whether to get all of them, or only as many as this device can take with ease. */
-  all: roomy && !globalThis.navigator?.connection?.saveData,
+  /** Whether somebody asked for all of them. Until then there are only as many as this device can take with ease. */
+  all: false,
   /** Set when a piece could not be had. */
   trouble: null,
 };
 /** How many we want on the picture. */
-export const wanted = () => Math.min(files.about?.count ?? 0, files.all ? Infinity : ENOUGH);
+export const wanted = () => Math.min(files.about?.count ?? 0, files.all || roomy() ? Infinity : ENOUGH);
 
 /** The date of the list is in the address of its files, or a browser could mix this week's with last week's. */
 const address = file => `data/${file}?v=${Date.parse(files.about.at).toString(36)}`;

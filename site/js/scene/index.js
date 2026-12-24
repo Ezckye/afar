@@ -27,6 +27,7 @@ import { ascentLayer } from './ascent.js';
 import { holeLayer } from './holes.js';
 import { galaxyLayer } from './galaxies.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
+import { calm, grainOf } from '../settings.js';
 
 const ALL = new Array(8).fill(1);
 const siteOf = (place, ms) => standing(place, ms).site,
@@ -57,9 +58,7 @@ export async function createScene(canvas) {
     holes = holeLayer(studio, sky),
     galaxies = galaxyLayer(studio);
   const px = { w: 1, h: 1, ratio: 1 };
-  let quality = 1,
-    strain = 0,
-    last = null,
+  let last = null,
     waiting = 0, // pictures that are still on their way
     atHome = null; // Earth, as last drawn: { at, radius }
 
@@ -100,7 +99,7 @@ export async function createScene(canvas) {
   function render(ms, rate, seconds) {
     studio.fresh();
     names.fresh();
-    const f = makeFrame(camera.pose(ms), { ms, seconds, px, calm: scene.calm, quality, cover: scene.cover }),
+    const f = makeFrame(camera.pose(ms), { ms, seconds, px, calm: scene.calm, quality: scene.look.detail, grain: grainOf(scene.look.detail), cover: scene.cover }),
       { chosen } = scene,
       place = camera.spot ?? scene.place;
     f.sun = unit(mul(earth(ms), -1));
@@ -304,7 +303,9 @@ export async function createScene(canvas) {
     chosen: null,
     /** How much of the picture the card hides, as shares of its width and height. */
     cover: { right: 0, bottom: 0 },
-    calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    calm: calm(),
+    /** How to draw: how many pixels for each of the page's, and how finely gas, dust and the like are worked out. See settings.js. */
+    look: { ratio: Math.min(devicePixelRatio || 1, 2), detail: 1 },
     /** How much light has been let in. The opening turns this up from 0 to 1. */
     exposure: 1,
     ready: { earth: studio.earthReady, sun: studio.sunReady },
@@ -313,9 +314,6 @@ export async function createScene(canvas) {
     },
     get busy() {
       return studio.stale || camera.moving || waiting > 0 || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy;
-    },
-    get quality() {
-      return quality;
     },
     render,
     touch: studio.touch,
@@ -333,8 +331,7 @@ export async function createScene(canvas) {
       studio.touch();
     },
     resize() {
-      const most = quality < 0.7 ? 1 : quality < 0.95 ? 1.5 : 2,
-        ratio = Math.min(devicePixelRatio || 1, most),
+      const { ratio } = scene.look,
         w = Math.max(1, Math.round(canvas.clientWidth * ratio)),
         h = Math.max(1, Math.round(canvas.clientHeight * ratio));
       if (w === px.w && h === px.h) return;
@@ -345,7 +342,7 @@ export async function createScene(canvas) {
     },
     /** One frame without the page around it, as large as asked for: a canvas of its own. The picture on the page stays as it was. */
     photograph(ms, seconds, longest) {
-      const { cover } = scene,
+      const { cover, look } = scene,
         was = { ...px },
         size = (w, h, ratio) => {
           canvas.width = w;
@@ -357,20 +354,14 @@ export async function createScene(canvas) {
         copy = document.createElement('canvas');
       size(Math.round(w * ratio), Math.round(h * ratio), ratio);
       scene.cover = { right: 0, bottom: 0 }; // there is no card in the way
+      scene.look = { ...look, detail: Math.max(1, look.detail) }; // this one may take its time
       render(ms, 0, seconds);
       Object.assign(copy, { width: px.w, height: px.h });
       copy.getContext('2d').drawImage(canvas, 0, 0);
-      scene.cover = cover;
+      Object.assign(scene, { cover, look });
       size(was.w, was.h, was.ratio);
       render(ms, 0, seconds);
       return copy;
-    },
-    /** Draw less if the computer is struggling, a step at a time. `gap` is the time since the last frame. */
-    pace(gap) {
-      strain = strain * 0.92 + gap * 0.08;
-      if (strain < 40 || quality < 0.4) return; // phones saving power stop at 30 frames a second, which is fine
-      quality -= 0.2;
-      strain = 16;
     },
     /** What is under a finger or the mouse, in CSS pixels. */
     pick(x, y, reach) {

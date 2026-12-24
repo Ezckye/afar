@@ -94,14 +94,13 @@ void main() {
 
 /** A thick cloud of thin, very hot gas, as radio telescopes see it. It hides nothing, so its light adds up along the way. */
 const CLOUD_F = `${RAY} ${NOISE_MAP} ${FILM} ${GAS}
-uniform vec3 uHue;
-const float PARTS = 40.;
+uniform vec3 uHue; uniform float uParts;
 /** How much of it arrives on one ray. */
 float cloudOn(Ray r, float grain) {
   if (r.energy <= 0.) return 0.;                                                                       // from inside the horizon. There is nothing that glows
   float lean = r.spin / r.energy, spin = -lean * dot(cross(-uDown, r.side), uAxis), sum = 0., from = clamp(r.begin / r.end, 0., 1.);
-  float before = pathOf(r, from), part = (1. - from) / PARTS;
-  for (float i = 0.; i < PARTS; i++) {
+  float before = pathOf(r, from), part = (1. - from) / uParts;
+  for (float i = 0.; i < uParts; i++) {
     float share = from + (i + grain) * part, u = pathOf(r, share), way = u - before; before = u; if (u < 1. / uGas.y || u > .98) continue;
     float dist = 1. / u, turn = share * r.end, room = 1. - u; vec3 p = placeOf(r, turn); float high = dot(p, uAxis);
     float dense = exp(-high * high / (2. * uGas.x * uGas.x)) * pow(dist, -5.) * (1. - smoothstep(uGas.y * .5, uGas.y, dist)) * (1. - smoothstep(.85, .98, u)); if (dense < 1e-5) continue;

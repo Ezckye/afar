@@ -13,7 +13,7 @@ import { crowd } from '../gl/crowd.js';
 import { REACH, milkyway } from '../gl/milkyway.js';
 import { portraits } from '../gl/portrait.js';
 import { spirals } from '../gl/spirals.js';
-import { lineBatch } from './frame.js';
+import { lineBatch, stepsAt } from './frame.js';
 
 /** A million light-years, in km. */
 export const MLY = 1e6 * LY;
@@ -431,7 +431,7 @@ export function galaxyLayer(studio) {
       uAxes: axes,
       uFrom: from,
       uPixel: per,
-      uSteps: f.quality < 0.7 ? 20 : f.quality < 0.95 ? 28 : 40,
+      uSteps: stepsAt(f, 20, 28, 40, 64),
       // As bright as in the photo from our side. Whoever looks along the disk sees more of it at once.
       uGain: ((slant + 0.15) / (lean + 0.15)) ** 0.6,
       uThick: near.of(i).kind === 'irregular' ? 2.4 : 1,
@@ -468,7 +468,7 @@ export function galaxyLayer(studio) {
       // From the side we look through all of it at once, so there is more light. And when it is small, it has to stand out from the others.
       const slant = Math.abs(from[2]) / away,
         gain = 0.72 + 1.4 * (1 - Math.exp(-slant / 0.2));
-      painters().way.draw(f.view, box, { uAxes: [ONWARD, INWARD, NORTH], uFrom: from, uYoung: maps.young, uOld: maps.old, uDust: maps.dust, uPixel: per, uSteps: f.quality < 0.7 ? 22 : f.quality < 0.95 ? 30 : 40, uGain: gain * lerp(1, 2, smooth(30, 4, px / f.px.ratio)), uFade: fade });
+      painters().way.draw(f.view, box, { uAxes: [ONWARD, INWARD, NORTH], uFrom: from, uYoung: maps.young, uOld: maps.old, uDust: maps.dust, uPixel: per, uSteps: stepsAt(f, 22, 30, 40, 64), uGain: gain * lerp(1, 2, smooth(30, 4, px / f.px.ratio)), uFade: fade });
     }
     if (px < 5 * f.px.ratio) spark(f, sub(MIDDLE, eye), [1, 0.95, 0.86], 0.4, fade * smooth(5, 1.5, px / f.px.ratio));
     const on = ourSpot(f, eye),

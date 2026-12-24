@@ -5,7 +5,7 @@ import { hole as painter } from '../gl/hole.js';
 import { LY } from '../stars.js';
 import { UPS, anglesOf } from '../camera.js';
 import { DEG, RAD, TAU, add, angle, clamp, cross, dot, fromSky, len, lerp, mul, smooth, sub, unit } from '../math.js';
-import { lineBatch } from './frame.js';
+import { lineBatch, stepsAt } from './frame.js';
 import { WAVES, glowOf } from './light.js';
 
 /** The radius of the horizon and the way from the Sun, in km of this picture. */
@@ -165,7 +165,7 @@ export function holeLayer(studio, sky) {
     if (!box) return;
     if (!gas.radio && warm !== gas.kelvin) paint.setGlow(glowTable((warm = gas.kelvin)));
     const all = { ...u, uBox: box, uAxis: own.z, uEast: own.x, uGas: [gas.radio ? (gas.thick ?? 0.3) : LAST_ORBIT, gas.to, 1, 3], uRounds: 40 + (f.calm ? 0 : f.seconds / ROUND), uLight: gas.radio ? (gas.light ?? 55) * squint(f.hollow.r) * lerp(1, 3.2, dot(own.z, f.hollow.down) ** 2) : (gas.light ?? 1), uHue: RADIO }; // from above, no side of it is much brighter than the other
-    if (gas.radio) paint.drawCloud(f.view, all);
+    if (gas.radio) paint.drawCloud(f.view, { ...all, uParts: stepsAt(f, 18, 28, 40, 72) });
     else paint.drawDisk(f.view, all);
   }
   /** The part of the screen that everything within so many radii can be seen in: its middle and half its size. Null if it is not in the picture. */

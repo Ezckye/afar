@@ -16,7 +16,7 @@ import { closeUps, BARE } from '../gl/closeup.js';
 import { AU, earth, bodyTurn } from '../astro.js';
 import { len, times } from '../math.js';
 import { sunAxes } from '../storm.js';
-import { roomy } from '../opening.js';
+import { roomy, saving } from '../settings.js';
 
 const WRAP = { wrap: true },
   GRAY = { wrap: true, gray: true };
@@ -37,8 +37,9 @@ export async function makeStudio(gl) {
     stale = true;
     return t;
   };
-  const big = roomy && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096,
-    ours = big ? 4096 : 2048, // how many pixels our own maps have all the way around
+  const fits = gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096,
+    big = () => fits && roomy(),
+    ours = () => (big() ? 4096 : 2048), // how many pixels our own maps have all the way around
     pieces = pieceStore(gl, () => (stale = true)),
     closer = closeUps(gl, pieces);
   let earthMaps = null,
@@ -57,16 +58,23 @@ export async function makeStudio(gl) {
     sunReady = Promise.all([load('art/sun304.webp'), load('art/sun195.webp')]).then(two => ([hot, cool] = two));
   for (const p of [earthReady, sunReady]) p.catch(() => {}); // the opening reports it
   const galaxy = backdrop(gl, await load('art/sky-2k.webp', WRAP));
-  /** The page opened with small pictures. Put the large ones in their place, the most visible first. */
+  const sharp = new Map(); // which of the large pictures are here, or on their way
+  /** The page opened with small pictures. Put the large ones in their place, the most visible first. If that is asked for again, only what is missing. */
   async function sharpen() {
-    if (navigator.connection?.saveData) return;
-    const add = async (part, name) => galaxy.sharpen({ [part]: await load(`art/${name}.webp`, WRAP) });
+    if (saving()) return;
+    const once = (name, work) => {
+        if (!sharp.has(name)) sharp.set(name, work().catch(e => (sharp.delete(name), Promise.reject(e))));
+        return sharp.get(name);
+      },
+      add = (part, name) => once(name, async () => galaxy.sharpen({ [part]: await load(`art/${name}.webp`, WRAP) }));
     await add('strip', 'galaxy-4k');
-    if (!big) return;
-    const finer = await earthOf('');
-    for (const t of Object.values(earthMaps ?? {})) gl.deleteTexture(t);
-    earthMaps = finer;
-    earthWide = ours;
+    if (!big()) return;
+    await once('earth', async () => {
+      const finer = await earthOf('');
+      for (const t of Object.values(earthMaps ?? {})) gl.deleteTexture(t);
+      earthMaps = finer;
+      earthWide = 4096;
+    });
     await add('sky', 'sky');
     if (gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192) await add('strip', 'galaxy');
   }
@@ -95,7 +103,7 @@ export async function makeStudio(gl) {
   function wear(name, pixels) {
     const far = small.has(name) ? { map: small.get(name), relief: null } : null;
     if (pixels < FAR_PIXELS && FAR.includes(name) && !smallFailed) return far;
-    const near = big && pixels > 240,
+    const near = big() && pixels > 240,
       large = near && !SMALL.has(name) && mapOf(name + '-4k'),
       map = large || mapOf(name);
     if (!map) return far; // blurry for a moment, while the sharper one is on its way
@@ -131,7 +139,7 @@ export async function makeStudio(gl) {
     return slopes.get(name);
   }
   function lean(f, key, ball) {
-    const lay = (name, more) => closer.lay(name, f, ball, { ours, ...more });
+    const lay = (name, more) => closer.lay(name, f, ball, { ours: ours(), ...more });
     if (key === 'earth') {
       const { now, next, share } = skies(),
         ours = earthWide;
@@ -140,7 +148,7 @@ export async function makeStudio(gl) {
     } else if (BARE.includes(key) && slopesOf(key)) near[key] = lay(key, { slopes: slopesOf(key) });
   }
   /** Clouds come from photographs of the whole Earth, one for each day: { photo, map, wide }, so many pixels wide. See days.js. */
-  const CLEAR = { photo: null, wide: ours, map: texture(gl, { data: new Uint8Array(4), width: 1, height: 1 }, { mip: false, format: [gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE] }) };
+  const CLEAR = { photo: null, wide: 4096, map: texture(gl, { data: new Uint8Array(4), width: 1, height: 1 }, { mip: false, format: [gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE] }) };
   /** Where the satellite didn't look, or didn't work, its picture is black. This is how much of it is, from 0 to 1, for 12 degrees around a place. */
   function gapsAround({ lat, lon }, image) {
     const n = 16,
@@ -169,7 +177,10 @@ export async function makeStudio(gl) {
 
   return {
     gl,
-    big,
+    /** Whether this device gets the large maps. */
+    get big() {
+      return big();
+    },
     pieces,
     globe: globes(gl),
     backdrop: galaxy,

@@ -48,6 +48,7 @@ import { togglePhone, letGo, nudge } from './phone.js';
 import { ON_TOUR, setAside, surprise, tidy } from './tour.js';
 import { ON_NEWS } from './news.js';
 import { ON_SEAT, rise, seated, setMoving, toggleFull } from './seat.js';
+import { ON_SETTINGS, closeSettings, setting } from './settings.js';
 import { openExplore } from './explore.js';
 import { openAbout } from './visits.js';
 import { ON_BOARD } from './board.js';
@@ -93,6 +94,8 @@ const DO = {
   board: (what = 'open', ...more) => ON_BOARD[what](...more),
   seat: (what = 'toggle') => ON_SEAT[what](),
   full: toggleFull,
+  /** How the picture is drawn. */
+  settings: (what = 'toggle') => ON_SETTINGS[what](),
   keep: keepPicture,
   grip: () => openCard(!$('#card').classList.contains('open')),
   back,
@@ -270,7 +273,9 @@ const DO = {
   copy: copyLink,
 };
 /** These leave the tour and the news as they are. With all others someone wants to see something else, so it has to wait. */
-const STAYS = new Set(['tour', 'news', 'surprise', 'rate', 'playdays', 'keep', 'grip', 'real', 'find', 'explore', 'board', 'seat', 'full']);
+const STAYS = new Set(['tour', 'news', 'surprise', 'rate', 'playdays', 'keep', 'grip', 'real', 'find', 'explore', 'board', 'seat', 'full', 'settings']),
+  /** And these leave the graphics settings open. All others show something where the settings are. */
+  BESIDE = new Set(['rate', 'playdays', 'now', 'keep', 'full', 'settings']);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-do]');
   if (!b) return;
@@ -279,7 +284,9 @@ document.addEventListener('click', e => {
     e.preventDefault();
   }
   const [what, ...rest] = b.dataset.do.split(':');
-  if (what !== 'board' || !b.closest('#board')) b.closest('dialog')?.close(); // whatever it opens is somewhere else
+  const page = b.closest('dialog');
+  if (page?.id !== what) page?.close(); // whatever it opens is somewhere else
+  if (!BESIDE.has(what)) closeSettings();
   if (!STAYS.has(what)) setAside();
   DO[what]?.(...rest);
 });
@@ -350,6 +357,7 @@ document.addEventListener('keydown', e => {
 export function pressLabel(act) {
   if (!act || state.eclipse?.stand) return; // under an eclipse, names are only there to read
   setAside();
+  closeSettings();
   const spot = state.view !== 'stars' && spotFor(act),
     move = state.view !== 'ground'; // from the ground it is in plain view already
   if (spot) choose(spot, { move });
@@ -568,8 +576,9 @@ view.addEventListener('keydown', e => {
   scene.touch();
 });
 addEventListener('keydown', e => {
-  if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey || $('dialog[open]')) return;
+  if (e.target.matches('input:not([type=radio], [type=checkbox], [type=range])') || e.metaKey || e.ctrlKey || e.altKey || $('dialog[open]:not(#settings)')) return;
   const name = { 1: 'overhead', 2: 'out', 3: 'stars', 4: 'sky' }[e.key];
+  if (name || e.key === '5') closeSettings();
   if (name) {
     setAside();
     DO.view(name);
@@ -581,6 +590,8 @@ addEventListener('keydown', e => {
   else if (e.key === 'e') openExplore();
   else if (e.key === 'w') ON_SEAT.toggle();
   else if (e.key === 'f') toggleFull();
+  else if (e.key === 'g') ON_SETTINGS.toggle();
+  else if (e.key === 'Escape' && setting()) closeSettings();
   else if (e.key === 'Escape' && seated()) rise();
   else if (e.key === 'Escape' && touring()) ON_TOUR.end();
   else if (e.key === 'Escape' && reading()) ON_NEWS.escape();
@@ -590,7 +601,7 @@ addEventListener('keydown', e => {
   }
 });
 // Pressing beside a page closes it, but not if someone only let go there after marking some text.
-for (const d of document.querySelectorAll('dialog')) {
+for (const d of document.querySelectorAll('dialog:not(#settings)')) {
   let beside = false;
   d.addEventListener('pointerdown', e => (beside = e.target === d));
   d.addEventListener('click', e => e.target === d && beside && d.close());

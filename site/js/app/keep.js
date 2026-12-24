@@ -2,7 +2,7 @@
 import { state, scene, toast, $ } from './state.js';
 import { time, clock } from './time.js';
 import { titleOf } from './galaxies.js';
-import { roomy } from '../opening.js';
+import { own, roomy } from '../settings.js';
 
 /** What it shows, and when. A telescope's photo belongs to the people who made it, so it names them instead, and so does a galaxy made from one. */
 function caption() {
@@ -17,6 +17,15 @@ function fit(ctx, text, wide) {
   if (ctx.measureText(text).width <= wide) return text;
   while (text && ctx.measureText(text + '…').width > wide) text = text.slice(0, -1);
   return text.trimEnd() + '…';
+}
+/** As bright as on the screen, if somebody has changed that: laid over itself to add light, or under a gray to take some away. */
+function brighten(shot, by) {
+  if (by === 1) return;
+  const ctx = shot.getContext('2d');
+  ctx.save();
+  if (by > 1) Object.assign(ctx, { globalCompositeOperation: 'lighter', globalAlpha: by - 1 }), ctx.drawImage(shot, 0, 0);
+  else Object.assign(ctx, { globalCompositeOperation: 'multiply', fillStyle: `rgb(${by * 100}% ${by * 100}% ${by * 100}%)` }), ctx.fillRect(0, 0, shot.width, shot.height);
+  ctx.restore();
 }
 function write(shot, [title, below]) {
   const ctx = shot.getContext('2d'),
@@ -54,7 +63,8 @@ export async function keepPicture() {
   busy = true;
   try {
     const words = caption(),
-      shot = scene.photograph(time.ms, performance.now() / 1000, roomy ? 3840 : 2560);
+      shot = scene.photograph(time.ms, performance.now() / 1000, roomy() ? 3840 : 2560);
+    brighten(shot, own.bright);
     write(shot, words);
     const data = await new Promise(done => shot.toBlob(done, 'image/jpeg', 0.93)),
       name = `Afar, ${words[0].replace(/[^\p{L}\p{N} ,.()-]/gu, '')}.jpg`,

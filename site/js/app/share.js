@@ -28,6 +28,7 @@ import { BESIDE, HOME, NEAR, readRide } from './ride.js';
 import { openExplore } from './explore.js';
 import { openAbout } from './visits.js';
 import { openBoard } from './board.js';
+import { ON_SETTINGS } from './settings.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
 import { fold } from '../place.js';
@@ -188,6 +189,7 @@ export function openAddress(address = location.hash.slice(1)) {
     news: () => over(() => openNews(a)),
     explore: () => over(openExplore),
     about: () => over(openAbout),
+    settings: () => over(ON_SETTINGS.open),
     feedback: () => over(() => openBoard(/^\d+$/.test(a) ? +a : 0)),
     out() {
       if (a !== 'may-2024') return go('out');

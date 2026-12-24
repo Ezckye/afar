@@ -138,7 +138,7 @@ export function tilesInView(map, f, { at, radius, turn, sun }, { ours, day = tru
     const lean = clamp(dot(mid, unit(sub(eye, mid))) + reach, 0.12, 1),
       narrow = t.north * south < 0 ? 1 : Math.cos(Math.min(Math.abs(t.north), Math.abs(south)) * RAD), // tiles shrink toward the poles
       degree = (RAD * pixels * Math.sqrt(lean * narrow)) / Math.max(len(v) - round, height), // in pixels on the screen
-      sharp = 0.4 + 0.6 * f.px.ratio; // the largest a dot may be there before it shows
+      sharp = (0.4 + 0.6 * f.px.ratio) * (f.grain ?? 1); // the largest a dot may be there before it shows
     if ((360 / ours) * degree < sharp) return;
     if ((t.wide / size) * degree > sharp * coarser && z < last)
       for (const [i, j] of [

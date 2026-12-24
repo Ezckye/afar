@@ -35,6 +35,8 @@
 <link rel="modulepreload" href="js/eruption.js">
 <link rel="modulepreload" href="js/exo.js">
 <link rel="modulepreload" href="js/explore.js">
+<link rel="modulepreload" href="js/pace.js">
+<link rel="modulepreload" href="js/panel.js">
 <link rel="modulepreload" href="js/rocks.js">
 <link rel="modulepreload" href="js/flybys.js">
 <link rel="modulepreload" href="js/comets.js">
@@ -49,6 +51,7 @@
 <link rel="modulepreload" href="js/meteors.js">
 <link rel="modulepreload" href="js/model.js">
 <link rel="modulepreload" href="js/hills.js">
+<link rel="modulepreload" href="js/settings.js">
 <link rel="modulepreload" href="js/small.js">
 <link rel="modulepreload" href="js/holes.js">
 <link rel="modulepreload" href="js/galaxies.js">
@@ -71,6 +74,7 @@
 <link rel="modulepreload" href="js/ribbon.js">
 <link rel="modulepreload" href="js/shadow.js">
 <link rel="modulepreload" href="js/stars.js">
+<link rel="modulepreload" href="js/store.js">
 <link rel="modulepreload" href="js/storm.js">
 <link rel="modulepreload" href="js/volcanoes.js">
 <link rel="modulepreload" href="js/words.js">
@@ -88,6 +92,7 @@
 <link rel="modulepreload" href="js/app/rockfiles.js">
 <link rel="modulepreload" href="js/app/flybys.js">
 <link rel="modulepreload" href="js/app/comets.js">
+<link rel="modulepreload" href="js/app/settings.js">
 <link rel="modulepreload" href="js/app/small.js">
 <link rel="modulepreload" href="js/app/holes.js">
 <link rel="modulepreload" href="js/app/galaxies.js">
@@ -244,6 +249,7 @@
   <button data-do="seat" aria-label="Window seat: only the view" aria-keyshortcuts="w"><svg viewBox="0 0 24 20" aria-hidden="true"><rect x="5" y="1" width="14" height="18" rx="6"/><path d="M5.4 13.5c4-3.4 9.2-3.4 13.2 0"/></svg><span>Window seat</span></button>
   <button data-do="full" aria-label="Full screen" aria-keyshortcuts="f"><svg viewBox="0 0 24 20" aria-hidden="true"><path class="out" d="M2 6.5V1.5h5.5M16.5 1.5H22v5M22 13.5v5h-5.5M7.5 18.5H2v-5"/><path class="in" d="M7.5 1v5.5H2M22 6.5h-5.5V1M16.5 19v-5.5H22M2 13.5h5.5V19"/></svg></button>
   <button data-do="keep" aria-label="Save this picture" aria-keyshortcuts="s"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 4h5.5L8.5 1h7l2 3H23v15H1z"/><circle cx="12" cy="11" r="4.4"/></svg></button>
+  <button data-do="settings" aria-label="Graphics settings" aria-keyshortcuts="g"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 5h9M16 5h7M1 15h3M10 15h13"/><circle cx="13" cy="5" r="3"/><circle cx="7" cy="15" r="3"/></svg></button>
 </div>
 <div id="seat" role="group" aria-label="Window seat" inert>
   <p></p>
@@ -262,6 +268,14 @@
   <button class="now" data-do="now" aria-label="Back to now" hidden><span>Back to </span>now</button>
 </footer>
 
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="top">
+    <h2 id="settings-title" tabindex="-1" autofocus>Graphics settings</h2>
+    <form method="dialog"><button value="close">Close</button></form>
+  </div>
+  <div class="inside"></div>
+</dialog>
+
 <dialog id="explore" data-address="explore" aria-labelledby="explore-title">
   <div class="top">
     <h2 id="explore-title" tabindex="-1" autofocus>Explore</h2>
@@ -275,7 +289,7 @@
     <form method="dialog"><button value="close">Close</button></form>
   </div>
   <div class="sheet"></div>
-  <p class="end"><button class="link" data-do="board">Something missing, or wrong? Tell us</button><button class="link" data-do="real">About Afar, and what is real here</button><span>Made by <a href="https://ezcky.dev">Ezcky</a></span></p>
+  <p class="end"><button class="link" data-do="board">Something missing, or wrong? Tell us</button><button class="link" data-do="settings">Graphics settings</button><button class="link" data-do="real">About Afar, and what is real here</button><span>Made by <a href="https://ezcky.dev">Ezcky</a></span></p>
 </dialog>
 
 <dialog id="board" data-address="feedback" aria-labelledby="board-title">
@@ -315,6 +329,7 @@
       <div><dt><kbd>W</kbd></dt><dd>Window seat</dd></div>
       <div data-fills><dt><kbd>F</kbd></dt><dd>Full screen</dd></div>
       <div><dt><kbd>S</kbd></dt><dd>Save the picture</dd></div>
+      <div><dt><kbd>G</kbd></dt><dd>Graphics settings</dd></div>
       <div><dt><kbd>Space</kbd></dt><dd>Stop the clock, or go on</dd></div>
       <div><dt><kbd>1</kbd> to <kbd>5</kbd></dt><dd>Overhead, Out there, Stars, Deep sky, News</dd></div>
       <div><dt><kbd>Esc</kbd></dt><dd>Back</dd></div>
@@ -366,7 +381,7 @@
     <p>The picture is not from the story. It shows what the story is about, the way it always looks here. The page finds that out from the names in the headline and the first sentences, so once in a while it is wrong.</p>
     <h3>What to be careful with</h3>
     <p>Storm arrivals are forecasts. <span id="real-storms"></span> For anything that matters, use <a href="https://www.swpc.noaa.gov/">NOAA’s Space Weather Prediction Center</a>.</p>
-    <p>Your location and your birthday stay in this browser. If you ask about clouds, a rounded location goes to Open-Meteo to fetch the forecast, and nowhere else. There are no accounts and no cookies.</p>
+    <p>Your location, your birthday and the graphics settings stay in this browser. If you ask about clouds, a rounded location goes to Open-Meteo to fetch the forecast, and nowhere else. There are no accounts and no cookies.</p>
     <p>While the news is open, your browser asks the Spaceflight News API for the latest stories. That only tells it that somebody is reading, not what.</p>
     <p>What people write under Feedback is kept on GitHub, and your browser asks GitHub for it when you open that page. What you type there stays with you until you send it on GitHub yourself.</p>
     <p>Visits are counted with <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>, an open-source service in Ireland. It keeps how many people came, from which websites and countries, and with which browsers and systems. It keeps no internet addresses, and nobody is followed from one website to another. It is never told your place, your birthday, or what you look at here.</p>

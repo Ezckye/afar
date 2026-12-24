@@ -38,6 +38,7 @@ import { moveHoleGauges } from './app/cards/holes.js';
 import { pressLabel, nameHovered, held, onFirstTouch } from './app/controls.js';
 import { exploring } from './app/explore.js';
 import { followSeat, seated } from './app/seat.js';
+import { keepUp, setting, useSettings, waitFor } from './app/settings.js';
 import { countVisit } from './app/visits.js';
 import { createScene } from './scene/index.js';
 import { FAMOUS, EARLY } from './scene/satellites.js';
@@ -53,7 +54,8 @@ import { makeRibbon } from './ribbon.js';
 import { makeLabels } from './labels.js';
 import * as places from './place.js';
 import { satelliteName, num } from './words.js';
-import { opening, newer, roomy } from './opening.js';
+import { opening, newer } from './opening.js';
+import { REST, namesOf, own, roomy } from './settings.js';
 
 const view = $('#view');
 let labels, strip;
@@ -86,14 +88,16 @@ let last = performance.now(),
   still = 0; // seconds since anything moved
 function beat(now) {
   requestAnimationFrame(beat);
-  const gap = now - last,
-    beaten = Math.min(0.1, gap / 1000);
+  const beaten = Math.min(0.1, (now - last) / 1000);
   last = now;
   tick(beaten, rideEnd() ?? worldsEnd() ?? rocksEnd() ?? flybysEnd() ?? cometsEnd() ?? smallEnd() ?? strip.end);
   still = scene.busy || held() || time.rate > 1 || state.days?.playing ? 0 : still + beaten;
-  if (now - drawn < (exploring() ? 1000 : still > 4 ? 46 : 0)) return; // when nothing is happening or nobody can see it, draw less often and save power
-  const dt = Math.min(0.1, (now - drawn) / 1000); // since the last picture, so that nothing goes slower when there are fewer of them
+  const gap = now - drawn,
+    pause = exploring() ? 1000 : waitFor(scene.camera.moving || held() > 0, still); // when nothing is happening or nobody can see it, draw less often and save power
+  if (gap < pause) return;
+  const dt = Math.min(0.1, gap / 1000); // since the last picture, so that nothing goes slower when there are fewer of them
   drawn = now;
+  keepUp(gap, now, { asSoonAsCould: pause < REST && begun > 0 && now - begun > 5000 && !document.hidden }); // while things are still loading, a picture may take longer
   scene.resize();
   makeRoom(dt);
   turnWithPass(held());
@@ -132,9 +136,8 @@ function beat(now) {
     scene.touch();
   }
   scene.render(time.ms, time.rate, now / 1000);
-  if (still < 4 && gap < 200 && begun && now - begun > 5000 && !document.hidden) scene.pace(gap); // ignore hiccups while loading
   if (!seated()) nameHovered(scene.last.labels, now);
-  labels.show(seated() ? [] : scene.last.labels, {
+  labels.show(seated() ? [] : namesOf(scene.last.labels, own), {
     avoid: keepClear(),
     width: view.clientWidth,
     now,
@@ -158,11 +161,12 @@ function beat(now) {
 function makeRoom(dt) {
   const { cover, calm } = scene,
     card = $('#card'),
-    box = card.getBoundingClientRect(),
+    page = setting() ? $('#settings') : card, // it lies on the card, and may be higher
+    box = page.getBoundingClientRect(),
     hidden = document.body.classList.contains('opening') || seated(),
     small = narrow(),
     right = hidden || small ? 0 : 1 - (box.left - 10) / view.clientWidth,
-    bottom = hidden || !small || !card.classList.contains('open') ? 0 : 1 - (box.top + 96) / view.clientHeight, // 96 is the header
+    bottom = hidden || !small || (page === card && !card.classList.contains('open')) ? 0 : 1 - (box.top + 96) / view.clientHeight, // 96 is the header
     step = calm ? 1 : Math.min(1, dt * 5);
   if (Math.abs(right - cover.right) + Math.abs(bottom - cover.bottom) > 0.002) scene.touch();
   cover.right += (right - cover.right) * step;
@@ -173,7 +177,7 @@ function keepClear() {
   const w = view.clientWidth,
     h = view.clientHeight,
     small = narrow(),
-    card = $('#card').getBoundingClientRect(),
+    card = $(setting() ? '#settings' : '#card').getBoundingClientRect(),
     says = $('#says'),
     boxes = [
       [card.left - 6, card.top, card.right, card.bottom],
@@ -203,6 +207,7 @@ async function start() {
     return;
   }
   scene.names.onClose = world => world === 'moon' && nearMoon();
+  useSettings();
   window.afar = { scene, state, time, begin }; // for the curious, in the browser's console
   labels = makeLabels($('#labels'), pressLabel);
   strip = makeRibbon($('.ribbon'), {
@@ -422,7 +427,7 @@ function connect() {
   const clouds = async back => {
     const [photo] = photosOf(live.cloudDate(back));
     await scene.setClouds(photo, wholeEarth(photo, 2048));
-    if (roomy) await scene.setClouds(photo, wholeEarth(photo, 4096)); // that was quick, this is sharp
+    if (roomy()) await scene.setClouds(photo, wholeEarth(photo, 4096)); // that was quick, this is sharp
   };
   setTimeout(
     () =>
