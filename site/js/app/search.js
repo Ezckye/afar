@@ -104,6 +104,8 @@ const HOLES = {
 const GALAXIES = {
   all: ['Galaxies around us', 'Every dot is a galaxy, at its real distance', 'Map of galaxies', 'Galaxy map', 'Map of the universe', 'Cosmic web', 'Superclusters', 'Clusters of galaxies', 'Large-scale structure', 'Universe', 'Galaxies in 3D'],
   zoom: ['From the Earth to the edge', 'One long way out, to all that can be seen', 'Zoom out', 'Powers of ten', 'Observable universe', 'Size of the universe', 'Edge of the universe', 'Scale of the universe', 'How big is the universe'],
+  photos: ['Galaxies up close', 'Hubble’s photos, laid out in space to fly around', 'Fly around a galaxy', 'Hubble galaxies', 'Photos of galaxies', 'Pictures of galaxies', 'Galaxy photos', 'Spiral galaxies', 'Galaxies from the side'],
+  'photos/play': ['From galaxy to galaxy', 'Twenty stops, each one seen from all around', 'Flight through the galaxies', 'Galaxy flight', 'Galaxy tour'],
   slice: ['A slice through the galaxies', 'The walls, and the empty bubbles between them', 'Galaxy slice', 'Cosmic voids', 'Filaments'],
 };
 /** The names of the galaxies on that map, ready to be compared, without those that are in our list of the sky's sights anyway. */

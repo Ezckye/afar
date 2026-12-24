@@ -49,7 +49,9 @@ export const THINGS = [
   { key: 'webb', group: 'sky', to: 'sky', at: /^sky/, name: 'What Webb is looking at', line: 'This minute, and where in the sky that is.', since: '2026-12-23T14:43' },
   { key: 'photos', group: 'sky', to: 'photo/w/weic2216a', at: /^photo/, name: 'Webb and Hubble photos', line: 'Thousands of them, each where it was taken. Zoom right in.', since: '2026-12-23T14:43' },
 
-  { key: 'galaxies', group: 'galaxies', to: 'galaxies', at: /^(galaxies(\/(?!(zoom|slice|milky-way)$).+)?|galaxy\/.+)$/, name: 'Galaxies around us', line: 'Every dot is a galaxy, at its real distance.', since: '2026-12-24T13:49' },
+  { key: 'galaxies', group: 'galaxies', to: 'galaxies', at: /^(galaxies(\/(?!(zoom|slice|milky-way|photos(\/play)?)$).+)?|galaxy\/.+)$/, name: 'Galaxies around us', line: 'Every dot is a galaxy, at its real distance.', since: '2026-12-24T13:49' },
+  { key: 'upclose', group: 'galaxies', to: 'galaxies/photos', at: /^galaxies\/photos$/, name: 'Galaxies up close', line: 'Real Hubble photos, laid out in space to fly around.', since: '2026-12-24T15:10' },
+  { key: 'flight', group: 'galaxies', to: 'galaxies/photos/play', at: /^galaxies\/photos\/play$/, name: 'From galaxy to galaxy', line: 'Twenty stops, each one seen from all around.', since: '2026-12-24T15:09' },
   { key: 'edge', group: 'galaxies', to: 'galaxies/zoom', at: /^galaxies\/zoom$/, name: 'From the Earth to the edge', line: 'One long way out, to all that anybody can see.', since: '2026-12-24T13:48' },
   { key: 'milkyway', group: 'galaxies', to: 'galaxies/milky-way', at: /^galaxies\/milky-way$/, name: 'Our galaxy from outside', line: 'Drawn from measurements. No camera has ever been there.', since: '2026-12-24T13:47' },
   { key: 'slice', group: 'galaxies', to: 'galaxies/slice', at: /^galaxies\/slice$/, name: 'A slice through them all', line: 'Walls of galaxies, and the empty bubbles between them.', since: '2026-12-24T13:46' },

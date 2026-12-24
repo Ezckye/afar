@@ -1,11 +1,13 @@
 // What the card says about the galaxies: all of them, a place among them, one of them, a slice through them, or the way out to them.
 import { state, scene, changed } from '../state.js';
 import { known } from '../know.js';
-import { farNow, files, howFar, isShaped, lookOf, stageNow, titleOf } from '../galaxies.js';
+import { farNow, files, flight, howFar, isShaped, lookOf, stageNow, titleOf } from '../galaxies.js';
 import { agoOf, lightOf, slugOf } from '../../galaxies.js';
 import { LY } from '../../stars.js';
+import { inPhoto } from '../../gl/tiles.js';
+import { photoUrl } from '../../photos.js';
 import { MLY, farAway } from '../../scene/galaxies.js';
-import { DEG, clamp, len, sub, toSky, unit } from '../../math.js';
+import { DEG, clamp, fromSky, len, sub, toSky, unit } from '../../math.js';
 import { num, plural } from '../../words.js';
 import { esc, soft, story, link, button, back, toExplore, rows, doors, facts } from './parts.js';
 
@@ -18,6 +20,7 @@ export function galaxy() {
   if (c.view === 'zoom') return film(c, texts);
   if (c.view === 'slice') return slice(c, texts);
   if (c.view === 'place') return place(c, texts);
+  if (c.view === 'photos') return gallery(c, texts);
   return c.view === 'one' ? one(c, texts) : all(texts);
 }
 
@@ -53,7 +56,7 @@ function all(texts) {
     `${toExplore}<h2>${TITLE}</h2>
     <p>Every dot is a galaxy, at its real distance. They form walls and chains, with great empty spaces in between. Turn it, go closer, and press any of them.</p>
     ${counted()}
-    ${button('Zoom out from the Earth', 'galaxies:open:zoom')}${button('Cut a slice', 'galaxies:open:slice', true)}
+    ${button('Zoom out from the Earth', 'galaxies:open:zoom')}${button('Galaxies up close', 'galaxies:open:photos', true)}${button('Cut a slice', 'galaxies:open:slice', true)}
     ${Object.entries(GROUPS).map(([kind, name]) => `<h3>${name}</h3>${rows(PLACES.filter(p => p.kind === kind).map(placeRow))}`).join('')}
     <h3>Famous galaxies</h3>${rows(FAMOUS.map(([slug, name, line]) => [`galaxy:@${slug}`, esc(name), '', esc(line)]))}
     <h3>How true this is</h3>${story(...HONESTLY)}
@@ -84,6 +87,39 @@ function place(c, texts) {
     ${p.members ? `<h3>The brightest of them</h3>${rows(p.members.slice(0, 6).map(nearRow))}` : ''}
     ${sources(p.sources)}
     ${others.length ? `<h3>${texts.GROUPS[p.kind]}</h3>${rows(others.map(placeRow))}` : ''}`,
+  ];
+}
+
+// --- Those that have a photo to fly around ------------------------------------------------------------------------------------------
+
+/** That photo as the background of something small, with the galaxy in its middle. */
+function backdrop(i) {
+  const { p } = scene.galaxies.photos.get(i),
+    { ra, dec } = files.near.of(i),
+    [x, y] = (inPhoto(p, fromSky(ra, dec)) ?? [0.5, 0.5]).map(v => Math.round(clamp(v) * 100));
+  return `background-image:url(${photoUrl(p, 'thumb300y')});background-position:${x}% ${y}%`;
+}
+const nameIn = i => esc(files.names[i][0]);
+const credit = p => `<p class="soft credit">${esc(p.credit)}</p>`;
+function gallery(c, texts) {
+  const { photos } = scene.galaxies,
+    all = [...photos.keys()].map(i => [files.near.of(i).far, i]).sort(([a], [b]) => a - b),
+    run = c.runs ? 'Stop' : scene.calm ? 'The next one' : 'Fly from one to the next';
+  return [
+    'Galaxies up close',
+    `${back('All galaxies')}<h2>Galaxies up close</h2>
+    <p>Hubble has taken photos of these ${num(all.length)} galaxies. Here every photo lies in the disk of its own galaxy, so you can fly around it and look at it from the side.</p>
+    ${button(run, 'galaxies:play')}
+    <p style="margin-top:14px">In the picture: ${link(nameIn(c.i), `galaxy:${c.id}`)}</p>${credit(photos.get(c.i).p)}
+    <h3>On the flight</h3><ul class="rows pictured marked">${flight()
+      .map(({ i, line }) => `<li><button data-do="galaxy:g${i}"${i === c.i ? ' aria-current="true"' : ''}><i style="${backdrop(i)}"></i><b>${nameIn(i)}</b><span>${esc(line)}</span></button></li>`)
+      .join('')}</ul>
+    <h3>All of them, the nearest first</h3><div class="photos">${all
+      .slice(0, files.shown)
+      .map(([, i]) => `<button data-do="galaxy:g${i}" title="${nameIn(i)}" aria-label="${nameIn(i)}" style="${backdrop(i)}"></button>`)
+      .join('')}</div>${all.length > files.shown ? `<p style="margin-top:8px">${link('Show more', 'galaxies:more')} of ${num(all.length)}</p>` : ''}
+    <h3>How true this is</h3>${story(...texts.LAID)}
+    ${sources(texts.PHOTOS)}`,
   ];
 }
 
@@ -176,12 +212,14 @@ function one(c, texts) {
     told = names.map(n => STORY[n] ?? STORY[n.replace(/^M (?=\d)/, 'M')]).find(Boolean),
     p = texts.PLACES.find(o => o.name === name),
     hole = holeIn([name, ...names].map(n => `@${slugOf(n)}`)),
-    shaped = g && isShaped(c);
+    shaped = g && isShaped(c),
+    real = scene.galaxies.photos.get(c.i)?.p, // the photo that it is made of here
+    [, line] = (real && texts.UP_CLOSE.find(([slug]) => names.some(n => slugOf(n) === slug))) || [];
   return [
     name,
-    `${back('All galaxies')}<h2>${esc(name)}</h2>${soft(`${kind[0]}, ${farAway(far)} away`)}
-    ${photo(sky, seen, name, cameras)}
-    ${story(...(p?.story ?? [told]), p ? '' : kind[1], g?.bar === 'strong' ? texts.BAR : '')}
+    `${back(c.via ? 'Galaxies up close' : 'All galaxies')}<h2>${esc(name)}</h2>${soft(`${kind[0]}, ${farAway(far)} away`)}
+    ${real ? `<button class="real" data-do="photo:h:${esc(real.id)}"><img src="${esc(photoUrl(real, 'screen'))}" crossorigin="anonymous" alt="${esc(real.title)}" width="${real.w}" height="${real.h}" decoding="async"></button>${credit(real)}` : photo(sky, seen, name, cameras)}
+    ${story(line, ...(p?.story ?? [told]), !p && !told && real?.text, p ? '' : kind[1], g?.bar === 'strong' && !/ bar /.test(line) ? texts.BAR : '')}
     ${shaped ? `<p class="links">${link('As we see it', 'galaxies:side:home')}${link('From the side', 'galaxies:side:side')}${link('From above', 'galaxies:side:above')}${link('Stand back', 'galaxies:around')}</p>` : ''}
     ${facts([
       ['Its light left', setOut(far)],
@@ -192,8 +230,8 @@ function one(c, texts) {
     ${hole}${button('See where it is in the sky', 'galaxies:sky', true)}
     ${g ? family(c, texts) : ''}
     <h3>How anybody knows how far it is</h3>${story(texts.HOW[how])}
-    ${shaped ? soft('How large it is and how it leans was measured. Its arms on the map are those of its kind. The photo shows the real ones.') : ''}
-    ${p ? sources(p.sources) : ''}`,
+    ${real ? `<h3>How true the picture is</h3>${story(...texts.LAID)}` : shaped ? soft('How large it is and how it leans was measured. Its arms on the map are those of its kind. The photo shows the real ones.') : ''}
+    ${real ? sources([...(p?.sources ?? []), [`https://esahubble.org/images/${encodeURIComponent(real.id)}/`, 'The photo and its story: ESA/Hubble', 'CC BY 4.0']]) : p ? sources(p.sources) : ''}`,
   ];
 }
 
@@ -244,6 +282,7 @@ export function sayGalaxies() {
     return cut ? `${cut[1]}.` : '';
   }
   if (c.view === 'place') return c.place.line;
+  if (c.view === 'photos') return `${files.names[c.i][0]}\n${c.line} ${farAway(c.g.far)} from the Earth.`;
   if (c.view === 'one') return '';
   const { dist } = scene.camera.view;
   return dist > 3e5 * LY && dist < 0.5 * MLY ? texts.PLACES[0].line : dist > 1.5e8 * LY ? texts.ZOOM[stageNow(farNow())][3] : '';

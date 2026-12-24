@@ -281,7 +281,7 @@ export function openAddress(address = location.hash.slice(1)) {
       );
     },
     holes: () => choose({ hole: 'all' }),
-    galaxies: () => choose({ galaxy: a || 'all' }),
+    galaxies: () => choose({ galaxy: a === 'photos' ? (b === 'play' ? 'photos/play' : a) : a || 'all' }),
     galaxy: () => choose({ galaxy: a ? `@${a}` : 'all' }),
     hole: () => choose({ hole: !a ? 'all' : b === 'fall' ? `${a}/fall` : a }), // if there is no such thing, it shows all of them
     born() {

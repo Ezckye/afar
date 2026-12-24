@@ -311,7 +311,7 @@ export function skyTiles(gl, store) {
 }
 
 /** Which way a telescope picture faces: the spot its place in the sky is measured from, and its own right and up. */
-function facing(p) {
+export function photoAxes(p) {
   const c = fromSky(p.ra, p.dec),
     east = unit([-c[1], c[0], 0]),
     north = cross(c, east),
@@ -324,12 +324,12 @@ function facing(p) {
 }
 /** Where a spot in a telescope picture (0 to 1 from its top left) is on the sky. */
 export function photoPoint(p, u, v) {
-  const { c, right, up } = facing(p);
+  const { c, right, up } = photoAxes(p);
   return unit(add(c, add(mul(right, (u - p.rx) * p.sw * RAD), mul(up, (1 - v - p.ry) * p.sh * RAD))));
 }
 /** The other way round: which spot of the picture is in this direction. Null if it is behind us. */
 export function inPhoto(p, dir) {
-  const { c, right, up } = facing(p),
+  const { c, right, up } = photoAxes(p),
     ahead = dot(dir, c);
   return ahead > 0 ? [dot(dir, right) / ahead / (p.sw * RAD) + p.rx, 1 - p.ry - dot(dir, up) / ahead / (p.sh * RAD)] : null;
 }
@@ -338,6 +338,6 @@ export const photoCentre = p => photoPoint(p, 0.5, 0.5);
 export function photoRoll(p) {
   const fwd = photoCentre(p),
     across = unit(cross(fwd, [0, 0, 1])),
-    { right } = facing(p);
+    { right } = photoAxes(p);
   return Math.atan2(-dot(right, cross(across, fwd)), dot(right, across)) / RAD;
 }

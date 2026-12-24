@@ -92,7 +92,7 @@ export async function createScene(canvas) {
     () => scene.place,
     sizeOf,
     bodyTurn,
-    (name, ms) => restless.axes(name, ms) ?? beside.axes(name, ms) ?? exo.axes(name) ?? holes.axes(name) ?? small.axes(name, ms) ?? ascent.axes(name, ms),
+    (name, ms) => restless.axes(name, ms) ?? beside.axes(name, ms) ?? exo.axes(name) ?? holes.axes(name) ?? small.axes(name, ms) ?? ascent.axes(name, ms) ?? galaxies.axes(name),
     (...of) => small.horizonOf(...of),
     (...of) => holes.nearOf(...of),
   );
@@ -109,7 +109,7 @@ export async function createScene(canvas) {
     f.space *= f.home;
     holes.prepare(f, camera.view);
     f.among *= 1 - f.hole; // it bends the light of all of them
-    galaxies.prepare(f);
+    galaxies.prepare(f, camera.flying);
     f.film = galaxies.film;
     rocks.prepare(f);
     flybys.prepare(f);

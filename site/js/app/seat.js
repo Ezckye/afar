@@ -2,6 +2,7 @@
 import { state, scene, reading, toast, $ } from './state.js';
 import { limits } from './navigate.js';
 import { surprise } from './tour.js';
+import { titleOf } from './galaxies.js';
 import { nameOf as writtenBy } from './cards/news.js';
 
 const { body } = document,
@@ -96,7 +97,7 @@ export function followSeat(dt, fingers) {
   const asleep = idle > AWAKE && !bar.matches(':has(:focus-visible)') && !(matchMedia('(hover: hover)').matches && bar.matches(':hover'));
   if (asleep) body.classList.remove('awake');
   const { lead } = (reading() && state.news) || {},
-    title = lead ? `${writtenBy(lead.from)}: ${lead.title}` : $('#card .grip').textContent,
+    title = lead ? `${writtenBy(lead.from)}: ${lead.title}` : state.galaxies?.view === 'photos' && !state.galaxies.waiting ? titleOf(state.galaxies) : $('#card .grip').textContent,
     name = $('p', bar);
   if (name.textContent !== title) {
     name.textContent = title;

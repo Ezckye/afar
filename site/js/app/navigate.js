@@ -327,7 +327,7 @@ export function back() {
   if (was?.small && was.small !== 'all') return choose({ small: smallerStep(was.small) });
   if (was?.hole && closeHolePart()) return;
   if (was?.hole && was.hole !== 'all') return choose({ hole: was.hole.includes('/') ? was.hole.split('/')[0] : 'all' });
-  if (was?.galaxy && was.galaxy !== 'all') return choose({ galaxy: 'all' });
+  if (was?.galaxy && was.galaxy !== 'all') return choose({ galaxy: state.galaxies?.via ?? 'all' });
   if (was?.shower) return lookUp();
   if (state.shake) return choose({ quake: was.quake });
   if (state.days && !was.cyclone.great) return choose({ cyclone: was.cyclone });

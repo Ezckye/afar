@@ -465,12 +465,51 @@ export const CUTS = [
   [525, 'Through the Boötes Void', 'The large hole on the left.'],
 ];
 
+/**
+ * The flight from one galaxy with a photo to the next, the nearest first: its name as in an address, and what the picture says about it, in at most 62
+ * characters. These facts are from what ESA and NASA wrote about the photos.
+ */
+export const UP_CLOSE = [
+  ['bodes-galaxy', 'Its arms wind all the way down to its middle.'],
+  ['southern-pinwheel', 'Where it glows pink, stars are being born.'],
+  ['pinwheel', 'Its disk is far wider than that of our own galaxy.'],
+  ['whirlpool', 'Its small neighbor may be why its arms stand out so well.'],
+  ['ngc-1073', 'A bar of stars goes across it, as in our own galaxy.'],
+  ['ngc-4414', 'No long arms, only many short pieces of them.'],
+  ['ngc-1300', 'Its arms begin at the two ends of a straight bar of stars.'],
+  ['ngc-1672', 'Curtains of dust make the stars behind them look redder.'],
+  ['ngc-3982', 'Not even half as wide as our own galaxy.'],
+  ['ngc-2775', 'Smooth in the middle, with a dusty ring of stars around it.'],
+  ['ngc-3370', 'Stars that pulse in it told how far away it is.'],
+  ['superman-galaxy', 'With the bar in its middle, its arms make an S.'],
+  ['ngc-922', 'A smaller galaxy went right through it long ago.'],
+  ['ngc-4622', 'It turns the other way than its arms made everybody think.'],
+  ['ngc-5335', 'It has a bar and patches of new stars, but no real arms.'],
+  ['ugc-2885', 'More than twice as wide as our own galaxy.'],
+  ['lindsay-shapley-ring', 'A small galaxy went through it and left this ring of stars.'],
+  ['ngc-4921', 'Few stars are born in it, so it looks like a ghost.'],
+  ['ugc-12158', 'What we see of it is 400 million years old.'],
+  ['ngc-2008', 'The farthest on this flight, with its arms wide open.'],
+];
+/** How the photo of a galaxy became something to fly around. */
+export const LAID = [
+  'From our side you see the photo as it is. Nobody has ever seen any of these galaxies from anywhere else, so all other sides are worked out.',
+  'A galaxy like this is a thin, round disk that leans. How much it leans was measured, so the photo can be laid into the disk. The dust lies in the thinnest layer, young stars around it in a thicker one, and the old stars in the middle form a ball. How thick all that is comes from galaxies that we happen to see from the side.',
+  'Which side is nearer to us is read from the dust. On the near side it lies in front of the bright middle and looks darker. Where it is hard to tell, this can be wrong, and then everything leans the other way.',
+  'Where the photo ends before the galaxy does, a smooth glow goes on for a bit. Stars of our own galaxy that stand in front of it are dimmed, and its neighbors in the same photo are taken out.',
+];
+
 export const HONESTLY = [
   'Where the galaxies are is measured. For nearly all of them, that comes from how much their light was stretched on its way to us. Distances are those of today, after space has grown while the light was traveling. How fast it grows is known to a few percent, so other maps have everything a little closer or farther.',
   'Galaxies in a cluster also race around each other. That stretches their light, too, and makes some of them seem too near and others too far. Without a correction, every cluster would be a long finger that points at us. Here those that belong together were found and put back into a ball. How deep in it each one sits is made up.',
   'Dark wedges are where nobody has looked yet, or where the dust of our own galaxy is in the way. The straight edges and thin strips are the borders of what the surveys covered. And the farther out, the brighter a galaxy has to be to get on the map. That it gets thinner doesn’t mean that there are fewer.',
   'Galaxies in crowded places are drawn brighter than they are, and the colors are stronger than you would see them. Gold stands for old stars and blue for young ones.',
-  'Up close, how large a galaxy is and how it leans is measured. Its arms are drawn like those of its kind. For the real ones, see the photo on its page. Which side of it is the near one, nobody knows for most.',
+  'Up close, how large a galaxy is and how it leans is measured. Almost 200 of them look the way they do in Hubble’s photos. The arms of all others are drawn like those of their kind. For the real ones, see the photo on the page of each. Which side of it is the near one, nobody knows for most.',
+];
+/** Where the photos are from. Who made each of them is said next to it. */
+export const PHOTOS = [
+  ['https://esahubble.org/images/', 'The photos: ESA/Hubble', 'CC BY 4.0'],
+  ['https://science.nasa.gov/mission/hubble/science/universe-uncovered/hubble-galaxies/', 'Disks, arms and balls of old stars: NASA', ''],
 ];
 export const SOURCES = [
   ['https://arxiv.org/abs/1108.0669', 'The near ones: 2MASS Redshift Survey', 'Huchra and others, 2012'],

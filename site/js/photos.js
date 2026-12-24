@@ -55,6 +55,8 @@ const tidied = text =>
     .replace(/([^\s.,;:]) ?(?=Acknowledge?ment)/g, '$1. ')
     .replace(/([.,;:])(?=Acknowledge?ment)/g, '$1 ')
     .trim();
+/** Who it is by, without the word that says so. */
+const credited = text => text.replace(/^(?:(?:image|photo)(?: credits?)?|credits?): ?/i, '');
 const plain = html => tidied(html.replace(/<\/?(p|br|div|li|ul|ol|h\d)\b[^>]*>/gi, ' ').replace(/<[^>]+>/g, ''));
 /** The first sentence or two, short enough to read at a glance. A point inside of a number, as in 2.5, doesn’t end one. */
 function gist(html, max = 260) {
@@ -83,7 +85,7 @@ export function photoFrom(c, tel) {
     tel,
     title: plain(c.Title),
     date: c.PublicationDate.slice(0, 10),
-    credit: plain(c.Credit ?? ''),
+    credit: credited(plain(c.Credit ?? '')),
     w: large.Dimensions[0],
     h: large.Dimensions[1],
     text: gist(c.Description ?? ''),
@@ -115,7 +117,7 @@ export function photoFrom(c, tel) {
 export function mended(p) {
   const text = tidied(p.text).replace(/([a-z)][.!?])(?=[\dA-Z+-]).*$/, '$1'),
     torn = /^[\da-z,]/.test(text) && !/^(30 Dor|2MASX)/.test(text);
-  return { ...p, title: tidied(p.title), credit: tidied(p.credit), text: torn ? text.replace(/^.*?[.!?](\s+|$)/, '') : text };
+  return { ...p, title: tidied(p.title), credit: credited(tidied(p.credit)), text: torn ? text.replace(/^.*?[.!?](\s+|$)/, '') : text };
 }
 
 /** Add newly found pictures to a list, newest first. Old ones without a place in the sky are of no use here. */

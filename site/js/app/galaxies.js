@@ -12,7 +12,8 @@ import { UPS, anglesOf, facing } from '../camera.js';
 import { LY } from '../stars.js';
 import { MLY, farAway } from '../scene/galaxies.js';
 import { EDGE, farOf, openNear, openQuasars, openSloan, slugOf } from '../galaxies.js';
-import { DEG, add, clamp, cross, dot, fromSky, len, mul, slerp, smooth, sub, toSky, unit } from '../math.js';
+import { bestPhotos } from '../portraits.js';
+import { DEG, RAD, add, clamp, cross, dot, fromSky, len, lerp, mul, slerp, smooth, sub, toSky, unit } from '../math.js';
 import { distance } from '../words.js';
 
 /** From so many light-years on, the stars page becomes the map of the galaxies, and nearer than that it turns back into it. In between, nothing changes. */
@@ -23,7 +24,20 @@ const OUT = 4.2e4 * LY,
   MOST = 3.3 * EDGE * MLY,
   /** How long it takes until the picture starts to turn by itself, in seconds, and how fast it does, in degrees a second. */
   REST = 4,
-  TURN = 0.7;
+  TURN = 0.7,
+  /**
+   * How we go around a galaxy that we have a photo of. For so long it stands there as in the photo, and then it takes so long until we look over its disk, so
+   * many degrees above it, and go on around it. All in seconds, degrees, and degrees a second.
+   */
+  LOOK = 2.2,
+  DOWN = 8.5,
+  SLANT = 21,
+  PACE = 2.6,
+  /** How long to wait for a photo that is still on its way, and how long to stay with each when we go from one to the next. */
+  PATIENCE = 9,
+  STAY = 17,
+  /** After so many seconds, going on around one and the same galaxy need not be quite as smooth, which saves power. */
+  SMOOTH = 60;
 const wide = (much = 1.5) => (narrow() ? much : 1);
 
 // --- What is fetched ---------------------------------------------------------------------------------------------------------------
@@ -39,6 +53,8 @@ export const files = {
   most: !roomy || globalThis.navigator?.connection?.saveData ? 1 : 3,
   /** Whether something could not be had. */
   trouble: false,
+  /** How many of the photos are in the list. */
+  shown: 24,
 };
 const asking = {},
   /** Ask once, and again only if it failed. */
@@ -76,7 +92,15 @@ export const nearHere = once('near', async () => {
   scene.galaxies.openNear(near);
   scene.galaxies.names = files.names.map(([name], i) => [i, name.replace(/^(Andromeda|Triangulum) Galaxy$/, '$1'), isNumber(name) ? (/^M /.test(name) ? 0.6 : /^(NGC|IC) /.test(name) ? 0 : -1) : 1]);
   placeThem();
+  pairPhotos();
 });
+/** Find out which of the near ones have a photo that shows them well, as soon as both lists are here, and again when there are new photos. */
+export function pairPhotos() {
+  const { photos } = state.data;
+  if (files.near && photos) scene.galaxies.photos = bestPhotos(files.near, photos.photos, files.names);
+}
+/** The flight from one of those to the next: { i, line } for each. */
+export const flight = () => known.about.galaxies.UP_CLOSE.map(([slug, line]) => ({ i: slugs.get(slug), line })).filter(({ i }) => scene.galaxies.photos.has(i));
 export const mapHere = once('map', async () => {
   while (files.parts < files.most) {
     scene.galaxies.addSloan(openSloan(await local.sloan(files.parts + 1)));
@@ -153,7 +177,7 @@ function oneView(c, pressed) {
     const { dist, lon, lat, up } = scene.camera.view;
     return view(c.id, clamp(dist, 8 * MLY, 120 * MLY * wide(1.7)), { lon, lat, up });
   }
-  return view(c.id, (c.g ? Math.max(c.g.wide, 1e-5) * 2.1 : 120) * MLY * wide(1.7), { up: 'earth', ...anglesOf(UPS.earth, mul(unit(at), -1)) });
+  return view(c.id, (c.g ? Math.max(c.g.wide, 1e-5) * (scene.galaxies.sizeOf(c.i) ?? 1) * 2.1 : 120) * MLY * wide(1.7), { up: 'earth', ...anglesOf(UPS.earth, mul(unit(at), -1)) });
 }
 /** What the picture shows of the one that is open, as long as it is only a dot. */
 const dotOf = c => ({ i: c.i, at: scene.galaxies.placeOf(c.id), name: c.quasar || nameOf(c.i) ? titleOf(c) : 'This one', mag: c.quasar ? -3.4 : 0, look: c.quasar ? 0 : c.i === undefined ? lookOf(c.id)[0] : null });
@@ -184,22 +208,23 @@ export function showGalaxies(what) {
   if (!scene.galaxies.places.length) placeThem();
   const c = (state.galaxies = { what, view: 'map', free: false, speeds: [], rested: 0 }),
     layer = scene.galaxies;
-  layer.chosen = null;
+  layer.chosen = layer.ahead = null;
   if (what !== 'slice') layer.slice = null;
   if (what === 'all') {
-    if (!stay) fly(mapView(), flight(was));
+    if (!stay) fly(mapView(), long(was));
   } else if (what === 'zoom') startZoom(c);
   else if (what === 'slice') startSlice(c, was);
+  else if (/^photos/.test(what)) Object.assign(c, { view: 'photos', waiting: true, n: was?.via ? lastStop : 0, runs: what === 'photos/play' && !scene.calm }); // followGalaxies goes on from here
   else {
     // The rest needs the list.
-    Object.assign(c, { view: 'one', waiting: true });
+    Object.assign(c, { view: 'one', waiting: true, via: was?.view === 'photos' ? 'photos' : was?.via });
     find(what).then(
       found => {
         if (state.galaxies !== c) return;
         if (!found) return choose({ galaxy: 'all' });
         Object.assign(c, found, { waiting: false });
         layer.chosen = found.place ?? dotOf(c);
-        if (!stay) fly(found.place ? placeView(found.place) : oneView(c, was && !was.waiting), flight(was));
+        if (!stay) fly(found.place ? placeView(found.place) : oneView(c, was && !was.waiting), long(was));
         changed(true);
         updateAddress();
       },
@@ -208,7 +233,7 @@ export function showGalaxies(what) {
   }
   showSpeeds();
 }
-const flight = was => (was && !was.waiting ? 4 : 6);
+const long = was => (was && !was.waiting ? 4 : 6);
 /** What a word in an address, or a number in our lists, stands for: { place } or { id, i, g }. Null if there is no such thing. */
 async function find(what) {
   const plain = known.about.galaxies.PLACES.find(p => p.key === what);
@@ -254,6 +279,7 @@ async function at(ra, dec) {
 /** How a galaxy is called in an address: by its name, or by where it is in the sky. */
 export function pathOf(what) {
   const c = state.galaxies;
+  if (what.startsWith('photos')) return `galaxies/photos${c?.runs ? '/play' : ''}`;
   if (!/^([gsq]\d|@)/.test(what)) return `galaxies${what === 'all' ? '' : `/${what}`}`;
   if (what.startsWith('@') && (!c?.id || c.what !== what)) return `galaxy/${what.slice(1)}`;
   const id = what.startsWith('@') ? c.id : what,
@@ -270,7 +296,7 @@ export function leaveGalaxies(kind) {
   const c = state.galaxies;
   if (!c || kind === 'galaxy') return;
   state.galaxies = null;
-  Object.assign(scene.galaxies, { slice: null, chosen: null, film: false });
+  Object.assign(scene.galaxies, { slice: null, chosen: null, ahead: null, film: false });
 }
 
 /** The stars page turns into this one as somebody goes on outward, and back again. The view stays the same. */
@@ -290,6 +316,69 @@ function crossOver(into) {
     updateAddress();
   }
 }
+
+// --- Around one of them, and from one to the next ----------------------------------------------------------------------------------
+
+/** From nothing to one, without any sudden start or end. */
+const gently = x => x * x * x * (x * (x * 6 - 15) + 10);
+/**
+ * The way around the galaxy that is open, over its disk. At first the camera is where we see it from, with north at the top, and at the end the disk lies
+ * flat in the picture. Going around turns the picture, too, and the more so the higher up we are. So we go around just the way that makes up for that.
+ */
+function wayAround(c) {
+  const { x, y, z } = scene.galaxies.stand(c.i),
+    { lon, lat: high } = anglesOf({ x, y, z }, mul(unit(scene.galaxies.placeOf(c.id)), -1)),
+    lat = Math.min(high, 89.9),
+    flat = add(mul(x, Math.cos(lon * RAD)), mul(y, Math.sin(lon * RAD))),
+    fwd = mul(add(mul(flat, Math.cos(lat * RAD)), mul(z, Math.sin(lat * RAD))), -1),
+    right = unit(cross(fwd, z)),
+    roll = Math.atan2(dot(UPS.earth, right), dot(UPS.earth, cross(right, fwd))) * DEG,
+    along = clamp(-roll / Math.sin(((lat + SLANT) / 2) * RAD), -95, 95);
+  return { lon, lat, roll, along, on: along < 0 ? -PACE : PACE, from: scene.camera.view.dist, to: (narrow() ? 0.88 : 0.73) * oneView(c).dist };
+}
+/** Where we are on that way after so many seconds. */
+function onWay({ lon, lat, roll, along, on, from, to }, t) {
+  const s = gently(clamp(t / DOWN)),
+    [late, takes] = [Math.max(0, t - 0.45 * DOWN), 0.55 * DOWN]; // it begins to go around by itself while the rest comes to its end
+  return { lon: lon + along * s + on * (late < takes ? (late * late) / (2 * takes) : late - takes / 2), lat: lerp(lat, SLANT, s), roll: roll * (1 - s), dist: from * (to / from) ** s };
+}
+const newRound = () => ({ t: 0, waited: 0, way: null });
+/** Somebody wants to look at it in their own way. */
+function letGo(c) {
+  c.round = null;
+  if (c.view !== 'photos' || !c.runs) return;
+  c.runs = false;
+  scene.galaxies.ahead = null;
+  changed();
+  updateAddress();
+}
+/** One more step on that way. Whoever touches the picture takes over. */
+function goRound(c, dt, touched) {
+  const { round: r } = c;
+  if (touched) return letGo(c);
+  if (r.t < LOOK) {
+    if (r.t + dt < LOOK || scene.galaxies.pictured(c.i) || r.waited > PATIENCE) r.t += dt;
+    else r.waited += dt;
+    return;
+  }
+  r.way ??= wayAround(c);
+  r.t += dt;
+  scene.camera.go(view(c.id, 0, { up: `deep:${c.id}`, ...onWay(r.way, r.t - LOOK) }), { seconds: 0, ms: time.ms });
+}
+/** Fly to one of those with a photo, by its place on the flight. The photo of the next one is fetched in the meantime. */
+function visit(c, n) {
+  const stops = flight(),
+    { i, line } = stops[n];
+  lastStop = n;
+  Object.assign(c, nearOne(i), { view: 'photos', waiting: false, n, line, round: newRound() });
+  scene.galaxies.chosen = dotOf(c);
+  lookAhead(c);
+  fly(oneView(c), 5.5);
+  changed();
+}
+const nextStop = c => (c.n + 1) % flight().length;
+const lookAhead = c => (scene.galaxies.ahead = c.runs ? flight()[nextStop(c)].i : null);
+let lastStop = 0; // where to go on when somebody comes back from the page of one of them
 
 // --- The way out -------------------------------------------------------------------------------------------------------------------
 
@@ -377,6 +466,8 @@ export function followGalaxies(dt, fingers) {
   const { camera } = scene,
     { view: v } = camera,
     c = state.galaxies;
+  scene.galaxies.around = !!c?.round && !scene.calm && c.round.t < SMOOTH;
+  if (c?.waiting && c.view === 'photos' && files.near && flight().length) visit(c, c.n);
   if (v.mode !== 'world') return false;
   if (!c) {
     if (state.view !== 'stars' || camera.flying) return false;
@@ -408,12 +499,19 @@ export function followGalaxies(dt, fingers) {
     }
   } else {
     if (c.view === 'map' && !camera.flying && v.focus === 'deep:home' && dist < IN) return crossOver(false), false;
-    // Turning is what shows which are near and which are far.
-    c.rested = fingers || camera.moving || camera.rushing() ? 0 : c.rested + dt;
-    if (c.rested > REST && !scene.calm) camera.circle(dt * TURN * smooth(REST, REST + 3, c.rested));
+    const touched = !!fingers || camera.moving || camera.rushing();
+    if (c.view === 'one' && c.round === undefined && scene.galaxies.photos.has(c.i)) c.round = newRound();
+    if (c.round && !scene.calm) {
+      if (!camera.flying) goRound(c, dt, touched);
+      if (c.runs && c.round?.t > STAY) visit(c, nextStop(c));
+    } else {
+      // Turning is what shows which are near and which are far.
+      c.rested = touched ? 0 : c.rested + dt;
+      if (c.rested > REST && !scene.calm) camera.circle(dt * TURN * smooth(REST, REST + 3, c.rested));
+    }
   }
   scene.galaxies.film = c.view === 'zoom' && c.runs;
-  const now = `${c.view}${stageNow(Math.log10(dist))}`;
+  const now = `${c.view}${c.n}${stageNow(Math.log10(dist))}`;
   if (now === told) return false;
   told = now;
   return true;
@@ -435,6 +533,12 @@ export function pressGalaxies() {
   } else if (c.view === 'slice') {
     if (!c.runs && c.at >= SLICE.to - 1) setSlice(SLICE.from);
     c.runs = !c.runs;
+  } else if (c.view === 'photos') {
+    // Whoever wants less motion goes from one to the next by pressing. Everybody else is taken there.
+    c.runs = !c.runs && !scene.calm;
+    if (scene.calm || (c.runs && !c.round)) visit(c, nextStop(c));
+    else lookAhead(c);
+    updateAddress();
   } else return choose({ galaxy: 'zoom' });
   scene.touch();
   changed();
@@ -454,6 +558,7 @@ export function turnGalaxies(at) {
     setSlice(at);
     return changed();
   }
+  letGo(c);
   const log = clamp(at, ...stripOf());
   if (c.view === 'zoom') {
     if (!c.ready) return;
@@ -486,7 +591,7 @@ onChange(() => {
   if (!c) return;
   const button = $('.play');
   button.hidden = !!c.waiting || (c.view === 'zoom' && !c.ready);
-  button.textContent = c.view === 'zoom' ? (c.over ? 'Again' : c.runs ? 'Stop' : 'Play') : c.view === 'slice' ? (c.runs ? 'Stop' : 'Play') : 'Zoom from the Earth';
+  button.textContent = c.runs ? 'Stop' : c.view === 'zoom' && c.over ? 'Again' : c.view === 'photos' && scene.calm ? 'Next' : ['zoom', 'slice', 'photos'].includes(c.view) ? 'Play' : 'Zoom from the Earth';
 });
 
 // --- What the visitor does ----------------------------------------------------------------------------------------------------------
@@ -518,15 +623,23 @@ export const ON_GALAXIES = {
   /** Look at the one that is open the way we see it from here, from the side, or from straight above. */
   side: seeing(side => {
     const c = state.galaxies,
-      { dist } = scene.camera.view,
-      home = oneView(c);
+      { camera } = scene,
+      home = oneView(c),
+      { back } = camera.pose(time.ms);
+    letGo(c);
     if (side === 'home') return fly(home, 2.6);
-    const { up, long } = scene.galaxies.liesHow(c.i),
-      dir = side === 'above' ? up : unit(add(long, mul(up, 0.06)));
-    fly({ ...home, dist: Math.min(dist, home.dist * 1.2), ...anglesOf(UPS.earth, dir) }, 2.6);
+    fly({ ...home, dist: Math.min(camera.view.dist, home.dist * 1.2), up: `deep:${c.id}`, lon: anglesOf(scene.galaxies.stand(c.i), unit(back)).lon, lat: side === 'above' ? 88 : 3 }, 2.6);
   }),
   /** Stand back, to see what is around it. */
-  around: seeing(() => fly(view(state.galaxies.id, 60 * MLY, { lon: scene.camera.view.lon, lat: scene.camera.view.lat, up: scene.camera.view.up }), 3.4)),
+  around: seeing(() => {
+    letGo(state.galaxies);
+    fly(view(state.galaxies.id, 60 * MLY, { lon: scene.camera.view.lon, lat: scene.camera.view.lat, up: scene.camera.view.up }), 3.4);
+  }),
+  /** More of the photos in the list. */
+  more() {
+    files.shown += 48;
+    changed();
+  },
   /** The place in our sky where it is, in real photos of it. */
   sky() {
     const c = state.galaxies,

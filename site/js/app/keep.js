@@ -1,12 +1,15 @@
 // Saves what is on the screen as a picture, larger than the screen shows it, with a line below that says what it is.
 import { state, scene, toast, $ } from './state.js';
 import { time, clock } from './time.js';
+import { titleOf } from './galaxies.js';
 import { roomy } from '../opening.js';
 
-/** What it shows, and when. A telescope's photo belongs to the people who made it, so it names them instead. */
+/** What it shows, and when. A telescope's photo belongs to the people who made it, so it names them instead, and so does a galaxy made from one. */
 function caption() {
   const { photo } = state.pick ?? {},
+    { galaxies: c } = state,
     title = $('#card .grip').textContent;
+  if (c && scene.galaxies.pictured(c.i)) return [titleOf(c), `Made from a photo by ${scene.galaxies.photos.get(c.i).p.credit}`];
   return [title, photo ? `Credit: ${photo.credit}` : `${clock.long(time.ms)}, ${clock.time(time.ms)}`];
 }
 /** Cut a text short where it no longer fits. */

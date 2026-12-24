@@ -4,11 +4,14 @@ import { UPS } from '../camera.js';
 import { earth } from '../astro.js';
 import { LY } from '../stars.js';
 import { EDGE, lying } from '../galaxies.js';
-import { add, clamp, cross, dot, len, lerp, mul, smooth, spin, sub, unit } from '../math.js';
+import { add, clamp, cross, dot, fromSky, len, lerp, mul, smooth, spin, sub, unit } from '../math.js';
 import { num } from '../words.js';
+import { OUT, goOn, portraitOf } from '../portraits.js';
+import { photoUrl } from '../photos.js';
 import { picture, texture } from '../gl/core.js';
 import { crowd } from '../gl/crowd.js';
 import { REACH, milkyway } from '../gl/milkyway.js';
+import { portraits } from '../gl/portrait.js';
 import { spirals } from '../gl/spirals.js';
 import { lineBatch } from './frame.js';
 
@@ -47,7 +50,10 @@ const HUES = [165, 238, 222, 178, 128, 88, 62, 48, 118, 214, 70, 238],
 /** Those of which it is known which side of them is nearer to us, by their first name. Andromeda leans toward us with its northwestern side. */
 const TIPPED = { Andromeda: true },
   /** Those that get their names even when we rush past. */
-  FIRST = new Set(['Andromeda', 'Triangulum']);
+  FIRST = new Set(['Andromeda', 'Triangulum']),
+  /** How large one has to be before its photo takes the place of the drawing, in pixels from its middle to its rim, and how many can be there at once. */
+  ENOUGH = 42,
+  AT_ONCE = 4;
 
 /**
  * How far the middle of the picture has moved on from one thing to a farther one around which it goes, from 0 to 1. `x` is how far away we look from, next
@@ -64,12 +70,15 @@ export function galaxyLayer(studio) {
     own = null, // the dots of those
     was = 0,
     settled = true,
+    rushing = false,
     cut = 0, // how much of everything outside the slice has gone, from 0 to 1
     lit = 0, // how much the place that is open stands out
     spots = [], // the disks in the last picture: { i, x, y, size, away }
+    faces = [], // those of them that have a photo: { i, o, to, px }, with `o` from the store in gl/pieces.js
     shown = null; // what the last picture was made with
   const sloan = [],
-    lies = new Map(); // how those that we have been close to lie in space
+    lies = new Map(), // how those that we have been close to lie in space
+    standing = new Map(); // and the axes that the camera goes around them with
 
   /** The pictures are only fetched by those who come out here. */
   async function load() {
@@ -84,7 +93,7 @@ export function galaxyLayer(studio) {
       setTimeout(() => (asked = false), 5000);
     }
   }
-  const painters = () => (paint ??= { way: milkyway(gl), dots: crowd(gl), disks: spirals(gl) });
+  const painters = () => (paint ??= { way: milkyway(gl), dots: crowd(gl), disks: spirals(gl), faces: portraits(gl) });
 
   const layer = {
     /** The places with a name, as in about/galaxies.js, each with where it `at` is. */
@@ -99,6 +108,14 @@ export function galaxyLayer(studio) {
     plain: false,
     /** While the film runs, everything rushes past, and only what we wait for gets its name. */
     film: false,
+    /** Which of the near ones have a photo that shows them well: see bestPhotos in portraits.js. */
+    photos: new Map(),
+    /** The number of one that we will go to soon, so that its photo is here by then. */
+    ahead: null,
+    /** How large one of them is in its photo, next to what the catalogs say, or null if we haven't read it yet. */
+    sizeOf: i => lies.get(i)?.size ?? null,
+    /** Whether the photo of one is on the screen, and not only the drawing. */
+    pictured: i => faces.some(s => s.i === i && s.o.made),
 
     get near() {
       return near;
@@ -106,6 +123,19 @@ export function galaxyLayer(studio) {
     /** The parts of the great map that are here. */
     sloan,
     liesHow,
+    /**
+     * Take the disk of one of them for a floor, to go around over it: its axes, with the one that points up on our side of it. The camera knows them as
+     * "deep:g12". They stay as they are until they are asked for again, or the view would jump when its photo has been read.
+     */
+    stand(i) {
+      const { up, long } = liesHow(i),
+        { ra, dec } = near.of(i),
+        z = dot(up, fromSky(ra, dec)) > 0 ? mul(up, -1) : up,
+        axes = { x: long, y: cross(z, long), z };
+      standing.set(`deep:g${i}`, axes);
+      return axes;
+    },
+    axes: name => standing.get(name) ?? null,
     /** Get the pictures early, for somebody who is on the way out. */
     wake: load,
     openNear(list) {
@@ -152,8 +182,8 @@ export function galaxyLayer(studio) {
     /** What stands in the middle then, as far as the solar system is concerned. */
     standIn: dist => (dist < 2e6 ? 'earth' : 'sun'),
 
-    /** How much of all this is in the picture. Before anything is drawn. */
-    prepare(f) {
+    /** How much of all this is in the picture. Before anything is drawn. `flying` says that we are on the way to somewhere. */
+    prepare(f, flying) {
       const dt = clamp(f.seconds - was, 0, 0.1),
         toward = (from, to, pace = 3) => (f.calm || Math.abs(to - from) < 0.003 ? to : ((settled = false), from + (to - from) * (1 - Math.exp(-dt * pace))));
       was = f.seconds;
@@ -161,17 +191,22 @@ export function galaxyLayer(studio) {
       f.deep = f.among ? f.among * smooth(...LEAVING, Math.log(Math.max(1, len(f.eye) / LY))) : 0;
       if (!f.deep) {
         spots = [];
+        faces = [];
         shown = null;
         cut = 0;
         return;
       }
       load();
+      rushing = flying;
+      readOn();
       cut = toward(cut, layer.slice ? 1 : 0, 2.2);
       lit = toward(lit, layer.chosen?.size ? 1 : 0, 2.5);
       if (layer.slice) shown = { ...shown, slab: layer.slice };
     },
+    /** Whether the camera is on its way around one of them. */
+    around: false,
     get busy() {
-      return !settled;
+      return !settled || layer.around;
     },
     draw(f) {
       const eye = mul(f.eye, 1 / MLY),
@@ -302,9 +337,45 @@ export function galaxyLayer(studio) {
     }
     return lies.get(i);
   }
+  /** The photo of one of the near ones: asked for, on its way, being read, or ready to be drawn. */
+  function faceOf(i, rank) {
+    const { p } = layer.photos.get(i);
+    return studio.pieces.want(`face/${p.id}/${i}`, [photoUrl(p, 'screen')], rank, image => {
+      const [w, h] = [image.width, image.height],
+        // A small copy is enough to read what is in it.
+        less = 360 / Math.max(w, h),
+        small = new OffscreenCanvas(Math.round(w * less), Math.round(h * less)),
+        x = small.getContext('2d', { willReadFrequently: true });
+      x.drawImage(image, 0, 0, small.width, small.height);
+      const { data } = x.getImageData(0, 0, small.width, small.height),
+        work = portraitOf(near, i, p, data, small.width, small.height);
+      return {
+        ...{ w, h, work, made: null, photo: texture(gl, image, { mip: false }), bytes: w * h * 5.4 },
+        free() {
+          gl.deleteTexture(this.photo);
+          this.made?.free();
+        },
+      };
+    });
+  }
+  /** Read the photos that have come, a few milliseconds in every frame, so that the picture never stops. */
+  function readOn() {
+    const s = faces.find(({ o }) => o.state === 'ready' && !o.made);
+    if (!s) return;
+    const { i, o } = s,
+      found = goOn(o.work, 5);
+    if (found) {
+      const { read, up, long, ratio } = found;
+      lies.set(i, { ...liesHow(i), up, long, ratio, size: read.size });
+      Object.assign(o, { read, work: null, made: painters().faces.make(o.photo, o.w, o.h, read, read.frame, 0.5), born: performance.now() });
+      gl.deleteTexture(o.photo);
+    }
+    studio.touch();
+  }
   /** Those that are large enough to have a shape. */
   function drawDisks(f, eye, wide, fade) {
     spots = [];
+    faces = [];
     if (fade <= 0 || wide > 900) return;
     const { place, wide: size, kind, light, n } = near,
       per = 2 / f.zoom / f.px.h, // how wide a pixel is, at a distance of 1
@@ -322,18 +393,61 @@ export function galaxyLayer(studio) {
       found.push([Math.sqrt(d2), i, a, b, c]);
     }
     found.sort((a, b) => b[0] - a[0]);
-    const list = [];
+    const list = [],
+      sizeOf = ([away, i]) => (size[i] * 0.5) / away / per / f.px.ratio;
+    // The largest ones look as they do in their photos. On the way to somewhere, only what we go to, or the list would be full of what we rush past.
+    for (const s of found.filter(s => sizeOf(s) > ENOUGH && layer.photos.has(s[1]) && (!rushing || s[1] === layer.chosen?.i || s[1] === layer.ahead)).sort((a, b) => sizeOf(b) - sizeOf(a)).slice(0, AT_ONCE)) {
+      const [away, i, ...to] = s;
+      faces.push({ i, to, away, o: faceOf(i, 20 + Math.min(60, sizeOf(s) / 10)) });
+    }
+    if (layer.ahead !== null && layer.photos.has(layer.ahead) && !faces.some(s => s.i === layer.ahead)) faces.push({ i: layer.ahead, o: faceOf(layer.ahead, 10) });
     for (const [away, i, a, b, c] of found.slice(-700)) {
       const { up, long, tile, ratio } = liesHow(i),
         k = kind[i],
-        px = (size[i] * 0.5) / away / per / f.px.ratio,
+        px = sizeOf([away, i]),
+        face = faces.find(s => s.i === i && s.to),
+        there = face?.o.made ? studio.pieces.shown(face.o) : 0,
         // Small ones would be lost among the dots, so they shine brighter.
-        shine = lerp(1, 3.4, smooth(26, 3, px)) * clamp(0.75 + 0.18 * Math.log10(Math.max(light[i], 1e-5) / 0.3), 0.3, 1.15);
-      list.push(a, b, c, size[i] / 2, ...up, tile < 0 ? Math.max(0.3, ratio) : BULGE[k], ...long, tile, shine, tile < 0 ? (tile === -2 ? 1 : 0) : YOUNG[k], (0.2 + ((i * 2.399) % 6.2)) * (i % 3 ? 1 : -1), smooth(1.3, 2.8, px));
+        shine = (1 - there) * lerp(1, 3.4, smooth(26, 3, px)) * clamp(0.75 + 0.18 * Math.log10(Math.max(light[i], 1e-5) / 0.3), 0.3, 1.15);
+      if (there) face.there = there;
+      if (there < 1) list.push(a, b, c, size[i] / 2, ...up, tile < 0 ? Math.max(0.3, ratio) : BULGE[k], ...long, tile, shine, tile < 0 ? (tile === -2 ? 1 : 0) : YOUNG[k], (0.2 + ((i * 2.399) % 6.2)) * (i % 3 ? 1 : -1), smooth(1.3, 2.8, px));
       const on = px > 1.6 && f.screen([a, b, c]);
       if (on) spots.push({ i, ...on, size: px, away });
     }
     painters().disks.draw(f, list, { uSheet: maps.sheet, uPixel: per, uGain: 1.15 * fade });
+    for (const s of faces.filter(s => s.there).sort((a, b) => b.away - a.away)) drawFace(f, s, per, fade);
+  }
+  /** One of them as in its photo. */
+  function drawFace(f, { i, o, to, there }, per, fade) {
+    const { up, long } = lies.get(i),
+      r = (near.wide[i] / 2) * o.read.size,
+      box = boxAround(f, to, OUT * r);
+    if (!box) return;
+    const axes = [long, cross(up, long), up],
+      from = axes.map(v => -dot(v, to) / r),
+      slant = Math.abs(from[2]) / len(from),
+      lean = Math.abs(o.read.frame.home[2]);
+    painters().faces.draw(f.view, box, o.made, {
+      uAxes: axes,
+      uFrom: from,
+      uPixel: per,
+      uSteps: f.quality < 0.7 ? 20 : f.quality < 0.95 ? 28 : 40,
+      // As bright as in the photo from our side. Whoever looks along the disk sees more of it at once.
+      uGain: ((slant + 0.15) / (lean + 0.15)) ** 0.6,
+      uThick: near.of(i).kind === 'irregular' ? 2.4 : 1,
+      uFade: fade * there,
+    });
+  }
+  /** Which part of the picture a ball covers that is there, from corner to corner, each from -1 to 1. Null if it isn't in the picture. */
+  function boxAround(f, to, radius) {
+    const away = len(to);
+    if (away < radius * 1.5) return [-1, -1, 1, 1];
+    const z = dot(to, f.fwd);
+    if (z <= 0) return null;
+    const mid = [((dot(to, f.right) / z) * f.zoom) / f.aspect + f.view.uShift[0], (dot(to, f.up) / z) * f.zoom + f.view.uShift[1]],
+      r = (radius / Math.sqrt(away * away - radius * radius)) * f.zoom * 1.25,
+      box = [mid[0] - r / f.aspect, mid[1] - r, mid[0] + r / f.aspect, mid[1] + r].map(v => clamp(v, -1, 1));
+    return box[0] < box[2] && box[1] < box[3] ? box : null;
   }
 
   /** Our own Galaxy: where its middle is on the screen, and how large it looks. */
@@ -349,16 +463,8 @@ export function galaxyLayer(studio) {
       per = 2 / f.zoom / f.px.h,
       px = REACH / away / per;
     if (px > 0.8 * f.px.ratio) {
-      const to = sub(MIDDLE, eye),
-        z = dot(to, f.fwd);
-      let box = [-1, -1, 1, 1];
-      if (away > REACH * 1.5) {
-        if (z <= 0) return;
-        const mid = [((dot(to, f.right) / z) * f.zoom) / f.aspect + f.view.uShift[0], (dot(to, f.up) / z) * f.zoom + f.view.uShift[1]],
-          r = (REACH / Math.sqrt(away * away - REACH * REACH)) * f.zoom * 1.25;
-        box = [mid[0] - r / f.aspect, mid[1] - r, mid[0] + r / f.aspect, mid[1] + r].map(v => clamp(v, -1, 1));
-        if (box[0] >= box[2] || box[1] >= box[3]) return;
-      }
+      const box = boxAround(f, sub(MIDDLE, eye), REACH * KPC);
+      if (!box) return;
       // From the side we look through all of it at once, so there is more light. And when it is small, it has to stand out from the others.
       const slant = Math.abs(from[2]) / away,
         gain = 0.72 + 1.4 * (1 - Math.exp(-slant / 0.2));
@@ -384,11 +490,11 @@ export function galaxyLayer(studio) {
 
   const AXES = [unit(cross(UPS.galaxy, [0, 0, 1]))];
   AXES.push(cross(UPS.galaxy, AXES[0]));
-  /** Circles around us in the plane of our Galaxy, brighter on our side of it. */
+  /** Circles around us in the plane of our Galaxy, brighter on our side of it. Close to another one, they would only be lines that lead nowhere. */
   function drawRings(f, lines, eye, wide, fade) {
     const away = len(eye);
     for (const r of RINGS) {
-      const strong = fade * smooth(0.11, 0.22, r / away) * smooth(1.5, 0.8, r / away) * smooth(0.03, 0.12, away);
+      const strong = fade * smooth(0.11, 0.22, r / away) * smooth(1.5, 0.8, r / away) * smooth(0.03, 0.12, away) * smooth(0.01, 0.08, wide / away);
       if (strong < 0.02) continue;
       const flat = sub(eye, mul(UPS.galaxy, dot(eye, UPS.galaxy))),
         toward = spin(unit(len(flat) > 1e-9 ? flat : AXES[0]), UPS.galaxy, 0.5),

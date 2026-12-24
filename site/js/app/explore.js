@@ -34,19 +34,21 @@ const mark = () => $('.everything').classList.toggle('news', news().length > 0);
 mark();
 
 /**
- * Three of the pictures come from where the pages themselves get them: Irma near its strongest, the Golden Gate from above, and a photo of Webb.
- * The number says which part of a square one to show, from 0 at the top to 100.
+ * Some of the pictures come from where the pages themselves get them: Irma near its strongest, the Golden Gate from above, and photos of Webb and
+ * Hubble. The number says which part of a square one to show, from 0 at the top to 100. The Pinwheel is flattened instead, which lays it down.
  */
 const LIVE = {
   storms: () => [partOf(photosOf('2017-09-05')[0], [-66.9, 12.1, -50.9, 22.1], 640), 50],
   low: () => [MAPS.land.at(10, 204, 185), 60],
   photos: small => [photoUrl({ tel: 'w', id: 'weic2216a' }, small ? 'thumb300y' : 'screen'), 12],
+  upclose: small => [photoUrl({ tel: 'h', id: 'opo0907h' }, small ? 'thumb300y' : 'screen'), 50, 'fill'],
+  flight: small => [photoUrl({ tel: 'h', id: 'opo0501a' }, small ? 'thumb300y' : 'screen'), 50],
 };
 /** Until one of those is here, and wherever it can't be had, there is a picture of our own. */
 const pictureOf = ({ key }, small) => {
   const own = `art/explore/${key}.webp`,
-    [live, part] = LIVE[key]?.(small) ?? [];
-  return `<img src="${esc(live ?? own)}"${live ? ` data-else="${own}" style="background-image:url(${own});object-position:50% ${part}%"` : ''} alt="" width="640" height="400" loading="lazy" decoding="async">`;
+    [live, part, fit = 'cover'] = LIVE[key]?.(small) ?? [];
+  return `<img src="${esc(live ?? own)}"${live ? ` data-else="${own}" style="background-image:url(${own});object-position:50% ${part}%;object-fit:${fit}"` : ''} alt="" width="640" height="400" loading="lazy" decoding="async">`;
 };
 addEventListener(
   'error',

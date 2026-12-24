@@ -333,7 +333,9 @@ arms measured by M. J. Reid and others, Astrophysical Journal 885, 131 (2019), h
 
 Not stored here: photos of single galaxies, which your browser asks for when you open a page of one. Digitized Sky Survey, STScI/NASA, colored
 by CDS, Strasbourg, cut out by their service hips2fits, https://alasky.cds.unistra.fr/hips-image-services/hips2fits, and the Sloan Digital Sky
-Survey, https://www.sdss.org/
+Survey, https://www.sdss.org/ And the photos that some of the galaxies are made from while you look: ESA/Hubble, https://esahubble.org/,
+CC BY 4.0, by those who are named on the page of each galaxy. The page lays them into a disk, takes neighbors and stars out, and lets them end
+softly.
 
 
 === Volcanoes (site/data/volcanoes.json and volcano-texts.json, and the weekly report in earth.json) ===

@@ -15,7 +15,7 @@ import { flybysClock, flybysEnd, followFlybys, turnFlybys, useFlybys } from './a
 import { cometsClock, cometsEnd, followComets, turnComets } from './app/comets.js';
 import { followSmall, smallEnd, turnSmall } from './app/small.js';
 import { followHoles, holeClock, turnHoles } from './app/holes.js';
-import { followGalaxies, galaxyClock, turnGalaxies } from './app/galaxies.js';
+import { followGalaxies, galaxyClock, pairPhotos, turnGalaxies } from './app/galaxies.js';
 import { followTour } from './app/tour.js';
 import { followNews, useNews } from './app/news.js';
 import { knowWays, useLiftoffs, watchClock } from './app/liftoffs.js';
@@ -87,11 +87,12 @@ let last = performance.now(),
 function beat(now) {
   requestAnimationFrame(beat);
   const gap = now - last,
-    dt = Math.min(0.1, gap / 1000);
+    beaten = Math.min(0.1, gap / 1000);
   last = now;
-  tick(dt, rideEnd() ?? worldsEnd() ?? rocksEnd() ?? flybysEnd() ?? cometsEnd() ?? smallEnd() ?? strip.end);
-  still = scene.busy || held() || time.rate > 1 || state.days?.playing ? 0 : still + dt;
+  tick(beaten, rideEnd() ?? worldsEnd() ?? rocksEnd() ?? flybysEnd() ?? cometsEnd() ?? smallEnd() ?? strip.end);
+  still = scene.busy || held() || time.rate > 1 || state.days?.playing ? 0 : still + beaten;
   if (now - drawn < (exploring() ? 1000 : still > 4 ? 46 : 0)) return; // when nothing is happening or nobody can see it, draw less often and save power
+  const dt = Math.min(0.1, (now - drawn) / 1000); // since the last picture, so that nothing goes slower when there are fewer of them
   drawn = now;
   scene.resize();
   makeRoom(dt);
@@ -301,6 +302,7 @@ function usePhotos(d) {
   state.data.photos = d;
   state.newPhotos = null;
   scene.sky.setPhotos(d.photos);
+  pairPhotos();
 }
 /** If the saved list of photos is more than a day old, look for newer ones. */
 async function findNewPhotos() {

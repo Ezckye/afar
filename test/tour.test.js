@@ -71,7 +71,7 @@ const THERE = {
   star: a => stars.has(a),
   hole: (a, how) => HOLES.some(h => h.key === a) && ['fall', undefined].includes(how),
   stars: a => constellations.some(c => plain(c.name) === a),
-  galaxies: a => !a || ['zoom', 'slice'].includes(a) || AMONG.some(p => p.key === a),
+  galaxies: (a, how) => !a || ['zoom', 'slice'].includes(a) || (a === 'photos' && ['play', undefined].includes(how)) || (!how && AMONG.some(p => p.key === a)),
   galaxy: a => galaxies.has(a),
   photo: (tel, id) => photos.has(`${tel}/${id}`),
   now: a => Object.hasOwn(TOPICS, a),
@@ -132,9 +132,9 @@ test('so is everything in Explore, each with a picture and a line of its own', (
     assert.ok(picture.length < 6e4, `${key} takes ${picture.length} bytes`);
   }
   assert.equal(GROUPS.reduce((sum, g) => sum + inGroup(g.key).length, 0), THINGS.length);
-  // The last three parts of the page have a row of four each. All others fill rows of three.
-  assert.deepEqual(GROUPS.slice(-3).map(g => inGroup(g.key).length), [4, 4, 4]);
-  for (const g of GROUPS.slice(0, -3)) assert.equal(inGroup(g.key).length % 3, 0, g.key);
+  // The stars and the deep sky have a row of four each. All others fill rows of three.
+  assert.deepEqual(GROUPS.slice(3, 5).map(g => [g.key, inGroup(g.key).length]), [['stars', 4], ['sky', 4]]);
+  for (const g of [...GROUPS.slice(0, 3), ...GROUPS.slice(5)]) assert.equal(inGroup(g.key).length % 3, 0, g.key);
 });
 
 test('and every place that a story in the news can lead to', () => {
@@ -144,7 +144,7 @@ test('and every place that a story in the news can lead to', () => {
 });
 
 test('Explore knows which of its pages somebody is on', () => {
-  const on = { '': 'satellites', 'satellite/20580': 'satellites', 'launch/next': 'launches', 'launch/next/ride': 'watch', 'launch/falcon-9-crew-13/ride/night': 'watch', 'launch/next/watch/dusk': 'watch', 'launch/falcon-9-crew-13/watch/home/dusk': 'watch', 'spaceport/kourou': 'launches', 'ground/earth/Tokyo': 'low', 'ground/titan/Huygens': 'ground', 'cyclone/1001269': 'now', 'cyclone/katrina-2005/days': 'storms', 'out/may-2024': 'may', 'craft/juno': 'system', 'close/25544/cupola': 'station', 'close/parker': 'voyager', 'star/vega': 'stars', 'stars/orion/ages': 'shapes', 'sky/84.0/-5.4/Orion': 'webb', 'photo/h/heic1501a': 'photos', holes: 'holes', 'hole/m87': 'holes', 'hole/ton-618/fall': 'fall', 'galaxies/virgo': 'galaxies', 'galaxy/whirlpool': 'galaxies', 'galaxies/slice': 'slice', 'galaxies/milky-way': 'milkyway' };
+  const on = { '': 'satellites', 'satellite/20580': 'satellites', 'launch/next': 'launches', 'launch/next/ride': 'watch', 'launch/falcon-9-crew-13/ride/night': 'watch', 'launch/next/watch/dusk': 'watch', 'launch/falcon-9-crew-13/watch/home/dusk': 'watch', 'spaceport/kourou': 'launches', 'ground/earth/Tokyo': 'low', 'ground/titan/Huygens': 'ground', 'cyclone/1001269': 'now', 'cyclone/katrina-2005/days': 'storms', 'out/may-2024': 'may', 'craft/juno': 'system', 'close/25544/cupola': 'station', 'close/parker': 'voyager', 'star/vega': 'stars', 'stars/orion/ages': 'shapes', 'sky/84.0/-5.4/Orion': 'webb', 'photo/h/heic1501a': 'photos', holes: 'holes', 'hole/m87': 'holes', 'hole/ton-618/fall': 'fall', 'galaxies/virgo': 'galaxies', 'galaxy/whirlpool': 'galaxies', 'galaxies/slice': 'slice', 'galaxies/milky-way': 'milkyway', 'galaxies/photos': 'upclose', 'galaxies/photos/play': 'flight' };
   for (const [address, key] of Object.entries(on)) assert.equal(thingAt(address)?.key, key, address);
   assert.equal(thingAt('tour'), null);
 });

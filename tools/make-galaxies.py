@@ -386,11 +386,16 @@ def listed(names, u):
             yield i, None if shared or name in (id_, id_.replace(' ', '')) else name, ly, id_
 
 
+# Names that say more than the one in our own list, and come before it.
+BETTER = {'Southern Ellipse': ['Lindsay-Shapley Ring', 'AM 0644-741']}
+
+
 def name_them(names, u, quasars):
     """Give them the names that they have in our own list of deep sky objects, and those of the best known quasars."""
     for i, name, _, id_ in [*listed(names, u)]:
         if name:
             names[i].insert(name == 'Virgo A', name)  # everybody calls that one M 87
+            names[i][:0] = BETTER.get(name, [])
         if id_.startswith('PGC'):
             names[i].append(id_)
     for name, ra, dec, *_ in read_quasars(quasars):
