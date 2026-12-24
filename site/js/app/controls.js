@@ -32,6 +32,7 @@ import { pressAges, setYears } from './among.js';
 import { ON_BORN, pressBorn, tellDay } from './born.js';
 import { ON_WORLDS, pressWorlds, setApart, showOnly, worldsNow } from './exo.js';
 import { ON_ROCKS, pressFinding, rocksNow, setRound, setTurn } from './rocks.js';
+import { ON_FLYBYS, files as passing, flybysNow, pressFlybys } from './flybys.js';
 import { byName, calledBy, findRock, whoIs, whoIsNow } from './rockfiles.js';
 import { greatOnes, lookCloser, watchWaves } from './restless.js';
 import { known } from './know.js';
@@ -70,6 +71,7 @@ const DO = {
   now() {
     if (state.exo) return worldsNow();
     if (state.rocks) return rocksNow();
+    if (state.flybys) return flybysNow();
     if (state.view === 'stars') return setYears(0);
     if (state.shower || state.born?.there) return lookUp();
     if (state.eclipse) return go(state.view === 'sky' ? 'sky' : 'out');
@@ -133,7 +135,7 @@ const DO = {
   happening: (topic = 'all') => choose({ now: topic }),
   cyclone: id => choose({ cyclone: [...known.storms, ...(state.nature?.storms ?? [])].find(c => c.id === id) }),
   days: replayDays,
-  playdays: () => (state.rocks ? pressFinding() : state.exo ? pressWorlds() : state.pick?.born === 'light' ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
+  playdays: () => (state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.exo ? pressWorlds() : state.pick?.born === 'light' ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
   daybefore: () => stepDays(-1),
   dayafter: () => stepDays(1),
   berg: id => choose({ berg: state.nature.ice.find(b => b.id === id) }),
@@ -169,6 +171,9 @@ const DO = {
   /** The asteroids: all of them, one kind, or one by its place in the file. */
   rock: (what = 'all') => ON_ROCKS.open(what),
   rocks: (what, ...more) => ON_ROCKS[what](...more),
+  /** Asteroids that pass the Earth: all of them, or one by its number or first name. */
+  flyby: (what = 'all') => ON_FLYBYS.open(what),
+  flybys: (what, ...more) => ON_FLYBYS[what](...more),
   // your sky
   ground: lookUp,
   orbit: lookDown,
@@ -417,7 +422,7 @@ export function nameHovered(labels, now) {
       named = on = null;
       hover.since = now;
     }
-  } else if (now - hover.since > PAUSE && !scene.camera.moving && (time.rate <= 60 || state.exo || (state.rocks && !state.rocks.playing))) {
+  } else if (now - hover.since > PAUSE && !scene.camera.moving && (time.rate <= 60 || state.exo || state.flybys || (state.rocks && !state.rocks.playing))) {
     named = scene.pick(hover.x, hover.y, NEAR);
     namedAt = now;
     on = named && scene.spotOf(named);
@@ -440,6 +445,7 @@ const NAME = {
   cyclone: c => c.name,
   berg: b => b.name,
   rock: n => (whoIsNow(n) ? calledBy(whoIsNow(n)) : '…'),
+  flyby: des => passing.byDes.get(des)?.pass.name || passing.byDes.get(des)?.pass.first,
   exo: thing => (thing.planets && state.exo?.what === 'all' ? `${thing.name}, ${plural(thing.planets.length, 'planet')}` : (thing.given ?? thing.name)),
 };
 
@@ -473,7 +479,7 @@ view.addEventListener('keydown', e => {
     scene.camera.still();
   } else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
   else if (e.key === '-') scene.camera.zoom(1.25, limits());
-  else if (e.key === ' ' && (state.days || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
+  else if (e.key === ' ' && (state.days || state.flybys || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
   else if (e.key === ' ') {
     time.live = false;
     time.rate = time.rate ? 0 : 1;

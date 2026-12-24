@@ -108,8 +108,9 @@ export function makeRibbon(root, { onMove }) {
    * a curve: `at(t)` says how high it is then, from 0 to 1, and with `until` it is only drawn as far as the hand has come.
    */
   function drawLight({ dips, at, until, color = '#fff' }, w, y, hand) {
-    const top = y - (dips ? 30 : 32),
-      high = dips ? 15 : 27;
+    const room = Math.min(dips ? 30 : 32, y - 1), // on a phone there is less of it
+      top = y - room,
+      high = dips ? room / 2 : room - 5;
     x.strokeStyle = color;
     x.lineWidth = 1.4;
     x.beginPath();
@@ -179,11 +180,12 @@ export function makeRibbon(root, { onMove }) {
         x.fillStyle = b.color;
         if (c > a) x.fillRect(a, y - tall, Math.max(1, c - a - (b.gap ?? 0)), tall);
       }
+      const high = Math.min(26, y - 1);
       for (const b of show.bars) {
         const a = place(b.from, w),
           c = place(b.to, w);
         x.fillStyle = b.color;
-        if (c > 0 && a < w) x.fillRect(a + 0.5, y - ((b.base ?? 0) + b.v) * 26, Math.max(1, c - a - 1), b.v * 26);
+        if (c > 0 && a < w) x.fillRect(a + 0.5, y - ((b.base ?? 0) + b.v) * high, Math.max(1, c - a - 1), b.v * high);
       }
       if (show.light) drawLight(show.light, w, y, clamp(place(at, w), 0, w));
       x.fillStyle = LINE;

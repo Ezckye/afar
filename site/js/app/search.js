@@ -24,6 +24,7 @@ import { openOwn } from './born.js';
 import { wantWorlds, waysToSay } from './exo.js';
 import { byName, calledBy, findRock, learnNames, whoIs } from './rockfiles.js';
 import { readCode } from '../rocks.js';
+import { files as passing } from './flybys.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -52,6 +53,9 @@ const ROCKS = {
   between: ['Among the giant planets', 'Centaurs, half asteroid and half comet', 'Centaurs'],
   beyond: ['Beyond Neptune', 'Dark worlds of ice. Pluto is one of them', 'Kuiper belt', 'Dwarf planets', 'Trans-Neptunian objects'],
 };
+
+/** What the page about asteroids that pass the Earth is called, and what else people may type for it. */
+const PASSING = ['Asteroids passing the Earth', 'Close approaches', 'Asteroid flybys', 'Asteroid impacts', 'Second moon', 'Mini-moon', 'Near miss', 'Passing the Earth'];
 
 /** How well a name fits what was typed: the whole of it, its start, the start of a word, or anywhere. */
 const fit = (name, typed) => fits(fold(name), typed);
@@ -168,6 +172,15 @@ export function search(text) {
   for (const { n, score, number, name } of byName(typed)) {
     const line = known.about?.rocks.NOTABLE[number]?.[0];
     if (number !== 134340) add(score, line ? 1.9 : 0.2, name, `Asteroid ${number}${line ? `. ${line}` : ''}`, { rock: n }); // Pluto is there already
+  }
+  if (typed.length > 2) {
+    add(Math.max(...PASSING.map(way => fit(way, typed))), 2.5, PASSING[0], 'These weeks, the great passes, those that hit, and second moons', { flyby: 'all' });
+    const texts = known.about?.flybys;
+    for (const { pass, kind } of texts ? passing.byDes.values() : []) {
+      const name = pass.name || pass.first,
+        score = Math.max(fit(name, typed), fit(pass.first, typed));
+      add(score, kind === 'now' ? 0.4 : 2, `${name}, ${kind === 'hit' ? 'which hit the Earth' : kind === 'moon' ? 'a second moon' : 'passing the Earth'}`, `${kind === 'hit' ? 'Burned up' : 'Closest'} on ${clock.long(pass.at)}`, { flyby: pass.des });
+    }
   }
   const satellites = state.data.satellites;
   if (satellites && typed.length > 1) {

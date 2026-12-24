@@ -16,6 +16,7 @@ import { daysHere, watchDays } from './cyclones.js';
 import { watchCrossing, worldsHere } from './exo.js';
 import { KINDS, rocksNow } from './rocks.js';
 import { findRock, plain as plainRock } from './rockfiles.js';
+import { files as passing, flybysHere } from './flybys.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
 import { fold } from '../place.js';
@@ -47,6 +48,7 @@ const ADDRESS = {
       one = !who ? '' : who.name ? plainRock(fold(who.name)) : who.number || plainRock(fold(who.first));
     return `asteroids${what === 'all' ? '' : KIND_PATHS[what] ? `/${KIND_PATHS[what]}` : one && `/${one}`}`;
   },
+  flyby: des => `passing${des === 'all' ? '' : `/${flybyPath(des)}`}`,
   shape: i => `stars/${plain(scene.sky.constellations[i].name)}${state.fromEarth ? '/ages' : ''}`,
   /** The visitor's own birthday is nobody else's business, so it isn't in the address. */
   born: page => `born${state.born && !state.born.own && page !== 'ask' ? `/${state.born.day}` : ''}${page === 'night' ? '/night' : ''}`,
@@ -86,6 +88,11 @@ const starAt = path => {
   if (kind === 'no') return scene.sky.at(+n) ? +n : -1;
   if (kind) return scene.sky.stars.findIndex((_, i) => known.star(i).hip === +n);
   return starPaths().get(path) ?? -1;
+};
+/** An asteroid that passes, by its own name or by its first one: "apophis", "2024-yr4". */
+const flybyPath = des => {
+  const pass = passing.byDes.get(des)?.pass;
+  return pass ? plainRock(fold(pass.name || pass.first)) : plainRock(fold(des));
 };
 let ours = false; // true while we are the ones changing the address
 export function updateAddress() {
@@ -174,6 +181,20 @@ export function openAddress() {
           choose({ rock: n });
           rocksNow();
         });
+    },
+    passing() {
+      choose({ flyby: 'all' });
+      if (!a) return;
+      const { pick } = state;
+      flybysHere().then(
+        () => {
+          if (state.pick !== pick) return;
+          const des = [...passing.byDes.keys()].find(des => flybyPath(des) === a);
+          if (des) choose({ flyby: des });
+          else updateAddress();
+        },
+        () => {},
+      );
     },
     born() {
       if (!a) return openOwn();

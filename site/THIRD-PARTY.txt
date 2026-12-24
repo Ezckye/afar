@@ -145,6 +145,12 @@ How large they are, how much light they throw back and how long their days are: 
 https://ssd.jpl.nasa.gov/tools/sbdb_query.html
 
 
+=== Asteroids that pass the Earth (site/data/flybys.json) ===
+When and how close: SBDB Close-Approach Data API of NASA's Jet Propulsion Laboratory, https://ssd-api.jpl.nasa.gov/doc/cad.html
+The way they take: its Horizons API, https://ssd-api.jpl.nasa.gov/doc/horizons.html
+When each was first seen: its SBDB Query API, https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html
+
+
 === Names on the ground (site/data/names.json, letters.json and landing sites in site/js/about/landmarks.js) ===
 Names of craters, seas, mountains and valleys are those of the International Astronomical Union, https://planetarynames.wr.usgs.gov.
 Taken by tools/make-names.py from the *_locs.ssc files of Celestia, https://github.com/CelestiaProject/CelestiaContent, GPL-2.0-or-later:

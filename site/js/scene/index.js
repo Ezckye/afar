@@ -20,6 +20,7 @@ import { restlessLayer } from './restless.js';
 import { amongLayer } from './among.js';
 import { exoLayer } from './exo.js';
 import { rockLayer } from './rocks.js';
+import { flybyLayer } from './flybys.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 
 const ALL = new Array(8).fill(1);
@@ -43,7 +44,8 @@ export async function createScene(canvas) {
     restless = restlessLayer(studio),
     among = amongLayer(studio, sky),
     exo = exoLayer(studio, sky),
-    rocks = rockLayer(studio);
+    rocks = rockLayer(studio),
+    flybys = flybyLayer(studio);
   const px = { w: 1, h: 1, ratio: 1 };
   let quality = 1,
     strain = 0,
@@ -89,6 +91,7 @@ export async function createScene(canvas) {
     among.prepare(f, camera.view.focus);
     f.space *= f.home;
     rocks.prepare(f);
+    flybys.prepare(f);
     restless.step(f);
     f.gap = restless.gap(ms);
     f.focus = camera.view.mode === 'world' && camera.view.focus.startsWith('by/') ? camera.view.focus : null;
@@ -172,19 +175,19 @@ export async function createScene(canvas) {
         if (w) f.hide.set([...w.at, w.radius], slot * 4);
       };
     if (radiusOf(focus)) set(0, focus);
-    set(1, focus === 'sun' ? 'earth' : focus === 'moon' ? 'sun' : (BODIES[focus]?.of ?? 'sun'));
+    set(1, focus === 'sun' ? 'earth' : focus === 'moon' ? 'sun' : f.flybys ? 'moon' : (BODIES[focus]?.of ?? 'sun'));
   }
 
   function drawSpace(f, world, chosen) {
     const far = f.space * smooth(4e6, 6e7, f.dist), // far enough out to see the solar system
       around = f.space * smooth(2e5, 6e5, f.dist) * (1 - smooth(9e6, 3e7, f.dist)), // close enough to see the Moon's path
-      plain = far * (1 - f.rocks); // among the asteroids there is enough to see without the wind and the storms
+      plain = far * (1 - f.rocks) * (1 - f.flybys); // among the asteroids there is enough to see without the wind and the storms
     if (far > 0) {
       weather.drawWind(f, plain * smooth(2e7, 2e8, f.dist)); // next to a planet it would only be stray lines
       rocks.draw(f);
       worlds.drawOrbits(f, lerp(far, far * 0.55, f.rocks));
     }
-    signals.drawMoonPath(f, around);
+    signals.drawMoonPath(f, Math.max(around, f.space * f.flybys));
     signals.drawJourney(f, signals.journey?.home ? around : far);
     const things = [...world, ...weather.inFlight(f, plain, chosen?.storm)].sort((a, b) => b.d - a.d);
     // When we visit a moon, its planet hangs behind it without any names of its own.
@@ -204,7 +207,8 @@ export async function createScene(canvas) {
         if (there && t.key === 'earth' && t.size > 60) drawAroundEarth(f, t, chosen);
       }
     }
-    if (f.by < 1 && f.rocks < 0.5) signals.draw(f, { where, chosen: chosen?.craft });
+    flybys.draw(f);
+    if (f.by < 1 && f.rocks < 0.5 && f.flybys < 0.5) signals.draw(f, { where, chosen: chosen?.craft });
     if (f.focus) beside.draw(f, f.focus, { ...studio.earthMaps(), sky: studio.backdrop.sky }, chosen?.beside?.part, names.shown);
   }
 
@@ -245,6 +249,7 @@ export async function createScene(canvas) {
     among,
     exo,
     rocks,
+    flybys,
     satellites,
     weather,
     signals,
@@ -255,7 +260,7 @@ export async function createScene(canvas) {
     beside,
     restless,
     place: null,
-    /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site }, { landmark }, { beside }, { quake }, { cyclone }, { berg }, { plate }, { shape }, { exo }, { rock } or { inSky }. */
+    /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site }, { landmark }, { beside }, { quake }, { cyclone }, { berg }, { plate }, { shape }, { exo }, { rock }, { flyby } or { inSky }. */
     chosen: null,
     /** How much of the picture the card hides, as shares of its width and height. */
     cover: { right: 0, bottom: 0 },
@@ -267,7 +272,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || meteors.busy || exo.busy || rocks.busy;
+      return studio.stale || camera.moving || waiting > 0 || meteors.busy || exo.busy || rocks.busy || flybys.busy;
     },
     get quality() {
       return quality;
@@ -334,6 +339,8 @@ export async function createScene(canvas) {
       if (last.among > 0.5) return exo.pick(last, x, y, reach, camera.view.focus) ?? among.pick(last, x, y, reach);
       const sign = last.space > 0.9 && restless.pick(last, x, y, reach);
       if (sign) return sign;
+      const passing = flybys.pick(last, x, y, reach);
+      if (passing !== null) return { flyby: passing };
       if (atHome && restless.fade < 0.5 && (last.ground > 0.9 || (last.space > 0.9 && last.dist < 4e5))) {
         const i = satellites.pick(last, atHome.at, x, y, reach);
         if (i !== null) return { sat: i };
@@ -368,6 +375,7 @@ export async function createScene(canvas) {
       if (!last || camera.flying) return null;
       if (picked.exo) return exo.spotOf(last, picked);
       if (picked.rock !== undefined) return last.rocks > 0.5 ? rocks.spotOf(last, picked.rock) : null;
+      if (picked.flyby) return flybys.spotOf(last, picked.flyby);
       if (last.among > 0.5) return among.spotOf(last, picked);
       if (part) return beside.spotOf(part);
       if (landmark) return names.spotOf(last, landmark);

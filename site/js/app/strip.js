@@ -1,7 +1,8 @@
 // What is drawn on the strip of time along the bottom: passes and darkness, storms and their strength, Webb's plans, or a race of earthquake waves.
 import { state, scene, onChange } from './state.js';
 import { clock, HOUR, DAY } from './time.js';
-import { clamp } from '../math.js';
+import { clamp, len } from '../math.js';
+import { LUNAR, placeAt, spanOf } from '../flybys.js';
 import { tint } from '../scene/signs.js';
 import { nightBands } from './tonight.js';
 import { noticed } from '../quakes.js';
@@ -13,6 +14,7 @@ import { YEAR } from '../born.js';
 import { byYear, onlyNow, systemHere, thisYear } from './exo.js';
 import { byYear as rocksByYear, bent, unbent } from './rocks.js';
 import { files } from './rockfiles.js';
+import { files as passing } from './flybys.js';
 import { WAYS, comingAt, crossingTime, crossings, dimmed, share, wobbleOf } from '../exo.js';
 import { num } from '../words.js';
 
@@ -22,6 +24,7 @@ const NIGHT = 'rgb(255 255 255 / .2)',
   RED = '#ff5a45',
   AMBER = '#ffb52e',
   BLUE = '#7db8ff',
+  ORANGE = '#ff9d52',
   FAINT = 'rgb(255 255 255 / .28)',
   PLAIN = 'rgb(255 255 255 / .6)';
 const WEBB = { Calibration: FAINT, Galaxy: BLUE, 'Solar System': RED };
@@ -142,6 +145,29 @@ const SHOW = {
       bars: found.filter(({ n }) => n).map(({ year, n }) => ({ from: at(year), to: at(year + 1), v: Math.max(n / most, 0.03), color: PLAIN })),
     };
   },
+  /** These weeks, with a stick for each asteroid that passes. The closer it comes, the higher. Those inside the path of the Moon are bright. */
+  flybys() {
+    const { since, until, now } = passing.data,
+      wide = (until - since) / 330;
+    return {
+      fixed: [since, until],
+      ticks: ticksOf(since, until),
+      bars: [...now].sort((a, b) => b.km - a.km).map(p => ({ from: p.at - wide / 2, to: p.at + wide / 2, v: clamp(1 - Math.log(p.km / 3e4) / Math.log(145), 0.06, 1), color: p.km < LUNAR ? ORANGE : FAINT })),
+    };
+  },
+  /** One pass: how close it is, from when it comes into the picture until it leaves. */
+  flyby() {
+    const { pass, kind, from, to } = state.flybys,
+      room = kind === 'hit' ? 0 : (to - from) * 0.03,
+      [first, last] = spanOf(pass),
+      near = Math.log(Math.min(pass.km, ...(pass.near ?? []).map(([, km]) => km))),
+      far = Math.log(Math.max(len(placeAt(pass, from)), len(placeAt(pass, to)))) + 0.2;
+    return {
+      fixed: [Math.max(first, from - room), Math.min(last, to + room)],
+      ticks: ticksOf(from, to),
+      light: { at: t => clamp((far - Math.log(len(placeAt(pass, clamp(t, first, last))))) / (far - near), 0, 1), color: ORANGE },
+    };
+  },
   /** The light of another star, and how it dims whenever one of its planets passes in front of it. Or, if none does, how the star sways. */
   system() {
     const s = systemHere(),
@@ -213,8 +239,8 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks } = state,
-    special = rocks ? 'rocks' : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys } = state,
+    special = rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -234,6 +260,8 @@ export function update() {
       exo?.crossing?.from,
       !!known.worlds,
       !!files.about,
+      flybys?.what,
+      passing.data?.at,
       live.kp?.length,
       scene.weather.storms.length,
       !!data.telescopes,

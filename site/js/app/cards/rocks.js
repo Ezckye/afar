@@ -5,6 +5,7 @@ import { known } from '../know.js';
 import { constellationAt } from '../webb.js';
 import { calledAt, calledBy, files, wanted } from '../rockfiles.js';
 import { KINDS, howMany, isKind, knownBy, whenThere } from '../rocks.js';
+import { passOf } from '../flybys.js';
 import { AU, C, earth } from '../../astro.js';
 import { GROUPS } from '../../rocks.js';
 import { COLORS } from '../../scene/rocks.js';
@@ -86,7 +87,7 @@ function kind(which, about, texts) {
     name,
     `${back()}<h2>${dot(which)}${name}</h2>${soft(`${num(howMany(which))} of ${num(about.known)} asteroids`)}
     ${story(...text, which === 'near' && texts.watched(about.risks))}
-    ${button('Pick one for me', 'rocks:lucky', true)}
+    ${which === 'near' ? button('See them pass the Earth', 'flyby:all') : ''}${button('Pick one for me', 'rocks:lucky', true)}
     ${['belt', 'hilda', 'ahead'].includes(which) ? boxes(texts) : ''}
     <h3>Some of them</h3>${members(some, texts)}`,
   ];
@@ -94,7 +95,9 @@ function kind(which, about, texts) {
 
 // --- One of them -----------------------------------------------------------------------------------------------------------
 
-const isNow = () => Math.abs(time.ms - Date.now()) < 2 * HOUR;
+const isNow = () => Math.abs(time.ms - Date.now()) < 2 * HOUR,
+  /** For those that come so close to the Earth that we have their path past it. */
+  WATCH = { pass: 'Watch it pass the Earth', hit: 'Watch it hit the Earth', moon: 'Watch it go around the Earth' };
 /** Where it is at the moment that the clock shows. */
 function whereItIs({ H }, path, texts) {
   const { ms } = time,
@@ -126,12 +129,13 @@ function one(texts) {
     { text, found, facts: list } = texts.describe(who, path, GROUPS[path.group]),
     how = texts.lostness(who),
     group = GROUPS[path.group] === 'behind' ? 'ahead' : GROUPS[path.group],
+    near = passOf(who),
     numbered = who.number ? `Asteroid ${who.number}${who.first && who.first !== name ? `, first called ${who.first}` : ''}` : '';
   return [
     name,
     `${back()}<h2>${esc(name)}</h2>${who.name && numbered ? soft(esc(numbered)) : ''}
     ${story(...text)}
-    ${who.number === 134340 ? button('Fly up to Pluto', 'world:pluto') : ''}
+    ${who.number === 134340 ? button('Fly up to Pluto', 'world:pluto') : ''}${near ? button(WATCH[near.kind] ?? WATCH.pass, `flyby:${esc(near.pass.des)}`) : ''}
     ${how === 'lost' || how === 'gone' ? '' : `<h3>${isNow() ? 'Right now' : `On ${clock.date(time.ms)}`}</h3>${facts(escaped(whereItIs(who, path, texts)))}`}
     <h3>What we know</h3>${facts(escaped(list))}
     <h3>How it was found</h3>${story(...found)}

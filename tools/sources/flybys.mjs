@@ -2,13 +2,14 @@
 // moon. When and how close is from JPL's list of close approaches, and the way they take past us from its Horizons service.
 import { get, save, sleep } from '../lib.mjs';
 import { DAY } from '../../site/js/astro.js';
-import { EACH, LUNAR, below, closest, closestToMoon, placeAt, spanOf } from '../../site/js/passes.js';
+import { EACH, LUNAR, below, closest, closestToMoon, placeAt, spanOf } from '../../site/js/flybys.js';
 
 const LIST = 'https://ssd-api.jpl.nasa.gov/cad.api',
   PATHS = 'https://ssd.jpl.nasa.gov/api/horizons.api',
   // Everything near the Earth that has been followed for less than two months, with the first night on which it was seen.
   FRESH =
-    'https://ssd-api.jpl.nasa.gov/sbdb_query.api?fields=pdes,first_obs&sb-group=neo&sb-cdata=' + encodeURIComponent('{"AND":["data_arc|LT|61"]}'),
+    'https://ssd-api.jpl.nasa.gov/sbdb_query.api?fields=pdes,first_obs&sb-group=neo&sb-cdata=' +
+    encodeURIComponent('{"OR":["data_arc|LT|61","data_arc|ND"]}'),
   AU = 149597870.7;
 
 /** How many days back and ahead we look, and how far away a pass still counts, in times the Moon's distance. */
@@ -290,9 +291,8 @@ async function moons() {
   return out;
 }
 
-export async function passes(now = Date.now()) {
+export async function flybys(now = Date.now()) {
   const out = { from: 'JPL', at: new Date(now).toISOString(), since: now - BACK * DAY, until: now + AHEAD * DAY, within: WITHIN, now: await lately(now), great: await great(), hits: await hits(), moons: await moons() };
-  await save('passes.json', out);
-  if (process.env.GITHUB_ACTIONS) for (const some of JSON.stringify(out).match(/.{1,4000}/gs)) console.log(`PASSES ${some}`); // to start the page with
+  await save('flybys.json', out);
   return { now: out.now.length, great: out.great.length, hits: out.hits.length, moons: out.moons.length };
 }

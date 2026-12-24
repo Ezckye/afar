@@ -15,6 +15,7 @@ import { nextShower, shootingStars } from './showers.js';
 import { flyUps } from './beside.js';
 import { lately } from './restless.js';
 import { starButton } from './born.js';
+import { nextPassing } from './flybys.js';
 
 const placeForm =
   () => `<div class="field"><input id="where" placeholder="Type a city" autocomplete="off" aria-label="Your city"></div>
@@ -59,6 +60,7 @@ export function overhead() {
     ${nextShower()}
     <h3>${state.place.lat < 0 ? 'Southern' : 'Northern'} lights tonight?</h3>${auroraLine()}
     ${lately()}
+    ${nextPassing()}
     ${flyUps(true)}
     ${kinds()}`,
   ];
@@ -172,7 +174,7 @@ export function out() {
     ${wind && live ? soft(`The solar wind is ${pace(wind.v)}: ${num(wind.v)} km a second.${wind.hits > Date.now() ? ` What is being measured now reaches us in ${lasting((wind.hits - Date.now()) / 1000)}.` : ''}`) : ''}
     ${trouble && live ? `<p>${trouble.length ? `<span class="warn">Now: ${trouble.join(', ')}.</span> Some GPS and long-range radio may be affected.` : 'GPS and radio are clear of space weather.'}</p>` : ''}
     ${button('Replay the great storm of May 2024', 'replay')}
-    <h3>Asteroids</h3><p>More than one and a half million are known. You can see every one of them on its path around the Sun, and how they were found.</p>${button('See every known asteroid', 'rock:all')}
+    <h3>Asteroids</h3><p>More than one and a half million are known. You can see every one of them on its path around the Sun, and how they were found.</p>${button('See every known asteroid', 'rock:all')}${button('Those that pass the Earth', 'flyby:all', true)}
     ${eclipseList()}
     <h3>Distances</h3><div class="checks">
       <label><input type="radio" name="true" data-true="0" ${state.trueDistances ? '' : 'checked'}>Squeezed, so everything fits</label>

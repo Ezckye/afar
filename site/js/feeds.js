@@ -93,6 +93,8 @@ export const local = {
   /** What there is to say about all asteroids together, and the names of those that have one. The rest is in large files. See rockfiles.js. */
   asteroids: () => json('data/asteroids.json'),
   asteroidNames: url => json(url, 60e3),
+  /** The asteroids that pass the Earth these weeks, and the great passes, with their paths. See flybys.js. */
+  flybys: () => json('data/flybys.json'),
   magnetic: () => json('data/magnetic.json'),
   craft: () =>
     Promise.all([json('data/spacecraft.json'), bytes('data/spacecraft.bin')]),

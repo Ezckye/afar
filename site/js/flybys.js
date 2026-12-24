@@ -1,7 +1,7 @@
 // Asteroids on their way past the Earth. A path is a few points, with how fast it moves at each of them, close together where the Earth
 // bends it. The tool that makes the file reads this too.
-import { EARTH_R, MOON_R, earthTurn, ground, offset } from './astro.js';
-import { DEG, RAD, apply, dot, len, sub, transpose } from './math.js';
+import { EARTH_R, MOON_R, earth, earthTurn, ground, offset } from './astro.js';
+import { DEG, RAD, angle, apply, dot, len, mul, sub, transpose } from './math.js';
 
 /** How far away the Moon is, on average, in km. */
 export const LUNAR = 384400;
@@ -42,10 +42,17 @@ export function speedAt(pass, ms) {
   return b > a ? (len(sub(placeAt(pass, b), placeAt(pass, a))) / (b - a)) * 1000 : 0;
 }
 
-/** Moments along a path that show its shape: close together near the Earth, where it bends. `most` is how many there are. */
+/** Moments along a path that show its shape: close together near the Earth, where it bends. `most` is about how many there are. */
 export function beads(pass, most = 120) {
-  const [from, to] = spanOf(pass),
-    beat = Math.max(20, (pass.km / pass.v) * 1000), // how long it stays about as close as it gets
+  const [from, to] = spanOf(pass);
+  if (pass.near) {
+    // It came close more than once. The points of its path lie closer together there, so go by those.
+    const { at, path } = pass,
+      times = Array.from({ length: path.length / EACH }, (_, i) => at + path[i * EACH] * 1000),
+      parts = Math.max(1, Math.round(most / times.length));
+    return [...times.slice(1).flatMap((t, i) => Array.from({ length: parts }, (_, j) => times[i] + ((t - times[i]) * j) / parts)), to];
+  }
+  const beat = Math.max(20, (pass.km / pass.v) * 1000), // how long it stays about as close as it gets
     [a, b] = [Math.asinh((from - pass.at) / beat), Math.asinh((to - pass.at) / beat)];
   return Array.from({ length: most }, (_, i) => Math.min(to, Math.max(from, pass.at + beat * Math.sinh(a + ((b - a) * i) / (most - 1)))));
 }
@@ -67,6 +74,12 @@ export function closest(pass, where = () => [0, 0, 0]) {
 }
 /** The same for the Moon. */
 export const closestToMoon = pass => closest(pass, ms => offset('moon', ms));
+
+/** How far from the Sun it stood in our sky while it came, four days before the pass, in degrees. Less than 90 is the daytime sky. */
+export function cameFrom(pass) {
+  const ms = Math.max(spanOf(pass)[0], pass.at - 4 * 864e5);
+  return angle(placeAt(pass, ms), mul(earth(ms), -1)) * DEG;
+}
 
 /** The place on the ground right below a point, and how high the point is above it: { lat, lon, up }, in degrees and km. */
 export function below(p, ms) {

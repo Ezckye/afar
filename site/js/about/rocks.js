@@ -579,10 +579,11 @@ const AS_WIDE = [
   [1000, 'France is from north to south'],
 ];
 
-/** 1 to 2 figures: "35 meters", "1.4 km", "230 km". */
+/** 1 to 2 figures: "44 cm", "35 meters", "1.4 km", "230 km". */
 const wideText = km => {
-  const [x, unit] = km < 0.95 ? [km * 1000, 'meters'] : [km, 'km'];
-  return `${x < 10 ? +x.toPrecision(x < 1.95 ? 2 : 1) : num(+x.toPrecision(2))} ${unit}`;
+  const [x, unit] = km < 0.00095 ? [km * 1e5, 'cm'] : km < 0.95 ? [km * 1000, 'meters'] : [km, 'km'],
+    n = x < 10 ? +x.toPrecision(x < 1.95 ? 2 : 1) : num(+x.toPrecision(2));
+  return `${n} ${n === 1 && unit === 'meters' ? 'meter' : unit}`;
 };
 /** How wide those in our stories are, in km, and a better way to say it if one number won’t do. The list is behind for some, and has none for others. */
 const WIDE = {
@@ -666,7 +667,7 @@ export function wideWords({ is, from, to }) {
   if (is) return is < 10 ? wideText(is) : `${num(is < 100 || is > 999 ? Math.round(is) : +is.toPrecision(3))} km`;
   const [a, b] = [wideText(from), wideText(to)],
     [x, unit] = a.split(' ');
-  return a === b ? a : b.endsWith(unit) ? `${x} to ${b}` : `${a} to ${b}`;
+  return a === b ? a : b.split(' ')[1].startsWith(unit) ? `${x} to ${b}` : `${a} to ${b}`;
 }
 /** "as wide as a bus is long" */
 export function asWideAs(km) {

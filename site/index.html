@@ -34,6 +34,7 @@
 <link rel="modulepreload" href="js/eruption.js">
 <link rel="modulepreload" href="js/exo.js">
 <link rel="modulepreload" href="js/rocks.js">
+<link rel="modulepreload" href="js/flybys.js">
 <link rel="modulepreload" href="js/feeds.js">
 <link rel="modulepreload" href="js/fires.js">
 <link rel="modulepreload" href="js/inside.js">
@@ -67,6 +68,7 @@
 <link rel="modulepreload" href="js/app/exo.js">
 <link rel="modulepreload" href="js/app/rocks.js">
 <link rel="modulepreload" href="js/app/rockfiles.js">
+<link rel="modulepreload" href="js/app/flybys.js">
 <link rel="modulepreload" href="js/app/journeys.js">
 <link rel="modulepreload" href="js/app/keep.js">
 <link rel="modulepreload" href="js/app/know.js">
@@ -104,6 +106,7 @@
 <link rel="modulepreload" href="js/gl/pieces.js">
 <link rel="modulepreload" href="js/gl/pins.js">
 <link rel="modulepreload" href="js/gl/rocks.js">
+<link rel="modulepreload" href="js/gl/flybys.js">
 <link rel="modulepreload" href="js/gl/seams.js">
 <link rel="modulepreload" href="js/gl/shake.js">
 <link rel="modulepreload" href="js/gl/shared.js">
@@ -114,6 +117,7 @@
 <link rel="modulepreload" href="js/scene/eclipse.js">
 <link rel="modulepreload" href="js/scene/exo.js">
 <link rel="modulepreload" href="js/scene/rocks.js">
+<link rel="modulepreload" href="js/scene/flybys.js">
 <link rel="modulepreload" href="js/scene/frame.js">
 <link rel="modulepreload" href="js/scene/ground.js">
 <link rel="modulepreload" href="js/scene/index.js">
@@ -138,6 +142,7 @@
 <link rel="modulepreload" href="js/app/cards/eclipse.js">
 <link rel="modulepreload" href="js/app/cards/exo.js">
 <link rel="modulepreload" href="js/app/cards/rocks.js">
+<link rel="modulepreload" href="js/app/cards/flybys.js">
 <link rel="modulepreload" href="js/app/cards/fires.js">
 <link rel="modulepreload" href="js/app/cards/ice.js">
 <link rel="modulepreload" href="js/app/cards/index.js">
@@ -145,6 +150,7 @@
 <link rel="modulepreload" href="js/app/cards/parts.js">
 <link rel="modulepreload" href="js/app/cards/quakes.js">
 <link rel="modulepreload" href="js/app/cards/restless.js">
+<link rel="modulepreload" href="js/app/cards/scale.js">
 <link rel="modulepreload" href="js/app/cards/showers.js">
 <link rel="modulepreload" href="js/app/cards/things.js">
 <link rel="modulepreload" href="js/app/cards/views.js">
@@ -221,6 +227,7 @@
     <p>Around their star, the planets and the star itself are drawn much larger than they are. Where a system is very wide, its outer planets are pulled closer in, and you can switch that off. How the paths lie in the sky is known for few of them, so we let the rest lie along the Milky Way. Where a planet is right now is known if it has been seen passing in front of its star. For many of the others, that is made up.</p>
     <p>The green ring is where water could be liquid on a world like ours, with the right air. It reaches from where Venus may still have had seas out to where Mars once had rivers.</p>
     <p><b>Asteroids</b> are all that the Minor Planet Center has on its list, each on the path that was worked out for it. The dots are drawn far too large, or you would see nothing: in the belt, the real ones are nearly a million km apart. From far away, only some of the belt’s dots are drawn. Today each is within about a million km of its true place. In other years it is less exact, because the pull of the planets is left out, and one that passes close to a planet goes on along a new path that we don’t show. The size of most asteroids is a guess, from how bright they are.</p>
+    <p><b>Asteroids that pass the Earth</b> go along the paths that NASA’s Jet Propulsion Laboratory has worked out, with every pull there is. What you see is within 3 km of its own list of how close they come, and nearly always within 6 seconds of when. Some were seen for only a night or two, so nobody knows their paths that well, and their pages say so. New ones are found almost every day, and many of the small ones are never seen at all.</p>
     <p><b>The light of your birthday</b> is out there, but nobody can see light from the side as it flies past. The golden bubble only shows how far it has come. A birthday star fits to within half a year, or a whole one if you are over 80, because there are only so many that you can see. In the sky of that night, the Moon and the planets are where they really stood.</p>
     <p><b>The solar wind</b> is what blew past Earth over the last 27 days, wrapped back around the Sun. Orange is fast, blue is slow. It assumes the Sun has changed little since, so the far side is an educated guess.</p>
     <p><b>Storms from the Sun</b> have the size, speed and direction NASA measured. Their texture is invented. So are the hills when you look up from the ground. The sky above them is not.</p>
@@ -247,7 +254,7 @@
       <li>Stars, nebulae and constellations <span>XHIP and <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>, checked against SIMBAD</span></li>
       <li>How far and how bright they are, and how they move <span><a href="https://www.astronexus.com/projects/hyg">HYG</a> and <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a>, CC BY-SA 4.0, <a href="https://github.com/CelestiaProject/CelestiaContent">Celestia</a>, Open Exoplanet Catalogue, and <a href="https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt">Eric Mamajek’s table</a> of small stars</span></li>
       <li>Planets of other stars <span><a href="https://exoplanetarchive.ipac.caltech.edu/">NASA Exoplanet Archive</a>, <a href="https://www.openexoplanetcatalogue.com/">Open Exoplanet Catalogue</a> for pairs of suns, <a href="https://arxiv.org/abs/1404.5292">Kopparapu and others (2014)</a> for where water could be liquid, Chen and Kipping (2017) for sizes that nobody has measured</span></li>
-      <li>Asteroids <span><a href="https://www.minorplanetcenter.net/">Minor Planet Center</a> of the International Astronomical Union for their paths, names and finders, <a href="https://ssd.jpl.nasa.gov/">NASA’s Jet Propulsion Laboratory</a> for their sizes</span></li>
+      <li>Asteroids <span><a href="https://www.minorplanetcenter.net/">Minor Planet Center</a> of the International Astronomical Union for their paths, names and finders, <a href="https://ssd.jpl.nasa.gov/">NASA’s Jet Propulsion Laboratory</a> for their sizes, and for the paths of those that pass the Earth</span></li>
       <li>Milky Way <span>NASA SVS, with data from ESA/Gaia/DPAC</span></li>
       <li>Earth and its clouds <span>NASA’s Global Imagery Browse Services (GIBS), part of its Earth Science Data and Information System (ESDIS)</span></li>
       <li>The Moon, Mars and Mercury up close <span>NASA’s Solar System Treks: NASA/GSFC/Arizona State University, NASA/JPL/USGS, NASA/JHUAPL/Carnegie Institution</span></li>
