@@ -55,9 +55,16 @@ export function subjectOf(visit) {
   );
 }
 
+/** Four constellations have their names spelled in some other way in the library. */
+const SPELLED = { Ant: 'Antlia', Boo: 'Boötes', Cam: 'Camelopardalis', PsA: 'Piscis Austrinus' };
 /** The constellation a spot is in: its Latin and English names, and its place in our list. */
 export function constellationAt({ ra, dec }) {
   const c = Constellation(ra / 15, dec),
     i = scene.sky.constellations?.findIndex(x => x.id === c.symbol) ?? -1;
-  return { latin: c.name, english: scene.sky.constellations?.[i]?.en, i };
+  return { latin: SPELLED[c.symbol] ?? c.name, english: scene.sky.constellations?.[i]?.en, i };
+}
+/** The same in words: "In Leo, the Lion", or just "In Orion". */
+export function inStars(spot) {
+  const { latin, english } = constellationAt(spot);
+  return `In ${latin}${!english || english === latin ? '' : english.startsWith('Berenice') ? `, ${english}` : `, the ${english}`}`;
 }

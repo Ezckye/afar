@@ -459,3 +459,4 @@ export { born } from './born.js';
 export { exo } from './exo.js';
 export { rock } from './rocks.js';
 export { flyby } from './flybys.js';
+export { comet } from './comets.js';

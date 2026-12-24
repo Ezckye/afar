@@ -1,7 +1,7 @@
 // Comets: the list of all of them, where they are, on paths of any shape, how bright they should be, and where sunlight blows their dust.
 import { AU, DAY, ECLIPTIC_UP, earth, lookFrom } from './astro.js';
 import { sunHeight } from './place.js';
-import { RAD, add, clamp, cross, dot, len, mul, smooth } from './math.js';
+import { RAD, add, clamp, cross, dot, len, mul, smooth, sub } from './math.js';
 
 /** The pull of the Sun, in cubic km per second squared. */
 export const PULL = 1.32712440041279e11;
@@ -268,12 +268,38 @@ export function pathFor({ visits, path }, ms) {
   }
   return best;
 }
-/** Where one is and how it moves at a moment. */
-export const stateOf = (comet, ms) => along(pathFor(comet, ms), ms);
+/**
+ * Where one is and how it moves at a moment. The planets change its path a little from one visit to the next, so halfway between two that we
+ * know, it goes over from the one path to the other.
+ */
+export function stateOf(comet, ms) {
+  const path = pathFor(comet, ms),
+    next = comet.visits.find(v => v !== path && (v.tp > path.tp) === (ms > path.tp) && Math.abs(v.tp - path.tp) < 1.5 * path.round),
+    s = along(path, ms);
+  if (!next) return s;
+  const part = 0.5 * smooth(0.3, 0.5, (ms - path.tp) / (next.tp - path.tp));
+  if (!part) return s;
+  const other = along(next, ms);
+  return s.map((x, i) => x + (other[i] - x) * part);
+}
 /** When it is closest to the Sun, on the round that it is on at a moment. */
 export function closestDay(comet, ms) {
   const { tp, round } = pathFor(comet, ms);
   return round < Infinity ? tp + Math.round((ms - tp) / round) * round : tp;
+}
+/** When one is closest to the Earth, in the year before or after one of its visits, and how far that is: { ms, km }. */
+export function nearestToUs(comet, visit) {
+  const away = ms => len(sub(stateOf(comet, ms).slice(0, 3), earth(ms))),
+    until = Math.min(comet.gone, visit + 380 * DAY);
+  let ms = visit - 380 * DAY,
+    km = away(ms);
+  const look = at => {
+    const far = at < until ? away(at) : Infinity;
+    if (far < km) [ms, km] = [at, far];
+  };
+  for (let at = ms; at < until; at += 2 * DAY) look(at);
+  for (let step = DAY; step > 6e4; step /= 2) for (const at of [ms - step, ms + step]) look(at);
+  return { ms, km };
 }
 /** How bright it would look from one au away, at so many km from the Sun. */
 export const awake = ({ m, n }, km) => m + 2.5 * n * Math.log10(km / AU);

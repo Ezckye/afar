@@ -95,6 +95,8 @@ export const local = {
   asteroidNames: url => json(url, 60e3),
   /** The asteroids that pass the Earth these weeks, and the great passes, with their paths. See flybys.js. */
   flybys: () => json('data/flybys.json'),
+  /** Every known comet: its path, and how bright it is. See comets.js. */
+  comets: () => json('data/comets.json', 60e3),
   magnetic: () => json('data/magnetic.json'),
   craft: () =>
     Promise.all([json('data/spacecraft.json'), bytes('data/spacecraft.bin')]),

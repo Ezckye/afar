@@ -79,6 +79,8 @@ const day = ms => Math.round((ms / DAY) * 1e4) / 1e4,
   /** Days are kept as numbers, with a fraction if the text has a time. */
   dayOf = text => (text ? day(Date.parse(text.replace(/\?\?/g, '01'))) : null);
 
+/** With the right marks. The one in the Hawaiian name is a letter of its own. */
+const tidy = name => name.replace(/[`'](?=Oumuamua)/, 'ʻ').replace(/[`']/g, '’');
 /** An A in front means that it was taken for a comet, and is a rock. The first visitor from another star is worth an exception. */
 const isRock = (name, code) => /^A\//.test(name) && !/I$/.test(code);
 /** JPL's list: every comet with a path, by its code. Of one that is known only in pieces, the first. */
@@ -91,7 +93,7 @@ export function readList({ fields, data }) {
       { code, piece } = codeOf(name);
     if (!code || r.q === null || r.tp === null || isRock(name, code)) continue;
     const c = {
-      name: (piece ? name.replace(`-${piece}`, '') : name).replace(/'/g, '’'),
+      name: tidy(piece ? name.replace(`-${piece}`, '') : name),
       q: +r.q,
       e: +r.e,
       i: +r.i,
@@ -117,7 +119,7 @@ export function readBright(list) {
     if (!code || piece || isRock(r.Designation_and_name, code)) continue;
     const whole = Math.floor(r.Day_of_perihelion);
     out.set(code, {
-      name: r.Designation_and_name.replace(/[`']/g, '’'),
+      name: tidy(r.Designation_and_name),
       q: r.Perihelion_dist,
       e: r.e,
       i: r.i,

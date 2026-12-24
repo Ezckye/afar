@@ -2,6 +2,8 @@
 import { state, scene, onChange } from './state.js';
 import { clock, HOUR, DAY } from './time.js';
 import { clamp, len } from '../math.js';
+import { AU } from '../astro.js';
+import { stateOf } from '../comets.js';
 import { LUNAR, placeAt, spanOf } from '../flybys.js';
 import { tint } from '../scene/signs.js';
 import { nightBands } from './tonight.js';
@@ -15,6 +17,7 @@ import { byYear, onlyNow, systemHere, thisYear } from './exo.js';
 import { byYear as rocksByYear, bent, unbent } from './rocks.js';
 import { files } from './rockfiles.js';
 import { files as passing } from './flybys.js';
+import { byDay, magAt, yearsShown } from './comets.js';
 import { WAYS, comingAt, crossingTime, crossings, dimmed, share, wobbleOf } from '../exo.js';
 import { num } from '../words.js';
 
@@ -25,6 +28,7 @@ const NIGHT = 'rgb(255 255 255 / .2)',
   AMBER = '#ffb52e',
   BLUE = '#7db8ff',
   ORANGE = '#ff9d52',
+  ICE = '#a4deff',
   FAINT = 'rgb(255 255 255 / .28)',
   PLAIN = 'rgb(255 255 255 / .6)';
 const WEBB = { Calibration: FAINT, Galaxy: BLUE, 'Solar System': RED };
@@ -168,6 +172,45 @@ const SHOW = {
       light: { at: t => clamp((far - Math.log(len(placeAt(pass, clamp(t, first, last))))) / (far - near), 0, 1), color: ORANGE },
     };
   },
+  /** Thirty years of comets, and the next ones, with a stick for each: the brighter it gets, the higher. The great ones are the color of ice. */
+  comets() {
+    const [from, to] = yearsShown(),
+      wide = (to - from) / 420;
+    return {
+      fixed: [from, to],
+      ticks: ticksOf(from, to),
+      bars: byDay().map(({ ms, mag, great }) => ({ from: ms - wide / 2, to: ms + wide / 2, v: clamp((12 - mag) / 14, 0.05, 1), color: great ? ICE : FAINT })),
+    };
+  },
+  /** One of them: how bright it is, as seen from the Earth. */
+  comet() {
+    const { comet, from, to } = state.comets,
+      mags = sampled(from, to, ms => (ms > comet.gone ? Infinity : magAt(comet, ms))),
+      there = mags.all.filter(Number.isFinite),
+      [best, worst] = [Math.min(...there), Math.max(...there)];
+    return {
+      fixed: [from, to],
+      ticks: ticksOf(from, to),
+      light: { at: ms => (mags.at(ms) === Infinity ? 0 : 0.04 + 0.96 * ((worst - mags.at(ms)) / (worst - best || 1)) ** 1.6), color: ICE },
+    };
+  },
+  /** One of them in the sky over a place: a bar for each night, the higher, the better it can be seen. */
+  nights() {
+    const { nights } = state.comets,
+      best = Math.min(...nights.map(n => n.worth)),
+      [first, last] = [nights[0].noon, nights.at(-1).noon + DAY];
+    return {
+      fixed: [first, last],
+      ticks: ticksOf(first, last),
+      bars: nights.map(({ noon, worth }) => ({ from: noon + 0.14 * DAY, to: noon + 0.86 * DAY, v: clamp(1 - (worth - best) / 9, 0.05, 1), color: ICE })),
+    };
+  },
+  /** The three from other stars: how close to the Sun the closest of them is. */
+  visitors() {
+    const { from, to, tour } = state.comets,
+      far = sampled(from, to, ms => Math.min(...tour.map(c => len(stateOf(c, ms).slice(0, 3)))) / AU);
+    return { fixed: [from, to], ticks: ticksOf(from, to), light: { at: ms => clamp(1 - Math.log(far.at(ms) / 0.25) / Math.log(60), 0.02, 1), color: ICE } };
+  },
   /** The light of another star, and how it dims whenever one of its planets passes in front of it. Or, if none does, how the star sways. */
   system() {
     const s = systemHere(),
@@ -199,6 +242,11 @@ const SHOW = {
     })),
   }),
 };
+/** Something that takes a while to work out, at many moments in advance. */
+function sampled(from, to, value, many = 900) {
+  const all = Array.from({ length: many + 1 }, (_, i) => value(from + ((to - from) * i) / many));
+  return { all, at: ms => all[clamp(Math.round(((ms - from) / (to - from)) * many), 0, many)] };
+}
 const comingMost = p => wobbleOf(p) * (1 + p.ecc);
 /** Times or dates for a strip that may be a few hours long, or a thousand years: at most some eight of them. */
 function ticksOf(from, to) {
@@ -239,8 +287,8 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys } = state,
-    special = rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets } = state,
+    special = rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -262,6 +310,10 @@ export function update() {
       !!files.about,
       flybys?.what,
       passing.data?.at,
+      comets?.what,
+      comets?.from,
+      comets?.to,
+      special === 'comets' && byDay().length,
       live.kp?.length,
       scene.weather.storms.length,
       !!data.telescopes,

@@ -2,7 +2,7 @@
 import { state, narrow } from '../state.js';
 import { time, clock, DAY } from '../time.js';
 import { known } from '../know.js';
-import { constellationAt } from '../webb.js';
+import { inStars } from '../webb.js';
 import { canRide, files, fromHere, howNear, passingNow, whereNow } from '../flybys.js';
 import { AU, EARTH_R, earth } from '../../astro.js';
 import { LUNAR, cameFrom, speedAt } from '../../flybys.js';
@@ -98,7 +98,6 @@ function atThisMoment({ pass, kind }, texts) {
   const p = whereNow(pass);
   if (!p) return '';
   const { ms } = time,
-    { latin, english } = constellationAt(toSky(p)),
     out = add(earth(ms), p),
     rocks = known.about?.rocks,
     hits = kind === 'hit',
@@ -107,7 +106,7 @@ function atThisMoment({ pass, kind }, texts) {
     escaped([
       ['Above the ground', distance(Math.max(0, len(p) - EARTH_R))],
       ['Speed', `${speedAt(pass, ms).toFixed(1)} km a second`],
-      ['In the sky', `In ${latin}${english ? `, the ${english}`.replace('the The', 'the') : ''}`],
+      ['In the sky', inStars(toSky(p))],
       !hits && h !== null && ['How to see it', rocks.seenWith(rocks.brightnessOf(h, len(out) / AU, len(p) / AU, angle(out, p)))],
     ]),
   )}`;

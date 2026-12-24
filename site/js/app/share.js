@@ -17,6 +17,7 @@ import { watchCrossing, worldsHere } from './exo.js';
 import { KINDS, rocksNow } from './rocks.js';
 import { findRock, plain as plainRock } from './rockfiles.js';
 import { files as passing, flybysHere } from './flybys.js';
+import { cometsHere, files as cometFiles, partsOf } from './comets.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
 import { fold } from '../place.js';
@@ -49,6 +50,7 @@ const ADDRESS = {
     return `asteroids${what === 'all' ? '' : KIND_PATHS[what] ? `/${KIND_PATHS[what]}` : one && `/${one}`}`;
   },
   flyby: des => `passing${des === 'all' ? '' : `/${flybyPath(des)}`}`,
+  comet: what => `comets${what === 'all' ? '' : `/${what}`}`,
   shape: i => `stars/${plain(scene.sky.constellations[i].name)}${state.fromEarth ? '/ages' : ''}`,
   /** The visitor's own birthday is nobody else's business, so it isn't in the address. */
   born: page => `born${state.born && !state.born.own && page !== 'ask' ? `/${state.born.day}` : ''}${page === 'night' ? '/night' : ''}`,
@@ -191,6 +193,21 @@ export function openAddress() {
           if (state.pick !== pick) return;
           const des = [...passing.byDes.keys()].find(des => flybyPath(des) === a);
           if (des) choose({ flyby: des });
+          else updateAddress();
+        },
+        () => {},
+      );
+    },
+    comets() {
+      choose({ comet: 'all' });
+      if (!a) return;
+      const { pick } = state,
+        what = [a, b, c].filter(Boolean).join('/');
+      cometsHere().then(
+        () => {
+          if (state.pick !== pick) return;
+          const { key } = partsOf(what);
+          if (key === 'visitors' || cometFiles.byKey.has(key)) choose({ comet: what });
           else updateAddress();
         },
         () => {},

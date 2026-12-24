@@ -2,7 +2,7 @@
 import { state, scene, narrow } from '../state.js';
 import { time, clock, DAY, HOUR } from '../time.js';
 import { known } from '../know.js';
-import { constellationAt } from '../webb.js';
+import { inStars } from '../webb.js';
 import { calledAt, calledBy, files, wanted } from '../rockfiles.js';
 import { KINDS, howMany, isKind, knownBy, whenThere } from '../rocks.js';
 import { passOf } from '../flybys.js';
@@ -104,14 +104,13 @@ function whereItIs({ H }, path, texts) {
     at = scene.rocks.at(path, ms),
     way = sub(at, earth(ms)),
     [far, sun] = [len(way), len(at)],
-    speed = 29.7847 * Math.sqrt((2 * AU) / sun - 1 / path.a),
-    { latin, english } = constellationAt(toSky(way));
+    speed = 29.7847 * Math.sqrt((2 * AU) / sun - 1 / path.a);
   return [
     ['From the Earth', distance(far)],
     ['Light takes', lasting(far / C)],
     ['From the Sun', distance(sun)],
     ['Speed', `${speed.toFixed(1)} km a second`],
-    ['In our sky', `In ${latin}${english ? `, the ${english}`.replace('the The', 'the') : ''}`],
+    ['In our sky', inStars(toSky(way))],
     ['How to see it', H !== null && texts.seenWith(texts.brightnessOf(H, sun / AU, far / AU, angle(at, way)))],
   ];
 }

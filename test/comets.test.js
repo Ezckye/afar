@@ -3,10 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  BANDS, GRAINS, PULL, along, awake, brightness, closestDay, coast, codeOf, daysWithin, dustOf, pathFor, pathOf, readComets, stateOf, throughDust, turnOf, windAt,
+  BANDS, GRAINS, PULL, along, awake, bestInNight, brightness, closestDay, coast, codeOf, daysWithin, dustOf, nearestToUs, pathFor, pathOf, readComets, stateOf, throughDust, turnOf, windAt,
 } from '../site/js/comets.js';
 import { fromJulian, readRows } from '../tools/horizons.mjs';
 import { gather, readBright, readLines, readList } from '../tools/sources/comets.mjs';
+import * as texts from '../site/js/about/comets.js';
+import { SHOWERS } from '../site/js/meteors.js';
 import { AU, DAY, ECLIPTIC_UP } from '../site/js/astro.js';
 import { DEG, RAD, angle, cross, dot, len, mul, sub, unit } from '../site/js/math.js';
 
@@ -126,7 +128,7 @@ test('two lists become one', () => {
     { comets } = gather(jpl, mpc),
     of = start => comets.find(c => c[0].startsWith(start)),
     when = c => new Date(c[6] * DAY).toISOString().slice(0, 10);
-  assert.deepEqual(comets.map(c => c[0]), ['3D/Biela', 'C/1882 R1 (Great September comet)', 'C/1995 O1 (Hale-Bopp)', 'C/2007 M5 (SOHO)', '1I/’Oumuamua', '67P/Churyumov-Gerasimenko']); // in the order of their days
+  assert.deepEqual(comets.map(c => c[0]), ['3D/Biela', 'C/1882 R1 (Great September comet)', 'C/1995 O1 (Hale-Bopp)', 'C/2007 M5 (SOHO)', '1I/ʻOumuamua', '67P/Churyumov-Gerasimenko']); // in the order of their days
   assert.equal(when(of('67P')), '2028-04-09'); // one that comes back has its latest path
   assert.deepEqual(of('67P').slice(7), [11, 4, 1969]);
   assert.equal(when(of('C/1995')), '1997-03-30');
@@ -211,4 +213,105 @@ test('from the list to things that move', () => {
   near(len(along(p, p.tp - long).slice(0, 3)) / AU, 2, 1e-4);
   assert.equal(daysWithin(p, 0.5 * AU), 0);
   near(awake({ m: 5, n: 4 }, AU / 10), -5, 1e-9);
+});
+
+test('the great comets came as close to us as the books say', () => {
+  const by = new Map(readComets(data).map(c => [c.key, c]));
+  for (const [key, day, au, off = 0.0055] of [
+    // JPL's table of great comets, https://ssd.jpl.nasa.gov/sb/great_comets.html, which has two digits. Dates before 1582 are in the old calendar there.
+    ['great-1577', '1577-11-20', 0.63],
+    ['great-1680', '1680-11-30', 0.42],
+    ['great-1744', '1744-02-27', 0.83],
+    ['great-1811', '1811-10-16', 1.22],
+    ['great-1843', '1843-03-06', 0.84],
+    ['donati', '1858-10-11', 0.54],
+    ['great-1861', '1861-06-30', 0.13],
+    ['great-1882', '1882-09-16', 0.99, 0.014],
+    ['great-1910', '1910-01-18', 0.86],
+    ['halley', '1910-05-20', 0.15],
+    ['ikeya-seki', '1965-10-17', 0.91],
+    ['bennett', '1970-03-26', 0.69],
+    ['west', '1976-02-29', 0.79],
+    ['hyakutake', '1996-03-25', 0.1],
+    ['hale-bopp', '1997-03-22', 1.32],
+    ['mcnaught', '2007-01-15', 0.82],
+    // Those that came closest of all, from https://cneos.jpl.nasa.gov/ca/historic_comets.html, which has four.
+    ['lexell', '1770-07-01', 0.0151, 1e-4],
+    ['tempel-tuttle', '1366-11-03', 0.0229, 5e-4],
+    ['halley', '0837-04-14', 0.0334, 3e-4],
+    // More recent ones, and one that will.
+    ['iras', '1983-05-11', 0.0312, 1e-4],
+    ['tuttle', '2008-01-01', 0.2528, 1e-4],
+    ['honda', '2011-08-15', 0.0601, 1e-4],
+    ['swift-tuttle', '2126-08-05', 0.153, 6e-4],
+  ]) {
+    const c = by.get(key),
+      ms = Date.parse(day),
+      { tp } = c.visits.reduce((a, b) => (Math.abs(b.tp - ms) < Math.abs(a.tp - ms) ? b : a)),
+      seen = nearestToUs(c, tp);
+    near(seen.km / AU, au, off, `${key} ${day}, au:`);
+    near((seen.ms - ms) / DAY, 0.5, 1, `${key} ${day}, days:`);
+  }
+});
+
+test('when and where a comet was seen best', () => {
+  const by = new Map(readComets(data).map(c => [c.key, c])),
+    night = (key, noon, lat, lon) => bestInNight({ lat, lon }, by.get(key), Date.parse(noon));
+  // McNaught stood in the west after sunset in January 2007, as seen from Perth, and from London it was gone.
+  const perth = night('mcnaught', '2007-01-19T04:00Z', -31.95, 115.86);
+  assert.ok(perth.az > 215 && perth.az < 265 && perth.el > 3 && perth.el < 25, JSON.stringify(perth));
+  assert.equal(night('mcnaught', '2007-01-25T12:00Z', 51.5, -0.1), null);
+  // Hale-Bopp was in the northwest in the evenings around its best days, and so was Halley in the south of the sky in April 1986.
+  const paris = night('hale-bopp', '1997-04-01T12:00Z', 48.9, 2.3);
+  assert.ok(paris.az > 290 && paris.az < 330 && paris.el > 10 && paris.mag < 0.5, JSON.stringify(paris));
+  const sydney = night('halley', '1986-04-10T02:00Z', -33.9, 151.2);
+  assert.ok(sydney.el > 60 && sydney.mag < 4, JSON.stringify(sydney));
+});
+
+test('every comet has a description', () => {
+  const all = readComets(data),
+    by = new Map(all.map(c => [c.key, c])),
+    whole = (text, what) => {
+      assert.match(text, /^[\p{Lu}\d“ʻ]/u, `${what}: ${text}`);
+      assert.match(text, /[.”]$/, `${what}: ${text}`);
+      assert.doesNotMatch(text, /undefined|NaN|null|Infinity|\{| {2}| [,.]|—|'/, `${what}: ${text}`);
+    };
+  for (const key of Object.keys(data.great)) assert.ok(texts.STORY[key] && texts.CALLED[key], `${key} has no story`);
+  for (const [key, story] of Object.entries(texts.STORY)) {
+    assert.ok(by.get(key)?.great, `${key} is not in the file`);
+    assert.ok(story.length > 1, key);
+    for (const text of story) whole(text, key);
+  }
+  for (const [key, visits] of Object.entries(texts.VISITS))
+    for (const [year, story] of Object.entries(visits)) {
+      assert.ok(by.get(key).visits.some(v => new Date(v.tp).getUTCFullYear() === +year), `${key} ${year}`);
+      for (const text of story) whole(text, `${key} ${year}`);
+    }
+  // The line for the picture has room for 62 letters, and says which one it is.
+  for (const [line, name] of [...Object.entries(texts.STORY).map(([key, [line]]) => [line, texts.CALLED[key]]), ...Object.values(texts.VISITS).flatMap(v => Object.values(v)).map(([line]) => [line, ''])]) {
+    assert.ok(line.length <= 62, line);
+    const words = name.replace(/^The |’s|Comet/g, '').split(/[ ,]+/).filter(w => w.length > 3);
+    assert.ok(!words.length || /^The first comet|this comet/.test(line) || words.some(w => line.includes(w)), `${name}: ${line}`);
+  }
+  for (const c of all) {
+    const line = texts.lineOf(c, c.year, 'on Mar 6, 2025', true),
+      story = texts.tell(c).filter(Boolean);
+    assert.ok(line.length <= 62, line);
+    assert.ok(story.length, c.name);
+    for (const text of [line, ...story]) whole(text.replace(/^[\dPCDXI/-]+/, 'C'), c.name);
+  }
+  for (const key of [...texts.GREAT, ...texts.FELL, ...texts.ODD, ...Object.keys(texts.VISITED), ...Object.keys(texts.DUST)]) assert.ok(texts.STORY[key], key);
+  for (const [shower, key] of Object.entries(texts.BEHIND)) assert.ok(SHOWERS[shower] && by.get(key), `${shower}: ${key}`);
+  for (let mag = -12; mag < 24; mag += 0.5) assert.match(texts.brightWords(mag), /^[A-Z]/);
+});
+
+test('what the name of a comet tells', () => {
+  assert.equal(texts.foundWhen('2014 Q2'), 'in the second half of August 2014');
+  assert.equal(texts.foundWhen('1995 O1'), 'in the second half of July 1995');
+  assert.equal(texts.foundWhen('2026 A1'), 'in the first half of January 2026');
+  assert.equal(texts.foundWhen('-43 K1'), 'in the second half of May 44 BC');
+  assert.equal(texts.foundWhen('1P'), null);
+  assert.deepEqual(texts.namesIn('C/2020 F3 (NEOWISE)'), ['NEOWISE']);
+  assert.deepEqual(texts.namesIn('73P/Schwassmann-Wachmann 3'), ['Schwassmann', 'Wachmann']);
+  assert.deepEqual(texts.namesIn('C/1811 F1 (Great comet)'), []);
 });

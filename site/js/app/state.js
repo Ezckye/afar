@@ -40,6 +40,8 @@ export const state = {
   rocks: null,
   /** Asteroids passing the Earth, or the one of them that is open: { what, … }. See flybys.js. */
   flybys: null,
+  /** The comets, or the one of them that is open: { what, … }. See comets.js. */
+  comets: null,
   /** How many years from now it is among the stars. */
   years: 0,
   /** Whether the constellation that is open is seen from Earth, and not from the side. */

@@ -61,6 +61,8 @@ export function nextShower() {
   return next ? `<h3>Next good night for shooting stars</h3>${rows([nextRow(next)])}` : '';
 }
 
+/** What a shower is from. If that is a comet that we can show, it opens it. */
+const fromComet = (key, text) => (known.about.comets.BEHIND[key] ? link(text, `comet:${known.about.comets.BEHIND[key]}`) : text);
 /** Small print under a button. */
 const below = text => `<p class="soft" style="margin-top:12px">${text}</p>`;
 const howTo = 'Lie back somewhere dark and give your eyes twenty minutes. You need nothing else.';
@@ -81,7 +83,7 @@ function ordinary({ shower, best, peak, stand }) {
       ['The Moon', moonThen(from, best.ms)],
       ['Active', `${home().short(first)} to ${home().short(last - DAY)}`],
       ['Speed', `${speed} km a second`],
-      PARENT && ['Dust from', PARENT[key] ?? 'Unknown'],
+      PARENT && ['Dust from', fromComet(key, PARENT[key] ?? 'Unknown')],
     ])}
     ${button('Play that night again', 'showeragain')}
     ${below(`That is for a dark place. From the middle of a city, expect to see one in ${Math.round(faint ** 2.5)}. ${howTo}`)}
@@ -103,7 +105,7 @@ function great({ storm, shower, stand, best }) {
       ['How many', often(countNow(storm.ms))],
       ['Look', upper(placeInSky(best))],
       ['Shower', link(shower.name, `shower:${shower.key}`)],
-      PARENT && ['Dust from', PARENT[shower.key]],
+      PARENT && ['Dust from', fromComet(shower.key, PARENT[shower.key])],
     ])}
     ${button('Play it again', 'showeragain')}
     ${below('The numbers are what one person sees. The clock runs fast at first, and at its own pace once the storm is at its height.')}

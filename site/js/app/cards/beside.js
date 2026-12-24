@@ -2,7 +2,7 @@
 import { state, scene } from '../state.js';
 import { time, clock } from '../time.js';
 import { upClose, sunNow, skipped } from '../beside.js';
-import { webbAt, hubbleAt, spotOf, subjectOf, constellationAt } from '../webb.js';
+import { webbAt, hubbleAt, spotOf, subjectOf, inStars } from '../webb.js';
 import { num, stop, lasting, tidyTarget } from '../../words.js';
 import { CLOSE } from '../../attitude.js';
 import { AU, C } from '../../astro.js';
@@ -44,10 +44,7 @@ function lightFact(id) {
 }
 /** What a telescope is looking at while we float next to it. */
 function aimLine(id) {
-  const inside = spot => {
-    const { latin, english } = constellationAt(spot);
-    return `, in ${esc(latin)}${english && english !== latin ? `, the ${esc(english)}` : ''}`;
-  };
+  const inside = spot => `, ${esc(inStars(spot).replace('In', 'in'))}`;
   if (id === 'webb') {
     const visit = webbAt(time.ms),
       spot = visit && spotOf(visit);

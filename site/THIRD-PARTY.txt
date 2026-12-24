@@ -151,6 +151,12 @@ The way they take: its Horizons API, https://ssd-api.jpl.nasa.gov/doc/horizons.h
 When each was first seen: its SBDB Query API, https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html
 
 
+=== Comets (site/data/comets.json) ===
+Their paths and names, and how bright most of them get: SBDB Query API of NASA's Jet Propulsion Laboratory, https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html
+The paths of the great ones on each of their visits: its Horizons API, https://ssd-api.jpl.nasa.gov/doc/horizons.html
+How bright some of them get: Minor Planet Center of the International Astronomical Union, https://www.minorplanetcenter.net/iau/MPCORB/CometEls.txt
+
+
 === Names on the ground (site/data/names.json, letters.json and landing sites in site/js/about/landmarks.js) ===
 Names of craters, seas, mountains and valleys are those of the International Astronomical Union, https://planetarynames.wr.usgs.gov.
 Taken by tools/make-names.py from the *_locs.ssc files of Celestia, https://github.com/CelestiaProject/CelestiaContent, GPL-2.0-or-later:

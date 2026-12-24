@@ -25,6 +25,7 @@ import { wantWorlds, waysToSay } from './exo.js';
 import { byName, calledBy, findRock, learnNames, whoIs } from './rockfiles.js';
 import { readCode } from '../rocks.js';
 import { files as passing } from './flybys.js';
+import { VISITORS, cometsHere, files as cometFiles, visitOf } from './comets.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -56,6 +57,12 @@ const ROCKS = {
 
 /** What the page about asteroids that pass the Earth is called, and what else people may type for it. */
 const PASSING = ['Asteroids passing the Earth', 'Close approaches', 'Asteroid flybys', 'Asteroid impacts', 'Second moon', 'Mini-moon', 'Near miss', 'Passing the Earth'];
+
+/** The same for the comets. */
+const COMETS = {
+  all: ['Comets', 'Every known one, where it is now', 'Every known comet', 'Great comets', 'Tails of comets', 'Sungrazers'],
+  visitors: ['Visitors from other stars', 'The three that came from outside the solar system', 'Interstellar objects', 'Interstellar visitors', 'From other stars', 'Alien spacecraft'],
+};
 
 /** How well a name fits what was typed: the whole of it, its start, the start of a word, or anywhere. */
 const fit = (name, typed) => fits(fold(name), typed);
@@ -182,6 +189,18 @@ export function search(text) {
       add(score, kind === 'now' ? 0.4 : 2, `${name}, ${kind === 'hit' ? 'which hit the Earth' : kind === 'moon' ? 'a second moon' : 'passing the Earth'}`, `${kind === 'hit' ? 'Burned up' : 'Closest'} on ${clock.long(pass.at)}`, { flyby: pass.des });
     }
   }
+  // Comets, by their names, their codes and what else they are called. There are thousands with the names of the same few telescopes.
+  if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(COMETS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.6, name, more, { comet: what });
+  if (typed.length > 1 && known.about) {
+    const { called, ALSO, STORY } = known.about.comets;
+    for (const c of cometFiles.all) {
+      const name = called(c),
+        score = Math.max(fit(name, typed), fit(c.name, typed), fit(c.code, typed), fit(c.code.replace(' ', ''), typed), ...(ALSO[c.key] ?? []).map(way => fit(way, typed)));
+      if (score < 2) continue;
+      const year = new Date(visitOf(c)).getUTCFullYear();
+      add(score, c.great ? 2.2 : (c.known ? 0.3 : -0.8) + c.at / 1e5, name, c.great ? STORY[c.key][0] : `Comet, ${VISITORS.includes(c.key) ? '' : visitOf(c) > Date.now() ? 'next ' : ''}closest to the Sun in ${year}`, { comet: c.key });
+    }
+  }
   const satellites = state.data.satellites;
   if (satellites && typed.length > 1) {
     let n = 0;
@@ -265,14 +284,13 @@ function open(i) {
 export function openSearch() {
   nameGround();
   wantWorlds();
-  learnNames().then(
-    () => dialog.open && box.value && box.dispatchEvent(new Event('input')), // whoever types fast gets to see them too
-    () => {},
-  );
+  const again = () => dialog.open && box.value && box.dispatchEvent(new Event('input')); // whoever types fast gets to see them too
+  learnNames().then(again, () => {});
+  cometsHere().then(again, () => {});
   dialog.showModal();
   box.value = '';
   found = [];
-  show('Any planet, moon, craft or satellite. Any asteroid, by its name or number. Any star, nebula or galaxy, and planets of other stars. Any city, or crater on the Moon.');
+  show('Any planet, moon, craft or satellite. Any asteroid, by its name or number. Any comet. Any star, nebula or galaxy, and planets of other stars. Any city, or crater on the Moon.');
   box.focus();
 }
 

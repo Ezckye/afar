@@ -8,7 +8,7 @@ import { SITES } from '../../dsn.js';
 import { family } from '../../photos.js';
 import { num, count, lasting, stop, tidyTarget } from '../../words.js';
 import { auroraTonight, cloudsAt, darkHours, describePass, describeWanderer, wanderers } from '../tonight.js';
-import { webbAt, webbNext, spotOf, subjectOf, constellationAt } from '../webb.js';
+import { webbAt, webbNext, spotOf, subjectOf, inStars } from '../webb.js';
 import { esc, soft, link, button, rows, thumbs, surveys } from './parts.js';
 import { eclipseList } from './eclipse.js';
 import { nextShower, shootingStars } from './showers.js';
@@ -175,6 +175,7 @@ export function out() {
     ${trouble && live ? `<p>${trouble.length ? `<span class="warn">Now: ${trouble.join(', ')}.</span> Some GPS and long-range radio may be affected.` : 'GPS and radio are clear of space weather.'}</p>` : ''}
     ${button('Replay the great storm of May 2024', 'replay')}
     <h3>Asteroids</h3><p>More than one and a half million are known. You can see every one of them on its path around the Sun, and how they were found.</p>${button('See every known asteroid', 'rock:all')}${button('Those that pass the Earth', 'flyby:all', true)}
+    <h3>Comets</h3><p>Halley’s, Hale-Bopp and thousands more, with their tails, and the three that came from other stars.</p>${button('See every known comet', 'comet:all')}
     ${eclipseList()}
     <h3>Distances</h3><div class="checks">
       <label><input type="radio" name="true" data-true="0" ${state.trueDistances ? '' : 'checked'}>Squeezed, so everything fits</label>
@@ -199,13 +200,10 @@ export { stars } from './among.js';
 export function sky() {
   const visit = webbAt(time.ms),
     spot = visit && spotOf(visit),
-    where = spot && constellationAt(spot),
+    place = spot ? `${esc(inStars(spot))}. ` : '',
     next = webbNext(time.ms),
     photos = newPhotos(),
     hubble = state.data.telescopes?.hubble ?? [];
-  const place = where
-    ? `In ${esc(where.latin)}${where.english && where.english !== where.latin ? `, the ${esc(where.english)}` : ''}. `
-    : '';
   const webb = visit
     ? `<h2>${visit.turning ? 'Webb just looked at' : 'Webb is looking at'} ${esc(subjectOf(visit))}</h2>
       <p>${place}${visit.turning ? 'It is turning to its next target.' : stop(`Until ${clock.time(visit.end)}`)}</p>

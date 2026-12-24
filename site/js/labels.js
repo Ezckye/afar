@@ -106,7 +106,7 @@ export function makePlacer(widthOf) {
   /** Remember where a thing is and how it is moving. */
   function note(l, now, dt) {
     let o = known.get(l.id);
-    if (!o) known.set(l.id, (o = { side: '', alpha: 0, word: 0, left: -1e9, turned: -1e9, seen: -1e9 }));
+    if (!o) known.set(l.id, (o = { side: l.left ? ' flip' : '', alpha: 0, word: 0, left: -1e9, turned: -1e9, seen: -1e9 }));
     if (!o.l || (o.seen < before && now - o.seen > GRACE))
       // New, or back after a while. On a slow computer even two frames in a row can be far apart.
       Object.assign(o, { up: false, worded: false, judged: false, vx: 0, vy: 0, since: now, left: Math.max(o.left, o.seen) });
@@ -123,9 +123,10 @@ export function makePlacer(widthOf) {
   return {
     known,
     /**
-     * One frame. `list` is everything that has a name, with `room` where a wide marker pushes the words farther out. `avoid` is the
-     * boxes that names must stay out of, and `rushing` whether the view is zooming or flying. Afterwards every name in `known` has
-     * `alpha`, how visible it is, `word`, how visible its text is, and `side`, where the text goes.
+     * One frame. `list` is everything that has a name, with `room` where a wide marker pushes the words farther out, and `left` if they
+     * had better stand on the left of it. `avoid` is the boxes that names must stay out of, and `rushing` whether the view is zooming or
+     * flying. Afterwards every name in `known` has `alpha`, how visible it is, `word`, how visible its text is, and `side`, where the text
+     * goes.
      */
     step(list, { avoid = [], width, now, dt, rushing = false }) {
       let hurry = false;

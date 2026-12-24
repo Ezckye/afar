@@ -25,6 +25,7 @@ import { leaveBorn, readOn, showBorn } from './born.js';
 import { leaveWorlds, showWorlds, wantWorlds } from './exo.js';
 import { leaveRocks, showRocks } from './rocks.js';
 import { leaveFlybys, showFlybys } from './flybys.js';
+import { leaveComets, showComets } from './comets.js';
 import { store } from './state.js';
 import { LY } from '../stars.js';
 import { tidyTarget } from '../words.js';
@@ -166,6 +167,7 @@ const BELONGS = {
   exo: () => ['stars'],
   rock: () => ['out'],
   flyby: () => ['out'],
+  comet: what => (/\/sky$/.test(what) ? ['ground'] : ['out']),
   /** The day can be asked for over whatever is on the picture. */
   born: page => (page === 'light' ? ['stars'] : page === 'night' ? ['ground'] : ['stars', 'overhead', 'ground', 'out', 'sky']),
 };
@@ -196,6 +198,7 @@ const ARRIVE = {
   exo: showWorlds,
   rock: showRocks,
   flyby: showFlybys,
+  comet: showComets,
   born: showBorn,
   site(key) {
     if (state.view === 'overhead') fly({ ...HOME.overhead(), ...above(SITES[key]) }, 2.6);
@@ -237,8 +240,9 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveWorlds(kind);
   leaveRocks(kind);
   leaveFlybys(kind);
+  leaveComets(kind);
   turnTo(kind, value);
-  if (time.borrowed && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
+  if (time.borrowed && !state.comets && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
     setView(BELONGS[kind](value)[0]);
@@ -260,7 +264,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || !(['shower', 'star', 'shape', 'exo', 'rock', 'flyby'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || !(['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -269,6 +273,11 @@ export function openCard(open = true) {
 }
 /** From a part to the whole craft, and from there to where it is in the big picture. */
 const stepBack = ({ id, part }) => (part ? { beside: { id } } : /^\d/.test(id) ? { sat: state.data.satellites.id.indexOf(+id) } : { craft: id });
+/** From a star in the sky with a comet to that comet, from there to its path, and then to all of them. */
+function stepOut(was) {
+  const { what, group, view } = state.comets;
+  return !was?.comet ? what : view === 'home' ? what.replace(/\/sky$/, '') : what === group ? 'all' : group;
+}
 /** Close whatever is open and step back to where the view starts. */
 export function back() {
   const was = state.pick,
@@ -285,6 +294,7 @@ export function back() {
   if (was?.exo && was.exo !== 'all') return choose({ exo: state.exo.crossing ? was.exo : (was.exo.system ?? 'all') });
   if (was?.rock !== undefined && was.rock !== 'all') return choose({ rock: was.rock === state.rocks.group ? 'all' : state.rocks.group });
   if (was?.flyby && was.flyby !== 'all') return choose({ flyby: 'all' });
+  if (state.comets && !state.comets.waiting && was?.comet !== 'all') return choose({ comet: stepOut(was) });
   if (was?.shower) return lookUp();
   if (state.shake) return choose({ quake: was.quake });
   if (state.days && !was.cyclone.great) return choose({ cyclone: was.cyclone });
@@ -520,7 +530,7 @@ export function turnWithPass(held) {
   scene.camera.go({ az: (az + turn * 0.05 + 360) % 360 }, { seconds: 0, ms: time.ms });
 }
 /** How to stand so that both the horizon and something at this height fit in the picture. */
-function frameFor(height) {
+export function frameFor(height) {
   const alt = clamp(height * 0.47, 13, 38),
     up = Math.tan(Math.max(4, height - alt) * RAD) / 0.82,
     down = Math.tan(alt * RAD) / 0.6;
@@ -589,6 +599,7 @@ export function setPlace(place, { save = true } = {}) {
   planPasses();
   if (state.pick?.sat !== undefined) ARRIVE.sat(state.pick.sat);
   else if (state.pick?.shower) watchShower(state.pick.shower);
+  else if (state.comets) showComets(state.comets.what);
   else if (state.view === 'overhead' || state.view === 'ground') fly(HOME[state.view](), 2);
   scene.touch();
 }
@@ -606,6 +617,7 @@ export function limits() {
   if (view.focus === 'earth' && state.view === 'overhead') return { fov, dist: [r * closest('earth'), 1.4e6] };
   if (state.rocks) return { fov, dist: [3e7, 3e11] }; // as far as the farthest of them go
   if (state.flybys) return { fov, dist: [r * closest('earth'), 4e7] };
+  if (state.comets) return { fov, dist: view.focus === 'sun' ? [r * closest('sun'), 3e11] : [4e6, 3e9] };
   if (/^exo:/.test(view.focus)) return { fov, dist: scene.exo.reach(view.focus), haste: 1.2 };
   if (/^(star|shape):/.test(view.focus)) return { fov, dist: [r * 2.6, 2e4 * LY], haste: 1.3 + 3 * voidAt(view.dist, r * 60, 0.3 * LY) };
   // There is nothing but dark between the farthest planets and the nearest star. Whoever goes on gets there. (See among.js.)

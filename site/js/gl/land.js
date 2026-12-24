@@ -35,6 +35,9 @@ void main() {
 }`;
 const LIGHTS_F = `in vec3 vColor; uniform float uFade; out vec4 color; void main() { float r = length(gl_PointCoord - .5) * 2.; color = vec4(vColor * smoothstep(1., .2, r) * uFade, 0.); }`;
 
+/** Before that, the villages were dark. */
+const ELECTRIC = Date.UTC(1890, 0, 1);
+
 export function landscape(gl) {
   const land = program(gl, LAND_V, LAND_F),
     lights = program(gl, LIGHTS_V, LIGHTS_F);
@@ -42,6 +45,7 @@ export function landscape(gl) {
     gl.bindVertexArray(gl.empty);
     land.use({ ...f.view, ...u });
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2802, 2);
+    if (f.ms < ELECTRIC) return;
     lights.use({ ...f.view, ...u, uPx: f.px.ratio });
     gl.drawArrays(gl.POINTS, 0, 520);
   };

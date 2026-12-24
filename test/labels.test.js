@@ -131,3 +131,15 @@ test('names come up on a computer that manages only five frames a second', () =>
   for (let now = 0; now < 3000; now += 200) placer.step(list, { width: WIDTH, now, dt: 100 });
   assert.ok([...placer.known.values()].filter(o => o.word > 0.9).length > 5);
 });
+
+test('a name that had better stand on the left does so, if there is room', () => {
+  const side = things => {
+    const placer = makePlacer(widthOf);
+    for (let now = 0; now < 900; now += FRAME) placer.step(things, { width: WIDTH, now, dt: FRAME });
+    return placer.known.get('mark').side;
+  };
+  const mark = { id: 'mark', x: 500, y: 300, text: 'Closest to the Sun', kind: 'nearest', rank: 9, fade: 1 };
+  assert.equal(side([mark]), '');
+  assert.equal(side([{ ...mark, left: true }]), ' flip');
+  assert.equal(side([{ ...mark, left: true }, { id: 'sun', x: 430, y: 300, text: 'The Sun', kind: 'world', rank: 20, fade: 1 }]), '');
+});
