@@ -57,7 +57,7 @@ function sortOut() {
         [next] = ahead(from, now),
         [last] = behind(from, now),
         soon = !!next?.timed && next.at < now + SOON;
-      return Object.assign(before.get(port.key) ?? {}, { ...port, next, last, soon, lately: !!last && last.at > now - LATELY, flown: [...new Map(from.map(l => [l.pad.at, l.flown ?? 0])).values()].reduce((sum, n) => sum + n, 0), label: soon ? `${port.name}, ${whenOf(next, clock, utc, now)}` : port.name });
+      return Object.assign(before.get(port.key) ?? {}, { ...port, next, last, soon, lately: !!last && last.at > now - LATELY, flown: [...new Map(from.map(l => [l.pad.at, l.flown ?? 0])).values()].reduce((sum, n) => sum + n, 0) });
     })
     .sort((a, b) => (a.next?.at ?? 9e15) - (b.next?.at ?? 9e15) || (b.last?.at ?? 0) - (a.last?.at ?? 0));
   const families = new Map(ROCKETS.map(r => [r.key, { ...r, kinds: new Map(), flights: [] }]));
@@ -70,6 +70,7 @@ function sortOut() {
     l.family = family;
   }
   files.rockets = [...families.values()];
+  nameSigns();
   scene.restless.set('ports', files.ports);
   const open = state.liftoffs;
   if (open?.rocket) open.rocket = rocketAt(open.rocket.key);
@@ -126,6 +127,14 @@ function arcOf(l, wide = false) {
   for (let t = 0; t <= climb.there + 480; t += t < 60 ? 6 : 12) points.push(placeAt(climb, l.pad, way.azimuth, t).map(v => (v / R) * 1.0018));
   return { id: l.id, points, color: l.over ? (l.status === FAILED ? ARC.lost : ARC.past) : ARC.next, dashed: !l.over, width: wide ? 2.6 : 1.7 };
 }
+/** What stands at the signs: the name, and when a rocket leaves there next. If the page is about one launch, its place tells the time of that one. */
+function nameSigns() {
+  const one = state.liftoffs?.launch;
+  for (const p of files.ports) {
+    const l = one?.port.key === p.key ? one : p.soon ? p.next : null;
+    p.label = l?.timed && !l.over ? `${p.name}, ${whenOf(l, clock, utc, Date.now())}` : p.name;
+  }
+}
 /** What is on the globe besides the signs: the ways of the launches that the page is about, and what happens along the one that is open. */
 function dress() {
   const { restless } = scene,
@@ -135,6 +144,7 @@ function dress() {
   restless.standout = port ?? (launch && portAt(launch.port.key));
   restless.arcs = shown.map(l => arcOf(l, !!launch)).filter(Boolean);
   restless.dates = [];
+  nameSigns();
   const way = launch && wayFor(launch);
   if (way?.azimuth) {
     const at = t => {
@@ -198,6 +208,7 @@ export function leaveLiftoffs(kind) {
   scene.restless.arcs = [];
   scene.restless.standout = null;
   if (kind !== 'liftoff') state.liftoffs = null;
+  nameSigns();
 }
 /** The page before this one, or null. */
 export function pageBefore() {
