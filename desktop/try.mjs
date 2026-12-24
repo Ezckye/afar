@@ -26,8 +26,18 @@ app.on('console', m => m.type() === 'error' && errors.push(m.text().slice(0, 300
 const page = await app.firstWindow();
 took.window = since();
 page.on('pageerror', e => errors.push(e.message.slice(0, 300)));
-await page.waitForFunction(() => window.afar && !document.body.classList.contains('opening'), null, { timeout: 120000 });
+const opened = await page.waitForFunction(() => window.afar && !document.body.classList.contains('opening'), null, { timeout: 90000, polling: 250 }).then(() => true, () => false);
 took.open = since();
+if (!opened) {
+  // Say what was there instead, so that the reason can be found.
+  const there = page.evaluate(() => {
+    const files = performance.getEntriesByType('resource');
+    return { address: location.href, title: document.title, classes: document.body.className, shown: document.visibilityState, files: files.length, last: files.slice(-5).map(f => [f.name, Math.round(f.responseEnd)]), says: document.body.innerText.trim().slice(0, 400) };
+  });
+  console.log('Afar did not open.', JSON.stringify(await Promise.race([there.catch(e => e.message), wait(10)]), null, 2), errors);
+  await page.screenshot({ path: join(folder, 'not-open.png'), timeout: 10000 }).catch(() => {});
+  process.exit(1);
+}
 
 /** The whole screen, as somebody in front of it would see it. */
 async function screen(name) {
