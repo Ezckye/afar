@@ -185,7 +185,7 @@ function groundNear([x, y, ...rest]) {
 }
 
 /** Go `km` from a place, in a direction in degrees from north. Near enough for the width of a shadow. */
-function onward({ lat, lon }, bearing, km) {
+export function onward({ lat, lon }, bearing, km) {
   const a = km / 6371,
     [sl, cl, sb, cb] = [Math.sin(lat * RAD), Math.cos(lat * RAD), Math.sin(bearing * RAD), Math.cos(bearing * RAD)],
     to = Math.asin(clamp(sl * Math.cos(a) + cl * Math.sin(a) * cb, -1, 1));

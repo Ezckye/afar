@@ -17,6 +17,7 @@ import { cometsClock, cometsEnd, followComets, turnComets } from './app/comets.j
 import { followSmall, smallEnd, turnSmall } from './app/small.js';
 import { followHoles, holeClock, turnHoles } from './app/holes.js';
 import { followGalaxies, galaxyClock, pairPhotos, turnGalaxies } from './app/galaxies.js';
+import { followSwap } from './app/swap.js';
 import { followTour } from './app/tour.js';
 import { followNews, useNews } from './app/news.js';
 import { knowWays, useLiftoffs, watchClock } from './app/liftoffs.js';
@@ -120,6 +121,7 @@ function beat(now) {
     moveHoleGauges();
   }
   if (followGalaxies(dt, held())) speak();
+  if (followSwap(dt, held())) speak();
   if (followRide(dt)) {
     speak();
     moveGauges();
@@ -160,6 +162,8 @@ function beat(now) {
   if (face.textContent !== text) face.textContent = text;
   keepFresh(now);
 }
+/** The same on a phone while the card is closed: two worlds, one of them low in the picture, must not lie behind the sentence. */
+const besideWords = () => (state.swap?.how === 'outside' ? 0.25 : 0);
 /** Tell the picture how much of it the card hides, so it can slide its subject into the open. */
 function makeRoom(dt) {
   const { cover, calm } = scene,
@@ -169,7 +173,8 @@ function makeRoom(dt) {
     hidden = document.body.classList.contains('opening') || seated(),
     small = narrow(),
     right = hidden || small ? 0 : 1 - (box.left - 10) / view.clientWidth,
-    bottom = hidden || !small || (page === card && !card.classList.contains('open')) ? 0 : 1 - (box.top + 96) / view.clientHeight, // 96 is the header
+    closed = page === card && !card.classList.contains('open'),
+    bottom = hidden || !small ? 0 : closed ? besideWords() : 1 - (box.top + 96) / view.clientHeight, // 96 is the header
     step = calm ? 1 : Math.min(1, dt * 5);
   if (Math.abs(right - cover.right) + Math.abs(bottom - cover.bottom) > 0.002) scene.touch();
   cover.right += (right - cover.right) * step;

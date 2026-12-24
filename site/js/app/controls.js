@@ -37,6 +37,7 @@ import { ON_COMETS, cometsNow, pressComets } from './comets.js';
 import { ON_SMALL, files as smallFiles, pageOf, pressSmall, smallNow } from './small.js';
 import { ON_HOLES, openHolePart, pressHoles } from './holes.js';
 import { ON_GALAXIES, pressGalaxies } from './galaxies.js';
+import { ON_SWAP } from './swap.js';
 import { ON_LIFTOFFS, portAt } from './liftoffs.js';
 import { ON_RIDE, openPart, pressRide } from './ride.js';
 import { byName, calledBy, findRock, whoIs, whoIsNow } from './rockfiles.js';
@@ -107,6 +108,7 @@ const DO = {
     if (state.flybys) return flybysNow();
     if (state.comets) return cometsNow();
     if (state.small) return smallNow();
+    if (state.swap) return ON_SWAP.now();
     if (state.view === 'stars') return setYears(0);
     if (state.shower || state.born?.there) return lookUp();
     if (state.eclipse) return go(state.view === 'sky' ? 'sky' : 'out');
@@ -226,6 +228,9 @@ const DO = {
   /** The galaxies: the map of all, a place in it, or one by its number in our lists or its name in the address. */
   galaxy: (what = 'all') => ON_GALAXIES.open(what),
   galaxies: (what, ...more) => ON_GALAXIES[what](...more),
+  /** Another world in place of the Moon, and how it is watched: "saturn/rise". Or one after the other: "all". */
+  swap: (what = 'jupiter') => choose({ swap: what }),
+  swaps: (what, ...more) => ON_SWAP[what](...more),
   /** Rocket launches: the list of them, one by its name in the address, or the page of a spaceport or a rocket. */
   liftoff: (what = 'all') => ON_LIFTOFFS.open(what),
   liftoffs: (what, ...more) => ON_LIFTOFFS[what](...more),

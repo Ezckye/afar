@@ -27,6 +27,7 @@ import { sayComets } from './comets.js';
 import { saySmall } from './small.js';
 import { sayHoles } from './holes.js';
 import { sayGalaxies } from './galaxies.js';
+import { saySwap } from './swap.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
@@ -163,6 +164,7 @@ const SAY_OF = {
   small: saySmall,
   hole: sayHoles,
   galaxy: sayGalaxies,
+  swap: saySwap,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),

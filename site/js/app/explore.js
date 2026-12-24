@@ -69,9 +69,11 @@ const tile = (t, novel) =>
 export const exploring = () => dialog.open;
 export function openExplore() {
   const novel = new Set(news().map(t => t.key));
-  sheet.innerHTML = GROUPS.map(
-    ({ key, name, far }) => `<section><div><h3>${name}</h3><p>${far}</p></div><ul>${inGroup(key).map(t => tile(t, novel)).join('')}</ul></section>`,
-  ).join('');
+  sheet.innerHTML = GROUPS.map(({ key, name, far }) => {
+    const things = inGroup(key),
+      large = { 3: ' class="three"', 4: ' class="four"' }[things.length] ?? '';
+    return `<section${large}><div><h3>${name}</h3><p>${far}</p></div><ul>${things.map(t => tile(t, novel)).join('')}</ul></section>`;
+  }).join('');
   openPage(dialog);
   dialog.scrollTop = 0;
 }

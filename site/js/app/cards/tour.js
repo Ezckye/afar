@@ -5,6 +5,7 @@ import { fillIn, runs, shareGone } from '../tour.js';
 import { soft, story, button, rows } from './parts.js';
 import { morph } from './morph.js';
 import { liftoffSoonBar } from './liftoffs.js';
+import { swapBar } from './swap.js';
 import { asideBar, newsBar } from './news.js';
 import { playGone } from '../news.js';
 
@@ -39,6 +40,7 @@ export function tourLine() {
 }
 
 const box = $('#tour');
+let picked = null; // the world in the bar that is in the Moon's place
 /** Which bar there is, if any, and what is in it. */
 function bar() {
   const { tour, surprise, view, pick } = state;
@@ -57,6 +59,7 @@ function bar() {
   if (state.news) return asideBar();
   if (tour) return ['aside', `${button('Back to the tour', 'tour:back')}${button('End it', 'tour:end', true)}`];
   if (surprise) return ['surprise', `${button('Surprise me again', 'surprise')}${button('Enough', 'tour:end', true)}`];
+  if (state.swap && pick?.swap) return swapBar();
   if (view === 'overhead' && !pick) return ['invite', liftoffSoonBar() || `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
   return [];
 }
@@ -65,6 +68,14 @@ onChange(() => {
   if (kind) document.body.dataset.bar = kind;
   else delete document.body.dataset.bar;
   morph(box, html);
+  const on = kind === 'swap' && $('[aria-pressed=true]', box);
+  if (on && on !== picked) {
+    // The one that is chosen, in the middle of the row. scrollIntoView would push the whole page aside at either end of it.
+    const row = on.parentElement,
+      [a, b] = [on, row].map(e => e.getBoundingClientRect());
+    row.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2;
+  }
+  picked = on;
 });
 /** Once a frame: fill the mark of the stop, or the story, that we are at. */
 export function moveBar() {

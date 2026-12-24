@@ -271,6 +271,15 @@ export const SURPRISES = [
   ['hole/ton-618'],
   ['hole/the-earth'],
   ['hole/m87/fall'],
+  // Another world in place of the Moon. So do these.
+  ['swap/jupiter'],
+  ['swap/saturn'],
+  ['swap/earth'],
+  ['swap/mars'],
+  ['swap/neptune'],
+  ['swap/jupiter/rise'],
+  ['swap/saturn/sun'],
+  ['swap/saturn/outside'],
   // Other worlds, from their moons to their mountains
   ['world/io', 'Jupiter’s moon Io has hundreds of volcanoes.'],
   ['world/europa', 'Under this ice lies twice as much water as in all our seas.'],

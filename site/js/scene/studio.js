@@ -2,6 +2,7 @@
 import { texture, fill, picture } from '../gl/core.js';
 import { backdrop } from '../gl/backdrop.js';
 import { globes } from '../gl/globe.js';
+import { veils } from '../gl/veil.js';
 import { landscape } from '../gl/land.js';
 import { shoreline } from '../gl/shore.js';
 import { flows } from '../gl/flow.js';
@@ -183,6 +184,7 @@ export async function makeStudio(gl) {
     },
     pieces,
     globe: globes(gl),
+    veil: veils(gl),
     backdrop: galaxy,
     sharpen,
     land: landscape(gl),

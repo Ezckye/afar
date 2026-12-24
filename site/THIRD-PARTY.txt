@@ -268,7 +268,8 @@ Jupiter: NASA/JPL-Caltech/SSI/SwRI/MSSS/ASI/INAF/JIRAM/Björn Jónsson, and Aska
 Saturn: NASA/JPL-Caltech/Björn Jónsson, and Askaniy Anpilogov, CC BY 3.0.
 Mercury, the relief of Mercury and Mars, and the colors of Mars: Celestia, https://github.com/CelestiaProject/CelestiaContent, from USGS maps, GPL-2.0-or-later.
 Earth and Earth at night: NASA, public domain. The Sun: NOAA, public domain.
-worlds-small.webp holds small copies of the Moon and the planets, each under the terms above.
+worlds-small.webp holds small copies of the Moon and the planets, each under the terms above. swap.webp shows them, Io and Titan as this page draws them
+from these maps and those of the moons below.
 
 The moons of other planets, recolored to what eyes would see, and turned to the longitudes in use today:
 From Celestia, https://github.com/CelestiaProject/CelestiaContent:

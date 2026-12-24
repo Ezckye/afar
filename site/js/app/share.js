@@ -24,6 +24,7 @@ import { files as passing, flybysHere } from './flybys.js';
 import { cometsHere, files as cometFiles, partsOf } from './comets.js';
 import { smallHere, files as smallFiles } from './small.js';
 import { pathOf as pathOfGalaxy } from './galaxies.js';
+import { isSwap } from './swap.js';
 import { hasPage, liftoffsHere } from './liftoffs.js';
 import { BESIDE, HOME, NEAR, readRide } from './ride.js';
 import { openExplore } from './explore.js';
@@ -67,6 +68,7 @@ const ADDRESS = {
   small: what => `small${what === 'all' ? '' : `/${what}`}`,
   hole: what => (what === 'all' ? 'holes' : `hole/${what}`),
   galaxy: pathOfGalaxy,
+  swap: what => `swap/${what}`,
   liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
   ride(what) {
     const { slug, seat, light } = readRide(what);
@@ -293,6 +295,7 @@ export function openAddress(address = location.hash.slice(1)) {
     holes: () => choose({ hole: 'all' }),
     galaxies: () => choose({ galaxy: a === 'photos' ? (b === 'play' ? 'photos/play' : a) : a || 'all' }),
     galaxy: () => choose({ galaxy: a ? `@${a}` : 'all' }),
+    swap: () => (!a || isSwap(a, b)) && choose({ swap: !a ? 'jupiter' : b ? `${a}/${b}` : a }),
     hole: () => choose({ hole: !a ? 'all' : b === 'fall' ? `${a}/fall` : a }), // if there is no such thing, it shows all of them
     born() {
       if (!a) return openOwn();

@@ -54,6 +54,7 @@ const TEXTS = {
   small: () => import('../about/small.js'),
   holes: () => import('../about/holes.js'),
   galaxies: () => import('../about/galaxies.js'),
+  swap: () => import('../about/swap.js'),
   tour: () => import('../about/tour.js'),
   liftoffs: () => import('../about/liftoffs.js'),
   news: () => import('../about/news.js'),

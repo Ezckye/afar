@@ -25,6 +25,7 @@ import { eclipseOn, eclipsesAfter } from '../site/js/eclipses.js';
 import { openList } from '../site/js/exo.js';
 import { fileOf } from '../site/js/model.js';
 import { fold } from '../site/js/place.js';
+import { STANDINS } from '../site/js/swap.js';
 import { readSmall } from '../site/js/small.js';
 import { lightAway } from '../site/js/words.js';
 
@@ -70,6 +71,7 @@ const THERE = {
   planets: (a, b, how) => planets.has(b ? `${a}/${b}` : a) && (!how || (how === 'crossing' && planets.get(`${a}/${b}`).crosses)),
   star: a => stars.has(a),
   hole: (a, how) => HOLES.some(h => h.key === a) && ['fall', undefined].includes(how),
+  swap: (a, how) => (a === 'all' && !how) || (Object.hasOwn(STANDINS, a) && ['rise', 'full', 'sun', 'outside', undefined].includes(how)),
   stars: a => constellations.some(c => plain(c.name) === a),
   galaxies: (a, how) => !a || ['zoom', 'slice'].includes(a) || (a === 'photos' && ['play', undefined].includes(how)) || (!how && AMONG.some(p => p.key === a)),
   galaxy: a => galaxies.has(a),
@@ -133,8 +135,10 @@ test('so is everything in Explore, each with a picture and a line of its own', (
   }
   assert.equal(GROUPS.reduce((sum, g) => sum + inGroup(g.key).length, 0), THINGS.length);
   // The stars and the deep sky have a row of four each. All others fill rows of three.
-  assert.deepEqual(GROUPS.slice(3, 5).map(g => [g.key, inGroup(g.key).length]), [['stars', 4], ['sky', 4]]);
-  for (const g of [...GROUPS.slice(0, 3), ...GROUPS.slice(5)]) assert.equal(inGroup(g.key).length % 3, 0, g.key);
+  for (const g of GROUPS) {
+    const many = inGroup(g.key).length;
+    assert.ok(['stars', 'sky'].includes(g.key) ? many === 4 : many && many % 3 === 0, `${g.key} has ${many}`);
+  }
 });
 
 test('and every place that a story in the news can lead to', () => {

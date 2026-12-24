@@ -1,14 +1,17 @@
 // The Sun, the planets and their moons: from out in space, and as the points of light they are from Earth.
-import { AU, C, BODIES, PLANETS, planet, earth, moon, offset, sighted, bodyTurn } from '../astro.js';
+import { AU, C, BODIES, EARTH_R, PLANETS, planet, earth, moon, offset, sighted, bodyTurn } from '../astro.js';
 import { MOONS, moonsOf, moonPath, reachOf } from '../moons.js';
-import { shadeOn, shineOn, sunLeft, moonExposure } from '../shadow.js';
+import { shadeOn, shadeInstead, shineOn, sunLeft, moonExposure } from '../shadow.js';
+import { FAR, RINGS, STANDINS, shadowOn, sizeOf } from '../swap.js';
 import { RAD, add, sub, mul, dot, len, unit, angle, clamp, lerp, smooth } from '../math.js';
 import { MakeTime, Illumination, Body } from '../vendor/astronomy.js';
 import { LOOK, LEAST, SHINE, AS_STAR, AS_BRIGHT } from './looks.js';
 import { lineBatch } from './frame.js';
 
 const DAY = 864e5,
-  YEAR = 365.2564 * DAY;
+  YEAR = 365.2564 * DAY,
+  GROWS = 1.6, // seconds in which one world in the Moon's place grows or shrinks into another
+  WAITS = 6; // and how many it waits for a map that is late. After that it begins with a blurry one
 const YEARS = {
   mercury: 0.2408,
   venus: 0.6152,
@@ -73,7 +76,7 @@ function aperture(f, { at, radius, sun }) {
 }
 
 export function worldLayer(studio) {
-  const { globe, draw, mapOf, wear } = studio;
+  const { globe, draw, mapOf, wear, veil } = studio;
   const orbits = new Map();
   function orbit(key, ms) {
     const known = orbits.get(key);
@@ -85,9 +88,9 @@ export function worldLayer(studio) {
     return path;
   }
 
-  /** Draw one world as it was at a moment. `at` and `radius` are in drawing units. */
-  function drawWorld(f, key, ball, ms = f.ms) {
-    const turned = { ...ball, turn: bodyTurn(key, ms) };
+  /** Draw one world as it was at a moment. `at` and `radius` are in drawing units. `own` is for one that is not where it belongs: { turn, shade, near }. */
+  function drawWorld(f, key, ball, ms = f.ms, own = null) {
+    const turned = { ...ball, turn: own?.turn ?? bodyTurn(key, ms) };
     if (key === 'sun') {
       const maps = studio.sunMaps();
       if (maps) globe.sun(f, turned, maps);
@@ -95,7 +98,7 @@ export function worldLayer(studio) {
       const maps = studio.earthMaps();
       if (!maps) return;
       if (f.gap) globe.shake.inside(f, { ...turned, gap: f.gap }, f.gap.wave);
-      globe.earth(f, { ...turned, shade: shadeOn(key, ms), gap: f.gap }, { ...maps, moon: moonlight(ms), near: studio.near(key) });
+      globe.earth(f, { ...turned, shade: own?.shade ?? shadeOn(key, ms), gap: own ? null : f.gap }, { ...maps, moon: own ? [0, 0, 0] : moonlight(ms), near: own ? {} : studio.near(key) });
     } else {
       const look = LOOK[key],
         size = f.pixels(ball.radius, len(ball.at)),
@@ -104,22 +107,23 @@ export function worldLayer(studio) {
         worn = plain && size < 12 ? plain : (wear(key, size * f.px.ratio) ?? plain); // a moon as small as a dot needs no map
       if (!worn) return;
       Object.assign(turned, { flat: look.flat, long: look.long });
-      if (BODIES[key].of || size > 20) turned.shade = shadeOn(key, ms);
+      if (own) turned.shade = own.shade;
+      else if (BODIES[key].of || size > 20) turned.shade = shadeOn(key, ms);
       const real = radiusOf(key) * f.scale,
         larger = smooth(1.2, 4, ball.radius / real), // drawn as a sign rather than a place, so its night side should show too
-        longer = key === 'moon' ? moonExposure(ms) : 1,
+        longer = key === 'moon' && !own ? moonExposure(ms) : 1,
         open = aperture(f, turned) * longer,
         dress = { ...look, ...worn },
-        near = MOONS[key] && shineOn(key, ms);
+        near = own ? own.near : MOONS[key] && shineOn(key, ms);
       globe.planet(f, turned, {
         ...dress,
         ringMap,
         gain: mul(dress.gain, open),
         haze: look.haze && mul(look.haze, open),
         glow: (0.0015 + 0.22 * larger) / longer,
-        aired: key === 'moon' ? 1 : 0,
+        aired: own || key === 'moon' ? 1 : 0,
         near: studio.near(key),
-        shine: near && { ...near, color: mul(SHINE[MOONS[key].of], near.power * open) },
+        shine: near && { ...near, color: mul(SHINE[own ? 'earth' : MOONS[key].of], near.power * open) },
         veiled: lerp(0.12, 0.96, smooth(Math.log(1000), Math.log(50), Math.log(size))),
       });
       if (ringMap) globe.rings(f, turned, ringMap);
@@ -167,15 +171,114 @@ export function worldLayer(studio) {
     return { key, d, ms, at: unit(v), sun: unit(mul(planet(key, ms), -1)) };
   }
 
+  /** How something is turned when it stands in the Moon's place. Moons go on showing the Earth one side, and planets keep their axis and their day. */
+  const turnThere = (key, ms) => bodyTurn(MOONS[key] || key === 'hole' ? 'moon' : key, ms);
+  /** What else there is to know about it: it is lit by the Earth, and once a month it can be in the Earth's shadow. */
+  const placeThere = (key, ms) => {
+    const near = shineOn('moon', ms);
+    return { turn: turnThere(key, ms), shade: shadeInstead(sizeOf(key), ms), near };
+  };
+  /** Whether the pictures that it is made of are here. Asking for them also fetches them. */
+  const dressed = key => key === 'hole' || (key === 'earth' ? !!studio.earthMaps() : [mapOf(key), key !== 'saturn' || mapOf('ring')].every(Boolean));
+  /** How far one has given way to the other, from 0 to 1, and how large the ball is meanwhile, in km. The one that comes waits for its map, but not forever. */
+  function change(f, { instead } = layer) {
+    if (!instead.was) return { s: 1, km: (instead.now = sizeOf(instead.key)) };
+    instead.late ??= instead.since + WAITS;
+    if (!dressed(instead.key) && f.seconds < instead.late) instead.since = Math.max(instead.since, f.seconds);
+    const gone = clamp((f.seconds - instead.since) / GROWS),
+      s = gone * gone * (3 - 2 * gone);
+    instead.now = Math.exp(lerp(Math.log(instead.from ?? sizeOf(instead.was)), Math.log(sizeOf(instead.key)), s));
+    return { s, km: instead.now };
+  }
+  /** Whether the Moon is there too, as a small one next to it. Around the new Moon there would be nothing to see of it. */
+  const compares = ({ at, sun }) => layer.instead.beside && layer.instead.key !== 'moon' && dot(at, sun) < Math.cos(16 * RAD);
+  /** Another world, or two of them while one makes way for the other, in the Moon's place in the sky. `w` is where that is. */
+  function drawInstead(f, w) {
+    const { instead } = layer,
+      { at, d, ms, sun } = w,
+      { s, km } = change(f),
+      size = key => sizeOf(key) / d,
+      radius = km / d,
+      one = (key, fade, where = at, r = radius) => {
+        if (fade <= 0 || key === 'hole' || f.pixels(r, 1) < 0.2) return;
+        const flat = LOOK[key]?.flat ?? 0,
+          own = placeThere(key, ms),
+          ball = { at: where, radius: r, sun, fade: fade * f.sky * f.exposure },
+          map = key === 'saturn' && mapOf('ring'),
+          byDay = smooth(-0.06, 0.18, dot(f.sun, f.zenith)) * f.air.uLit[0]; // unless this very world hides the Sun. Sunlit clouds are still several times as bright as the blue sky, and bare ground hardly
+        drawWorld(f, key, ball, ms, own);
+        veil(f, { ...ball, turn: own.turn, flat, fade: ball.fade * f.ground, clear: lerp(0.1, clamp(1.15 - 1.3 * STANDINS[key].light, 0.35, 1), byDay), day: byDay, dark: own.shade.uShade.slice(0, 4) }, map ? { map, from: 1.24, to: RINGS } : null);
+      };
+    if (compares(w)) one('moon', smooth(0.7, 1, s), besideIt(f, at, size(instead.key), instead.key, ms), size('moon'));
+    if (s === 1) instead.was = null;
+    // The one that goes stays behind the other until that is opaque. It must not look out at the poles of one that is flat.
+    if (instead.was) one(instead.was, 1 - smooth(0.55, 1, s), at, radius * (1 - (LOOK[instead.key]?.flat ?? 0) * smooth(0, 0.3, s)));
+    one(instead.key, smooth(0, 0.7, s));
+    return radius;
+  }
+  /** The same, seen from out in space. `w` is the Moon's place there, with the size of what stands in it. */
+  function drawOutside(f, { at, radius, size }, fade) {
+    const { instead } = layer,
+      { key, was } = instead,
+      { s } = change(f),
+      sun = sunFrom(f, 'moon'),
+      spot = f.screen(at);
+    for (const [one, share] of [[was, 1], [key, s]]) if (one && share && one !== 'hole' && size > 0.2) drawWorld(f, one, { at, radius, sun, fade: fade * share }, f.ms, placeThere(one, f.ms));
+    if (s === 1) instead.was = null;
+    if (spot && !instead.was) f.label({ id: 'instead', x: spot.x, y: spot.y + (key === 'hole' ? 8 : size + 4), text: calledThere(key), kind: 'world', rank: 9, fade });
+    return false; // the names on its ground would be those of the Moon
+  }
+  /** Where to show the Moon itself for comparison: a little to the left, or on a phone below, where there is more room. Next to Saturn it is above the pole, past the rings. */
+  function besideIt(f, at, radius, key, ms) {
+    const pole = key === 'saturn' && turnThere(key, ms).map(row => row[2]),
+      [x, y] = pole ? [dot(pole, f.right), dot(pole, f.up)] : f.px.w < f.px.h ? [-0.6, -0.8] : [-1, 0.25],
+      long = Math.hypot(x, y) * (pole && y < 0 ? -1 : 1),
+      way = add(mul(f.right, x / long), mul(f.up, y / long)),
+      across = unit(sub(way, mul(at, dot(way, at)))),
+      rim = pole && unit(sub(across, mul(pole, dot(across, pole)))), // out to the edge of the rings on that side, which can be closer to us than Saturn is
+      wide = Math.max(Math.asin(radius), rim ? angle(at, unit(add(at, mul(rim, RINGS * radius)))) : 0),
+      off = wide + sizeOf('moon') / FAR + (pole ? 0.075 : key === 'hole' ? 0.1 : 0.055) * f.fov * RAD * (key === 'hole' ? 1 : smooth(0, 0.1, wide / (f.fov * RAD))) + 0.01 * f.fov * RAD;
+    return add(mul(at, Math.cos(off)), mul(across, Math.sin(off)));
+  }
+  const calledThere = key => (key === 'hole' ? 'Black hole' : key === 'moon' ? 'The Moon' : nameOf(key).replace('The ', ''));
+  /** What it is called, right below it, what the small one next to it is, and what the dark dot on it. */
+  function nameInstead(f, w, radius, observer, also) {
+    const { at, ms, sun } = w,
+      { key, was } = layer.instead,
+      size = f.pixels(radius, 1),
+      name = (id, dir, drop, text, rank) => {
+        const on = !f.behindHills(dir) && f.screen(dir);
+        if (on) f.label({ id, x: on.x, y: on.y + drop, text, kind: 'world', rank, fade: f.sky * f.ground });
+      },
+      drop = key === 'hole' ? 8 : size * (1 - (LOOK[key]?.flat ?? 0) / 2) + 6,
+      sunny = angle(at, sun) < 1.6 * radius && dot(sun, f.up) < dot(at, f.up); // the Sun is where the name would be
+    if (was) return;
+    name('instead', at, sunny ? -drop - 19 : drop, calledThere(key), 19);
+    if (compares(w)) name('beside', besideIt(f, at, radius, key, ms), f.pixels(sizeOf('moon') / sizeOf(key) * radius, 1) + 4, 'The Moon', 18);
+    const spot = size > 60 && shadowOn(key, ms);
+    if (spot) name('shadow', unit(sub(spot, observer)), f.pixels(EARTH_R / sizeOf(key) * radius, 1) + 2, 'The Earth’s shadow', 17);
+    if (size > 200 && !MOONS[key] && key !== 'hole') also(key, { at, radius }, ms);
+    const on = f.screen(at);
+    if (on) inSky.push({ key: 'instead', ...on, size });
+  }
+
   const inSky = []; // what the last frame had, for pointing at: { key, x, y, size }
-  return {
+  const layer = {
     inSky,
+    /** What stands where the Moon is, if anything does: { key, was, since, beside }. `was` is what stood there before, and gives way from second `since` on. `beside` shows the Moon next to it. */
+    instead: null,
+    change,
+    dressed,
+    /** Whether one is still giving way to another. */
+    get busy() {
+      return !!layer.instead?.was;
+    },
     /** Every world's place out in space this frame. A planet's moons are among them once it is close enough to be drawn at its real size. */
     place(f, where) {
       const one = (key, p, fade = 1) => {
           const q = sub(p, f.eye),
             d = len(q),
-            shown = lerp(shownRadius(f, key, d), radiusOf(key), f.by); // next to a spacecraft, all is as large as it would look from there
+            shown = key === 'moon' && layer.instead ? change(f).km : lerp(shownRadius(f, key, d), radiusOf(key), f.by); // next to a spacecraft, all is as large as it would look from there
           return { key, d, p, at: mul(q, f.scale), shown, radius: shown * f.scale, size: f.pixels(shown, d), fade };
         },
         list = WORLDS.map(key => one(key, where(key, f.ms, f.k)));
@@ -188,8 +291,8 @@ export function worldLayer(studio) {
     },
     /** Get finer ground ready for whatever we are close to. This comes before any drawing. `observer` is where the sky is seen from. */
     leanIn(f, world, observer) {
-      if (f.space > 0) for (const { key, size, at, radius } of world) lean(f, key, size, { at, radius, sun: sunFrom(f, key) });
-      if (f.sky > 0.02 && f.fov < 8)
+      if (f.space > 0) for (const { key, size, at, radius } of world) if (key !== 'moon' || !layer.instead) lean(f, key, size, { at, radius, sun: sunFrom(f, key) });
+      if (f.sky > 0.02 && f.fov < 8 && !layer.instead)
         for (const key of ['moon', 'mars', 'mercury']) {
           const { d, ms, at, sun } = seen(f, key, observer),
             size = f.pixels(radiusOf(key), d);
@@ -228,6 +331,7 @@ export function worldLayer(studio) {
         fade = f.space * w.fade * (key === 'moon' ? smooth(3e9, 3e6, f.dist) : 1);
       if (w.d < w.shown * (key === 'earth' ? 1.000002 : 1.0005) || fade <= 0 || !(spot || size > 40)) return false;
       if (key === 'sun' && f.by > 0.5) return false; // next to a spacecraft it is a blinding light, see gl/model.js
+      if (key === 'moon' && layer.instead) return drawOutside(f, w, fade);
       if (f.shapes?.has(key)) return false; // it is drawn in its real shape, see small.js
       if (f.by && size < 1) return (drawAsStar(f, w, fade * f.by), false);
       drawWorld(f, key, { at, radius, sun: sunFrom(f, key), fade });
@@ -262,7 +366,8 @@ export function worldLayer(studio) {
     drawInSky(f, observer, chosen, also) {
       inSky.length = 0;
       const points = [],
-        all = WORLDS.filter(key => key !== 'earth').map(key => ({ ...seen(f, key, observer), fade: 1 }));
+        { instead } = layer,
+        all = WORLDS.filter(key => key !== 'earth' && (key !== instead?.key || key === 'moon')).map(key => ({ ...seen(f, key, observer), fade: 1 })); // what stands in for the Moon is gone from its own place
       // Zoom in on a planet, and its moons come into view.
       for (const home of [...all])
         for (const key of FAMILY[home.key]) {
@@ -272,14 +377,18 @@ export function worldLayer(studio) {
         }
       for (const w of all.sort((a, b) => b.d - a.d)) {
         const { key, at, d, ms, sun, fade, home } = w;
-        if (f.hidden(at, true)) continue;
+        if (key === 'moon' && instead) {
+          nameInstead(f, w, drawInstead(f, w), observer, also);
+          continue;
+        }
+        if (f.hidden(at, true) && !(key === 'sun' && instead)) continue;
         if (key === 'moon' && f.daystar && angle(at, f.daystar.toSun) < 0.05) continue; // a new Moon is lost in sunlight, or in front of the Sun
         const real = f.pixels(radiusOf(key), d),
           spot = f.screen(at),
           big = key === 'sun' || key === 'moon',
           mag = big ? 0 : brightness(key, f.ms);
         if (!spot && real < 200) continue;
-        const size = big ? largeEnough(f, real) : real,
+        const size = big && !instead ? largeEnough(f, real) : real,
           round = big || real > (home ? 0.9 : 4),
           apart = home ? angle(at, home.at) : 1,
           behind = home && d > home.d && apart < radiusOf(home.key) / home.d;
@@ -328,6 +437,7 @@ export function worldLayer(studio) {
       }
     },
   };
+  return layer;
 }
 /** Which way the Sun is from a world. Distances may be squeezed, but directions never are. */
 const sunFrom = (f, key) => (key === 'sun' ? [0, 0, 1] : unit(mul(planet(key, f.ms), -1)));

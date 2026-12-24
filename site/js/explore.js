@@ -4,6 +4,7 @@
 /** The parts of the page, from where you stand to the farthest. The first word of each is that of the button that leads there. */
 export const GROUPS = [
   { key: 'overhead', name: 'Overhead', far: 'Your own sky, and a little above it' },
+  { key: 'if', name: 'What if', far: 'The same sky, with something else in it' },
   { key: 'earth', name: 'The Earth', far: 'From space, and down to the ground' },
   { key: 'out', name: 'Out there', far: 'Around the Sun, minutes to hours away at the speed of light' },
   { key: 'stars', name: 'Stars', far: 'Four light-years away, and more' },
@@ -21,6 +22,10 @@ export const THINGS = [
   { key: 'eclipses', group: 'overhead', to: 'eclipse/next', at: /^eclipse/, name: 'Eclipses', line: 'Race along with the Moon’s shadow, or stand under it.', since: '2026-12-23T13:11' },
   { key: 'station', group: 'overhead', to: 'close/25544', at: /^close\/\d/, name: 'The Space Station', line: 'Go in close, and stay for one of its sixteen sunrises a day.', since: '2026-12-23T14:29' },
   { key: 'years', group: 'overhead', to: 'years', at: /^years/, name: 'The sky fills up', line: 'Every satellite, on the day it was launched.', since: '2026-12-23T14:37' },
+
+  { key: 'swap', group: 'if', to: 'swap/jupiter', at: /^swap(\/(?!.+\/(rise|sun)$).+)?$/, name: 'Jupiter for a Moon', line: 'Or Saturn, or Mars: over your own city, at this moment.', since: '2026-12-24T17:51' },
+  { key: 'comesup', group: 'if', to: 'swap/saturn/rise', at: /^swap\/[^/]+\/rise$/, name: 'Saturn comes up', line: 'First the rings, then the rest of it, over the hills.', since: '2026-12-24T17:50' },
+  { key: 'dark', group: 'if', to: 'swap/saturn/sun', at: /^swap\/[^/]+\/sun$/, name: 'Night for a day and a half', line: 'Saturn slides in front of the Sun, rings and all.', since: '2026-12-24T17:49' },
 
   { key: 'watch', group: 'earth', to: 'launch/next/watch/dusk', at: /^launch\/[^/]+\/(ride|watch)/, name: 'Watch a rocket leave', line: 'From the ground, from your own city, or from right beside it.', since: '2026-12-24T09:20' },
   { key: 'launches', group: 'earth', to: 'launches', at: /^(launch|rocket|spaceport)/, name: 'Rocket launches', line: 'A countdown to the next one, and the way it flies.', since: '2026-12-24T05:19' },

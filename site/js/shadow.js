@@ -1,5 +1,5 @@
 // Eclipses: what stands between a world and the Sun, and how much sunlight gets past it.
-import { BODIES, C, SUN_R, planet, offset, bodyTurn } from './astro.js';
+import { BODIES, C, SUN_R, planet, earth, moon, offset, bodyTurn } from './astro.js';
 import { moonsOf, monthOf } from './moons.js';
 import { LOOK } from './scene/looks.js';
 import { sub, mul, dot, len, unit, clamp, smooth } from './math.js';
@@ -43,6 +43,17 @@ export function shadeOn(key, ms) {
   const { by, soft, parallax } = casters[0],
     flat = BODIES[key].of ? (LOOK[by]?.flat ?? 0) : 0; // moons are round, but the giant planets are not
   return { uShade: balls, uShadePole: [...(flat ? bodyTurn(by, ms).map(row => row[2]) : [0, 0, 1]), flat / (1 - flat)], uSunWide: [soft, parallax] };
+}
+
+/** The Earth's shadow on something else that stands where the Moon is, with a radius of `r` km. */
+export function shadeInstead(r, ms) {
+  const p = moon(ms),
+    far = len(p),
+    at = casting('earth', 'moon', ms, sub(earth(ms), p));
+  if (dot(at, p) > 0) return { uShade: NONE, uShadePole: [0, 0, 1, 0], uSunWide: [1, 0] }; // it is between the Sun and us
+  const balls = new Float32Array(16);
+  balls.set([...mul(at, 1 / r), blocks('earth') / r]);
+  return { uShade: balls, uShadePole: [0, 0, 1, 0], uSunWide: [SUN_R / far, r / far] };
 }
 
 /** How much of the Sun a moon can see past its planet, from 0 to 1, looking from the middle of the moon. */

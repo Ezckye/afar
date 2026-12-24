@@ -31,6 +31,8 @@ import { files as launches, utc } from './liftoffs.js';
 import { files as galaxies, namesHere } from './galaxies.js';
 import { onMap, slugOf } from '../galaxies.js';
 import { rocketOf, titleOf } from './cards/liftoffs.js';
+import { titleOf as titleOfSwap } from './cards/swap.js';
+import { KEYS as STANDINS } from './swap.js';
 import { whenOf } from '../liftoffs.js';
 import { setAside, startTour, surprise } from './tour.js';
 import { THINGS } from '../explore.js';
@@ -100,6 +102,12 @@ const SMALL = ['Small worlds', 'Side by side', 'Asteroids up close', 'Shapes of 
 const HOLES = {
   all: ['Black holes up close', 'Go around them, and watch the sky bend.', 'Black hole', 'Event horizon', 'Gravitational lens', 'Bent light', 'Relativity', 'Einstein', 'Spacetime', 'Singularity', 'Gargantua', 'Quasars'],
   'sagittarius-a/fall': ['Fall into a black hole', 'Past the horizon, and all the way to the middle.', 'Black hole from the inside', 'Falling into a black hole', 'Inside a black hole', 'Spaghettification'],
+};
+
+/** Another world in place of the Moon. Each of them is also found by its own name. */
+const SWAPS = {
+  jupiter: ['Swap the Moon', 'Put a planet in its place, over your own city', 'What if', 'Replace the Moon', 'Instead of the Moon', 'In place of the Moon', 'Another moon', 'Planets as the Moon', 'A planet in the sky', 'Without the Moon'],
+  all: ['One world after the other', 'From Pluto to Jupiter, each in place of the Moon', 'Planets side by side', 'Size of the planets', 'How big are the planets', 'Planet sizes'],
 };
 
 /** The pages about the galaxies around us. Each place there and each galaxy with a name is also found by that. */
@@ -276,6 +284,13 @@ export function search(text) {
       if (typed.length > 2) for (const [i, [name, , , size]] of (w.names ?? []).entries()) add(fit(name, typed) - 0.5, 0.4 + Math.min(0.4, size / 1000), name, `${upper(known.about.small.sortOf(w.names[i][4]))} on ${w.name}`, { small: pageOf(w, i) });
     }
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(HOLES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.8 : 2.75, name, more, { hole: what });
+  if (typed.length > 2) {
+    for (const [what, [name, more, ...ways]] of Object.entries(SWAPS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { swap: what });
+    for (const key of STANDINS) {
+      const title = titleOfSwap(key); // only by its start, or "moon" would find all of them
+      if (key !== 'moon' && [title, title.replace(/^A /, ''), title.replace('in place', 'instead')].some(way => fold(way).startsWith(typed))) add(3, 1.9, title, known.about?.swap?.WORLDS[key].line ?? 'Over your own city', { swap: key });
+    }
+  }
   if (typed.length > 1) for (const h of known.about?.holes.HOLES ?? []) add(Math.max(...[h.name, ...h.also].map(way => fit(way, typed))), 2.7, h.kind === 'if' ? h.name.replace('one', 'a black hole') : h.name, h.kind === 'if' ? h.line : `Black hole. ${h.line}`, { hole: h.key });
   if (typed.length > 2) {
     for (const [what, [name, more, ...ways]] of Object.entries(GALAXIES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.8 : 2.75, name, more, { galaxy: what });
@@ -349,7 +364,7 @@ export function search(text) {
     for (const p of (state.data.photos?.photos ?? []).filter(p => p.dir && fit(p.title, typed)).slice(0, 12))
       add(fit(p.title, typed), -0.5, p.title, p.tel === 'w' ? 'Webb photo' : 'Hubble photo', { photo: p });
   // Whatever is in Explore can be found by the name that it has there.
-  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name)) add(fit(name, typed), 2.6, name, line, { to });
+  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to)) add(fit(name, typed), 2.6, name, line, { to });
   // Headlines that have all of these words in them, the newest first, after everything that goes by that name.
   if (typed.length > 3) {
     const words = typed.split(' ').filter(Boolean),

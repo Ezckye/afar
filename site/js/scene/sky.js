@@ -170,7 +170,7 @@ export function skyLayer(studio) {
           to,
         });
       if (open || (sky > 0 && fov < 60 && !f.quiet))
-        drawPhotos(f, open, sky * (open ? smooth(60, 30, fov) : smooth(30, 20, fov)), !!to);
+        drawPhotos(f, open, sky * (open ? smooth(60, 30, fov) : smooth(30, 20, fov) * (1 - smooth(0.1, 0.5, f.daylight * f.ground))), !!to); // by day they would be black patches
       if (field) {
         const px = f.px.ratio * clamp(f.px.h / f.px.ratio / 900, 0.7, 1.3),
           fade = (1 - photo * tiles.sharp) * lerp(0.85, 1, sky) * (1 - smooth(0.55, 1, f.daylight)) * (1 - 0.75 * (f.exo?.map ?? 0) * (1 - (f.next ?? 0))) * (1 - 0.6 * f.crowd) * (1 - f.deep) * smooth(1.25, 1.05, f.glare); // on the map of planets, stars without any make way, and so do all of them among the comets. Next to a rocket that is still in the air by day, there are none
@@ -234,7 +234,7 @@ export function skyLayer(studio) {
   /** `spot` is what is open in the card. */
   function nameThings(f, lean, spot) {
     const { sky, fov } = f,
-      clear = (1 - smooth(0.3, 0.9, f.daylight)) * smooth(0.6, 1, f.exposure);
+      clear = (1 - smooth(0.3, 0.75, f.daylight)) * smooth(0.6, 1, f.exposure);
     if (layer.constellations && layer.lines && fov > 6 && clear > 0 && !f.quiet) {
       const strength = sky * smooth(6, 18, fov) * clear * f.hush,
         lines = lineBatch(f.px.ratio),
@@ -245,7 +245,7 @@ export function skyLayer(studio) {
         const on = c.id === chosen; // the Serpent is in two pieces
         for (const ray of c.rays) lines.path(ray, [0.8, 0.88, 1, (on ? 0.8 : 0.26) * strength], { width: on ? 1.5 : 1 });
         const at = f.screen(c.dir);
-        if (at && fov < 100 && !f.behindHills(c.dir))
+        if (at && fov < 100 && !f.behindHills(c.dir) && !f.hidden(c.dir, true))
           f.label({
             id: 'con' + i,
             ...at,
@@ -258,9 +258,11 @@ export function skyLayer(studio) {
       }
       draw.drawLines(f, lines.list);
     }
+    const large = f.large && f.screen(f.large.dir), // names next to something large in the sky would lie across it
+      clearOf = large && f.pixels(Math.sin(f.large.size), 1) + 90;
     const place = (dir, label) => {
-      const at = dot(dir, f.fwd) > 0.3 && !f.behindHills(dir) && f.screen(dir);
-      if (at) f.label({ ...at, fade: sky * clear, ...label });
+      const at = dot(dir, f.fwd) > 0.3 && !f.behindHills(dir) && !f.hidden(dir, true) && f.screen(dir);
+      if (at && !(large && Math.hypot(at.x - large.x, at.y - large.y) < clearOf)) f.label({ ...at, fade: sky * clear, ...label });
     };
     const nameStar = ([i, text], faintest, rank) => {
       const star = layer.stars[i];
