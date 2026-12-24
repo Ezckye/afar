@@ -1,5 +1,5 @@
 // The window seat: everything but the view goes away, and the view drifts by. And the full screen, which goes well with it.
-import { state, scene, toast, $ } from './state.js';
+import { state, scene, reading, toast, $ } from './state.js';
 import { limits } from './navigate.js';
 import { surprise } from './tour.js';
 
@@ -77,7 +77,14 @@ export const setMoving = on => {
 for (const kind of ['pointermove', 'pointerdown', 'wheel', 'keydown']) addEventListener(kind, () => seated() && wake(), { capture: true, passive: true });
 
 /** Whether something else decides where we look. */
-const busy = () => state.ride || state.eclipse || state.shower || state.pass || state.born?.there || (state.tour && !state.tour.aside);
+export const busy = () => state.ride || state.eclipse || state.shower || state.pass || state.born?.there || (state.tour && !state.tour.aside);
+/** Let the view go by for `dt` seconds. `there` says for how long we have been here. */
+export function passBy(dt, there) {
+  const { camera } = scene;
+  if (camera.view.mode === 'sky' && state.pick) camera.zoom(Math.exp(-0.004 * dt * Math.cos(there / 14)), limits()); // a slow breath in and out, so that it stays in sight
+  else camera.drift(dt);
+  scene.touch();
+}
 /** Once a frame: let the view go by, and the buttons fade. `fingers` says how many are on the picture. */
 export function followSeat(dt, fingers) {
   if (!seated()) return;
@@ -87,20 +94,16 @@ export function followSeat(dt, fingers) {
   if (!camera.flying && !state.ride?.runs) there += dt; // a film may run to its end
   const asleep = idle > AWAKE && !bar.matches(':has(:focus-visible)') && !(matchMedia('(hover: hover)').matches && bar.matches(':hover'));
   if (asleep) body.classList.remove('awake');
-  const title = $('#card .grip').textContent,
+  const title = (reading() && state.news.lead?.title) || $('#card .grip').textContent,
     name = $('p', bar);
   if (name.textContent !== title) {
     name.textContent = title;
     if (!asleep || there < 1) wake(); // say where we have come to
   }
-  if (moving && there > STAY && idle > SETTLE) ON_SEAT.other();
+  if (moving && there > STAY && idle > SETTLE && !(reading() && state.news.play)) ON_SEAT.other();
   // Some pages turn the view by themselves. Two of us would only fight over it.
   const turned = last && last.mode === view.mode && last.focus === view.focus && Math.abs((view.lon ?? 0) - (last.lon ?? 0)) > 0.05 * dt;
-  if (!scene.calm && !turned && !camera.flying && idle > SETTLE && !busy()) {
-    if (view.mode === 'sky' && state.pick) camera.zoom(Math.exp(-0.004 * dt * Math.cos(there / 14)), limits()); // a slow breath in and out, so that it stays in sight
-    else camera.drift(dt * Math.min(1, (idle - SETTLE) / 3));
-    scene.touch();
-  }
+  if (!scene.calm && !turned && !camera.flying && idle > SETTLE && !busy()) passBy(dt * Math.min(1, (idle - SETTLE) / 3), there);
   last = camera.view;
 }
 

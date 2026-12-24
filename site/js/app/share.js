@@ -1,5 +1,5 @@
 // Links that open the page on exactly what you are looking at, and messages sent at the speed of light.
-import { state, scene, changed, guided, toast, $ } from './state.js';
+import { state, scene, changed, reading, toast, $ } from './state.js';
 import { goLive, DAY } from './time.js';
 import { choose, go, lookUp, openCard, findInSky } from './navigate.js';
 import { spotAt } from './spots.js';
@@ -7,6 +7,7 @@ import { findLandmark, nameGround, pathTo } from './landmarks.js';
 import { nextTotal, standAt } from './eclipse.js';
 import { startReplay } from './replay.js';
 import { setAside, startTour } from './tour.js';
+import { openNews } from './news.js';
 import { canFlyUp, upClose } from './beside.js';
 import { isShower, nextGood } from './showers.js';
 import { findQuake, watchWaves } from './restless.js';
@@ -125,8 +126,11 @@ function toLaunch(what) {
 /** The address of what is on the picture. */
 export function addressNow() {
   const [kind, value] = state.pick ? Object.entries(state.pick)[0] : [],
-    onTour = state.tour && guided();
-  return (onTour ? `tour/${state.tour.stop.key}` : (ADDRESS[kind]?.(value) ?? (state.replay ? 'out/may-2024' : VIEW[state.view]))) ?? '';
+    { tour, news } = state,
+    story = reading() && (news.story?.id ?? (news.waiting && news.id));
+  if (tour && !tour.aside) return `tour/${tour.stop.key}`;
+  if (reading()) return `news${story ? `/${encodeURIComponent(story)}` : ''}`;
+  return ADDRESS[kind]?.(value) ?? (state.replay ? 'out/may-2024' : VIEW[state.view]) ?? '';
 }
 let ours = false; // true while we are the ones changing the address
 export function updateAddress() {
@@ -178,6 +182,7 @@ export function openAddress(address = location.hash.slice(1)) {
     };
   const open = {
     tour: () => over(() => startTour(a)), // the words come a little after the page
+    news: () => over(() => openNews(a)),
     explore: () => over(openExplore),
     about: () => over(openAbout),
     feedback: () => over(() => openBoard(/^\d+$/.test(a) ? +a : 0)),
@@ -390,7 +395,7 @@ export function openAddress(address = location.hash.slice(1)) {
 }
 addEventListener('hashchange', () => {
   if (ours) return;
-  if (!/^#tour/.test(location.hash)) setAside();
+  if (!/^#(tour|news)/.test(location.hash)) setAside();
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   openAddress();
 });

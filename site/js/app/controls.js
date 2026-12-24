@@ -1,5 +1,5 @@
 // Everything you can press, drag, pinch, scroll or type.
-import { state, scene, changed, toast, $ } from './state.js';
+import { state, scene, changed, reading, toast, $ } from './state.js';
 import { time, setTime, setRate, goLive, showSpeeds } from './time.js';
 import {
   choose,
@@ -44,6 +44,7 @@ import { eclipseOn } from '../eclipses.js';
 import { startReplay, endReplay } from './replay.js';
 import { togglePhone, letGo, nudge } from './phone.js';
 import { ON_TOUR, setAside, surprise, tidy } from './tour.js';
+import { ON_NEWS } from './news.js';
 import { ON_SEAT, rise, seated, setMoving, toggleFull } from './seat.js';
 import { openExplore } from './explore.js';
 import { openAbout } from './visits.js';
@@ -62,24 +63,26 @@ const photo = (tel, id) => state.data.photos.photos.find(p => p.tel === tel && p
 /** What each button does. Buttons say so in data-do, as "what:with". */
 const DO = {
   view(name) {
-    state.surprise = null;
+    state.surprise = state.news = null;
     endReplay();
     letGo();
     go(name);
   },
   home() {
-    state.surprise = null;
+    state.surprise = state.news = null;
     endReplay();
     goLive();
     go('overhead');
   },
   tour: (what, ...more) => ON_TOUR[what](...more),
   surprise,
+  /** Space news: the list of it, and what its buttons do. */
+  news: (what = 'open', ...more) => ON_NEWS[what](...more),
   /** The page with everything there is, and one of the things on it, by its address. */
   explore: openExplore,
   open(...address) {
     tidy();
-    state.surprise = null;
+    state.surprise = state.news = null;
     openAddress(address.join(':')) || go('overhead');
   },
   find: openSearch,
@@ -258,8 +261,8 @@ const DO = {
   send: sendHello,
   copy: copyLink,
 };
-/** These leave the tour as it is. With all others someone wants to see something else, so it has to wait. */
-const STAYS = new Set(['tour', 'surprise', 'rate', 'playdays', 'keep', 'grip', 'real', 'find', 'explore', 'board', 'seat', 'full']);
+/** These leave the tour and the news as they are. With all others someone wants to see something else, so it has to wait. */
+const STAYS = new Set(['tour', 'news', 'surprise', 'rate', 'playdays', 'keep', 'grip', 'real', 'find', 'explore', 'board', 'seat', 'full']);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-do]');
   if (!b) return;
@@ -543,6 +546,7 @@ view.addEventListener('keydown', e => {
     scene.camera.drag(...move, view.clientHeight);
     scene.camera.still();
   } else if (e.key === ' ' && touring()) ON_TOUR.pause();
+  else if (e.key === ' ' && reading() && state.news.play) ON_NEWS.pause();
   else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
   else if (e.key === '-') scene.camera.zoom(1.25, limits());
   else if (e.key === ' ' && (state.ride || state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
@@ -560,7 +564,8 @@ addEventListener('keydown', e => {
   if (name) {
     setAside();
     DO.view(name);
-  } else if (e.key === '/') {
+  } else if (e.key === '5') ON_NEWS.open();
+  else if (e.key === '/') {
     e.preventDefault();
     openSearch();
   } else if (e.key === 's') keepPicture();
@@ -569,6 +574,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'f') toggleFull();
   else if (e.key === 'Escape' && seated()) rise();
   else if (e.key === 'Escape' && touring()) ON_TOUR.end();
+  else if (e.key === 'Escape' && reading()) ON_NEWS.escape();
   else if (e.key === 'Escape' && state.pick) {
     setAside();
     back();

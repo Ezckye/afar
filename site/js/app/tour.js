@@ -21,8 +21,8 @@ import { C, earth, moon, planet } from '../astro.js';
 import { len, sub } from '../math.js';
 import { lightAway, num, upper } from '../words.js';
 
-const PATIENCE = 14, // seconds to wait for what a page needs, before we go on without it
-  SOON = 3.5, // seconds until the show of a stop begins, so that there is time to see where we are
+export const PATIENCE = 14; // seconds to wait for what a page needs, before we go on without it
+const SOON = 3.5, // seconds until the show of a stop begins, so that there is time to see where we are
   REST = 7, // seconds the tour waits after someone has touched the page
   arrived = new Set(); // photographs that were fetched for it
 
@@ -41,7 +41,8 @@ const NEEDS = {
   asteroids: { fetch: rocksHere, here: () => scene.rocks.count > 0 },
   small: { fetch: key => smallHere().then(() => scene.small.fetch(key)), here: key => !!state.small?.world && !!scene.small.progressOf(key).ground },
   planets: { fetch: worldsHere, here: () => !!state.exo && state.exo.what !== 'all' },
-  stars: { here: () => state.pick?.shape !== undefined },
+  stars: { here: shape => !shape || state.pick?.shape !== undefined },
+  launch: { here: (slug, how) => how !== 'ride' || !!state.ride?.film },
   photo: {
     async fetch(tel, id) {
       const p = state.data.photos.photos.find(p => p.tel === tel && p.id === id),
@@ -52,12 +53,12 @@ const NEEDS = {
     here: (tel, id) => arrived.has(id),
   },
 };
-const needOf = ({ to }) => {
+export const needOf = ({ to }) => {
   const [kind, ...rest] = to.split('/');
   return { here: () => NEEDS[kind]?.here(...rest) ?? true, fetch: () => NEEDS[kind]?.fetch?.(...rest) };
 };
 /** Have what a stop needs ready before we get there. If that fails, its own page will say so. */
-const fetchAhead = stop =>
+export const fetchAhead = stop =>
   Promise.resolve()
     .then(needOf(stop).fetch)
     .catch(e => console.warn('afar: tour:', e.message));
@@ -109,7 +110,7 @@ export function tidy() {
 function openStop(i) {
   const stop = stops()[i];
   tidy();
-  state.surprise = null;
+  state.surprise = state.news = null;
   state.tour = {
     i,
     stop,
@@ -144,10 +145,11 @@ export async function startTour(key) {
   if (!(await wordsHere()) || state.pick !== pick || state.view !== view) return; // or someone has gone elsewhere in the meantime
   openStop(Math.max(0, stops().findIndex(s => s.key === key)));
 }
-/** The visitor wants to look at something else. The tour waits, and the way back stays on the picture. */
+/** The visitor wants to look at something else. The tour, or the news, waits, and the way back stays on the picture. */
 export function setAside() {
-  const { tour, surprise } = state;
+  const { tour, surprise, news } = state;
   if (surprise) surprise.aside = true;
+  if (news) news.aside = true;
   if (tour && !tour.aside) {
     if (isLast(tour)) state.tour = null;
     else tour.aside = true;
@@ -175,7 +177,7 @@ export async function surprise() {
     const other = left.findIndex(([to]) => kindOf(to) !== lately),
       [[to, line = '']] = left.splice(Math.max(0, other), 1);
     tidy();
-    state.tour = null;
+    state.tour = state.news = null;
     state.surprise = { to, line, aside: false };
     if (!openAddress(to)) continue;
     lately = kindOf(to);
@@ -213,14 +215,14 @@ for (const kind of ['pointerdown', 'wheel', 'keydown'])
   addEventListener(
     kind,
     ({ target }) => {
-      if (!state.tour) return;
-      state.tour.rest = REST;
-      if (kind === 'wheel' && target.id === 'view') state.tour.touched = true;
+      const { tour, news } = state;
+      for (const t of [tour, news?.play]) if (t) t.rest = REST;
+      if (kind === 'wheel' && target.id === 'view') for (const t of [tour, news]) if (t) t.touched = true;
     },
     { capture: true, passive: true },
   );
 /** Someone is reading, or looking around. */
-const rests = t => t.paused || t.rest > 0 || !runs() || (narrow() && $('#card').classList.contains('open')) || !!$('dialog[open]');
+export const rests = t => t.paused || t.rest > 0 || !runs() || (narrow() && $('#card').classList.contains('open')) || !!$('dialog[open]');
 
 /** Once a frame. `fingers` says how many are on the picture. Returns whether the sentence there may have changed. */
 export function followTour(dt, fingers) {

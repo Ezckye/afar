@@ -52,6 +52,8 @@ export const state = {
   tour: null,
   /** Where the button "Surprise me" has taken us: { to, line }, until something else is opened. */
   surprise: null,
+  /** The space news that is open: { story, lead, … }. It can be set aside like the tour. See news.js. */
+  news: null,
   /** How many years from now it is among the stars. */
   years: 0,
   /** Whether the constellation that is open is seen from Earth, and not from the side. */
@@ -69,8 +71,11 @@ export const setScene = s => {
 /** The place whose sky is on the picture. An eclipse, a meteor shower or a birthday can take us to another one than the visitor's own. */
 export const whereWeStand = () => (state.view === 'ground' && scene.camera.spot) || state.place;
 
-/** Whether somebody else decides what we look at: the tour, or the button "Surprise me". */
-export const guided = () => !!state.surprise || (!!state.tour && !state.tour.aside);
+/** Whether the page is about the space news right now, and whether that is the list of all stories. */
+export const reading = () => !!state.news && !state.news.aside;
+export const listing = () => reading() && !state.news.story;
+/** Whether somebody else decides what we look at: the tour, the news, or the button "Surprise me". */
+export const guided = () => !!state.surprise || (!!state.tour && !state.tour.aside) || reading();
 
 const listeners = new Set();
 export const onChange = f => listeners.add(f);

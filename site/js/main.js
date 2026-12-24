@@ -15,6 +15,7 @@ import { flybysClock, flybysEnd, followFlybys, turnFlybys, useFlybys } from './a
 import { cometsClock, cometsEnd, followComets, turnComets } from './app/comets.js';
 import { followSmall, smallEnd, turnSmall } from './app/small.js';
 import { followTour } from './app/tour.js';
+import { followNews, useNews } from './app/news.js';
 import { knowWays, useLiftoffs, watchClock } from './app/liftoffs.js';
 import { followRide, rideClock, rideEnd, turnRide } from './app/ride.js';
 import { YEAR } from './born.js';
@@ -112,6 +113,7 @@ function beat(now) {
     speak();
   }
   if (followTour(dt, held())) speak();
+  followNews(dt, held());
   if (moveCountdown()) speak();
   moveBar();
   followSeat(dt, held());
@@ -386,6 +388,7 @@ function connect() {
     if (late) showLate('storms');
   });
   feed('asteroids passing the Earth', local.flybys, 60, useFlybys);
+  feed('space news', local.news, 60, d => useNews(d).catch(e => console.warn('afar: news:', e.message)));
   feed('launches', local.liftoffs, 60, d => useLiftoffs(d).catch(e => console.warn('afar: launches:', e.message)));
   setInterval(watchClock, 5 * MIN);
   feed('eruptions', live.storms, 90, d => {

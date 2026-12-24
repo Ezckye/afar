@@ -54,6 +54,7 @@ const TEXTS = {
   small: () => import('../about/small.js'),
   tour: () => import('../about/tour.js'),
   liftoffs: () => import('../about/liftoffs.js'),
+  news: () => import('../about/news.js'),
   ascent: () => import('../about/ascent.js'),
   lookout: () => import('../about/lookout.js'),
   rockets: () => import('../about/rockets.js'),

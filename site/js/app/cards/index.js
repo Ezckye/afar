@@ -1,9 +1,9 @@
 // Keeps the card and the big sentence up to date.
-import { state, scene, onChange, $ } from '../state.js';
+import { state, scene, onChange, reading, $ } from '../state.js';
 import { time, clock, HOUR, MIN } from '../time.js';
 import { fromSky } from '../../math.js';
 import { C } from '../../astro.js';
-import { count, lasting, num, stop, compassWord } from '../../words.js';
+import { count, esc, lasting, num, stop, compassWord } from '../../words.js';
 import { auroraTonight, darkHours, wanderers } from '../tonight.js';
 import { webbAt, spotOf, subjectOf } from '../webb.js';
 import { morph } from './morph.js';
@@ -28,18 +28,23 @@ import { saySmall } from './small.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
+import { newsCard, newsLine } from './news.js';
 import { years } from '../years.js';
 
 const inside = $('#card .inside'),
   grip = $('#card .grip'),
   says = $('#says');
 let shown = '',
-  shownAt = 0;
+  shownAt = 0,
+  page = ''; // which of the news is in the card, if any
 
 function refresh(fresh) {
   if (!scene || !state.place) return;
   const kind = state.pick && Object.keys(state.pick)[0],
-    [title, html] = touring() ? tourCard() : (things[kind] ?? views[state.view])(state.pick ?? {});
+    [title, html] = touring() ? tourCard() : reading() ? newsCard() : (things[kind] ?? views[state.view])(state.pick ?? {}),
+    before = page;
+  page = reading() ? `${state.news.from}/${state.news.story?.id}` : '';
+  if (page && page === before) fresh = false; // it is only the picture that has changed
   shownAt = performance.now();
   if (grip.textContent !== title) grip.textContent = title;
   speak();
@@ -151,10 +156,11 @@ function sayOf(pick) {
   const [kind, value] = pick ? Object.entries(pick)[0] : [];
   return (SAY_OF[kind] ?? SAY[state.view])(value);
 }
-/** On the tour, its own sentence comes first. Later the one of the page takes over, if it has any. */
+/** In the news, it is a headline, and who has it. On the tour, its own sentence comes first. Later the one of the page takes over, if it has any. */
 function sayFor(pick) {
+  if (reading() && !touring()) return newsLine();
   const { line, first } = tourLine();
-  return first ? line : sayOf(pick) || line;
+  return [first ? line : sayOf(pick) || line, ''];
 }
 /** Put the right sentence on the picture. */
 export function speak() {
@@ -163,16 +169,17 @@ export function speak() {
   scene.sky.aim = spot
     ? { dir: fromSky(spot.ra, spot.dec), text: visit.turning ? 'Webb was here' : 'Webb is looking here' }
     : null;
-  const text = sayFor(state.pick),
+  const [line, by] = sayFor(state.pick),
+    text = by ? `${line}\n${by}` : line,
     before = says.dataset.text ?? '';
   if (before === text) return;
-  const counting = (state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text));
+  const counting = !by && ((state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text)));
   says.ariaLive = counting ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {
-    const { text } = says.dataset;
-    says.textContent = text;
-    says.dataset.size = text.length > 66 ? 'small' : text.length > 46 ? 'medium' : 'large';
+    const [line, by] = says.dataset.text.split('\n');
+    says.innerHTML = `${esc(line)}${by ? `<small>${esc(by)}</small>` : ''}`;
+    says.dataset.size = line.length > 100 ? 'tiny' : line.length > 66 ? 'small' : line.length > 46 ? 'medium' : 'large';
   };
   if (wording(before) === wording(text)) {
     // Only a number has moved on, which is no reason to make the whole sentence blink. If it is just changing, this is what will be there.

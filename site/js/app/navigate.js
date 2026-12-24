@@ -1,5 +1,5 @@
 // Moving around: which view we are in, what is chosen, and the flights between them.
-import { state, scene, changed, guided, narrow, whereWeStand, $ } from './state.js';
+import { state, scene, changed, guided, listing, narrow, onChange, reading, whereWeStand, $ } from './state.js';
 import { time, clock, setTime, goLive, setZone, showSpeeds, MIN, DAY } from './time.js';
 import { BODIES, EARTH_R, planet, earth, offset, sighted, bodyTurn, lookToward, compass } from '../astro.js';
 import { MOONS, reachOf } from '../moons.js';
@@ -116,13 +116,20 @@ function bestDirection() {
   return { az: up?.az ?? (state.place.lat < 0 ? 0 : 180), ...frameFor(up?.el ?? 40) };
 }
 
+/** Mark the tab that we are in. The news is one of its own, wherever its stories take us. */
+function markTab() {
+  const on = reading() ? 'news' : `view:${state.view === 'ground' ? 'overhead' : state.view}`;
+  for (const b of document.querySelectorAll('nav button')) {
+    if (b.dataset.do === on) b.setAttribute('aria-current', 'true');
+    else b.removeAttribute('aria-current');
+  }
+}
+onChange(markTab);
 /** Change view without moving the camera or closing the card. */
 export function setView(view) {
   state.view = view;
   document.body.dataset.view = view;
-  const tab = view === 'ground' ? 'overhead' : view;
-  for (const b of document.querySelectorAll('nav button'))
-    b.toggleAttribute('aria-current', b.dataset.do === `view:${tab}`);
+  markTab();
   if (view !== 'ground') state.pass = scene.land.pass = null;
   if (view !== 'out') {
     if (time.rate > 3600) time.rate = 3600;
@@ -136,7 +143,7 @@ export function go(view) {
   const same = state.view === view,
     far = view === 'stars' || state.view === 'stars';
   if (state.pass) goLive(); // we were watching a pass that hasn't happened yet
-  if (narrow()) openCard(false);
+  if (narrow()) openCard(listing());
   choose(null, { quiet: true });
   setView(view);
   fly(HOME[view](), far ? 5 : same ? 1.6 : 3);
@@ -276,7 +283,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {

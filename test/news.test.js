@@ -226,6 +226,7 @@ test('a story leads to the thing it is about', () => {
     ['spaceport/saxavord', 'UK Government’s Ownership Stake in SaxaVord Revealed to Be Around 35%'],
     ['now/storms', 'Cyclones Spinning in Opposite Directions'],
     ['tonight', 'Top Skywatching Events for 2027'],
+    ['sky/100.245/9.9/Christmas%20Tree%20Cluster', 'A Christmas Tree Star Cluster in X-Rays'],
     ['stars', 'Stars Dance and Sing with Gaia'],
     ['', 'So many satellites, so few rockets: 6 ideas to fix the launch crisis', 'ESO statement on approval of launch of one million space data centres'],
     [null, 'French Space Minister Surprised by Abrupt Removal of MaiaSpace CEO', 'Senate Clears NASA Authorization, Now to the President', 'ESA to Launch European Crew Capsule Call as Early as February 2027'],
@@ -258,6 +259,10 @@ test('what a story says further down helps if its headline names nothing, and so
   assert.equal(to('Humanity now has its first Fully Recoverable Rocket', { text: 'Both stages of Starship came back in one piece.' }), 'rocket/starship');
   assert.equal(to('Christmas in Low Earth Orbit', { text: 'Seen from here, the lights look like the Moon.' }), 'close/25544');
   assert.equal(to('Venus, seen anew', { text: 'It is brighter than Mars.' }), 'world/venus');
+  // A headline with a name in it counts more than any name below it. One that only names the telescope doesn't.
+  assert.equal(to('NASA’s MoonFall Lunar Drones Taking Shape at JPL', { text: 'Inspired by the flights of NASA’s Ingenuity helicopter on Mars.' }), 'world/moon');
+  assert.match(to('Hubble Catches an Exploding Star', { text: 'It went off in the galaxy NGC 1365.' }), /^sky\/53\.4019/);
+  assert.equal(to('Webb provides crash course on planet-shattering collisions', { text: 'A Mars-sized object called Theia smashed into the young Earth.' }), 'close/webb');
   assert.deepEqual(leads({ title: 'Live coverage: SpaceX to launch satellites', from: 'Spaceflight Now', url: '', launches: [FLIGHT.id] }), { to: `launch/${FLIGHT.slug}`, name: 'the launch', flight: FLIGHT });
   assert.equal(to('Live coverage: SpaceX to launch satellites', { launches: ['of last year'] }), '');
   assert.equal(to('NASA Learned How to Fly Spacecraft for Decades on Single Tank of Fuel', { url: 'https://science.nasa.gov/missions/lro/how-to-fly/' }), 'craft/lro');

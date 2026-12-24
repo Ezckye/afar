@@ -5,6 +5,7 @@ import { trim } from './eruption.js';
 import { packOrbits } from './orbits.js';
 import { catalogue, photoFrom } from './photos.js';
 import { quakesFrom } from './quakes.js';
+import { fromApi, newsUrl, storyUrl } from './news.js';
 import { unpackFires } from './fires.js';
 import { volcanoesFrom } from './volcanoes.js';
 
@@ -101,6 +102,8 @@ export const local = {
   small: () => json('data/small.json', 60e3),
   /** The rocket launches of the coming months and of the last weeks. See liftoffs.js. */
   liftoffs: () => json('data/liftoffs.json'),
+  /** Space news of the last days, and where each story is. See news.js. */
+  news: () => json('data/news.json'),
   /** What people have written on the board, for as long as GitHub itself doesn't answer. See board.js. */
   board: () => json('data/board.json'),
   magnetic: () => json('data/magnetic.json'),
@@ -130,6 +133,9 @@ export function parseSesame(text, name) {
 
 const LAUNCHES = 'https://ll.thespacedevs.com/2.3.0/launches/';
 export const live = {
+  /** The newest space news, or a single story by its number, straight from the Spaceflight News API by The Space Devs. */
+  news: () => json(newsUrl(40)).then(fromApi),
+  story: id => json(storyUrl(id)).then(s => fromApi({ results: [s] })[0] ?? null),
   /** The next rocket launches, straight from Launch Library 2 by The Space Devs: only their times, and how sure those are. */
   liftoffs: () => json(`${LAUNCHES}upcoming/?limit=12&mode=list`).then(d => d.results ?? []),
   /** All it knows about one of them, with the links to its webcasts. */

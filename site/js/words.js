@@ -146,6 +146,11 @@ export function clockIn(tz) {
               : `${week.format(t)} ${p}`;
       return d;
     },
+    /** "12 minutes ago", "3 hours ago", "yesterday", "on Friday" */
+    ago(t, now = Date.now()) {
+      const minutes = Math.round((now - t) / 6e4);
+      return minutes < 2 ? 'just now' : minutes < 60 ? `${minutes} minutes ago` : minutes < 1410 ? `${plural(Math.round(minutes / 60), 'hour')} ago` : this.day(t, now);
+    },
     day(t, now = Date.now()) {
       return same(t, now)
         ? 'today'

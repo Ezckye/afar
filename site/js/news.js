@@ -9,6 +9,8 @@ const DAY = 864e5,
   API = 'https://api.spaceflightnewsapi.net/v4/articles/';
 /** The newest stories of the Spaceflight News API: so many, but at most 500, or all since a time. */
 export const newsUrl = (most, since) => `${API}?ordering=-published_at&limit=${most}${since ? `&published_at_gte=${encodeURIComponent(new Date(since).toISOString())}` : ''}`;
+/** A single one of them, however old it is. */
+export const storyUrl = id => `${API}${encodeURIComponent(id)}/`;
 /** Those who are not in there have feeds of their own. Browsers may not read them, so only the job does. Observatories write seldom, so theirs stay longer. */
 export const FEEDS = [
   { from: 'Universe Today', url: 'https://www.universetoday.com/feed/', days: 10 },
@@ -193,7 +195,11 @@ export function carriedOn(old, fresh) {
 
 const LETTER = '[\\p{L}\\p{N}]',
   whole = words => new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${words})(?!${LETTER})`, 'u'),
-  blank = text => ' '.repeat(text.length);
+  blank = text => ' '.repeat(text.length),
+  /** "A Mars-sized world" is not Mars. */
+  LIKE = /\p{Lu}\p{L}+-(?:[Ss]ized?|[Ll]ike|[Mm]ass(?:ive)?|[Aa]nalogs?)(?!\p{L})/gu,
+  /** What is only told further down counts less than what is in the headline, unless that only names a telescope, a spaceport or a topic. */
+  further = rank => (rank < 3 ? 2.6 + rank / 10 : rank < 4 ? 4.2 : rank + 1.5);
 /** Entries of catalogs, such as "NGC 1365" or "M87". A letter M and a number can be many things, so those need a word next to them that says so. */
 const ENTRY = /(?:^|[^\p{L}\p{N}])(NGC|IC|LBN|LDN|PGC|UGC|Messier|M)[ -]?(\d{1,6})(?![\p{L}\p{N}])/gu,
   AMONG_STARS = /galax|nebula|cluster|messier|black hole/i,
@@ -235,14 +241,16 @@ export function guide({ SUBJECTS, MISSIONS }, { objects = [], photos = [], launc
     flights = new Map(launches.map(l => [l.id, l])),
     pictures = photos.filter(p => p.ra !== undefined),
     titled = pictures.map(p => [bones(p.title.replace(/\(.*\)$/, '')), p]).filter(([t]) => t.length > 17);
-  const found = (text, late) => {
-    const list = [];
+  const found = (words, inTitle) => {
+    const text = words.replace(LIKE, blank),
+      rankOf = inTitle ? rank => rank : further,
+      list = [];
     for (const s of all) {
-      if (late && s.onlyInTitle) continue;
+      if (s.onlyInTitle && !inTitle) continue;
       const at = (s.others ? text.replace(s.others, blank) : text).search(s.is);
-      if (at >= 0) list.push([s.rank + late, at, s]);
+      if (at >= 0) list.push([rankOf(s.rank), at, s]);
     }
-    for (const [thing, at] of objectsIn(text, things)) list.push([thing.rank + late, at, thing]);
+    for (const [thing, at] of objectsIn(text, things)) list.push([rankOf(thing.rank), at, thing]);
     return list;
   };
   return story => {
@@ -252,8 +260,7 @@ export function guide({ SUBJECTS, MISSIONS }, { objects = [], photos = [], launc
       bare = bones(story.title),
       picture = (own && pictures.find(p => p.tel === tel && p.id.startsWith(story.id))) || titled.find(([t]) => bare.includes(t))?.[1];
     if (picture) return { to: `photo/${picture.tel}/${picture.id}`, name: `“${picture.title}”, a photo from ESA/${picture.tel === 'w' ? 'Webb' : 'Hubble'}` };
-    // What is only told further down counts less than what is in the headline.
-    const list = [...found(story.title, 0), ...found(story.text ?? '', 0.9)],
+    const list = [...found(story.title, true), ...found(story.text ?? '', false)],
       flight = story.launches?.length === 1 && flights.get(story.launches[0]),
       mission = byAddress.get(MISSIONS[/\/missions\/([\w-]+)\//.exec(story.url)?.[1]]);
     if (flight) list.push([1.5, 0, { to: `launch/${flight.slug}`, name: 'the launch', flight }]);
@@ -282,12 +289,16 @@ function heaps(stories, now, about, most = 4 * DAY) {
     })
     .sort((a, b) => b.weight - a.weight);
 }
-/** What most of them write about these days: { story, from }, the newest story about it and the names of all who have one. Null if there is nothing. */
-export function topOf(stories, now, about) {
-  const [first] = heaps(stories, now, about);
-  if (first) return { story: first.list[0], from: first.from };
-  return stories.length ? { story: stories[0], from: [stories[0].from] } : null;
-}
+/** What several of them write about these days: [{ story, from }], the newest story about it and the names of all who have one. What most do comes first. */
+export const talked = (stories, now, about, most = 3) =>
+  heaps(stories, now, about)
+    .filter(h => h.from.length > 1)
+    .slice(0, most)
+    .map(({ list, from }) => ({ story: list[0], from }));
+/** The first of those. If everyone writes about something else, it is just the newest story. Null if there is none. */
+export const topOf = (stories, now, about) => talked(stories, now, about, 1)[0] ?? (stories.length ? { story: stories[0], from: [stories[0].from] } : null);
+/** What else there is about the same thing, the newest first. Nothing, if that is only a topic. */
+export const othersOn = (story, stories, about) => (story.to === undefined || general(about).has(story.to) ? [] : stories.filter(s => s.to === story.to && s.id !== story.id));
 /** One story after another, for whoever wants to lean back: no place comes twice, and what many write about comes first. */
 export function playlist(stories, now, about, most = 12) {
   const first = heaps(stories, now, about).map(h => h.list[0]),

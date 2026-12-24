@@ -1,13 +1,15 @@
 // What the card, the big sentence and the bar over the foot of the picture say on the guided tour.
-import { state, onChange, guided, $ } from '../state.js';
+import { state, onChange, reading, $ } from '../state.js';
 import { known } from '../know.js';
 import { fillIn, runs, shareGone } from '../tour.js';
 import { soft, story, button, rows } from './parts.js';
 import { morph } from './morph.js';
 import { liftoffSoonBar } from './liftoffs.js';
+import { asideBar, newsBar } from './news.js';
+import { playGone } from '../news.js';
 
 /** Whether the tour is what the page is about right now. */
-export const touring = () => !!state.tour && guided();
+export const touring = () => !!state.tour && !state.tour.aside;
 
 export function tourCard() {
   const { i, stop } = state.tour,
@@ -51,6 +53,8 @@ function bar() {
       ${last ? '<button data-do="tour:start">Take it again</button>' : `${runs() ? `<button data-do="tour:pause">${paused ? 'Go on' : 'Pause'}</button>` : ''}<button data-do="tour:next">Next</button>`}<button data-do="tour:end">End</button>`,
     ];
   }
+  if (reading()) return newsBar();
+  if (state.news) return asideBar();
   if (tour) return ['aside', `${button('Back to the tour', 'tour:back')}${button('End it', 'tour:end', true)}`];
   if (surprise) return ['surprise', `${button('Surprise me again', 'surprise')}${button('Enough', 'tour:end', true)}`];
   if (view === 'overhead' && !pick) return ['invite', liftoffSoonBar() || `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
@@ -62,7 +66,7 @@ onChange(() => {
   else delete document.body.dataset.bar;
   morph(box, html);
 });
-/** Once a frame: fill the mark of the stop that we are at. */
+/** Once a frame: fill the mark of the stop, or the story, that we are at. */
 export function moveBar() {
-  if (touring()) box.style.setProperty('--gone', shareGone().toFixed(3));
+  if (touring() || (reading() && state.news.play)) box.style.setProperty('--gone', (touring() ? shareGone() : playGone()).toFixed(3));
 }

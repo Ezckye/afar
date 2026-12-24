@@ -182,6 +182,7 @@ export const SUBJECTS = [
   [2.5, MOON, 'the Moon', 'Moon(?:’s)?|Lunar|lunar|the moon|Artemis|[Mm]oonwalks?|[Cc]islunar', 'Moons|(?:Full|Harvest|Yule|Wolf) Moon Studios|Martian Moon|Moon of|Moon Shot|MoonPie', true],
   [2.5, 'world/sun', 'the Sun', '(?:the |the Rotating |Our |our )?Sun(?:’s)?|[Ss]unspots?|[Ss]olar (?:[Cc]ycle|[Mm]aximum|[Ff]lares?|[Pp]rominences?)|PUNCH', '(?:Black|Midnight|Rising|the) Sun(?:day|rise|set)|Sun-(?:[Ll]ike|[Ss]ynchronous)', true],
   // --- 3: telescopes, and satellites that look down. What they look at comes first.
+  [2, 'sky/100.245/9.9/Christmas%20Tree%20Cluster', 'the Christmas Tree Cluster', 'Christmas Tree (?:Star )?Cluster'],
   [3, 'close/20580', 'the Hubble telescope', 'Hubble(?:’s)?', 'Hubble(?:’s)? (?:[Cc]onstant|[Tt]ension|[Ff]low|Network|[Ll]aw)|Edwin (?:P\\. )?Hubble|ESA/Hubble'],
   [3, 'close/webb', 'the Webb telescope', 'Webb(?:’s)?|JWST(?:’s)?', 'ESA/Webb'],
   [3, 'close/25867', 'the Chandra telescope', 'Chandra(?:’s)?(?: X-ray Observatory)?'],
