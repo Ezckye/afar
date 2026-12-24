@@ -159,6 +159,8 @@ const BEFORE = [
   [545e6, 'when nearly all life was still in the sea'],
   [1.2e9, 'before there were animals'],
   [4e9, 'when all life on Earth was single cells'],
+  [4.6e9, 'when the Earth was young'],
+  [14e9, 'before there was a Sun or an Earth'],
 ];
 
 const near = (value, step) => Math.round(value / step) * step;

@@ -5,6 +5,7 @@ import { C, AU, BODIES, earth, sighted, lightTrip, lookToward } from '../../astr
 import { MOONS, moonsOf, monthOf, reachOf } from '../../moons.js';
 import { shadowOver } from '../../shadow.js';
 import { SHAPED } from '../../small.js';
+import { onMap } from '../../galaxies.js';
 import { RAD, sub, len, unit, dot, clamp, mix, toSky } from '../../math.js';
 import { SITES, dishSize } from '../../dsn.js';
 import { photoPage } from '../../photos.js';
@@ -453,6 +454,7 @@ export function spot({ spot: s }) {
     ${state.view === 'ground' ? button('Fly closer', 'closer') : ''}
     ${known.moves && s.star !== undefined && scene.sky.stars[s.star].ly ? button('Fly there', `visit:${s.star}`) : ''}
     ${home ? button(home.planets.length === 1 ? 'See its planet' : `See its ${count(home.planets.length, 'planet').toLowerCase()}`, `exo:${home.key}`, true) : ''}
+    ${s.thing !== undefined && onMap(state.data.objects[s.thing]) ? button('Fly there', `galaxy:${onMap(state.data.objects[s.thing])}`) : ''}
     ${known.moves && s.con !== undefined ? button('See it from the side', `shape:${s.con}`) : ''}
     ${inside.length ? `<h3>Look inside</h3>${rows(inside.map(i => [`thing:${i}`, esc(state.data.objects[i][0]), '', esc(state.data.objects[i][2])]))}` : ''}
     ${near.length ? `<h3>Photos of it</h3>${thumbs(near)}` : ''}${state.view === 'sky' ? surveys() : ''}`,
@@ -474,5 +476,6 @@ export { flyby } from './flybys.js';
 export { comet } from './comets.js';
 export { small } from './small.js';
 export { hole } from './holes.js';
+export { galaxy } from './galaxies.js';
 export { liftoff } from './liftoffs.js';
 export { ride } from './ride.js';

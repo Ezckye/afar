@@ -246,7 +246,7 @@ export function worldLayer(studio) {
           y: spot.y + size + 4,
           text: nameOf(key),
           kind: 'world',
-          rank: key === 'sun' || key === 'earth' ? 9 : MOONS[key] ? 3 + Math.min(1, radiusOf(key) / 2000) : 5,
+          rank: (key === 'sun' ? 9 : key === 'earth' ? (f.dist < 3e9 ? 9 : 4) : MOONS[key] ? 3 + Math.min(1, radiusOf(key) / 2000) : 5) + (f.film && (!MOONS[key] || key === 'moon') ? 12 : 0),
           fade: fade * clear,
           act: { world: key },
         });

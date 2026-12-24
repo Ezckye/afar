@@ -8,6 +8,7 @@ export const GROUPS = [
   { key: 'out', name: 'Out there', far: 'Around the Sun, minutes to hours away at the speed of light' },
   { key: 'stars', name: 'Stars', far: 'Four light-years away, and more' },
   { key: 'sky', name: 'Deep sky', far: 'Up to billions of light-years away' },
+  { key: 'galaxies', name: 'Galaxies', far: 'To the edge of everything that can be seen' },
 ];
 /**
  * Each thing: the address `to` it, its `name`, a `line` about it, and `since` when it has been here. `at` recognizes the addresses that belong to it.
@@ -47,6 +48,11 @@ export const THINGS = [
   { key: 'fall', group: 'sky', to: 'hole/sagittarius-a/fall', at: /^hole\/[^/]+\/fall/, name: 'Fall into a black hole', line: 'Past the horizon, and all the way to the middle.', since: '2026-12-24T11:31' },
   { key: 'webb', group: 'sky', to: 'sky', at: /^sky/, name: 'What Webb is looking at', line: 'This minute, and where in the sky that is.', since: '2026-12-23T14:43' },
   { key: 'photos', group: 'sky', to: 'photo/w/weic2216a', at: /^photo/, name: 'Webb and Hubble photos', line: 'Thousands of them, each where it was taken. Zoom right in.', since: '2026-12-23T14:43' },
+
+  { key: 'galaxies', group: 'galaxies', to: 'galaxies', at: /^(galaxies(\/(?!(zoom|slice|milky-way)$).+)?|galaxy\/.+)$/, name: 'Galaxies around us', line: 'Every dot is a galaxy, at its real distance.', since: '2026-12-24T13:49' },
+  { key: 'edge', group: 'galaxies', to: 'galaxies/zoom', at: /^galaxies\/zoom$/, name: 'From the Earth to the edge', line: 'One long way out, to all that anybody can see.', since: '2026-12-24T13:48' },
+  { key: 'milkyway', group: 'galaxies', to: 'galaxies/milky-way', at: /^galaxies\/milky-way$/, name: 'Our galaxy from outside', line: 'Drawn from measurements. No camera has ever been there.', since: '2026-12-24T13:47' },
+  { key: 'slice', group: 'galaxies', to: 'galaxies/slice', at: /^galaxies\/slice$/, name: 'A slice through them all', line: 'Walls of galaxies, and the empty bubbles between them.', since: '2026-12-24T13:46' },
 ];
 export const inGroup = key => THINGS.filter(t => t.group === key);
 /** Which of them an address belongs to, if any. */

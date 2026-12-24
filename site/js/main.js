@@ -15,6 +15,7 @@ import { flybysClock, flybysEnd, followFlybys, turnFlybys, useFlybys } from './a
 import { cometsClock, cometsEnd, followComets, turnComets } from './app/comets.js';
 import { followSmall, smallEnd, turnSmall } from './app/small.js';
 import { followHoles, holeClock, turnHoles } from './app/holes.js';
+import { followGalaxies, galaxyClock, turnGalaxies } from './app/galaxies.js';
 import { followTour } from './app/tour.js';
 import { followNews, useNews } from './app/news.js';
 import { knowWays, useLiftoffs, watchClock } from './app/liftoffs.js';
@@ -110,6 +111,7 @@ function beat(now) {
     speak();
     moveHoleGauges();
   }
+  if (followGalaxies(dt, held())) speak();
   if (followRide(dt)) {
     speak();
     moveGauges();
@@ -135,10 +137,10 @@ function beat(now) {
     avoid: keepClear(),
     width: view.clientWidth,
     now,
-    rushing: scene.camera.rushing(now),
+    rushing: scene.camera.rushing(now) || scene.galaxies.film,
   });
   const ages = state.view === 'stars',
-    there = rideClock() ?? holeClock() ?? worldsClock() ?? rocksClock() ?? flybysClock() ?? cometsClock(),
+    there = rideClock() ?? holeClock() ?? galaxyClock() ?? worldsClock() ?? rocksClock() ?? flybysClock() ?? cometsClock(),
     { born } = state,
     then = state.pick?.born === 'light' ? born.ms + born.reach * YEAR : null; // where the light of a birthday is, in time
   if (there) strip.draw(there.at, Date.now());
@@ -203,7 +205,7 @@ async function start() {
   window.afar = { scene, state, time, begin }; // for the curious, in the browser's console
   labels = makeLabels($('#labels'), pressLabel);
   strip = makeRibbon($('.ribbon'), {
-    onMove: at => (state.ride ? turnRide(at) : state.hole ? turnHoles(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : state.pick?.born === 'light' ? goToAge(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
+    onMove: at => (state.ride ? turnRide(at) : state.hole ? turnHoles(at) : state.galaxies ? turnGalaxies(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : state.pick?.born === 'light' ? goToAge(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
   });
   useStrip(strip);
   document.fonts.ready.then(() => {

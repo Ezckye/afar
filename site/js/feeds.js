@@ -100,6 +100,12 @@ export const local = {
   comets: () => json('data/comets.json', 60e3),
   /** The small worlds that have a shape: where each is and how it turns. See small.js. */
   small: () => json('data/small.json', 60e3),
+  /** The galaxies near us, one by one, and their names. See galaxies.js. */
+  galaxies: () => bytes('data/galaxies.bin'),
+  galaxyNames: () => json('data/galaxy-names.json'),
+  /** The great map of the Sloan survey, in three parts that each show all of it, and the quasars. */
+  sloan: part => bytes(`data/sloan-${part}.bin`, 90e3),
+  quasars: () => json('data/quasars.json'),
   /** The rocket launches of the coming months and of the last weeks. See liftoffs.js. */
   liftoffs: () => json('data/liftoffs.json'),
   /** Space news of the last days, and where each story is. See news.js. */

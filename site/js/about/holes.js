@@ -7,7 +7,7 @@ export const KINDS = { star: 'Left behind by stars', giant: 'In the middle of ga
  * `also` is what else people call it, for the search. `suns` is how heavy it is, and `ly` how far away. `lean` and `pa` say how what goes around it stands: how far from pointing at us the axis is that it turns
  * around counterclockwise, and which way that leans in our sky, from north by way of east, in degrees. `gas` is either a disk as hot as `kelvin` at its hottest
  * place, or the thin glow that `radio` telescopes see, out to so many radii of the horizon. `mate` is the star next to it: where it stands in the plane of the
- * disk, how wide it looks from there, from its middle to its edge, both in degrees, and how hot it is.
+ * disk, how wide it looks from there, from its middle to its edge, both in degrees, and how hot it is. `galaxy` is whose middle it sits in, by its page.
  */
 export const HOLES = [
   {
@@ -119,6 +119,7 @@ export const HOLES = [
   },
   {
     key: 'sagittarius-a',
+    galaxy: 'milky-way',
     name: 'Sagittarius A*',
     also: ['Sagittarius A star', 'Sgr A*', 'Middle of our Galaxy', 'Galactic center', 'Milky Way’s black hole'],
     kind: 'giant',
@@ -140,6 +141,7 @@ export const HOLES = [
   },
   {
     key: 'andromeda',
+    galaxy: '@andromeda-galaxy',
     name: 'Andromeda’s black hole',
     also: ['M31*'],
     kind: 'giant',
@@ -159,6 +161,7 @@ export const HOLES = [
   },
   {
     key: 'm87',
+    galaxy: '@m-87',
     name: 'M87*',
     also: ['M87 star', 'Messier 87', 'First picture of a black hole', 'Photo of a black hole'],
     kind: 'giant',
@@ -180,6 +183,7 @@ export const HOLES = [
   },
   {
     key: '3c-273',
+    galaxy: '@3c-273',
     name: '3C 273',
     also: ['3C273', 'Quasar'],
     kind: 'giant',
@@ -202,6 +206,7 @@ export const HOLES = [
   },
   {
     key: 'ton-618',
+    galaxy: '@ton-618',
     name: 'TON 618',
     also: ['TON618', 'Largest black hole', 'Biggest black hole', 'Heaviest black hole'],
     kind: 'giant',

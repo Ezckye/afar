@@ -311,6 +311,31 @@ Those of Jupiter come from Stellarium too, Copyright (C) 2018 Fabien Chereau, GP
 https://github.com/CelestiaProject/Celestia, GPL-2.0-or-later.
 
 
+=== Galaxies around us (site/data/galaxies.bin, galaxy-names.json, sloan-1.bin, sloan-2.bin, sloan-3.bin and quasars.json) ===
+Put together by tools/make-galaxies.py from these. Distances were worked out anew from the redshifts, the members of groups and clusters found
+and moved to where the group is, and entries that were there twice taken out:
+
+2MASS Redshift Survey, J. P. Huchra and others, Astrophysical Journal Supplement 199, 26 (2012), https://arxiv.org/abs/1108.0669. NASA's
+  High Energy Astrophysics Science Archive Research Center (HEASARC) has the same table, for everybody to use freely,
+  https://heasarc.gsfc.nasa.gov/W3Browse/all/twomassrsc.html
+NANOGrav's catalog of galaxies, Z. Arzoumanian and others, Astrophysical Journal 914, 121 (2021), https://arxiv.org/abs/2101.02716,
+  https://github.com/nanograv/nanograv_galaxy_catalog_2MRS, GPL-3.0
+Local Volume Database, A. B. Pace (2025), https://github.com/apace7/local_volume_database, CC0 1.0
+OpenNGC, Mattia Verga, https://github.com/mattiaverga/OpenNGC, CC BY-SA 4.0
+Spectra of the Sloan Digital Sky Survey, data release 8, https://www.sdss.org/, public domain, as packed by astroML,
+  https://github.com/astroML/astroML-data. Funding for SDSS-III has been provided by the Alfred P. Sloan Foundation, the Participating
+  Institutions, the National Science Foundation, and the U.S. Department of Energy Office of Science.
+Quasars: the plugin of Stellarium, https://github.com/Stellarium/stellarium, Copyright (C) 2011 Alexander Wolf, GPL-2.0-or-later
+
+The Milky Way from outside (site/art/milkyway-young.webp, milkyway-old.webp and milkyway-dust.webp) was drawn by tools/make-milkyway.py after the
+arms measured by M. J. Reid and others, Astrophysical Journal 885, 131 (2019), https://arxiv.org/abs/1910.03357. The other galaxies
+(site/art/galaxies.webp) were drawn by tools/make-spirals.py, after nothing but their kinds.
+
+Not stored here: photos of single galaxies, which your browser asks for when you open a page of one. Digitized Sky Survey, STScI/NASA, colored
+by CDS, Strasbourg, cut out by their service hips2fits, https://alasky.cds.unistra.fr/hips-image-services/hips2fits, and the Sloan Digital Sky
+Survey, https://www.sdss.org/
+
+
 === Volcanoes (site/data/volcanoes.json and volcano-texts.json, and the weekly report in earth.json) ===
 Global Volcanism Program, Smithsonian Institution, https://volcano.si.edu/, CC0. The lists were read from the R package volcanoes 0.1.1,
 https://github.com/moderndive/volcanoes, Copyright (c) 2026 Chester Ismay, MIT License, and are shortened by tools/make-volcanoes.py.

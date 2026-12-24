@@ -58,7 +58,7 @@ export function weatherLayer(studio) {
         heat: clamp((s.v - 300) / 1200),
       });
       const tip = f.screen(f.rel(f.squash(mul(s.model.dir, reach * 1.02))));
-      if (tip && fade > 0.3) {
+      if (tip && fade > 0.3 && f.dist < 6e9) {
         const leading = s === next;
         f.label({
           id: 'storm' + s.id,
@@ -66,7 +66,7 @@ export function weatherLayer(studio) {
           text: leading ? 'Heading our way' : '',
           kind: 'storm',
           rank: leading ? 7 : 0.5,
-          fade,
+          fade: fade * smooth(6e9, 3e9, f.dist),
           act: { storm: s.id },
         });
       }

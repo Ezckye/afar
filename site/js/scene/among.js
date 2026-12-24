@@ -141,7 +141,7 @@ export function amongLayer(studio, sky) {
       if (large) f.hide.set([...large.at, large.radius * (1 - (large.look.flat ?? 0) / 2)]);
     },
     draw(f, chosen) {
-      const fade = f.among,
+      const fade = f.among * (1 - f.deep), // farther out, all of them are one small patch of our Galaxy
         { eyeAt: eye, next: near } = f,
         wide = f.dist / LY,
         open = (1 - near) * fade;

@@ -11,6 +11,8 @@ import { ROCKETS } from '../site/js/about/rockets.js';
 import { PORTS } from '../site/js/about/spaceports.js';
 import { UP_CLOSE } from '../site/js/about/beside.js';
 import { HOLES } from '../site/js/about/holes.js';
+import { PLACES as AMONG } from '../site/js/about/galaxies.js';
+import { slugOf } from '../site/js/galaxies.js';
 import { GREAT as QUAKES } from '../site/js/about/quakes.js';
 import { GREAT as CYCLONES } from '../site/js/about/cyclones.js';
 import { WHERE } from '../site/js/about/eclipses.js';
@@ -46,6 +48,7 @@ const constellations = data('constellations'),
   photos = new Set(data('photos').photos.map(p => `${p.tel}/${p.id}`)),
   paths = data('cyclones').paths,
   cities = new Set(data('places').map(([name]) => name)),
+  galaxies = new Set([...data('galaxy-names').names.flatMap(line => line.split('|')), ...data('quasars').map(([name]) => name)].map(slugOf)),
   satellites = new Set(data('satellites').id),
   craft = new Set(data('spacecraft').craft.map(c => c.key)),
   kinds = [...share.match(/KIND_PATHS = \{(.+)\}/)[1].matchAll(/'([\w-]+)'/g)].map(m => m[1]);
@@ -68,6 +71,8 @@ const THERE = {
   star: a => stars.has(a),
   hole: (a, how) => HOLES.some(h => h.key === a) && ['fall', undefined].includes(how),
   stars: a => constellations.some(c => plain(c.name) === a),
+  galaxies: a => !a || ['zoom', 'slice'].includes(a) || AMONG.some(p => p.key === a),
+  galaxy: a => galaxies.has(a),
   photo: (tel, id) => photos.has(`${tel}/${id}`),
   now: a => Object.hasOwn(TOPICS, a),
   shower: (a, year) => (year ? Object.hasOwn(STORMS, `${a}/${year}`) : Object.hasOwn(SHOWERS, a)),
@@ -127,19 +132,19 @@ test('so is everything in Explore, each with a picture and a line of its own', (
     assert.ok(picture.length < 6e4, `${key} takes ${picture.length} bytes`);
   }
   assert.equal(GROUPS.reduce((sum, g) => sum + inGroup(g.key).length, 0), THINGS.length);
-  // The last two parts of the page have a row of four each. All others fill rows of three.
-  assert.deepEqual(GROUPS.slice(-2).map(g => inGroup(g.key).length), [4, 4]);
-  for (const g of GROUPS.slice(0, -2)) assert.equal(inGroup(g.key).length % 3, 0, g.key);
+  // The last three parts of the page have a row of four each. All others fill rows of three.
+  assert.deepEqual(GROUPS.slice(-3).map(g => inGroup(g.key).length), [4, 4, 4]);
+  for (const g of GROUPS.slice(0, -3)) assert.equal(inGroup(g.key).length % 3, 0, g.key);
 });
 
 test('and every place that a story in the news can lead to', () => {
-  const whole = ['', 'launches', 'planets', 'comets', 'comets/visitors', 'passing', 'stars', 'tonight', 'out', 'shower/next', 'eclipse/next', 'sky', 'asteroids', 'holes'];
+  const whole = ['', 'launches', 'planets', 'comets', 'comets/visitors', 'passing', 'stars', 'tonight', 'out', 'shower/next', 'eclipse/next', 'sky', 'asteroids', 'holes', 'galaxies'];
   for (const to of [HOME[0], ...SUBJECTS.map(s => s[1]), ...Object.values(MISSIONS)]) assert.ok(whole.includes(to) || leads(to), `there is no ${to}`);
   for (const to of Object.values(MISSIONS)) assert.ok(SUBJECTS.some(s => s[1] === to), to);
 });
 
 test('Explore knows which of its pages somebody is on', () => {
-  const on = { '': 'satellites', 'satellite/20580': 'satellites', 'launch/next': 'launches', 'launch/next/ride': 'watch', 'launch/falcon-9-crew-13/ride/night': 'watch', 'launch/next/watch/dusk': 'watch', 'launch/falcon-9-crew-13/watch/home/dusk': 'watch', 'spaceport/kourou': 'launches', 'ground/earth/Tokyo': 'low', 'ground/titan/Huygens': 'ground', 'cyclone/1001269': 'now', 'cyclone/katrina-2005/days': 'storms', 'out/may-2024': 'may', 'craft/juno': 'system', 'close/25544/cupola': 'station', 'close/parker': 'voyager', 'star/vega': 'stars', 'stars/orion/ages': 'shapes', 'sky/84.0/-5.4/Orion': 'webb', 'photo/h/heic1501a': 'photos', holes: 'holes', 'hole/m87': 'holes', 'hole/ton-618/fall': 'fall' };
+  const on = { '': 'satellites', 'satellite/20580': 'satellites', 'launch/next': 'launches', 'launch/next/ride': 'watch', 'launch/falcon-9-crew-13/ride/night': 'watch', 'launch/next/watch/dusk': 'watch', 'launch/falcon-9-crew-13/watch/home/dusk': 'watch', 'spaceport/kourou': 'launches', 'ground/earth/Tokyo': 'low', 'ground/titan/Huygens': 'ground', 'cyclone/1001269': 'now', 'cyclone/katrina-2005/days': 'storms', 'out/may-2024': 'may', 'craft/juno': 'system', 'close/25544/cupola': 'station', 'close/parker': 'voyager', 'star/vega': 'stars', 'stars/orion/ages': 'shapes', 'sky/84.0/-5.4/Orion': 'webb', 'photo/h/heic1501a': 'photos', holes: 'holes', 'hole/m87': 'holes', 'hole/ton-618/fall': 'fall', 'galaxies/virgo': 'galaxies', 'galaxy/whirlpool': 'galaxies', 'galaxies/slice': 'slice', 'galaxies/milky-way': 'milkyway' };
   for (const [address, key] of Object.entries(on)) assert.equal(thingAt(address)?.key, key, address);
   assert.equal(thingAt('tour'), null);
 });
@@ -158,7 +163,7 @@ test('what is new is what came last, until it has been opened or is three weeks 
 });
 
 test('pages that have no sentence of their own get one', () => {
-  for (const [to, line] of SURPRISES) if (/^(world|ground|photo)\//.test(to)) assert.ok(line, to);
+  for (const [to, line] of SURPRISES) if (/^(world|ground|photo|galaxy)\//.test(to)) assert.ok(line, to);
 });
 
 test('the words of the tour are complete, and fit on the picture', () => {

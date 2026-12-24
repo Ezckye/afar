@@ -12,6 +12,7 @@ import { watchSunup } from './beside.js';
 import { nameGround, sunrise } from './landmarks.js';
 import { cometsHere } from './comets.js';
 import { worldsHere } from './exo.js';
+import { mapHere } from './galaxies.js';
 import { files as rockFiles, rocksHere } from './rockfiles.js';
 import { ON_SMALL, files as smallFiles, smallHere } from './small.js';
 import { placeOf } from '../small.js';
@@ -43,6 +44,7 @@ const NEEDS = {
   planets: { fetch: worldsHere, here: () => !!state.exo && state.exo.what !== 'all' },
   stars: { here: shape => !shape || state.pick?.shape !== undefined },
   hole: { here: () => !!state.hole && !state.hole.waiting },
+  galaxies: { fetch: mapHere, here: () => !!scene.galaxies.near && scene.galaxies.sloan.length > 0 },
   launch: { here: (slug, how) => how !== 'ride' || !!state.ride?.film },
   photo: {
     async fetch(tel, id) {

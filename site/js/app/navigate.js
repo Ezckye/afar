@@ -28,6 +28,7 @@ import { leaveFlybys, showFlybys } from './flybys.js';
 import { leaveComets, showComets } from './comets.js';
 import { leaveSmall, showSmall } from './small.js';
 import { closeHolePart, leaveHoles, showHoles } from './holes.js';
+import { leaveGalaxies, reach as reachOfGalaxies, showGalaxies } from './galaxies.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
 import { BESIDE, closePart, leaveRide, readRide, showRide } from './ride.js';
 import { store } from './state.js';
@@ -181,6 +182,7 @@ const BELONGS = {
   comet: what => (/\/sky$/.test(what) ? ['ground'] : ['out']),
   small: what => (/\/here$/.test(what) ? ['overhead'] : ['out']),
   hole: () => ['sky'],
+  galaxy: () => ['sky'],
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
   /** The day can be asked for over whatever is on the picture. */
@@ -216,6 +218,7 @@ const ARRIVE = {
   comet: showComets,
   small: showSmall,
   hole: showHoles,
+  galaxy: showGalaxies,
   liftoff: showLiftoffs,
   ride: showRide,
   born: showBorn,
@@ -262,6 +265,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveComets(kind);
   leaveSmall(kind);
   leaveHoles(kind);
+  leaveGalaxies(kind);
   leaveLiftoffs(kind);
   leaveRide(kind);
   turnTo(kind, value);
@@ -287,7 +291,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -323,6 +327,7 @@ export function back() {
   if (was?.small && was.small !== 'all') return choose({ small: smallerStep(was.small) });
   if (was?.hole && closeHolePart()) return;
   if (was?.hole && was.hole !== 'all') return choose({ hole: was.hole.includes('/') ? was.hole.split('/')[0] : 'all' });
+  if (was?.galaxy && was.galaxy !== 'all') return choose({ galaxy: 'all' });
   if (was?.shower) return lookUp();
   if (state.shake) return choose({ quake: was.quake });
   if (state.days && !was.cyclone.great) return choose({ cyclone: was.cyclone });
@@ -663,10 +668,11 @@ export function limits() {
   if (state.comets) return { fov, dist: view.focus === 'sun' ? [r * closest('sun'), 3e11] : [4e6, 3e9] };
   if (/^(small|row|guest):/.test(view.focus) && state.small && !state.small.waiting) return { fov, dist: scene.small.reach(view.focus), haste: view.focus === 'row:' ? 1.5 : 1 };
   if (/^hole:/.test(view.focus)) return { fov: [20, 100], dist: scene.holes.reach(), haste: 1.3 };
+  if (/^deep:/.test(view.focus)) return { fov, dist: reachOfGalaxies(), haste: 1.5 };
   if (/^exo:/.test(view.focus)) return { fov, dist: scene.exo.reach(view.focus), haste: 1.2 };
   if (/^(star|shape):/.test(view.focus)) return { fov, dist: [r * 2.6, 2e4 * LY], haste: 1.3 + 3 * voidAt(view.dist, r * 60, 0.3 * LY) };
-  // There is nothing but dark between the farthest planets and the nearest star. Whoever goes on gets there. (See among.js.)
-  return { fov, dist: [r * closest(view.focus), 2e4 * LY], haste: 1 + 3 * voidAt(view.dist, 9e10, 0.6 * LY) + 0.3 * smooth(0.1, 1, view.dist / LY) };
+  // There is nothing but dark between the farthest planets and the nearest star. Whoever goes on gets there, and then to the other galaxies. (See among.js and galaxies.js.)
+  return { fov, dist: [r * closest(view.focus), (view.focus === 'sun' ? 6e4 : 2e4) * LY], haste: 1 + 3 * voidAt(view.dist, 9e10, 0.6 * LY) + 0.3 * smooth(0.1, 1, view.dist / LY) };
 }
 /** Whether we are in the emptiness between `near` and `far`, from 0 to 1. */
 const voidAt = (dist, near, far) => {

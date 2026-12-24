@@ -25,6 +25,7 @@ import { cometLayer } from './comets.js';
 import { smallLayer } from './small.js';
 import { ascentLayer } from './ascent.js';
 import { holeLayer } from './holes.js';
+import { galaxyLayer } from './galaxies.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 
 const ALL = new Array(8).fill(1);
@@ -53,7 +54,8 @@ export async function createScene(canvas) {
     comets = cometLayer(studio),
     small = smallLayer(studio),
     ascent = ascentLayer(studio),
-    holes = holeLayer(studio, sky);
+    holes = holeLayer(studio, sky),
+    galaxies = galaxyLayer(studio);
   const px = { w: 1, h: 1, ratio: 1 };
   let quality = 1,
     strain = 0,
@@ -74,6 +76,7 @@ export async function createScene(canvas) {
     if (key.startsWith('comet:')) return comets.where(key.slice(6), ms);
     if (/^(small|row|guest):/.test(key)) return small.where(key, ms, dist);
     if (key.startsWith('hole:')) return holes.where(key);
+    if (key.startsWith('deep:')) return galaxies.where(key, ms, dist);
     if (key.startsWith('rise:')) return ascent.where(key, ms);
     if (key.startsWith('half:')) return mix(earth(ms), where(key.slice(5), ms, k) ?? moon(ms), 0.5);
     const c = signals.fleet?.byKey.get(key),
@@ -106,6 +109,8 @@ export async function createScene(canvas) {
     f.space *= f.home;
     holes.prepare(f, camera.view);
     f.among *= 1 - f.hole; // it bends the light of all of them
+    galaxies.prepare(f);
+    f.film = galaxies.film;
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -138,7 +143,8 @@ export async function createScene(canvas) {
       to = camera.flying && view.mode === 'sky' ? { dir: fromSky(view.ra, view.dec), fov: view.fov } : null;
     if (f.hole < 1) sky.draw(f, chosen, to);
     if (f.space > 0) drawSpace(f, world, chosen);
-    if (f.among > 0) {
+    if (f.deep > 0) galaxies.draw(f);
+    if (f.among > 0 && f.deep < 1) {
       among.draw(f, chosen);
       exo.draw(f);
     }
@@ -193,7 +199,8 @@ export async function createScene(canvas) {
     if (here && f.ground > 0.5) f.hide.set([...here.centre, EARTH_R * f.scale]);
     f.hideStars = f.air.uLit[1] ? Float32Array.of(...f.hide.slice(0, 4), ...worlds.darkMoon(f)) : f.hide;
     if (f.space < 0.5) return;
-    const focus = camera.view.mode === 'world' && !f.focus && !f.guest ? (small.worlds?.get(f.small)?.of ?? camera.view.focus) : 'earth',
+    const at = camera.view.focus === 'deep:home' ? galaxies.standIn(f.dist) : camera.view.focus,
+      focus = camera.view.mode === 'world' && !f.focus && !f.guest ? (small.worlds?.get(f.small)?.of ?? at) : 'earth',
       set = (slot, key) => {
         const w = world.find(w => w.key === key);
         if (w) f.hide.set([...w.at, w.radius], slot * 4);
@@ -282,6 +289,7 @@ export async function createScene(canvas) {
     small,
     ascent,
     holes,
+    galaxies,
     satellites,
     weather,
     signals,
@@ -292,7 +300,7 @@ export async function createScene(canvas) {
     beside,
     restless,
     place: null,
-    /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site }, { landmark }, { beside }, { quake }, { cyclone }, { berg }, { plate }, { shape }, { exo }, { rock }, { flyby }, { comet }, { stagepart } or { inSky }. */
+    /** What is picked out: { craft }, { sat }, { storm }, { photo }, { spot }, { site }, { landmark }, { beside }, { quake }, { cyclone }, { berg }, { plate }, { shape }, { exo }, { rock }, { flyby }, { comet }, { galaxy }, { stagepart } or { inSky }. */
     chosen: null,
     /** How much of the picture the card hides, as shares of its width and height. */
     cover: { right: 0, bottom: 0 },
@@ -304,7 +312,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy;
+      return studio.stale || camera.moving || waiting > 0 || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy;
     },
     get quality() {
       return quality;
@@ -368,6 +376,7 @@ export async function createScene(canvas) {
     pick(x, y, reach) {
       if (!last || camera.flying) return null;
       if (last.by > 0.5) return last.rise ? ascent.pick(x, y, reach) : last.small ? small.pick(x, y, reach) : beside.pick(x, y, reach);
+      if (last.deep > 0.5) return galaxies.pick(last, x, y, reach);
       if (last.among > 0.5) return exo.pick(last, x, y, reach, camera.view.focus) ?? among.pick(last, x, y, reach);
       const sign = last.space > 0.9 && restless.pick(last, x, y, reach);
       if (sign) return sign;
@@ -412,6 +421,7 @@ export async function createScene(canvas) {
       if (picked.comet) return comets.spotOf(last, picked.comet);
       if (picked.small || picked.place !== undefined) return last.small ? small.spotOf(picked) : null;
       if (picked.stagepart) return last.rise ? ascent.spotOf(picked.stagepart) : null;
+      if (picked.galaxy) return last.deep > 0.5 ? galaxies.spotOf(last, picked) : null;
       if (last.among > 0.5) return among.spotOf(last, picked);
       if (part) return beside.spotOf(part);
       if (landmark) return names.spotOf(last, landmark);

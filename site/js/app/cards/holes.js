@@ -139,7 +139,7 @@ function one(c, texts) {
     ${h.mate ? `<h3>${texts.PARTS.mate[0]}</h3>${story(h.star)}` : ''}
     ${real(h)}
     ${h.seen ? `<h3>How anybody knows</h3>${story(h.seen)}` : ''}
-    ${h.ly ? `${button('See where it is in the sky', `holes:sky`, true)}` : ''}
+    ${h.ly ? `${button('See where it is in the sky', `holes:sky`, true)}` : ''}${h.galaxy ? button('See its galaxy', `galaxy:${h.galaxy}`, true) : ''}
     <h3>How true this is</h3>${story(h.drawn, ...texts.HONESTLY)}
     ${doors([[h.source[0], 'Where this is from', esc(h.source[1])]])}
     ${others(h, texts)}`,

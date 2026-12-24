@@ -28,6 +28,8 @@ import { files as passing } from './flybys.js';
 import { VISITORS, cometsHere, files as cometFiles, visitOf } from './comets.js';
 import { files as smallFiles, pageOf, smallHere } from './small.js';
 import { files as launches, utc } from './liftoffs.js';
+import { files as galaxies, namesHere } from './galaxies.js';
+import { onMap, slugOf } from '../galaxies.js';
 import { rocketOf, titleOf } from './cards/liftoffs.js';
 import { whenOf } from '../liftoffs.js';
 import { setAside, startTour, surprise } from './tour.js';
@@ -98,6 +100,22 @@ const HOLES = {
   'sagittarius-a/fall': ['Fall into a black hole', 'Past the horizon, and all the way to the middle.', 'Black hole from the inside', 'Falling into a black hole', 'Inside a black hole', 'Spaghettification'],
 };
 
+/** The pages about the galaxies around us. Each place there and each galaxy with a name is also found by that. */
+const GALAXIES = {
+  all: ['Galaxies around us', 'Every dot is a galaxy, at its real distance', 'Map of galaxies', 'Galaxy map', 'Map of the universe', 'Cosmic web', 'Superclusters', 'Clusters of galaxies', 'Large-scale structure', 'Universe', 'Galaxies in 3D'],
+  zoom: ['From the Earth to the edge', 'One long way out, to all that can be seen', 'Zoom out', 'Powers of ten', 'Observable universe', 'Size of the universe', 'Edge of the universe', 'Scale of the universe', 'How big is the universe'],
+  slice: ['A slice through the galaxies', 'The walls, and the empty bubbles between them', 'Galaxy slice', 'Cosmic voids', 'Filaments'],
+};
+/** The names of the galaxies on that map, ready to be compared, without those that are in our list of the sky's sights anyway. */
+let mapped = null;
+function onlyMapped() {
+  if (mapped?.from === galaxies.names) return mapped;
+  const listed = new Set((state.data.objects ?? []).map(o => onMap(o)?.slice(1)));
+  mapped = galaxies.names.flatMap((all, i) => (all.some(name => listed.has(slugOf(name))) ? [] : [{ i, all, ways: all.flatMap(name => [fold(name), fold(name).replace(/ /g, '')]) }]));
+  mapped.from = galaxies.names;
+  return mapped;
+}
+
 /** The pages about rockets. */
 const RIDES = { ride: 'next', watch: 'next/near/dusk' },
   LAUNCHES = {
@@ -139,10 +157,12 @@ export function search(text) {
   }
   for (const { key, name, where } of Object.values(SITES))
     add(fit(name, typed), 4, name, `Antennas in ${where}`, { site: key });
-  for (const [i, [name, code, kind, , , , mag]] of (state.data.objects ?? []).entries()) {
-    const score = Math.max(fit(name, typed), fit(code, typed), fit(code.replace(/\s/g, ''), typed)),
-      bright = clamp((10 - (mag ?? 10)) / 20, 0, 0.4); // the famous ones first
-    add(score, 2 + bright, name, code === name ? kind : `${kind}, ${code}`, spotFor({ thing: i }));
+  for (const [i, row] of (state.data.objects ?? []).entries()) {
+    const [name, code, kind, , , , mag] = row,
+      score = Math.max(fit(name, typed), fit(code, typed), fit(code.replace(/\s/g, ''), typed)),
+      bright = clamp((10 - (mag ?? 10)) / 20, 0, 0.4), // the famous ones first
+      there = state.galaxies && score > 0 && onMap(row); // whoever is on the map of the galaxies stays there
+    add(score, 2 + bright, name, code === name ? kind : `${kind}, ${code}`, there ? { galaxy: there } : spotFor({ thing: i }));
   }
   for (const [i, c] of (scene.sky.constellations ?? []).entries())
     add(
@@ -253,6 +273,16 @@ export function search(text) {
     }
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(HOLES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.8 : 2.75, name, more, { hole: what });
   if (typed.length > 1) for (const h of known.about?.holes.HOLES ?? []) add(Math.max(...[h.name, ...h.also].map(way => fit(way, typed))), 2.7, h.kind === 'if' ? h.name.replace('one', 'a black hole') : h.name, h.kind === 'if' ? h.line : `Black hole. ${h.line}`, { hole: h.key });
+  if (typed.length > 2) {
+    for (const [what, [name, more, ...ways]] of Object.entries(GALAXIES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.8 : 2.75, name, more, { galaxy: what });
+    for (const { key, to, name, also = [], line } of known.about?.galaxies.PLACES ?? []) add(Math.max(...[name.replace('The ', ''), name, ...also].map(way => fit(way, typed))), state.galaxies ? 2.7 : 2.3, name, line, { galaxy: to ?? key });
+    let n = 0;
+    for (const { i, all, ways } of onlyMapped()) {
+      const score = Math.max(...ways.map(way => fits(way, typed)));
+      if (score < 2 || ++n > 30) continue;
+      add(score, 0.7 - i / 1e5, all[0], `Galaxy${all[1] ? `, ${all[1]}` : ''}`, { galaxy: `g${i}` });
+    }
+  }
   if (typed.length > 2) for (const [name, what, run, ...ways] of HERE) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.6, name, what, { run });
   const satellites = state.data.satellites;
   if (satellites && typed.length > 1) {
@@ -361,6 +391,7 @@ export function openSearch() {
   learnNames().then(again, () => {});
   cometsHere().then(again, () => {});
   smallHere().then(again, () => {});
+  namesHere().then(again, () => {});
   openPage(dialog);
   box.value = '';
   found = [];

@@ -250,7 +250,7 @@ export const SUBJECTS = [
   [4.8, 'now/icebergs', 'the icebergs', '[Ii]cebergs?|[Ii]ce [Ss]hel(?:f|ves)'],
   [4.8, 'now/earthquakes', 'the earthquakes of this week', '[Ee]arthquakes?'],
   [5, 'tonight', 'your own sky tonight', '[Ss]ky ?[Ww]atch(?:ing|ers?)|[Ss]targaz(?:ing|ers?)|[Nn]ight [Ss]ky|[Cc]onjunctions?|[Ss]olstice'],
-  [5, 'photo/w/weic2209a', 'thousands of galaxies in one photo by Webb', '[Gg]alax(?:y|ies)|[Gg]alactic|[Dd]ark (?:[Mm]atter|[Ee]nergy)|[Cc]osmolog(?:y|ical|ists?)|[Ee]arly [Uu]niverse|[Bb]ig [Bb]ang|[Cc]osmic|GRBs?|[Gg]amma-[Rr]ay [Bb]ursts?|[Ff]ast [Rr]adio [Bb]ursts?|[Gg]ravitational (?:[Ww]aves?|[Ll]ens\\w*)'],
+  [5, 'galaxies', 'the galaxies around us, each at its real distance', '[Gg]alax(?:y|ies)|[Gg]alactic|[Dd]ark (?:[Mm]atter|[Ee]nergy)|[Cc]osmolog(?:y|ical|ists?)|[Ee]arly [Uu]niverse|[Bb]ig [Bb]ang|[Cc]osmic|GRBs?|[Gg]amma-[Rr]ay [Bb]ursts?|[Ff]ast [Rr]adio [Bb]ursts?|[Gg]ravitational (?:[Ww]aves?|[Ll]ens\\w*)'],
   [4.9, 'sky/266.4168/-29.0078/The%20middle%20of%20the%20Milky%20Way', 'the middle of the Milky Way', 'Milky Way(?:’s)?'],
   [5, 'sky/83.85/-5.45/Orion%20Nebula', 'the Orion Nebula', '[Nn]ebulae|[Ss]tar[- ][Ff]ormation|[Ss]tellar [Nn]urser(?:y|ies)|[Ss]tar[- ][Ff]orming'],
   [5, 'sky', 'the deep sky', '[Nn]ebula(?:’s)?|[Ss]tar [Cc]lusters?|[Cc]onstellations?|[Aa]stronom(?:y|ers?)'],

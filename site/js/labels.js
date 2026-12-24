@@ -7,9 +7,11 @@
 import { clamp } from './math.js';
 
 const FONT = '600 13px "Martian Grotesk", sans-serif', // a little wider than the real thing, which leaves some air
-  BELOW = new Set(['world', 'constellation', 'constellation chosen', 'wind', 'wind small', 'feature', 'region', 'plate', 'ring', 'lump']), // written under their thing, not beside it
+  BELOW = new Set(['world', 'constellation', 'constellation chosen', 'wind', 'wind small', 'feature', 'region', 'plate', 'ring', 'lump', 'lump on']), // written under their thing, not beside it
   ABOVE = new Set(['mark', 'storm', 'passing']), // written over it, clear of the line or cloud it belongs to
   SHY = new Set(['star', 'star lit', 'site', 'city', 'sight', 'landing', 'volcano', 'date']); // left out when there is no room
+
+const LARGE = { 'lump on': 1.4 }; // written larger than the rest
 
 // Times are in milliseconds.
 const PACE = 240, // between decisions
@@ -36,10 +38,10 @@ export function makePlacer(widthOf) {
   /** The places a name could go: [box, side]. The side it is on comes first. */
   function places({ x, y, kind, text, room = 0 }, side, width) {
     if (!text) return [[[x - 6, y - 6, x + 6, y + 6], side]];
-    const w = widthOf(text);
+    const w = widthOf(text) * (LARGE[kind] ?? 1);
     if (BELOW.has(kind)) {
       const start = startOf(x, w, width);
-      return [[[start - 4, y, start + w + 4, y + 19], '']];
+      return [[[start - 4, y, start + w + 4, y + (LARGE[kind] ? 25 : 19)], '']];
     }
     const right = [[x - 6, y - 10, x + w + 18 + room, y + 10], ''],
       left = [[x - w - 18 - room, y - 10, x + 6, y + 10], ' flip'],
@@ -201,7 +203,7 @@ export function makeLabels(root, onPick) {
         if (alpha < 0.01 && !shown.has(id)) continue;
         const b = buttonFor(id),
           { style } = b.el,
-          x = BELOW.has(l.kind) ? startOf(l.x, widthOf(l.text), options.width) : l.x;
+          x = BELOW.has(l.kind) ? startOf(l.x, widthOf(l.text) * (LARGE[l.kind] ?? 1), options.width) : l.x;
         write(b, 'away', alpha < 0.01, v => (style.display = v ? 'none' : ''));
         if (b.away) continue;
         write(b, 'look', l.kind + (l.on ? ' on' : '') + o.side + (o.worded ? '' : ' bare'), v => (b.el.className = v));
