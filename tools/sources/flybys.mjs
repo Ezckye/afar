@@ -1,11 +1,11 @@
 // Asteroids that come close to the Earth: those of these weeks, a few great passes, some that hit, and some that stayed for a while as a second
 // moon. When and how close is from JPL's list of close approaches, and the way they take past us from its Horizons service.
-import { get, save, sleep } from '../lib.mjs';
+import { get, save } from '../lib.mjs';
+import { around, fromJulian, packed, states as statesOf } from '../horizons.mjs';
 import { DAY } from '../../site/js/astro.js';
 import { EACH, LUNAR, below, closest, closestToMoon, placeAt, spanOf } from '../../site/js/flybys.js';
 
 const LIST = 'https://ssd-api.jpl.nasa.gov/cad.api',
-  PATHS = 'https://ssd.jpl.nasa.gov/api/horizons.api',
   // Everything near the Earth that has been followed for less than two months, with the first night on which it was seen.
   FRESH =
     'https://ssd-api.jpl.nasa.gov/sbdb_query.api?fields=pdes,first_obs&sb-group=neo&sb-cdata=' +
@@ -55,18 +55,6 @@ const MOONS = [
   ['2026 QQ8', '2026-03-01', '2027-01-10'],
 ];
 
-/* ---------- Clocks ---------- */
-
-/** JPL's times are even. Our clocks run behind them by so many seconds, since these dates. */
-const BEHIND = [[2017, 0, 69.184], [2015, 6, 68.184], [2012, 6, 67.184], [2009, 0, 66.184], [2006, 0, 65.184]].map(([y, m, s]) => [Date.UTC(y, m), s]),
-  behind = ms => 1000 * (BEHIND.find(([since]) => ms >= since) ?? BEHIND.at(-1))[1];
-/** Between days since 4713 BC, on JPL's clock, and milliseconds since 1970 on ours. */
-export const fromJulian = jd => {
-  const even = (jd - 2440587.5) * DAY;
-  return even - behind(even);
-};
-export const toJulian = ms => (ms + behind(ms)) / DAY + 2440587.5;
-
 /* ---------- When and how close ---------- */
 
 /** One row of the list. Its names are in one text, such as " 99942 Apophis (2004 MN4)". */
@@ -99,76 +87,8 @@ async function list(query, maxAge) {
 
 /* ---------- Which way ---------- */
 
-/** The rows of an answer from Horizons, each a day and six numbers. */
-export const readRows = text =>
-  (text.split('$$SOE')[1]?.split('$$EOE')[0] ?? '')
-    .trim()
-    .split('\n')
-    .filter(Boolean)
-    .map(l => l.split(',').map(s => s.trim()))
-    .map(r => [+r[0], ...r.slice(2, 8).map(Number)]);
-
-/** Where something is at some moments, seen from the middle of the Earth. A list that is too long for an address is asked for in parts. */
-async function states(des, times, maxAge) {
-  const out = [];
-  let most = Infinity; // some paths end, because the thing itself did
-  for (let i = 0; i < times.length; i += 60) {
-    let some = times.slice(i, i + 60).filter(t => t < most);
-    for (let tries = 0; some.length && tries < 3; tries++) {
-      const q = {
-        format: 'json',
-        COMMAND: /^\d+$/.test(des) ? `'${des};'` : `'DES=${des};'`,
-        OBJ_DATA: "'NO'",
-        MAKE_EPHEM: "'YES'",
-        EPHEM_TYPE: "'VECTORS'",
-        CENTER: "'500@399'",
-        TLIST: some.map(t => `'${toJulian(t).toFixed(7)}'`).join(' '),
-        TLIST_TYPE: "'JD'",
-        TIME_TYPE: "'TDB'",
-        REF_PLANE: "'FRAME'",
-        REF_SYSTEM: "'ICRF'",
-        OUT_UNITS: "'KM-S'",
-        VEC_TABLE: "'2'",
-        VEC_CORR: "'NONE'",
-        CSV_FORMAT: "'YES'",
-      };
-      // It takes %20 for a space, but not every server takes a plus.
-      const address = Object.entries(q).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&'),
-        { result = '', error = '' } = await get(`${PATHS}?${address}`, { as: 'json', maxAge }),
-        text = result + error,
-        end = text.match(/No ephemeris for target .* after A\.D\. (\d{4}-[A-Za-z]{3}-\d{2} \d{2}:\d{2}(?::\d{2})?)/);
-      await sleep(250);
-      if (end) {
-        const last = Date.parse(end[1] + 'Z');
-        most = last - behind(last) - 1000;
-        some = [...some.filter(t => t < most), most];
-        continue;
-      }
-      const rows = readRows(text);
-      if (rows.length !== some.length) throw new Error(`${des}: ${text.trim().split('\n').slice(-3).join(' ').slice(0, 200)}`);
-      out.push(...rows.map((r, k) => [some[k], ...r.slice(1)]));
-      break;
-    }
-  }
-  return out;
-}
-
-/** Moments around a pass, in milliseconds from it: close together near the Earth, and farther and farther apart. */
-export function around(km, v, before, after = before, step = 0.5) {
-  const beat = (km / v) * 1000,
-    out = [0];
-  for (const [side, end] of [[-1, before], [1, after]]) {
-    for (let k = 1; ; k++) {
-      const t = beat * Math.sinh(k * step);
-      if (t > end * 0.75) break;
-      out.push(side * t);
-    }
-    if (end) out.push(side * end);
-  }
-  return out.sort((a, b) => a - b);
-}
-/** The rows as one list of whole numbers, counted from the moment `at`. */
-export const packed = (rows, at) => rows.flatMap(([t, x, y, z, u, v, w]) => [Math.round((t - at) / 100) / 10, ...[x, y, z].map(Math.round), ...[u, v, w].map(s => Math.round(s * 1e4) / 10)]);
+/** Where one is at some moments, seen from the middle of the Earth. Those with a number go by it, the others by their first name. */
+const states = (des, times, maxAge) => statesOf(/^\d+$/.test(des) ? `${des};` : `DES=${des};`, times, { maxAge });
 
 /** So long before and after a pass is the thing within 12 times the Moon's distance, but at least three days and at most three weeks. */
 const daysOf = v => Math.min(21, Math.max(3, (12 * LUNAR) / v / 86400)) * DAY;

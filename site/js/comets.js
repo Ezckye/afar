@@ -1,0 +1,186 @@
+// Comets: where they are, on paths of any shape, how bright they should be, and where sunlight blows their dust.
+import { AU, DAY, ECLIPTIC_UP } from './astro.js';
+import { RAD, add, clamp, cross, dot, len, mul, smooth } from './math.js';
+
+/** The pull of the Sun, in cubic km per second squared. */
+export const PULL = 1.32712440041279e11;
+const ROOT = Math.sqrt(PULL),
+  /** Two sides of the plane of the Earth's path: toward the point where the Sun stands in March, and a quarter of a turn on. */
+  X = [1, 0, 0],
+  Y = cross(ECLIPTIC_UP, X);
+
+/** What bends a path away from a straight line, for any shape: 1/2 and 1/6 where z is 0, and less or more the longer it goes around. */
+function bend(z) {
+  if (z > 1e-2) {
+    const s = Math.sqrt(z);
+    return [(1 - Math.cos(s)) / z, (s - Math.sin(s)) / (z * s)];
+  }
+  if (z < -1e-2) {
+    const s = Math.sqrt(-z);
+    return [(1 - Math.cosh(s)) / z, (Math.sinh(s) - s) / (-z * s)];
+  }
+  return [1 / 2 - (z / 24) * (1 - (z / 30) * (1 - z / 56)), 1 / 6 - (z / 120) * (1 - (z / 42) * (1 - z / 72))];
+}
+
+// --- Where it is -------------------------------------------------------------------------------------------------------------------
+
+/**
+ * A path around the Sun. `q` is how close it comes, in au, `e` its shape: a closed loop below 1, open at 1 and above. `i`, `w` and `node` are
+ * the angles that say how it lies, in degrees, from the plane of the Earth's path. `tp` is when it is closest to the Sun, in ms.
+ */
+export function pathOf({ q, e, i, w, node, tp }) {
+  const [ci, si, cw, sw, cn, sn] = [Math.cos(i * RAD), Math.sin(i * RAD), Math.cos(w * RAD), Math.sin(w * RAD), Math.cos(node * RAD), Math.sin(node * RAD)],
+    lay = (x, y, z) => add(add(mul(X, x), mul(Y, y)), mul(ECLIPTIC_UP, z)),
+    km = q * AU,
+    a = e < 1 ? km / (1 - e) : Infinity;
+  return {
+    q: km,
+    e,
+    tp,
+    /** Toward where it is closest to the Sun, and the way that it moves there. */
+    near: lay(cn * cw - sn * sw * ci, sn * cw + cn * sw * ci, sw * si),
+    on: lay(-cn * sw - sn * cw * ci, -sn * sw + cn * cw * ci, cw * si),
+    /** How long one round takes, in ms. */
+    round: e < 1 ? ((2 * Math.PI * Math.sqrt(a ** 3)) / ROOT) * 1000 : Infinity,
+  };
+}
+/** Where it is and how it moves at a moment: x, y, z from the Sun in km, and km a second. */
+export function along({ q, e, tp, near, on, round }, ms) {
+  let t = ms - tp;
+  if (round < Infinity) t -= Math.round(t / round) * round;
+  const want = (ROOT * Math.abs(t)) / 1000,
+    curl = (1 - e) / q,
+    // Start from the answer for a path that is just open. The real one is farther along on a loop, and less far on a path that opens wide.
+    p = (2 * q) / e || 1,
+    most = curl > 0 ? Math.PI / Math.sqrt(curl) : Infinity,
+    k = Math.sqrt(-curl);
+  let far = Math.min(most, e > 1e-3 ? 2 * Math.sqrt(p) * Math.sinh(Math.asinh((1.5 * want) / (q * Math.sqrt(p))) / 3) : want / q),
+    r = q,
+    b = [0.5, 1 / 6];
+  if (k * far > 3) far = Math.asinh((want * k ** 3 + Math.asinh((want * k ** 3) / e)) / e) / k; // long after, such a path is nearly straight
+  for (let n = 0; n < 30; n++) {
+    b = bend(curl * far * far);
+    r = q + e * far * far * b[0];
+    const step = (q * far + e * far ** 3 * b[1] - want) / r;
+    far = Math.min(most, far - step);
+    if (Math.abs(step) <= 1e-12 * far) break;
+  }
+  b = bend(curl * far * far);
+  r = q + e * far * far * b[0];
+  if (t < 0) far = -far;
+  const wide = Math.sqrt(q * (1 + e)),
+    s = far * (1 - curl * far * far * b[1]),
+    [x, y] = [q - far * far * b[0], wide * s],
+    [u, v] = [(-ROOT * s) / r, (ROOT * wide * (1 - curl * far * far * b[0])) / r];
+  return [
+    near[0] * x + on[0] * y,
+    near[1] * x + on[1] * y,
+    near[2] * x + on[2] * y,
+    near[0] * u + on[0] * v,
+    near[1] * u + on[1] * v,
+    near[2] * u + on[2] * v,
+  ];
+}
+
+/** Where something gets to that sets out from [x, y, z, u, v, w] and has `t` seconds, with the Sun pulling with `pull`. */
+export function coast([x, y, z, u, v, w], t, pull = PULL) {
+  const root = Math.sqrt(pull),
+    r0 = Math.hypot(x, y, z),
+    out = (x * u + y * v + z * w) / root,
+    curl = 2 / r0 - (u * u + v * v + w * w) / pull,
+    rest = 1 - curl * r0,
+    want = root * t,
+    k = Math.sqrt(-curl);
+  let far = want / r0,
+    b;
+  if (k * far > 2) far = Math.min(far, Math.log((2 * k * k * want) / (out + rest / k)) / k);
+  else if (curl > 0) far = Math.min(far, 3 / Math.sqrt(curl)); // no more than about half a round
+  for (let n = 0; n < 40; n++) {
+    const f2 = far * far;
+    b = bend(curl * f2);
+    const off = out * f2 * b[0] + rest * f2 * far * b[1] + r0 * far - want,
+      r = out * far * (1 - curl * f2 * b[1]) + rest * f2 * b[0] + r0,
+      turn = out * (1 - curl * f2 * b[0]) + rest * far * (1 - curl * f2 * b[1]),
+      step = (5 * off) / (r + Math.sqrt(Math.abs(16 * r * r - 20 * off * turn)));
+    far -= step;
+    if (Math.abs(step) <= 1e-10 * Math.abs(far)) break;
+  }
+  b = bend(curl * far * far);
+  const f = 1 - (far * far * b[0]) / r0,
+    g = t - (far ** 3 * b[1]) / root;
+  return [f * x + g * u, f * y + g * v, f * z + g * w];
+}
+
+// --- How bright --------------------------------------------------------------------------------------------------------------------
+
+/**
+ * How much more light dust sends on straight ahead, away from the Sun, than to the side: 1 at a right angle. `turn` is by how much the light
+ * is turned on its way to us, in radians, so 0 is when the comet stands right in front of the Sun. After Marcus (2007).
+ */
+export function throughDust(turn) {
+  const lobe = g => ((1 + g * g) / (1 + g * g - 2 * g * Math.cos(turn))) ** 1.5;
+  return 0.5 * (0.95 * lobe(0.9) + 0.05 * lobe(-0.6) + 1);
+}
+/**
+ * How bright a comet should be: `m` is how bright it would be one au from the Sun and from us, and `n` how fast it wakes up on its way in. Every
+ * comet does as it likes, so this is only what one would expect. `sun` and `far` are how far it is from the Sun and from us, in au.
+ */
+export const brightness = ({ m, n }, sun, far, turn = Math.PI / 2) => m + 5 * Math.log10(far) + 2.5 * n * Math.log10(sun) - 2.5 * Math.log10(throughDust(turn));
+/** The angle for that, from where the comet is and where we are, both from the Sun. */
+export function turnOf(comet, home) {
+  const way = [home[0] - comet[0], home[1] - comet[1], home[2] - comet[2]];
+  return Math.acos(clamp(dot(comet, way) / (len(comet) * len(way)), -1, 1));
+}
+
+// --- Its tails ------------------------------------------------------------------------------------------------------------------------
+
+/** Into how many days we part the dust of a tail, by when it came off, and into how many sizes of grain. */
+export const BANDS = 96,
+  GRAINS = 16;
+/** How hard sunlight pushes on each size, as a share of the Sun's pull: from pebbles to smoke. The finer ones shine more, all together. */
+const PUSHES = Array.from({ length: GRAINS }, (_, i) => 0.004 * (0.94 / 0.004) ** (i / (GRAINS - 1))),
+  SHARES = PUSHES.map(push => Math.sqrt(push) * (1 - smooth(0.05, 0.94, push)) ** 2);
+/** A number from 0 to 1 that is always the same for the same n. */
+const chance = n => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+/** How much dust comes off at a distance from the Sun, in au. Close in, twice as near gives four times as much, and farther out even more. */
+const output = sun => 1 / (Math.max(0.03, sun) ** 2 * Math.max(1, sun) ** 2);
+
+/**
+ * Where the dust is that came off a comet in the last `span` days. Sunlight pushes on it, the more the finer it is: a grain feels only a part of
+ * the Sun's pull, so it falls behind on a wider path of its own. `whereAt(ms)` gives the comet's place and speed. For each day, or part of
+ * one, and each size of grain, `out` gets four numbers: how far that dust has got from the comet, in millions of km, and its part of all the
+ * light that the tail sends out. The days are fixed, so that what came off on one of them can be followed as the clock runs. `rays` is by how
+ * much one day differs from the next.
+ */
+export function dustOf(whereAt, ms, { span = 100, rays = 0.3 } = {}, out = new Float32Array(BANDS * GRAINS * 4)) {
+  const here = whereAt(ms),
+    step = (span * DAY) / BANDS,
+    first = Math.floor(ms / step);
+  let i = 0,
+    all = 0;
+  for (let n = 0; n < BANDS; n++) {
+    const day = first - n,
+      age = ms - day * step,
+      then = whereAt(day * step) ?? here,
+      came = output(len(then) / AU) * Math.min(1, age / step) * (1 - smooth(0.55, 1, age / (span * DAY))) * (1 + rays * (2 * chance(day) - 1));
+    for (let g = 0; g < GRAINS; g++) {
+      const there = coast(then, age / 1000, PULL * (1 - PUSHES[g])),
+        light = (came * SHARES[g]) / Math.max(4e11, there[0] ** 2 + there[1] ** 2 + there[2] ** 2);
+      out[i++] = (there[0] - here[0]) / 1e6;
+      out[i++] = (there[1] - here[1]) / 1e6;
+      out[i++] = (there[2] - here[2]) / 1e6;
+      out[i++] = light;
+      all += light;
+    }
+  }
+  for (i = 3; i < out.length; i += 4) out[i] /= all;
+  return out;
+}
+/** Which way its tail of gas points: with the wind from the Sun, which takes a while to pass, so the tail leans back a little. Not a unit vector. */
+export const windAt = ([x, y, z, u, v, w], speed = 420) => {
+  const r = Math.hypot(x, y, z);
+  return [(x / r) * speed - u, (y / r) * speed - v, (z / r) * speed - w];
+};
