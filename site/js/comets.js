@@ -1,5 +1,6 @@
-// Comets: where they are, on paths of any shape, how bright they should be, and where sunlight blows their dust.
-import { AU, DAY, ECLIPTIC_UP } from './astro.js';
+// Comets: the list of all of them, where they are, on paths of any shape, how bright they should be, and where sunlight blows their dust.
+import { AU, DAY, ECLIPTIC_UP, earth, lookFrom } from './astro.js';
+import { sunHeight } from './place.js';
 import { RAD, add, clamp, cross, dot, len, mul, smooth } from './math.js';
 
 /** The pull of the Sun, in cubic km per second squared. */
@@ -132,6 +133,27 @@ export function turnOf(comet, home) {
   return Math.acos(clamp(dot(comet, way) / (len(comet) * len(way)), -1, 1));
 }
 
+/** How much air its light comes through at a height above the horizon, in degrees: 1 straight up, and nearly 40 at the horizon. After Kasten and Young. */
+export const airAt = el => 1 / (Math.sin(Math.max(0, el) * RAD) + 0.50572 * (Math.max(0, el) + 6.07995) ** -1.6364);
+/**
+ * The best moment to see one from a place, in the night that begins at a noon: { ms, az, el, mag, worth }. It has to be dark, and the comet up.
+ * `worth` is how bright it is, less what the air takes and what is lost in the last light of dusk. Null if there is no such moment.
+ */
+export function bestInNight(place, comet, noon, step = 20 * 6e4) {
+  let best = null;
+  for (let ms = noon; ms < noon + DAY; ms += step) {
+    const sun = sunHeight(place, ms);
+    if (sun > -8) continue;
+    const at = stateOf(comet, ms),
+      look = lookFrom(place, at, ms);
+    if (look.el < 1) continue;
+    const mag = brightness(comet, len(at) / AU, look.km / AU, turnOf(at, earth(ms))),
+      worth = mag + 0.28 * (airAt(look.el) - 1) + 0.3 * Math.max(0, sun + 14);
+    if (!best || worth < best.worth) best = { ms, az: look.az, el: look.el, mag, worth };
+  }
+  return best;
+}
+
 // --- Its tails ------------------------------------------------------------------------------------------------------------------------
 
 /** Into how many days we part the dust of a tail, by when it came off, and into how many sizes of grain. */
@@ -153,9 +175,9 @@ const output = sun => 1 / (Math.max(0.03, sun) ** 2 * Math.max(1, sun) ** 2);
  * the Sun's pull, so it falls behind on a wider path of its own. `whereAt(ms)` gives the comet's place and speed. For each day, or part of
  * one, and each size of grain, `out` gets four numbers: how far that dust has got from the comet, in millions of km, and its part of all the
  * light that the tail sends out. The days are fixed, so that what came off on one of them can be followed as the clock runs. `rays` is by how
- * much one day differs from the next.
+ * much one day differs from the next. If the comet fell apart, no dust comes off after `until`.
  */
-export function dustOf(whereAt, ms, { span = 100, rays = 0.3 } = {}, out = new Float32Array(BANDS * GRAINS * 4)) {
+export function dustOf(whereAt, ms, { span = 100, rays = 0.3, until = Infinity } = {}, out = new Float32Array(BANDS * GRAINS * 4)) {
   const here = whereAt(ms),
     step = (span * DAY) / BANDS,
     first = Math.floor(ms / step);
@@ -164,8 +186,8 @@ export function dustOf(whereAt, ms, { span = 100, rays = 0.3 } = {}, out = new F
   for (let n = 0; n < BANDS; n++) {
     const day = first - n,
       age = ms - day * step,
-      then = whereAt(day * step) ?? here,
-      came = output(len(then) / AU) * Math.min(1, age / step) * (1 - smooth(0.55, 1, age / (span * DAY))) * (1 + rays * (2 * chance(day) - 1));
+      then = whereAt(day * step),
+      came = day * step > until ? 0 : output(len(then) / AU) * Math.min(1, age / step) * (1 - smooth(0.55, 1, age / (span * DAY))) * (1 + rays * (2 * chance(day) - 1));
     for (let g = 0; g < GRAINS; g++) {
       const there = coast(then, age / 1000, PULL * (1 - PUSHES[g])),
         light = (came * SHARES[g]) / Math.max(4e11, there[0] ** 2 + there[1] ** 2 + there[2] ** 2);
@@ -176,7 +198,7 @@ export function dustOf(whereAt, ms, { span = 100, rays = 0.3 } = {}, out = new F
       all += light;
     }
   }
-  for (i = 3; i < out.length; i += 4) out[i] /= all;
+  if (all) for (i = 3; i < out.length; i += 4) out[i] /= all;
   return out;
 }
 /** Which way its tail of gas points: with the wind from the Sun, which takes a while to pass, so the tail leans back a little. Not a unit vector. */
@@ -184,3 +206,88 @@ export const windAt = ([x, y, z, u, v, w], speed = 420) => {
   const r = Math.hypot(x, y, z);
   return [(x / r) * speed - u, (y / r) * speed - v, (z / r) * speed - w];
 };
+
+// --- The list ----------------------------------------------------------------------------------------------------------------------
+
+/** The visitors from other stars had an ordinary name at first, and some lists still use it. */
+const ALSO = { '2017 U1': '1I', '2019 Q4': '2I', '2025 N1': '3I' };
+/**
+ * A name without what the comet is called: 1P for 1P/Halley, 1995 O1 for C/1995 O1 (Hale-Bopp). One that broke has many, such as
+ * 73P/Schwassmann-Wachmann 3-B or C/1965 S1-A (Ikeya-Seki), and then `piece` is the letter.
+ */
+export function codeOf(name) {
+  const [, number, kind, early, late] = name.trim().match(/^(\d+)([PDI])(?:-([A-Z]{1,2}\d*))?(?:$|\/.*?(?:-([A-Z]{1,2}\d*))?$)/) ?? [];
+  if (number) return { code: number + (kind === 'I' ? 'I' : 'P'), piece: early ?? late ?? '' };
+  const [, code, piece] = name.trim().match(/^[PCDXA]\/(-?\d+ [A-Z]{1,2}\d*)(?:-([A-Z]{1,2}\d*))?(?:$| \()/) ?? [];
+  return { code: ALSO[code] ?? code, piece: piece ?? '' };
+}
+/**
+ * How bright one might be, at one au from the Sun and from us, if the lists don't say: the small ones that only satellites ever saw, next to the
+ * Sun, and those from times when people had to find them with their eyes. Only good enough for the size of a dot.
+ */
+const guess = (year, q) => (year > 1978 && q < 0.1 ? 18 : year < 1700 ? 4 : year < 1880 ? 6 : year < 1950 ? 8 : year < 1995 ? 10 : 12);
+
+/**
+ * All that the file has, as things to work with. `key` is for addresses. `visits` are the exact paths of the great ones, each good for the years
+ * around it, and `path` is for all other times. `mean` are the brightness and how fast it wakes up, and `known` is whether that is more than a guess.
+ */
+export function readComets({ comets, great }) {
+  const special = new Map(Object.entries(great).map(([key, g]) => [g.code, { key, ...g }])),
+    lay = ([q, e, i, w, node, day]) => pathOf({ q, e, i, w, node, tp: day * DAY });
+  return comets.map(([name, q, e, i, w, node, day, m = null, n = null, since = null, gone = null], at) => {
+    const { code } = codeOf(name),
+      g = special.get(code),
+      year = +(code.match(/^-?\d+(?= )/)?.[0] ?? since ?? 1900),
+      path = lay([q, e, i, w, node, day]);
+    return {
+      at,
+      name,
+      code,
+      key: g?.key ?? code.toLowerCase().replace(' ', '-'),
+      great: !!g,
+      path,
+      visits: g?.paths.map(lay) ?? [],
+      tilt: i,
+      m: g?.m ?? m ?? guess(year, q),
+      n: g?.n ?? n ?? 4,
+      known: !!g || m !== null,
+      year,
+      since,
+      gone: (g?.gone ?? gone ?? Infinity) * DAY,
+      look: g?.look ?? null,
+    };
+  });
+}
+/** The path that fits best at a moment: the visit that is nearest in time, if there is one within half a round. */
+export function pathFor({ visits, path }, ms) {
+  let best = path,
+    least = Infinity;
+  for (const v of visits) {
+    const off = Math.abs(ms - v.tp);
+    if (off < least && off < v.round / 2) [best, least] = [v, off];
+  }
+  return best;
+}
+/** Where one is and how it moves at a moment. */
+export const stateOf = (comet, ms) => along(pathFor(comet, ms), ms);
+/** When it is closest to the Sun, on the round that it is on at a moment. */
+export function closestDay(comet, ms) {
+  const { tp, round } = pathFor(comet, ms);
+  return round < Infinity ? tp + Math.round((ms - tp) / round) * round : tp;
+}
+/** How bright it would look from one au away, at so many km from the Sun. */
+export const awake = ({ m, n }, km) => m + 2.5 * n * Math.log10(km / AU);
+/** How long before and after its closest day it is within so many km of the Sun, in ms. Zero if it never is. */
+export function daysWithin({ q, e, round }, km) {
+  if (km <= q) return 0;
+  // Half a round at most. For a path that is open, anything that is long enough.
+  let [a, b] = [0, Math.min(round / 2, 4e4 * DAY)];
+  const path = { q, e, tp: 0, near: [1, 0, 0], on: [0, 1, 0], round };
+  if (len(along(path, b).slice(0, 3)) <= km) return b;
+  while (b - a > 6e4) {
+    const m = (a + b) / 2;
+    if (len(along(path, m).slice(0, 3)) > km) b = m;
+    else a = m;
+  }
+  return b;
+}

@@ -2,7 +2,7 @@
 import { copyFile, mkdir, readFile, readdir, rm, writeFile, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { createGunzip } from 'node:zlib';
+import { createGunzip, gunzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,6 +15,16 @@ const LIVE = process.env.AFAR_URL || 'https://afar.ezcky.dev';
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+/** What came, as text, bytes or JSON, which may be packed with gzip. An answer that was cut short is not JSON, and then this fails. */
+function made(b, as, url) {
+  if (as === 'bytes') return b;
+  if (as !== 'json') return b.toString('utf8');
+  try {
+    return JSON.parse(b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b);
+  } catch (e) {
+    throw new Error(`${b.length} bytes that make no sense from ${url} (${e.message}): ${b.toString('utf8', 0, 80)}`);
+  }
+}
 /** Fetch text or bytes with retries. `maxAge` (hours) reuses a copy on disk, which keeps repeated runs off other people's servers. */
 export async function get(
   url,
@@ -26,16 +36,18 @@ export async function get(
       .update(url + (body ?? ''))
       .digest('hex'),
   );
-  const read = async () => {
-    const b = await readFile(key);
-    return as === 'bytes' ? b : as === 'json' ? JSON.parse(b) : b.toString('utf8');
-  };
   if (maxAge) {
     const age = await stat(key).then(
       s => (Date.now() - s.mtimeMs) / 36e5,
       () => Infinity,
     );
-    if (age < maxAge) return read();
+    if (age < maxAge) {
+      try {
+        return made(await readFile(key), as, url);
+      } catch {
+        // That copy is of no use, so ask again.
+      }
+    }
   }
   let error;
   for (let i = 0; i < tries; i++) {
@@ -47,10 +59,11 @@ export async function get(
         signal: AbortSignal.timeout(timeout),
       });
       if (!r.ok) throw Object.assign(new Error(`${r.status} from ${url}`), { status: r.status });
-      const b = Buffer.from(await r.arrayBuffer());
+      const b = Buffer.from(await r.arrayBuffer()),
+        out = made(b, as, url);
       await mkdir(CACHE, { recursive: true });
       await writeFile(key, b);
-      return read();
+      return out;
     } catch (e) {
       error = e;
       if ([400, 401, 403, 404].includes(e.status)) break; // asking again will not help

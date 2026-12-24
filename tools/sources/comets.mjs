@@ -1,9 +1,9 @@
 // Every comet whose path is known. The list and the paths are from JPL. How bright they are, and the latest paths of those that come back, are
 // from the Minor Planet Center. Those with a story of their own also get the exact paths of their great visits, from JPL's Horizons service.
-import { gunzipSync } from 'node:zlib';
 import { get, lastCopy, save } from '../lib.mjs';
 import { fromJulian, pathAt } from '../horizons.mjs';
 import { DAY } from '../../site/js/astro.js';
+import { codeOf } from '../../site/js/comets.js';
 
 const LIST = 'https://ssd-api.jpl.nasa.gov/sbdb_query.api?fields=full_name,epoch,q,e,i,w,om,tp,first_obs,last_obs&full-prec=1&sb-kind=c',
   BRIGHT = 'https://www.minorplanetcenter.net/Extended_Files/cometels.json.gz';
@@ -68,19 +68,6 @@ const GREAT = {
 };
 /** Others that fell apart, and when they were last seen as one thing. */
 const FELL = { '1999 S4': '2000-07-27', '2010 X1': '2011-10-01', '2019 Y4': '2020-05-31', '2024 S1': '2024-10-28' };
-/** The visitors from other stars had an ordinary name at first, and some lists still use it. */
-const ALSO = { '2017 U1': '1I', '2019 Q4': '2I', '2025 N1': '3I' };
-
-/**
- * A name without what the comet is called: 1P for 1P/Halley, 1995 O1 for C/1995 O1 (Hale-Bopp). One that broke has many, such as
- * 73P/Schwassmann-Wachmann 3-B or C/1965 S1-A (Ikeya-Seki), and then `piece` is the letter.
- */
-export function codeOf(name) {
-  const [, number, kind, early, late] = name.trim().match(/^(\d+)([PDI])(?:-([A-Z]{1,2}\d*))?(?:$|\/.*?(?:-([A-Z]{1,2}\d*))?$)/) ?? [];
-  if (number) return { code: number + (kind === 'I' ? 'I' : 'P'), piece: early ?? late ?? '' };
-  const [, code, piece] = name.trim().match(/^[PCDXA]\/(-?\d+ [A-Z]{1,2}\d*)(?:-([A-Z]{1,2}\d*))?(?:$| \()/) ?? [];
-  return { code: ALSO[code] ?? code, piece: piece ?? '' };
-}
 const day = ms => Math.round((ms / DAY) * 1e4) / 1e4,
   number = (x, digits) => +(+x).toPrecision(digits),
   /** A path in the order that the page reads: how close in au, the shape, three angles, and the day when it is closest to the Sun, since 1970. */
@@ -204,8 +191,7 @@ async function visits() {
 
 export async function comets(now = Date.now()) {
   const list = readList(await get(LIST, { as: 'json', maxAge: 20 })),
-    packed = await get(BRIGHT, { as: 'bytes', maxAge: 20 }),
-    bright = readBright(JSON.parse(packed[0] === 0x1f ? gunzipSync(packed) : packed));
+    bright = readBright(await get(BRIGHT, { as: 'json', maxAge: 20 }));
   if (list.size < 3000 || bright.size < 500) throw new Error(`only ${list.size} comets, ${bright.size} with their brightness`);
   const out = { from: 'JPL and the Minor Planet Center', at: new Date(now).toISOString(), ...gather(list, bright, await visits()) };
   await save('comets.json', out);
