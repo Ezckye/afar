@@ -33,6 +33,7 @@
 <link rel="modulepreload" href="js/eclipses.js">
 <link rel="modulepreload" href="js/eruption.js">
 <link rel="modulepreload" href="js/exo.js">
+<link rel="modulepreload" href="js/explore.js">
 <link rel="modulepreload" href="js/rocks.js">
 <link rel="modulepreload" href="js/flybys.js">
 <link rel="modulepreload" href="js/comets.js">
@@ -70,6 +71,7 @@
 <link rel="modulepreload" href="js/app/cyclones.js">
 <link rel="modulepreload" href="js/app/eclipse.js">
 <link rel="modulepreload" href="js/app/exo.js">
+<link rel="modulepreload" href="js/app/explore.js">
 <link rel="modulepreload" href="js/app/rocks.js">
 <link rel="modulepreload" href="js/app/rockfiles.js">
 <link rel="modulepreload" href="js/app/flybys.js">
@@ -86,6 +88,9 @@
 <link rel="modulepreload" href="js/app/replay.js">
 <link rel="modulepreload" href="js/app/restless.js">
 <link rel="modulepreload" href="js/app/search.js">
+<link rel="modulepreload" href="js/app/seat.js">
+<link rel="modulepreload" href="js/app/visits.js">
+<link rel="modulepreload" href="js/visits.js">
 <link rel="modulepreload" href="js/app/share.js">
 <link rel="modulepreload" href="js/app/showers.js">
 <link rel="modulepreload" href="js/app/spots.js">
@@ -188,6 +193,7 @@
 
 <header>
   <h1 class="name"><a href="#" data-do="home">Afar</a></h1>
+  <button class="everything" data-do="explore" aria-keyshortcuts="e"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 0h6v6H0zM8 0h6v6H8zM0 8h6v6H0zM8 8h6v6H8z"/></svg>Explore</button>
   <nav aria-label="Places">
     <button data-do="view:overhead">Overhead</button>
     <button data-do="view:out">Out there</button>
@@ -197,12 +203,23 @@
   <a class="maker" href="https://ezcky.dev">ezcky.dev</a>
   <div class="tools">
     <button data-do="find" aria-keyshortcuts="/">Search</button>
-    <button data-do="real">What’s real</button>
+    <button data-do="real">About</button>
   </div>
 </header>
 
 <p id="says" aria-live="polite"></p>
-<button id="keep" data-do="keep" aria-label="Save this picture" title="Save this picture" aria-keyshortcuts="s"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 4h5.5L8.5 1h7l2 3H23v15H1z"/><circle cx="12" cy="11" r="4.4"/></svg></button>
+<div id="corner" role="group" aria-label="The picture">
+  <button data-do="seat" aria-label="Window seat: only the view" aria-keyshortcuts="w"><svg viewBox="0 0 24 20" aria-hidden="true"><rect x="5" y="1" width="14" height="18" rx="6"/><path d="M5.4 13.5c4-3.4 9.2-3.4 13.2 0"/></svg><span>Window seat</span></button>
+  <button data-do="full" aria-label="Full screen" aria-keyshortcuts="f"><svg viewBox="0 0 24 20" aria-hidden="true"><path class="out" d="M2 6.5V1.5h5.5M16.5 1.5H22v5M22 13.5v5h-5.5M7.5 18.5H2v-5"/><path class="in" d="M7.5 1v5.5H2M22 6.5h-5.5V1M16.5 19v-5.5H22M2 13.5h5.5V19"/></svg></button>
+  <button data-do="keep" aria-label="Save this picture" aria-keyshortcuts="s"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 4h5.5L8.5 1h7l2 3H23v15H1z"/><circle cx="12" cy="11" r="4.4"/></svg></button>
+</div>
+<div id="seat" role="group" aria-label="Window seat" inert>
+  <p></p>
+  <button data-do="seat:other">Another view</button>
+  <label><input type="checkbox" data-moving>every minute</label>
+  <button data-do="full">Full screen</button>
+  <button data-do="seat">Show everything again</button>
+</div>
 <div id="tour" role="group" aria-label="Guided tour"></div>
 
 <footer id="time">
@@ -213,6 +230,21 @@
   <button class="now" data-do="now" aria-label="Back to now" hidden><span>Back to </span>now</button>
 </footer>
 
+<dialog id="explore" aria-labelledby="explore-title">
+  <div class="top">
+    <h2 id="explore-title" tabindex="-1" autofocus>Explore</h2>
+    <div class="ways">
+      <button data-do="tour:start">Take the tour</button>
+      <button data-do="surprise">Surprise me</button>
+      <button data-do="seat">Window seat</button>
+      <button data-do="find">Search</button>
+    </div>
+    <form method="dialog"><button value="close">Close</button></form>
+  </div>
+  <div class="sheet"></div>
+  <p class="end"><button class="link" data-do="real">About Afar, and what is real here</button><span>Made by <a href="https://ezcky.dev">Ezcky</a></span></p>
+</dialog>
+
 <dialog id="find" aria-label="Search">
   <form method="dialog"><input type="search" placeholder="Mars, Hubble, Orion Nebula…" aria-label="Search for a planet, spacecraft, satellite or place in the sky" autocomplete="off" spellcheck="false"><button value="close">Close</button></form>
   <ul></ul>
@@ -221,14 +253,27 @@
 <dialog id="real" aria-labelledby="real-title">
   <form method="dialog"><button value="close">Close</button></form>
   <div class="read">
-    <h2 id="real-title">What’s real here</h2>
+    <h2 id="real-title">About Afar</h2>
+    <p>A live view of everything above you, from the satellites over your roof to the farthest galaxies. Made by <a href="https://ezcky.dev">Ezcky</a>. It is free, and <a href="https://github.com/Ezckye/afar">its code</a> is open.</p>
+    <div id="visits" hidden><h3>Visits</h3><p></p></div>
+    <div class="keys"><h3>Keys</h3><dl>
+      <div><dt><kbd>E</kbd></dt><dd>Explore</dd></div>
+      <div><dt><kbd>/</kbd></dt><dd>Search</dd></div>
+      <div><dt><kbd>W</kbd></dt><dd>Window seat</dd></div>
+      <div data-fills><dt><kbd>F</kbd></dt><dd>Full screen</dd></div>
+      <div><dt><kbd>S</kbd></dt><dd>Save the picture</dd></div>
+      <div><dt><kbd>Space</kbd></dt><dd>Stop the clock, or go on</dd></div>
+      <div><dt><kbd>1</kbd> to <kbd>4</kbd></dt><dd>Overhead, Out there, Stars, Deep sky</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Back</dd></div>
+    </dl></div>
+    <h2>What’s real here</h2>
     <p>Nearly everything. The pictures are photographs, and every position comes from a measurement.</p>
     <h3>The pictures</h3>
     <p><b>The Sun</b> is NOAA’s latest satellite photo, in ultraviolet light that eyes can’t see. The dark patches are holes in its atmosphere where wind escapes. Nobody has a camera on the far side, so that half borrows from this one.</p>
     <p><b>Earth</b> is a cloudless map from NASA wearing yesterday’s real clouds. Its blue edge, the orange of dusk and the shine on the sea are worked out from the way air and water throw sunlight around. Its night side is lit by city lights and by the Moon, in its real place and phase, but brightened so you can see it.</p>
     <p><b>The planets</b> are maps made from spacecraft photos, in colors close to what you would see through a window. That makes Mars browner and Neptune paler than in most pictures. The slopes on the Moon, Mars and Mercury were measured from orbit. Nobody has photographed the south of Pluto, so it is left blank.</p>
     <p><b>Their moons</b> are maps too. Only one craft ever went to Uranus and Neptune, in 1986 and 1989, so half of each moon there is still a plain gray. The moons of Uranus are shown as they were lit on that day, because today the Sun shines on the side that nobody has seen.</p>
-    <p><b>Up close</b>, Earth, the Moon, Mars and Mercury get finer photographs, straight from NASA, for the ground in view. Dots are 100 meters wide on the Moon, and 500 on Earth. Most photos of the Moon were taken in low sunlight, so the page turns their light and dark back into slopes, and lights those from where the Sun is now.</p>
+    <p><b>Up close</b>, Earth, the Moon, Mars and Mercury get finer photographs, straight from NASA, for the ground in view. Dots are 100 meters wide on the Moon, and 30 on Earth, where the shapes are from Landsat photos of 2001 and the colors from 2004, so whatever was built since is missing. Most photos of the Moon were taken in low sunlight, so the page turns their light and dark back into slopes, and lights those from where the Sun is now.</p>
     <p>Low sunlight would leave the ground too dark to see on a screen, so near it the picture is exposed longer, the way a camera would do it.</p>
     <p><b>Spacecraft</b> up close are NASA’s own models, turned the way the real ones are, as far as that is known. The light on them, their shadows and the red of each sunrise are worked out from where they are. Far from Earth a craft’s shaded side would be black, so it gets some extra light. At Voyager, sunlight is thousands of times weaker than it looks here.</p>
     <p>The models are not always up to date. The ships that are docked at the space station today are missing. Hubble got its newer wings, its open door and its mirror here, and Webb its second mirror. Some colors are ours too, where a model came without them.</p>
@@ -263,7 +308,8 @@
     <p>Planets and the Sun are drawn larger than life until you get close. In <i>Out there</i>, far distances are squeezed so that Voyager fits on the same screen as Earth. You can switch that off and see how empty it really is.</p>
     <h3>What to be careful with</h3>
     <p>Storm arrivals are forecasts. <span id="real-storms"></span> For anything that matters, use <a href="https://www.swpc.noaa.gov/">NOAA’s Space Weather Prediction Center</a>.</p>
-    <p>Your location and your birthday stay in this browser. If you ask about clouds, a rounded location goes to Open-Meteo to fetch the forecast, and nowhere else. There are no accounts, cookies or trackers.</p>
+    <p>Your location and your birthday stay in this browser. If you ask about clouds, a rounded location goes to Open-Meteo to fetch the forecast, and nowhere else. There are no accounts and no cookies.</p>
+    <p>Visits are counted with <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>, an open-source service in Ireland. It keeps how many people came, from which websites and countries, and with which browsers and systems. It keeps no internet addresses, and nobody is followed from one website to another. It is never told your place, your birthday, or what you look at here.</p>
     <h3>Where it comes from</h3>
     <ul>
       <li>Antennas and spacecraft <span>NASA Deep Space Network, JPL Horizons</span></li>
@@ -297,7 +343,6 @@
       <li>Fires <span>NASA’s Fire Information for Resource Management System (<a href="https://earthdata.nasa.gov/firms">FIRMS</a>), part of its Earth Observing System Data and Information System (EOSDIS)</span></li>
       <li>Cities and weather <span>Natural Earth, <a href="https://open-meteo.com/">Open-Meteo</a>, CC BY 4.0, time zones from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></span></li>
     </ul>
-    <p style="margin-top:18px">Made by <a href="https://ezcky.dev">Ezcky</a>. Free and open source: <a href="https://github.com/Ezckye/afar">read the code</a>.</p>
   </div>
 </dialog>
 <div id="toast" role="status"></div>

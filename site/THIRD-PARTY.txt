@@ -137,6 +137,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
+=== Pictures on the page "Explore" (site/art/explore) ===
+They show this page itself, and the photographs, maps and models in them are the ones listed here and in the README. photos.webp is a part of
+"Webb Takes a Stunning, Star-Filled Portrait of the Pillars of Creation", https://esawebb.org/images/weic2216a/, NASA, ESA, CSA, STScI;
+J. DePasquale, A. Koekemoer, A. Pagan (STScI), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
+
+
 === Asteroids (site/data/asteroids.json, asteroids.bin, asteroid-ids.bin, asteroid-index.bin and asteroid-names.json) ===
 Their paths, names and numbers, and who found them, are from the Minor Planet Center of the International Astronomical Union: from its orbit
 database MPCORB, and from its list of numbered minor planets, https://www.minorplanetcenter.net/iau/lists/NumberedMPs.html. The header of MPCORB, with

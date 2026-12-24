@@ -6,7 +6,7 @@ import { ARC, cameFrom, farOff, files, leftBy, sightOf, utc, wayFor, willGlow } 
 import { DEPLOYED, FAILED, FLYING, HELD, LIKELY, PARTLY, WELL, ahead, apart, behind, countdown, nextOf, ticking, whenOf } from '../../liftoffs.js';
 import { clockIn, compassWord, count, distance, lasting, num, ordinal, placeInSky, plural, stop, upper, whole } from '../../words.js';
 import { RAD } from '../../math.js';
-import { esc, soft, story, link, button, back, rows, facts, key } from './parts.js';
+import { esc, soft, story, link, button, back, toExplore, rows, facts, key } from './parts.js';
 
 const TITLE = 'Rocket launches',
   CREDIT = '<a href="https://thespacedevs.com/llapi" target="_blank" rel="noopener">Launch Library 2</a> by The Space Devs',
@@ -93,7 +93,7 @@ function everyLaunch() {
     gone = behind(files.list, now);
   return [
     TITLE,
-    `<h2>${TITLE}</h2>${thisYear(gone)}
+    `${toExplore}<h2>${TITLE}</h2>${thisYear(gone)}
     <p style="margin-top:9px">Each sign on the globe is a place that rockets leave from. The bright ones have a launch in the next three days. The lines are the ways they fly, as far as we know.</p>
     ${key([[ARC.next, 'Still to fly'], [ARC.past, 'Flown in the last two weeks'], gone.some(l => l.status === FAILED && l.at > now - 14 * DAY) && [ARC.lost, 'Failed']].filter(Boolean))}
     ${next(first)}
@@ -123,10 +123,13 @@ function fromYourPlace(now) {
 }
 const minutes = t => plural(Math.max(1, Math.round(t / 60)), 'minute');
 
-/** The next one, for the card of the visitor's place. */
-export function nextLiftoff() {
-  const l = files.list && known.about && nextOf(files.list, Date.now());
-  return l ? `<h3>Next rocket to leave the Earth</h3>${rows([row(l)])}${button('Rocket launches', 'liftoff:all', true)}` : '';
+/** The next one, for the list of what is coming up. */
+export function rocketAhead(now = Date.now()) {
+  const l = files.list && known.about && nextOf(files.list, now);
+  if (!l) return null;
+  const [name, rocket] = [titleOf(l), rocketOf(l)],
+    told = `${name === rocket ? rocket : `${name}, on ${rocket}`} from ${l.port.name}.${inView(sightOf(l)) ? ` You may see it from ${state.place.name}.` : ''}`;
+  return { at: l.at, row: [`liftoff:${esc(l.slug)}`, 'Rocket launch', whenOf(l, clock, utc, now).replace(/^on /, ''), esc(whole(told))] };
 }
 
 // --- One of them -----------------------------------------------------------------------------------------------------------

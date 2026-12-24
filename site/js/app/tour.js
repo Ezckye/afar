@@ -101,7 +101,7 @@ export const fillIn = text => text.replace(/\{(\w+)\}/g, (_, word) => WORDS[word
 const stops = () => known.about.tour.STOPS;
 const isLast = t => t.i === stops().length - 1;
 /** Stop whatever the visitor or the last stop has set in motion. */
-function tidy() {
+export function tidy() {
   endReplay();
   letGo();
   if (!time.live) goLive();

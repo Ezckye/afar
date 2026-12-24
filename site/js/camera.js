@@ -485,6 +485,14 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
     circle(by, dist = view.dist) {
       if (!from && view.mode === 'world') view = { ...view, lon: view.lon + by, dist };
     },
+    /** The way things go by at a window: around a world, the slower the lower we are, or along the sky. `dt` is in seconds. */
+    drift(dt) {
+      if (from) return;
+      const along = view.fov * 0.006 * dt;
+      if (view.mode === 'world') moveTo(view.lon + 0.4 * dt * Math.min(1, height() * 3), view.lat);
+      else if (view.mode === 'sky') view = { ...view, ra: (view.ra + along / Math.max(0.1, Math.cos(view.dec * RAD))) % 360 };
+      else view = { ...view, az: (view.az + along) % 360 };
+    },
     /** Close to the ground: turn around, or look up toward the horizon. In pixels too. Says whether it did. */
     lean(dx, dy) {
       if (from || height() > 1.2) return false;

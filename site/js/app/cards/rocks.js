@@ -12,7 +12,7 @@ import { GROUPS } from '../../rocks.js';
 import { COLORS } from '../../scene/rocks.js';
 import { angle, len, sub, toSky } from '../../math.js';
 import { distance, lasting, num } from '../../words.js';
-import { esc, soft, story, link, button, back, rows, facts } from './parts.js';
+import { esc, soft, story, link, button, back, toExplore, rows, facts } from './parts.js';
 
 const TITLE = 'Every known asteroid',
   escaped = list => list.map(([what, value]) => [what, esc(value)]);
@@ -61,7 +61,7 @@ function everyone(about, texts) {
     lately = knownBy(now) - knownBy(now - 365 * DAY);
   return [
     TITLE,
-    `<h2>${num(about.known)} asteroids</h2>
+    `${toExplore}<h2>${num(about.known)} asteroids</h2>
     <p>Every dot is a real one, on its own path around the Sun. These are all that people have found since the first, on New Year’s Day of 1801. Press any of them to see what it is, and who found it.</p>
     ${progress(about)}
     ${button(playing ? 'Stop' : 'Watch them being found', 'rocks:find')}${button('Pick one for me', 'rocks:lucky', true)}

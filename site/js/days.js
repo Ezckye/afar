@@ -10,10 +10,13 @@ const SINCE = [
 ];
 /** The photographs of a day such as '2024-10-07', the best first, each by the name that the others here take. */
 export const photosOf = date => SINCE.filter(([, since]) => date >= since).map(([layer]) => `${layer}/default/${date}`);
-/** The whole Earth in one picture, so many pixels wide. */
-export function wholeEarth(photo, wide) {
-  const [layer, , date] = photo.split('/');
-  return `${GIBS}/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&SRS=EPSG:4326&BBOX=-180,-90,180,90&WIDTH=${wide}&HEIGHT=${wide / 2}&FORMAT=image/jpeg&LAYERS=${layer}&TIME=${date}`;
+/** The part of it between these degrees west, south, east and north, in one picture, so many pixels wide. */
+export function partOf(photo, [west, south, east, north], wide) {
+  const [layer, , date] = photo.split('/'),
+    high = Math.round((wide * (north - south)) / (east - west));
+  return `${GIBS}/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&SRS=EPSG:4326&BBOX=${west},${south},${east},${north}&WIDTH=${wide}&HEIGHT=${high}&FORMAT=image/jpeg&LAYERS=${layer}&TIME=${date}`;
 }
+/** The whole Earth in one picture, so many pixels wide. */
+export const wholeEarth = (photo, wide) => partOf(photo, [-180, -90, 180, 90], wide);
 /** One tile of it. */
 export const tileOf = (photo, z, x, y) => `${GIBS}/wmts/epsg4326/best/${photo}/250m/${z}/${y}/${x}.jpeg`;

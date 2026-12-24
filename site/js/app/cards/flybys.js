@@ -10,7 +10,7 @@ import { SHAPED } from '../../small.js';
 import { COLORS } from '../../scene/rocks.js';
 import { add, angle, len, toSky } from '../../math.js';
 import { count, distance, lasting, num, placeInSky, plural, upper } from '../../words.js';
-import { esc, soft, story, link, button, back, rows, facts } from './parts.js';
+import { esc, soft, story, link, button, back, toExplore, rows, facts } from './parts.js';
 import { scaleDrawing } from './scale.js';
 
 const TITLE = 'Passing the Earth',
@@ -51,7 +51,7 @@ function everyone(data, texts) {
     newest = (a, b) => b.at - a.at;
   return [
     TITLE,
-    `<h2>${dot}${TITLE}</h2>
+    `${toExplore}<h2>${dot}${TITLE}</h2>
     <p>Every dot is a real rock on its way past us, with a trail behind it. These are all that came within ten times the distance of the Moon in the last 30 days, and all that are known to do so in the next 60. The small ring around the Earth is the path of the Moon.</p>
     ${nearest > 2 * EARTH_R ? `<p>None of those to come will hit us. They all stay at least ${distance(nearest)} away.</p>` : ''}
     ${button(playing ? 'Stop' : 'Watch the last 30 days', 'flybys:play')}
@@ -78,11 +78,13 @@ function everyone(data, texts) {
   ];
 }
 
-/** The next one to pass, for the card of the visitor’s place. */
-export function nextPassing() {
+/** The next one to pass, for the list of what is coming up. */
+export function asteroidAhead(now = Date.now()) {
   const texts = known.about?.flybys,
-    next = files.data?.now.filter(p => p.at > Date.now()).sort((a, b) => a.at - b.at)[0];
-  return next && texts ? `<h3>Next asteroid to pass the Earth</h3>${rows([line(next, texts, clock.day(next.at).replace(/^on /, ''))])}${button('See them pass the Earth', 'flyby:all', true)}` : '';
+    next = files.data?.now.filter(p => p.at > now).sort((a, b) => a.at - b.at)[0];
+  if (!next || !texts) return null;
+  const size = texts.sizeOf(next);
+  return { at: next.at, row: [`flyby:${esc(next.des)}`, `Asteroid ${esc(calledBy(next))}`, clock.soon(next.at, now).split(' at ')[0], `Passes ${texts.closeness(next.km)}.${size ? ` It is ${texts.sizeWords(size)} wide.` : ''}`] };
 }
 
 // --- One of them -----------------------------------------------------------------------------------------------------------

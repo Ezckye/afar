@@ -82,7 +82,8 @@ function fromSpace(e) {
     ${city ? button(`Stand under it in ${esc(city.row[0])}`, `under:${state.data.places.indexOf(city.row)}`) : e.kind === 'sun' && deep ? button('Stand in the middle of its path', 'underdeep') : ''}${
       seen ? button(`See it from ${home}`, 'underhome', !!city || deep) : ''
     }${button('Play it again', 'eclipseagain', e.kind === 'sun' && (deep || !!seen))}
-    ${cityList(e, 'In its path')}${e.kind === 'sun' ? safety(e) : ''}`,
+    ${cityList(e, 'In its path')}${e.kind === 'sun' ? safety(e) : ''}
+    ${eclipseList(e)}`,
   ];
 }
 function fromGround(e, { stand, seen }) {
@@ -117,13 +118,19 @@ export function eclipse({ eclipse: e }) {
   return state.eclipse?.stand ? fromGround(e, state.eclipse) : fromSpace(e);
 }
 
-/** The list in Out there. */
-export function eclipseList() {
-  const line = e => [`eclipse:${e.key}`, nicknameOf(e) ?? nameOfEclipse(e), dayOfEclipse(e), whereEclipse(e)],
-    famous = famousEclipses();
-  return `<h3>Eclipses to come</h3>${rows(nextEclipses().slice(0, 5).map(line))}${
-    famous.length ? `<h3>Famous eclipses</h3>${rows(famous.map(line))}` : ''
-  }`;
+const line = e => [`eclipse:${e.key}`, nicknameOf(e) ?? nameOfEclipse(e), dayOfEclipse(e), whereEclipse(e)];
+/** The others, under the one that is open. */
+function eclipseList(except) {
+  const [next, famous] = [nextEclipses(), famousEclipses()].map(list => list.filter(e => e.key !== except.key));
+  return `<h3>Eclipses to come</h3>${rows(next.slice(0, 5).map(line))}${famous.length ? `<h3>Famous eclipses</h3>${rows(famous.map(line))}` : ''}`;
+}
+/** The next one, for the list of what is coming up. */
+export function eclipseAhead() {
+  const [next] = nextEclipses();
+  if (!next) return null;
+  const [what, title, day, where] = line(next),
+    here = atHome(next);
+  return { at: next.peak, row: [what, title, day, `${where ? `${where}. ` : ''}From ${esc(state.place.name)}: ${here[0].toLowerCase()}${here.slice(1)}.`] };
 }
 
 /** The big sentence. */

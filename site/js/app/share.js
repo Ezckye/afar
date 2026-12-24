@@ -8,7 +8,7 @@ import { nextTotal, standAt } from './eclipse.js';
 import { startReplay } from './replay.js';
 import { setAside, startTour } from './tour.js';
 import { canFlyUp, upClose } from './beside.js';
-import { isShower } from './showers.js';
+import { isShower, nextGood } from './showers.js';
 import { findQuake, watchWaves } from './restless.js';
 import { natureHere } from './nature.js';
 import { known, learn } from './know.js';
@@ -260,7 +260,7 @@ export function openAddress(address = location.hash.slice(1)) {
     tonight: () => lookUp(),
     years: () => choose({ years: true }),
     shower() {
-      const key = b ? `${a}/${b}` : a;
+      const key = a === 'next' ? (nextGood()?.key ?? 'leonids/1966') : b ? `${a}/${b}` : a; // the next good night for this place
       return isShower(key) && choose({ shower: key });
     },
     launches: () => toLaunch('all'),

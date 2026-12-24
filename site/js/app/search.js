@@ -31,6 +31,11 @@ import { files as launches, utc } from './liftoffs.js';
 import { rocketOf, titleOf } from './cards/liftoffs.js';
 import { whenOf } from '../liftoffs.js';
 import { setAside, startTour, surprise } from './tour.js';
+import { THINGS } from '../explore.js';
+import { openExplore } from './explore.js';
+import { canFill, sit, toggleFull } from './seat.js';
+import { openAbout } from './visits.js';
+import { openAddress } from './share.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -38,6 +43,16 @@ const dialog = $('#find'),
 let found = [],
   chosen = 0,
   asking;
+
+/** What the page itself can do: what each is called, a line about it, what it runs, and what else people may type for it. */
+const HERE = [
+  ['The guided tour', 'From the satellites above us out to the farthest galaxies', startTour, 'Guided tour', 'Take the tour', 'Trip through space', 'Where to start', 'Help'],
+  ['Explore', 'Everything there is here, with a picture of each', openExplore, 'What’s new', 'New features', 'All features', 'Menu', 'Overview', 'Everything', 'Index'],
+  ['Window seat', 'Everything but the view goes away, and the view drifts by', sit, 'Immersive mode', 'Screensaver', 'Hide the interface', 'Zen mode', 'Cinema mode', 'Ambient mode', 'Relax'],
+  ['Surprise me', 'Somewhere you didn’t ask for', surprise, 'Random place', 'Anything', 'Feeling lucky'],
+  ['About Afar', 'What is real here, the keys, and who made it', openAbout, 'What’s real', 'Keyboard shortcuts', 'Privacy', 'Sources', 'Credits', 'Who made this'],
+];
+if (canFill) HERE.push(['Full screen', 'Without the browser around it', toggleFull, 'Fullscreen']);
 
 /** The pages about the restless Earth: what each is called, what it is about, and what else people may type for it. */
 const PAGES = {
@@ -61,7 +76,7 @@ const ROCKS = {
 };
 
 /** What the page about asteroids that pass the Earth is called, and what else people may type for it. */
-const PASSING = ['Asteroids passing the Earth', 'Close approaches', 'Asteroid flybys', 'Asteroid impacts', 'Second moon', 'Mini-moon', 'Near miss', 'Passing the Earth'];
+const PASSING = ['Asteroids that pass us', 'Asteroids passing the Earth', 'Close approaches', 'Asteroid flybys', 'Asteroid impacts', 'Second moon', 'Mini-moon', 'Near miss', 'Passing the Earth'];
 
 /** The same for the comets. */
 const COMETS = {
@@ -70,7 +85,7 @@ const COMETS = {
 };
 
 /** What the row of small worlds is called, and what else people may type for it. */
-const SMALL = ['Small worlds, side by side', 'Asteroids up close', 'Shapes of asteroids', 'Comets up close', 'Small moons', 'Size comparison', 'Potato moons'];
+const SMALL = ['Small worlds', 'Side by side', 'Asteroids up close', 'Shapes of asteroids', 'Comets up close', 'Small moons', 'Size comparison', 'Potato moons'];
 
 /** The pages about rockets. */
 const LAUNCHES = {
@@ -222,10 +237,7 @@ export function search(text) {
       add(fit(w.name, typed), 2.7, `${w.name}, up close`, known.about.small.STORY[w.key][0], { small: w.key });
       if (typed.length > 2) for (const [i, [name, , , size]] of (w.names ?? []).entries()) add(fit(name, typed) - 0.5, 0.4 + Math.min(0.4, size / 1000), name, `${upper(known.about.small.sortOf(w.names[i][4]))} on ${w.name}`, { small: pageOf(w, i) });
     }
-  if (typed.length > 2) {
-    add(Math.max(...['Guided tour', 'Take the tour', 'Trip through space', 'Where to start', 'Help'].map(way => fit(way, typed))), 2.6, 'The guided tour', 'From the satellites above us out to the farthest galaxies', { tour: true });
-    add(Math.max(...['Surprise me', 'Random place', 'Anything', 'Feeling lucky'].map(way => fit(way, typed))), 2.5, 'Surprise me', 'Somewhere you didn’t ask for', { surprise: true });
-  }
+  if (typed.length > 2) for (const [name, what, run, ...ways] of HERE) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.6, name, what, { run });
   const satellites = state.data.satellites;
   if (satellites && typed.length > 1) {
     let n = 0;
@@ -254,7 +266,7 @@ export function search(text) {
       if (name !== rocketOf(l)) add(fit(name, typed), l.over ? 0.8 : 1.6, name, `${l.over ? 'Launched' : 'Leaves'} ${l.over ? clock.day(l.at) : whenOf(l, clock, utc)}, ${rocketOf(l)}`, { liftoff: l.slug });
     }
   }
-  add(Math.max(...['The sky filling up', 'Launches', 'History of satellites', 'Satellites by year'].map(way => fit(way, typed))), 2.5, 'The sky filling up', 'Every satellite, on the day it was launched', { years: true });
+  add(Math.max(...['The sky filling up', 'Launches', 'History of satellites', 'Satellites by year'].map(way => fit(way, typed))), 2.5, 'The sky fills up', 'Every satellite, on the day it was launched', { years: true });
   if (typed.length > 2) {
     for (const [topic, [name, what, ...ways]] of Object.entries(PAGES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.6, name, what, { now: topic });
     for (const c of state.nature?.storms ?? []) add(Math.max(fit(c.name, typed), fit(`Storm ${c.name}`, typed) - 0.5), c.over ? 2 : 3, c.name, c.over ? 'A tropical storm that ended lately' : upper(inWords(whereAt(c.path, Date.now()))), { cyclone: c });
@@ -286,6 +298,8 @@ export function search(text) {
   if (typed.length > 3)
     for (const p of (state.data.photos?.photos ?? []).filter(p => p.dir && fit(p.title, typed)).slice(0, 12))
       add(fit(p.title, typed), -0.5, p.title, p.tel === 'w' ? 'Webb photo' : 'Hubble photo', { photo: p });
+  // Whatever is in Explore can be found by the name that it has there.
+  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name)) add(fit(name, typed), 2.6, name, line, { to });
   // Some objects go by two names. Keep the better match for each spot in the sky.
   const spots = new Set(),
     once = ({ pick: { spot: s }, what }) => {
@@ -311,10 +325,10 @@ function open(i) {
   if (!found[i]) return;
   dialog.close();
   const { pick } = found[i];
-  if (pick.tour) return void startTour();
-  if (pick.surprise) return void surprise();
+  if (pick.run) return void pick.run();
   setAside();
-  if (pick.view) go(pick.view);
+  if (pick.to !== undefined) openAddress(pick.to) || go('overhead');
+  else if (pick.view) go(pick.view);
   else if (pick.born) openOwn();
   else choose(pick);
 }

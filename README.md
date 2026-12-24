@@ -12,6 +12,10 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Take the tour.** [Sixteen stops in about seven minutes](https://afar.ezcky.dev/#tour), from the satellites above your head out to galaxies whose light set out about when the Earth formed. It runs by itself, and waits when you look around or want to know more. Or press "Surprise me", and end up at one of 115 places that you didn't ask for.
 
+**See everything there is.** Press E, or Explore at the top, for one page with a picture and a line for each of the 26 things to do here. The newest three are marked until you have opened them.
+
+**Take the window seat.** Press W, and everything but the view goes away. It drifts by like the world outside an airplane, the screen stays on, and if you like it moves on to another place every minute. Press F to fill the whole screen with it.
+
 **Overhead.** See 17,000 satellites where they really are. Find out when a space station crosses your sky, then stand on the ground and watch the pass before it happens. On a phone, hold it up and it shows you where to look. Find out if the northern lights could reach you tonight.
 
 **Fly up to a spacecraft.** Stop a hundred meters from the [Space Station](https://afar.ezcky.dev/#close/25544), in the sunlight it is in right now, and stay for a sunrise. There are 16 a day. Or go and stand next to [Webb](https://afar.ezcky.dev/#close/webb), [Hubble](https://afar.ezcky.dev/#close/20580), Chandra, Parker, both Voyagers and both Pioneers. Press any of their 76 parts to go closer and read about it, down to the [Golden Record](https://afar.ezcky.dev/#close/voyager1/record).
@@ -125,7 +129,7 @@ npm run update    # fetch fresh data into site/data, which takes a few minutes
 
 ## How it works
 
-The site is plain HTML, CSS and JavaScript modules, drawn with WebGL 2. No framework, no build step, no accounts, no cookies and no tracking. Your location and your birthday stay in your browser.
+The site is plain HTML, CSS and JavaScript modules, drawn with WebGL 2. No framework, no build step, no accounts and no cookies. Your location and your birthday stay in your browser. The published page counts its visits with [GoatCounter](https://www.goatcounter.com/help/privacy), which keeps no internet addresses and is never told what anyone looks at. A copy that you run yourself counts nothing. If you publish one, put a name of your own in [visits.js](site/js/visits.js), or none.
 
 ```
 site/js/           the math: orbits, planets, storms, light time, places, wording

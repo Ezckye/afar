@@ -9,7 +9,7 @@ import { BODIES, C, earth, planet } from '../../astro.js';
 import { SHAPED, dayOf, escapeFrom, fallOf, leap, massOf, placeOf, pullOf, weightOn, yearOf } from '../../small.js';
 import { DEG, dot, len, mul, sub, toSky, unit } from '../../math.js';
 import { count, distance, lasting, num, sizeIn, upper } from '../../words.js';
-import { esc, soft, story, link, button, back, rows, facts, placeForm } from './parts.js';
+import { esc, soft, story, link, button, back, toExplore, rows, facts, placeForm } from './parts.js';
 
 const TITLE = 'Small worlds',
   /** So many of the places on a world are in its list until somebody asks for all of them. */
@@ -69,7 +69,7 @@ function all(texts) {
     more = w => texts.STORY[w.key][0];
   return [
     TITLE,
-    `<h2>${TITLE}</h2>
+    `${toExplore}<h2>${TITLE}</h2>
     <p>These are the real shapes of ${num(list.length)} asteroids, comets and little moons, side by side at true scale. The smallest is no longer than a bus, and Ceres, the largest, is as wide as France.</p>
     ${progress('row')}${button(riding ? 'Stop' : 'Ride along the row', 'smalls:ride')}${button('Surprise me', 'smalls:lucky', true)}
     <h3>How large is that really?</h3>

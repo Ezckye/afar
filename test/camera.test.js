@@ -30,6 +30,21 @@ function under(camera, x, y) {
 }
 const lookingDown = p => angle(p.fwd, sub(ORIGIN, p.eye)) * DEG;
 
+test('from the window seat, the world goes by slowly, and at the same height', () => {
+  for (const dist of [R + 400, R * 3, R * 40]) {
+    const camera = over({ dist });
+    for (let i = 0; i < 600; i++) camera.drift(0.1); // a minute
+    const { lon, lat, dist: after } = camera.view,
+      gone = lon - 30;
+    assert.ok(gone > 1 && gone < 25, `${gone} degrees in a minute from ${dist} km`);
+    assert.ok(Math.abs(lat - 20) < 1e-9 && after === dist);
+  }
+  const sky = makeCamera(() => ORIGIN, () => null, () => R);
+  sky.go({ mode: 'sky', ra: 350, dec: 60, fov: 58 }, { seconds: 0, ms: 0 });
+  for (let i = 0; i < 600; i++) sky.drift(0.1);
+  assert.ok(sky.view.ra > 0 && sky.view.ra < 60 && sky.view.dec === 60, `${sky.view.ra}`); // all the way around is 360
+});
+
 test('from far away it looks straight at the world', () => {
   assert.ok(lookingDown(over({ dist: R * 3 }).pose(0)) < 1e-6);
 });

@@ -55,10 +55,17 @@ export function shootingStars() {
   }<p>${link('Stand under the great storm of 1966', 'shower:leonids/1966')}</p>`;
 }
 const nextRow = s => [`shower:${s.key}`, SHOWERS[s.key].name, nightOf(s.best.ms), `${perHour(s.best.count)}, best around ${clock.time(s.best.ms)}`];
-/** For the card about the Earth: only the next good one. */
-export function nextShower() {
+/** "tonight", "Friday night", "Jan 3": the night that a moment belongs to, in words. */
+function nightIn(ms) {
+  const day = home().day(ms - 12 * HOUR).replace(/^on /, '');
+  return /^(today|yesterday)$/.test(day) ? 'tonight' : /\d/.test(day) ? home().short(ms - 12 * HOUR) : `${day} night`;
+}
+/** For the list of what is coming up: the next good night. */
+export function showerAhead() {
   const next = nextGood();
-  return next ? `<h3>Next good night for shooting stars</h3>${rows([nextRow(next)])}` : '';
+  if (!next) return null;
+  const { ms, count } = next.best;
+  return { at: ms, row: [`shower:${next.key}`, 'Shooting stars', nightIn(ms), `${SHOWERS[next.key].name}. ${perHour(count)}, best around ${clock.time(ms)}.`] };
 }
 
 /** What a shower is from. If that is a comet that we can show, it opens it. */

@@ -63,7 +63,7 @@ export function sayYears() {
 }
 export function yearsCard() {
   const all = scene.satellites.launches,
-    title = 'The sky filling up';
+    title = 'The sky fills up';
   if (!all) return [title, `${back()}<h2>${title}</h2>${soft('Waiting for the list of satellites…')}`];
   const { at, playing, done } = years(),
     { sorted } = state.data.satellites,

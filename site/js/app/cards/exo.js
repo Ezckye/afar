@@ -7,7 +7,7 @@ import { starName } from '../spots.js';
 import { countBy, isSystem, onlyNow, planetsIn, thisYear } from '../exo.js';
 import { WAYS, dimmed, inZone, likeEarth, nextCrossing, offBy, squeezeOf, wayOf } from '../../exo.js';
 import { count, lasting, num, plural, upper } from '../../words.js';
-import { esc, soft, story, button, back, rows, facts } from './parts.js';
+import { esc, soft, story, button, back, toExplore, rows, facts } from './parts.js';
 
 const TITLE = 'Planets of other stars',
   short = ly => (ly && ly < Infinity ? `${ly < 20 ? ly.toFixed(1) : num(+ly.toPrecision(2))} ly` : ''),
@@ -48,7 +48,7 @@ function map() {
     [, title, text] = about.MAPS[only],
     alike = planets.filter(p => p.kind === 'rocky' && !p.doubted).map(p => [p, likeEarth(p)]).sort((a, b) => b[1] - a[1]),
     near = systems.filter(s => s.ly && !s.planets.every(p => p.doubted)).sort((a, b) => a.ly - b.ly),
-    top = `<h2>${num(list.length)} ${title}</h2>
+    top = `${toExplore}<h2>${num(list.length)} ${title}</h2>
     <p>${text}</p>
     ${button(state.exo?.playing ? 'Stop' : 'Watch them being found', 'worlds:find')}
     <h3>Show on the map</h3><div class="checks">${Object.entries(about.MAPS)

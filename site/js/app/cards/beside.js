@@ -15,10 +15,10 @@ export const nameOf = id => {
   const i = state.data.satellites?.id.indexOf(+id) ?? -1;
   return i >= 0 ? scene.satellites.nameOf(i) : (scene.signals.fleet.byKey.get(id)?.name ?? '');
 };
-/** The craft you can fly up to, in one of the views: those around Earth, or those far from it. */
-export const flyUps = around =>
-  `<h3>Fly up to</h3><p class="links">${Object.keys(CLOSE)
-    .filter(id => /^\d/.test(id) === around && nameOf(id))
+/** The other craft you can fly up to. */
+const flyOn = from =>
+  `<h3>Fly on to</h3><p class="links">${Object.keys(CLOSE)
+    .filter(id => id !== from && nameOf(id))
     .map(id => link(esc(nameOf(id)), `beside:${id}`))
     .join('')}</p>`;
 const craftOf = id => scene.signals.fleet?.byKey.get(id);
@@ -109,6 +109,7 @@ export function beside({ beside: { id, part: key } }) {
     ${first.length ? `<h3>Look closer</h3>${rows(first.map(([k, p]) => [to(id, k), esc(p.name), '', esc(p.what)]))}` : ''}
     ${rest.length ? `<p class="links">${rest.map(([k, p]) => link(esc(p.name), to(id, k))).join('')}</p>` : ''}
     ${parts.length ? names() : ''}
+    ${flyOn(id)}
     ${about?.model ? `<h3>How real is this?</h3>${soft(esc(about.model))}` : ''}`,
   ];
 }

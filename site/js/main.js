@@ -30,6 +30,9 @@ import { moveYears } from './app/cards/years.js';
 import { moveBar } from './app/cards/tour.js';
 import { moveCountdown } from './app/cards/liftoffs.js';
 import { pressLabel, nameHovered, held, onFirstTouch } from './app/controls.js';
+import { exploring } from './app/explore.js';
+import { followSeat, seated } from './app/seat.js';
+import { countVisit } from './app/visits.js';
 import { createScene } from './scene/index.js';
 import { FAMOUS, EARLY } from './scene/satellites.js';
 import { KINDS } from './about/satellites.js';
@@ -56,6 +59,7 @@ function begin() {
   if (begun || !ready) return;
   begun = performance.now();
   document.body.classList.remove('opening');
+  countVisit();
   state.view = null; // nowhere yet, so that an address picks the view it belongs to
   const asked = location.hash;
   if (openAddress()) return;
@@ -81,7 +85,7 @@ function beat(now) {
   last = now;
   tick(dt, worldsEnd() ?? rocksEnd() ?? flybysEnd() ?? cometsEnd() ?? smallEnd() ?? strip.end);
   still = scene.busy || held() || time.rate > 1 || state.days?.playing ? 0 : still + dt;
-  if (still > 4 && now - drawn < 46) return; // when nothing is happening, draw less often and save power
+  if (now - drawn < (exploring() ? 1000 : still > 4 ? 46 : 0)) return; // when nothing is happening or nobody can see it, draw less often and save power
   drawn = now;
   scene.resize();
   makeRoom(dt);
@@ -104,6 +108,7 @@ function beat(now) {
   if (followTour(dt, held())) speak();
   if (moveCountdown()) speak();
   moveBar();
+  followSeat(dt, held());
   scene.camera.step(dt, view.clientHeight, held());
   if (scene.exposure < 1) {
     scene.exposure = begun ? Math.min(1, scene.exposure + dt * 1.5) : opening.exposure;
@@ -111,8 +116,8 @@ function beat(now) {
   }
   scene.render(time.ms, time.rate, now / 1000);
   if (still < 4 && gap < 200 && begun && now - begun > 5000 && !document.hidden) scene.pace(gap); // ignore hiccups while loading
-  nameHovered(scene.last.labels, now);
-  labels.show(scene.last.labels, {
+  if (!seated()) nameHovered(scene.last.labels, now);
+  labels.show(seated() ? [] : scene.last.labels, {
     avoid: keepClear(),
     width: view.clientWidth,
     now,
@@ -137,7 +142,7 @@ function makeRoom(dt) {
   const { cover, calm } = scene,
     card = $('#card'),
     box = card.getBoundingClientRect(),
-    hidden = document.body.classList.contains('opening'),
+    hidden = document.body.classList.contains('opening') || seated(),
     small = narrow(),
     right = hidden || small ? 0 : 1 - (box.left - 10) / view.clientWidth,
     bottom = hidden || !small || !card.classList.contains('open') ? 0 : 1 - (box.top + 96) / view.clientHeight, // 96 is the header
@@ -158,9 +163,9 @@ function keepClear() {
       [0, -h, w, small ? 92 : 62],
       [0, h - 78, w, h * 2],
     ],
-    keep = $('#keep').getBoundingClientRect(),
+    corner = $('#corner').getBoundingClientRect(),
     bar = $('#tour').getBoundingClientRect();
-  boxes.push([keep.left, keep.top, keep.right, keep.bottom], [bar.left, bar.top, bar.right, bar.bottom]);
+  boxes.push([corner.left, corner.top, corner.right, corner.bottom], [bar.left, bar.top, bar.right, bar.bottom]);
   if (says.textContent && !(small && $('#card').classList.contains('open'))) {
     const s = says.getBoundingClientRect();
     boxes.push([s.left, s.top, s.right, s.bottom]);
@@ -311,7 +316,7 @@ async function useSatellites(d) {
   planPasses();
   knowWays();
 }
-/** How well all this has been checked, in the "What's real" panel. */
+/** How well all this has been checked, for the page about Afar. */
 function showAccuracy(d) {
   state.data.accuracy = d;
   $('#real-antennas').textContent =

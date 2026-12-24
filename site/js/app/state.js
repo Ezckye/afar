@@ -56,6 +56,7 @@ export const state = {
   fromEarth: false,
   trueDistances: false,
   photosShown: 6,
+  callsShown: 5,
   quakesShown: 6,
 };
 

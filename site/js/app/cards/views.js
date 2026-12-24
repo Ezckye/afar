@@ -10,29 +10,54 @@ import { num, count, lasting, stop, tidyTarget } from '../../words.js';
 import { auroraTonight, cloudsAt, darkHours, describePass, describeWanderer, wanderers } from '../tonight.js';
 import { webbAt, webbNext, spotOf, subjectOf, inStars } from '../webb.js';
 import { esc, soft, link, button, rows, placeForm, thumbs, surveys } from './parts.js';
-import { eclipseList } from './eclipse.js';
-import { nextShower, shootingStars } from './showers.js';
-import { flyUps } from './beside.js';
+import { eclipseAhead } from './eclipse.js';
+import { showerAhead, shootingStars } from './showers.js';
 import { lately } from './restless.js';
-import { starButton } from './born.js';
-import { nextPassing } from './flybys.js';
-import { nextLiftoff } from './liftoffs.js';
+import { asteroidAhead } from './flybys.js';
+import { rocketAhead } from './liftoffs.js';
+import { news, row, unseen } from '../explore.js';
+import { THINGS } from '../../explore.js';
 
-function passList(many) {
+const CALLED = { Tiangong: 'China’s space station' },
+  calledOf = p => CALLED[p.name] ?? p.name,
+  /** "tomorrow, 5:40 PM". There is little room beside a name. */
+  shorter = when => when.replace(' at ', ', '),
+  passRow = (p, i) => [`pass:${i}`, calledOf(p), shorter(clock.soon(p.start.ms)), describePass(p)];
+/** Whether clouds will hide the first pass, once someone has asked. */
+function cloudsThen() {
+  const [first] = state.passes,
+    clouds = cloudsAt(first.start.ms);
+  if (clouds) return soft(`${calledOf(first)}, ${clock.soon(first.start.ms)}: ${clouds[0].toLowerCase()}${clouds.slice(1)}`);
+  return state.askedClouds ? '' : `<p>${link('Will the sky be clear?', 'clouds')}</p>`;
+}
+function passList() {
   const { passes } = state;
   if (!passes) return soft('Working it out…');
   if (!passes.length)
     return '<p>None in the dark hours of the next ten days. They come in runs, so check back.</p>';
-  const list = passes
-    .slice(0, many)
-    .map((p, i) => [`pass:${i}`, p.name, clock.soon(p.start.ms), describePass(p)]);
-  const clouds = cloudsAt(passes[0].start.ms);
-  const sky = clouds
-    ? soft(`The first one: ${clouds[0].toLowerCase()}${clouds.slice(1)}`)
-    : state.askedClouds
-      ? ''
-      : `<p>${link('Will it be cloudy?', 'clouds')}</p>`;
-  return rows(list) + sky;
+  return rows(passes.slice(0, 4).map(passRow)) + cloudsThen();
+}
+/** What comes next, in order of time, whatever it is. What is still on its way to this page joins in later. */
+function comingUp() {
+  const { passes, place } = state,
+    lights = auroraTonight(),
+    list = [
+      ...(passes ?? []).slice(0, 2).map((p, i) => ({ at: p.start.ms, row: passRow(p, i) })),
+      lights?.chance > 1 && { at: darkHours().start, row: ['ground', `${place.lat < 0 ? 'Southern' : 'Northern'} lights`, 'tonight', `${lights.line} ${lights.more}`] },
+      rocketAhead(),
+      asteroidAhead(),
+      showerAhead(),
+      eclipseAhead(),
+    ].filter(x => x && x.at < Date.now() + 40 * DAY);
+  return `<h3>Coming up</h3>${list.length ? rows(list.sort((a, b) => a.at - b.at).map(({ row: [what, name, when, more] }) => [what, name, shorter(when), more])) : soft('Working it out…')}${passes?.length ? cloudsThen() : ''}`;
+}
+/** Things to do, with their pictures. */
+const pictured = list => `<ul class="rows pictured">${list.map(row).join('')}</ul>`;
+/** What has been added of late or, failing that, what this visitor hasn't opened yet. */
+function toSee() {
+  const fresh = news(),
+    list = fresh.length ? fresh : unseen();
+  return `<h3>${fresh.length ? 'New in Afar' : list.length ? 'Not seen yet' : 'More to see'}</h3>${pictured(list)}${button('See everything there is', 'explore', true)}`;
 }
 function auroraLine() {
   const a = auroraTonight();
@@ -52,14 +77,10 @@ export function overhead() {
     `<h2>Over ${name}</h2>
     <p>${scene.satellites.above ? `<b>${num(scene.satellites.above)}</b> satellites are above your horizon right now, day or night.` : 'Counting the satellites above you…'} ${link('Change place', 'place')}</p>
     ${state.editingPlace ? placeForm() : ''}
-    ${button('Look up from the ground', 'ground')}${button('Look down from orbit', 'orbit', true)}${button('Fly up to the space station', 'beside:25544', true)}${button('Watch the sky fill up', 'years', true)}${starButton(true)}
-    <h3>Next to see with your own eyes</h3>${passList(3)}
-    ${nextShower()}
-    <h3>${state.place.lat < 0 ? 'Southern' : 'Northern'} lights tonight?</h3>${auroraLine()}
+    ${button('Look up from the ground', 'ground')}${button('Look down from orbit', 'orbit', true)}
+    ${toSee()}
+    ${comingUp()}
     ${lately()}
-    ${nextLiftoff()}
-    ${nextPassing()}
-    ${flyUps(true)}
     ${kinds()}`,
   ];
 }
@@ -79,7 +100,7 @@ export function ground() {
     <p>${stop(dark)} Drag to look around.</p>
     ${pass ? `<p style="margin-top:10px"><b>${pass.name}.</b> ${describePass(pass)}</p>${button('Play it again', 'again')}` : ''}
     ${matchMedia('(pointer: coarse)').matches ? button(state.holding ? 'Stop following the phone' : 'Hold up your phone', 'phone', !!pass) : ''}
-    <h3>${pass ? 'More' : 'Satellites'} to see with your own eyes</h3>${passList(4)}
+    <h3>${pass ? 'More' : 'Satellites'} to see with your own eyes</h3>${passList()}
     ${seen.length ? `<h3>Planets and the Moon</h3>${rows(seen.map(w => [`wanderer:${w.key}`, w.name + (w.key === 'moon' ? `, ${Math.round(w.lit * 100)}% lit` : ''), clock.time(w.best.ms), describeWanderer(w, night)]))}` : ''}
     ${shootingStars()}
     <h3>${state.place.lat < 0 ? 'Southern' : 'Northern'} lights?</h3>${auroraLine()}
@@ -123,6 +144,7 @@ function mayStorm() {
   ];
 }
 
+const MORE_OUT = ['asteroids', 'passing', 'comets', 'small', 'voyager', 'eclipses'].map(key => THINGS.find(t => t.key === key));
 export function out() {
   if (state.replay) return mayStorm();
   const live = Math.abs(time.ms - Date.now()) < 2 * HOUR,
@@ -139,13 +161,13 @@ export function out() {
     ].filter(Boolean);
   const calls = talk.length
     ? rows(
-        talk.map(({ c, l, seconds }) => [
+        talk.slice(0, state.callsShown).map(({ c, l, seconds }) => [
           `craft:${c.key}`,
           esc(c.name),
           seconds ? lasting(seconds) : '',
           SITES[l.site].name + (l.down ? '' : ', sending only'),
         ]),
-      ) + soft('The time is how long each signal takes to cross, at the speed of light.')
+      ) + soft(`${talk.length > state.callsShown ? `${link(`Show all ${talk.length}`, 'morecalls')} ` : ''}The time is how long each signal takes to cross, at the speed of light.`)
     : soft(
         state.down.has('antennas')
           ? 'NASA’s antenna feed isn’t answering. Trying again.'
@@ -171,18 +193,13 @@ export function out() {
     }
     ${wind && live ? soft(`The solar wind is ${pace(wind.v)}: ${num(wind.v)} km a second.${wind.hits > Date.now() ? ` What is being measured now reaches us in ${lasting((wind.hits - Date.now()) / 1000)}.` : ''}`) : ''}
     ${trouble && live ? `<p>${trouble.length ? `<span class="warn">Now: ${trouble.join(', ')}.</span> Some GPS and long-range radio may be affected.` : 'GPS and radio are clear of space weather.'}</p>` : ''}
-    ${button('Replay the great storm of May 2024', 'replay')}
-    <h3>Asteroids</h3><p>More than one and a half million are known. You can see every one of them on its path around the Sun, and how they were found.</p>${button('See every known asteroid', 'rock:all')}${button('Those that pass the Earth', 'flyby:all', true)}
-    <h3>Comets</h3><p>Halley’s, Hale-Bopp and thousands more, with their tails, and the three that came from other stars.</p>${button('See every known comet', 'comet:all')}
-    <h3>Small worlds up close</h3><p>Asteroids, comets and little moons in their real shapes, side by side. Or put one on your city, and see how large it is.</p>${button('See them side by side', 'small:all')}
-    ${eclipseList()}
-    <h3>Distances</h3><div class="checks">
-      <label><input type="radio" name="true" data-true="0" ${state.trueDistances ? '' : 'checked'}>Squeezed, so everything fits</label>
-      <label><input type="radio" name="true" data-true="1" ${state.trueDistances ? 'checked' : ''}>True</label></div>
-    ${flyUps(false)}
+    <p>${link('Replay the great storm of May 2024', 'replay')}</p>
     <h3>Go to</h3>${links(worlds)}
     <h3>Moons worth a visit</h3>${links(moons)}
-    <h3>And beyond</h3><p>Go farther out, and the Sun becomes one star among thousands.</p>${button('To the stars', 'view:stars')}`,
+    <h3>More out here</h3>${pictured(MORE_OUT)}${button('See everything there is', 'explore', true)}
+    <h3>Distances</h3><div class="checks">
+      <label><input type="radio" name="true" data-true="0" ${state.trueDistances ? '' : 'checked'}>Squeezed, so everything fits</label>
+      <label><input type="radio" name="true" data-true="1" ${state.trueDistances ? 'checked' : ''}>True</label></div>`,
   ];
 }
 

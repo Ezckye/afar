@@ -22,7 +22,7 @@ import { findLandmark } from './landmarks.js';
 import { askClouds } from './tonight.js';
 import { openSearch } from './search.js';
 import { keepPicture } from './keep.js';
-import { sendHello, copyLink, replayDays, showAges, updateAddress } from './share.js';
+import { sendHello, copyLink, openAddress, replayDays, showAges, updateAddress } from './share.js';
 import { watchEclipse, standAtHome, standInCity, standDeepest, playAgain } from './eclipse.js';
 import { watchSunup, upClose } from './beside.js';
 import { goToYear, pressYears } from './years.js';
@@ -42,7 +42,10 @@ import { known } from './know.js';
 import { eclipseOn } from '../eclipses.js';
 import { startReplay, endReplay } from './replay.js';
 import { togglePhone, letGo, nudge } from './phone.js';
-import { ON_TOUR, setAside, surprise } from './tour.js';
+import { ON_TOUR, setAside, surprise, tidy } from './tour.js';
+import { ON_SEAT, rise, seated, setMoving, toggleFull } from './seat.js';
+import { openExplore } from './explore.js';
+import { openAbout } from './visits.js';
 import { touring } from './cards/tour.js';
 import { forget } from './cards/index.js';
 import { newPhotos } from './cards/views.js';
@@ -70,8 +73,17 @@ const DO = {
   },
   tour: (what, ...more) => ON_TOUR[what](...more),
   surprise,
+  /** The page with everything there is, and one of the things on it, by its address. */
+  explore: openExplore,
+  open(...address) {
+    tidy();
+    state.surprise = null;
+    openAddress(address.join(':')) || go('overhead');
+  },
   find: openSearch,
-  real: () => $('#real').showModal(),
+  real: openAbout,
+  seat: (what = 'toggle') => ON_SEAT[what](),
+  full: toggleFull,
   keep: keepPicture,
   grip: () => openCard(!$('#card').classList.contains('open')),
   back,
@@ -156,6 +168,10 @@ const DO = {
   plate: code => choose({ plate: code }),
   waves: () => watchWaves(),
   cut: () => watchWaves(true),
+  morecalls() {
+    state.callsShown = Infinity;
+    changed();
+  },
   morequakes() {
     state.quakesShown += 15;
     changed();
@@ -235,11 +251,15 @@ const DO = {
   copy: copyLink,
 };
 /** These leave the tour as it is. With all others someone wants to see something else, so it has to wait. */
-const STAYS = new Set(['tour', 'surprise', 'rate', 'playdays', 'keep', 'grip', 'real', 'find']);
+const STAYS = new Set(['tour', 'surprise', 'rate', 'playdays', 'keep', 'grip', 'real', 'find', 'explore', 'seat', 'full']);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-do]');
   if (!b) return;
-  if (b.tagName === 'A') e.preventDefault();
+  if (b.tagName === 'A') {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return; // in a tab or a window of its own
+    e.preventDefault();
+  }
+  b.closest('#explore')?.close();
   const [what, ...rest] = b.dataset.do.split(':');
   if (!STAYS.has(what)) setAside();
   DO[what]?.(...rest);
@@ -266,6 +286,7 @@ document.addEventListener('input', e => {
   }
   if (id === 'rockname') return void suggestRocks(value);
   if ('year' in dataset) return goToYear(+value);
+  if ('moving' in dataset) return setMoving(checked);
   if (dataset.kind) scene.satellites.shown[dataset.kind] = checked ? 1 : 0;
   else if (dataset.survey) {
     scene.sky.survey = dataset.survey;
@@ -376,7 +397,7 @@ function lift(e) {
   fingers.delete(e.pointerId);
   spread = 0;
   if (!fingers.size) view.classList.remove('held');
-  if (!tapped) return;
+  if (!tapped || seated()) return;
   const found = scene.pick(e.offsetX, e.offsetY, e.pointerType === 'mouse' ? 12 : 22);
   pressLabel(found);
 }
@@ -531,6 +552,10 @@ addEventListener('keydown', e => {
     e.preventDefault();
     openSearch();
   } else if (e.key === 's') keepPicture();
+  else if (e.key === 'e') openExplore();
+  else if (e.key === 'w') ON_SEAT.toggle();
+  else if (e.key === 'f') toggleFull();
+  else if (e.key === 'Escape' && seated()) rise();
   else if (e.key === 'Escape' && touring()) ON_TOUR.end();
   else if (e.key === 'Escape' && state.pick) {
     setAside();

@@ -1,8 +1,10 @@
-// The guided tour and the places that "Surprise me" can take you to: every address leads somewhere, and the words are complete.
+// The guided tour, the places that "Surprise me" can take you to, and all that is in Explore: every address leads somewhere, and the words are
+// complete.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { NEXT, STOPS, SURPRISES } from '../site/js/about/tour.js';
+import { GROUPS, THINGS, fresh, inGroup, thingAt } from '../site/js/explore.js';
 import { NAMES } from '../site/js/about/exo.js';
 import { UP_CLOSE } from '../site/js/about/beside.js';
 import { GREAT as QUAKES } from '../site/js/about/quakes.js';
@@ -26,7 +28,8 @@ const file = path => new URL(`../site/${path}`, import.meta.url),
   /** As it looks in an address. */
   plain = name => fold(name).replace(/['’ʻ`]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
   code = text('js/app/tour.js'),
-  controls = text('js/app/controls.js');
+  controls = text('js/app/controls.js'),
+  share = text('js/app/share.js');
 
 const constellations = data('constellations'),
   planets = openList(data('exoplanets'), Object.fromEntries(constellations.map(c => [c.id, c.of])), NAMES).byKey,
@@ -38,13 +41,14 @@ const constellations = data('constellations'),
   stars = new Set([...data('starnames').map(([, name]) => name), ...data('neighbors').map(([name]) => name)].map(plain)),
   photos = new Set(data('photos').photos.map(p => `${p.tel}/${p.id}`)),
   paths = data('cyclones').paths,
-  kinds = [...text('js/app/share.js').match(/KIND_PATHS = \{(.+)\}/)[1].matchAll(/'([\w-]+)'/g)].map(m => m[1]);
+  cities = new Set(data('places').map(([name]) => name)),
+  kinds = [...share.match(/KIND_PATHS = \{(.+)\}/)[1].matchAll(/'([\w-]+)'/g)].map(m => m[1]);
 
 /** For each kind of page: whether the rest of an address leads to one of them. */
 const THERE = {
   years: a => !a,
   world: a => Object.hasOwn(BODIES, a),
-  ground: (world, name) => [names[world], LANDINGS[world], world === 'earth' && EARTH].some(list => list && list.some(([n]) => n === name)),
+  ground: (world, name) => [names[world], LANDINGS[world], world === 'earth' && EARTH].some(list => list && list.some(([n]) => n === name)) || (world === 'earth' && cities.has(name)),
   close: (a, part) => Object.hasOwn(UP_CLOSE, a) && (!part || Object.hasOwn(UP_CLOSE[a].parts, part)),
   cyclone: (a, day) => CYCLONES.some(c => c.key === a) && (!day || (paths[a][0][0] < Date.parse(day) && Date.parse(day) < paths[a].at(-1)[0])),
   quake: (a, how) => QUAKES.some(q => q.id === a) && ['waves', 'inside', undefined].includes(how),
@@ -85,6 +89,49 @@ test('so is every place that nobody asked for, and none comes twice', () => {
   assert.ok(SURPRISES.length > 100);
   assert.equal(new Set(SURPRISES.map(([to]) => to)).size, SURPRISES.length);
   for (const [to] of SURPRISES) assert.ok(leads(to), `there is no ${to}`);
+});
+
+test('so is everything in Explore, each with a picture and a line of its own', () => {
+  const opens = new Set([...share.slice(share.indexOf('const open = {')).matchAll(/^ {4}(?:async )?(\w+)(?:\(\) \{|: )/gm)].map(m => m[1])),
+    next = ['shower/next', 'eclipse/next'];
+  assert.ok(opens.size > 25);
+  for (const [i, { key, to, group, name, line, since }] of THINGS.entries()) {
+    const [kind, ...rest] = to.split('/');
+    assert.ok(!to || opens.has(kind), `nothing opens ${to}`);
+    if (rest.length && !next.includes(to)) assert.ok(leads(to), `there is no ${to}`);
+    assert.equal(thingAt(to)?.key, key, `${to} counts as something else`);
+    assert.ok(GROUPS.some(g => g.key === group), key);
+    assert.ok(name.length <= 26 && !/[.—'"]$/.test(name), name); // or it takes two rows
+    assert.match(line, /^[\p{Lu}\d“].{18,62}\.$/u, line);
+    assert.doesNotMatch(line, /[—'"]| {2}/, line);
+    assert.ok(Date.parse(since + 'Z') > Date.parse('2026-12-23') && Date.parse(since + 'Z') < Date.now(), key);
+    assert.equal(THINGS.findIndex(t => t.key === key || t.name === name || t.to === to), i, `${key} comes twice`);
+    const picture = readFileSync(file(`art/explore/${key}.webp`));
+    assert.deepEqual([picture.toString('latin1', 8, 15), picture.readUInt16LE(26) & 0x3fff, picture.readUInt16LE(28) & 0x3fff], ['WEBPVP8', 640, 400], key);
+    assert.ok(picture.length < 6e4, `${key} takes ${picture.length} bytes`);
+  }
+  assert.equal(GROUPS.reduce((sum, g) => sum + inGroup(g.key).length, 0), THINGS.length);
+  // The last two parts of the page share a row of six, or two rows of three.
+  assert.deepEqual(GROUPS.slice(-2).map(g => inGroup(g.key).length), [4, 2]);
+});
+
+test('Explore knows which of its pages somebody is on', () => {
+  const on = { '': 'satellites', 'satellite/20580': 'satellites', 'launch/next': 'launches', 'spaceport/kourou': 'launches', 'ground/earth/Tokyo': 'low', 'ground/titan/Huygens': 'ground', 'cyclone/1001269': 'now', 'cyclone/katrina-2005/days': 'storms', 'out/may-2024': 'may', 'craft/juno': 'system', 'close/25544/cupola': 'station', 'close/parker': 'voyager', 'star/vega': 'stars', 'stars/orion/ages': 'shapes', 'sky/84.0/-5.4/Orion': 'webb', 'photo/h/heic1501a': 'photos' };
+  for (const [address, key] of Object.entries(on)) assert.equal(thingAt(address)?.key, key, address);
+  assert.equal(thingAt('tour'), null);
+});
+
+test('what is new is what came last, until it has been opened or is three weeks old', () => {
+  const day = 864e5,
+    last = Math.max(...THINGS.map(t => Date.parse(t.since + 'Z')));
+  const now = fresh(new Set(), last);
+  assert.equal(now.length, 3);
+  assert.equal(Date.parse(now[0].since + 'Z'), last);
+  assert.ok(now[0].since >= now[1].since && now[1].since >= now[2].since);
+  const then = fresh(new Set([now[0].key]), last);
+  assert.deepEqual(then.slice(0, 2), now.slice(1));
+  assert.equal(fresh(new Set(THINGS.map(t => t.key)), last).length, 0);
+  assert.equal(fresh(new Set(), last + 22 * day).length, 0);
 });
 
 test('pages that have no sentence of their own get one', () => {

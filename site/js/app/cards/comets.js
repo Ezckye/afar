@@ -12,7 +12,7 @@ import { SHAPED } from '../../small.js';
 import { COLOR } from '../../scene/comets.js';
 import { len, sub, toSky } from '../../math.js';
 import { clockIn, count, distance, num, placeInSky, plural, upper } from '../../words.js';
-import { esc, soft, story, link, button, back, rows, facts } from './parts.js';
+import { esc, soft, story, link, button, back, toExplore, rows, facts } from './parts.js';
 
 const TITLE = 'Comets',
   dot = `<i style="background:rgb(${COLOR.map(c => Math.round(c * 255))})"></i>`,
@@ -50,7 +50,7 @@ function everyone(texts) {
     near = scene.comets.inside(time.ms);
   return [
     TITLE,
-    `<h2>${dot}${TITLE}</h2>
+    `${toExplore}<h2>${dot}${TITLE}</h2>
     <p>Every streak is a real comet, where it is ${time.live ? 'right now' : `in ${clock.month(time.ms)}`}, and its tail points away from the Sun. ${upper(texts.howMany(known))} are known, and ${num(near)} are inside the path of Jupiter.</p>
     ${button(tour && playing ? 'Stop' : 'Watch thirty years of comets', tour && playing ? 'comets:play' : 'comets:tour')}${button('Any comet', 'comets:lucky', true)}
     <h3>To look for in the next twelve months</h3>

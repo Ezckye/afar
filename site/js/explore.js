@@ -1,0 +1,57 @@
+// Everything there is to do here: the one list that the page "Explore", the cards and the marks for what is new are made from. A new feature
+// only has to be added here, with a picture of its own in art/explore, 640 by 400.
+
+/** The parts of the page, from where you stand to the farthest. The first word of each is that of the button that leads there. */
+export const GROUPS = [
+  { key: 'overhead', name: 'Overhead', far: 'Your own sky, and a little above it' },
+  { key: 'earth', name: 'The Earth', far: 'From space, and down to the ground' },
+  { key: 'out', name: 'Out there', far: 'Around the Sun, minutes to hours away at the speed of light' },
+  { key: 'stars', name: 'Stars', far: 'Four light-years away, and more' },
+  { key: 'sky', name: 'Deep sky', far: 'Up to billions of light-years away' },
+];
+/**
+ * Each thing: the address `to` it, its `name`, a `line` about it, and `since` when it has been here. `at` recognizes the addresses that belong to it.
+ * Nothing in a line may go out of date.
+ */
+export const THINGS = [
+  { key: 'satellites', group: 'overhead', to: '', at: /^(satellite\/.*)?$/, name: 'Satellites, right now', line: 'All that work up there, each where it really is.', since: '2026-12-23T14:43' },
+  { key: 'tonight', group: 'overhead', to: 'tonight', at: /^tonight/, name: 'Your sky tonight', line: 'What you can see from your city, and when to look up.', since: '2026-12-23T14:43' },
+  { key: 'showers', group: 'overhead', to: 'shower/next', at: /^shower/, name: 'Shooting stars', line: 'The next good night for your city, and four great storms.', since: '2026-12-23T15:20' },
+  { key: 'eclipses', group: 'overhead', to: 'eclipse/next', at: /^eclipse/, name: 'Eclipses', line: 'Race along with the Moon’s shadow, or stand under it.', since: '2026-12-23T13:11' },
+  { key: 'station', group: 'overhead', to: 'close/25544', at: /^close\/\d/, name: 'The Space Station', line: 'Go in close, and stay for one of its sixteen sunrises a day.', since: '2026-12-23T14:29' },
+  { key: 'years', group: 'overhead', to: 'years', at: /^years/, name: 'The sky fills up', line: 'Every satellite, on the day it was launched.', since: '2026-12-23T14:37' },
+
+  { key: 'launches', group: 'earth', to: 'launches', at: /^(launch|rocket|spaceport)/, name: 'Rocket launches', line: 'A countdown to the next one, and the way it flies.', since: '2026-12-24T05:19' },
+  { key: 'now', group: 'earth', to: 'now', at: /^(now|iceberg|plate|cyclone\/\d)/, name: 'Happening on Earth', line: 'Storms, earthquakes, volcanoes, icebergs and fires, right now.', since: '2026-12-23T18:06' },
+  { key: 'low', group: 'earth', to: 'ground/earth/San Francisco', at: /^ground\/earth/, name: 'Low over a city', line: 'Real photos of the ground, from the height of an airliner.', since: '2026-12-24T05:42' },
+  { key: 'storms', group: 'earth', to: 'cyclone/irma-2017', at: /^cyclone\/[a-z]/, name: 'Great storms', line: 'Katrina, Irma and seven more, day by day, in real photos.', since: '2026-12-23T18:30' },
+  { key: 'inside', group: 'earth', to: 'quake/japan-2011/inside', at: /^quake/, name: 'Through the whole Earth', line: 'Follow the waves of an earthquake down to the core.', since: '2026-12-23T16:52' },
+
+  { key: 'system', group: 'out', to: 'out', at: /^out$|^craft/, name: 'The Sun and its planets', line: 'With the storms that leave the Sun, and craft calling home.', since: '2026-12-23T14:43' },
+  { key: 'worlds', group: 'out', to: 'world/saturn', at: /^world/, name: 'Planets and moons', line: 'Fly to any of them. Saturn is a good one to begin with.', since: '2026-12-23T12:20' },
+  { key: 'ground', group: 'out', to: 'ground/mars/Valles Marineris', at: /^ground\/(?!earth)/, name: 'Canyons and craters', line: 'Of Mars, the Moon and many more, and where craft have landed.', since: '2026-12-23T11:24' },
+  { key: 'may', group: 'out', to: 'out/may-2024', at: /^out\/may-2024/, name: 'The great solar storm', line: 'May 2024, as it crossed from the Sun to the Earth.', since: '2026-12-23T14:43' },
+  { key: 'asteroids', group: 'out', to: 'asteroids', at: /^asteroids/, name: 'Every known asteroid', line: 'More than one and a half million, on their real paths.', since: '2026-12-23T23:18' },
+  { key: 'passing', group: 'out', to: 'passing', at: /^passing/, name: 'Asteroids that pass us', line: 'Those of these weeks, and Apophis in 2029.', since: '2026-12-24T00:07' },
+  { key: 'comets', group: 'out', to: 'comets', at: /^comets/, name: 'Comets', line: 'Thousands, and the great ones with their real tails.', since: '2026-12-24T01:29' },
+  { key: 'small', group: 'out', to: 'small', at: /^small/, name: 'Small worlds', line: 'Side by side in their real shapes, down to the size of a bus.', since: '2026-12-24T03:50' },
+  { key: 'voyager', group: 'out', to: 'close/voyager1', at: /^close\/[a-z]/, name: 'Voyager, Webb and Parker', line: 'Go and stand next to the craft that went farthest.', since: '2026-12-23T16:04' },
+
+  { key: 'stars', group: 'stars', to: 'stars', at: /^stars$|^star\//, name: 'Among the stars', line: 'Fly to any of 26,000, each at its real distance.', since: '2026-12-23T19:31' },
+  { key: 'born', group: 'stars', to: 'born', at: /^born/, name: 'Your birthday star', line: 'Its light set out when you were born.', since: '2026-12-23T20:05' },
+  { key: 'planets', group: 'stars', to: 'planets', at: /^planets/, name: 'Planets of other stars', line: 'All that are known, and trips to the strangest of them.', since: '2026-12-23T21:49' },
+  { key: 'shapes', group: 'stars', to: 'stars/orion', at: /^stars\//, name: 'Constellations in depth', line: 'Orion only looks like a hunter from here.', since: '2026-12-23T19:31' },
+
+  { key: 'webb', group: 'sky', to: 'sky', at: /^sky/, name: 'What Webb is looking at', line: 'This minute, and where in the sky that is.', since: '2026-12-23T14:43' },
+  { key: 'photos', group: 'sky', to: 'photo/w/weic2216a', at: /^photo/, name: 'Webb and Hubble photos', line: 'Thousands of them, each where it was taken. Zoom right in.', since: '2026-12-23T14:43' },
+];
+export const inGroup = key => THINGS.filter(t => t.group === key);
+/** Which of them an address belongs to, if any. */
+export const thingAt = address => THINGS.find(t => t.at.test(address)) ?? null;
+
+const WHILE = 21 * 864e5; // how long something counts as new
+/** What is new and has not been opened yet, the newest first. `seen` has the keys of those that have. */
+export const fresh = (seen, now, most = 3) =>
+  THINGS.filter(t => now - Date.parse(t.since + 'Z') < WHILE && !seen.has(t.key))
+    .sort((a, b) => b.since.localeCompare(a.since))
+    .slice(0, most);
