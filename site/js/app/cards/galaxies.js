@@ -137,10 +137,10 @@ const CAMERAS = {
     credit: 'A real photo: Digitized Sky Survey, STScI/NASA, colored by CDS, cut out by their service hips2fits.',
   },
 };
-const failed = { sloan: 0, plates: 0 }, // how many times in a row each had no photo
+const failed = { sloan: 0, plates: 0, esa: 0 }, // how many times in a row each had no photo
   blank = new Set(); // photos that couldn't be had
 for (const [happens, act] of [
-  ['error', (key, src) => (failed[key]++, blank.add(src), changed())],
+  ['error', (key, src) => (failed[key]++, blank.add(src), key === 'esa' && setTimeout(() => blank.delete(src), 60e3), changed())],
   ['load', key => (failed[key] = 0)],
 ])
   addEventListener(happens, ({ target: img }) => img.dataset?.photo && act(img.dataset.photo, img.getAttribute('src')), true);
@@ -218,7 +218,7 @@ function one(c, texts) {
   return [
     name,
     `${back(c.via ? 'Galaxies up close' : 'All galaxies')}<h2>${esc(name)}</h2>${soft(`${kind[0]}, ${farAway(far)} away`)}
-    ${real ? `<button class="real" data-do="photo:h:${esc(real.id)}"><img src="${esc(photoUrl(real, 'screen'))}" crossorigin="anonymous" alt="${esc(real.title)}" width="${real.w}" height="${real.h}" decoding="async"></button>${credit(real)}` : photo(sky, seen, name, cameras)}
+    ${real && blank.has(photoUrl(real, 'screen')) ? soft('ESA’s server doesn’t send its photo of this galaxy right now, so what you see is only a drawing of its kind.') : real ? `<button class="real" data-do="photo:h:${esc(real.id)}"><img src="${esc(photoUrl(real, 'screen'))}" data-photo="esa" crossorigin="anonymous" alt="${esc(real.title)}" width="${real.w}" height="${real.h}" decoding="async"></button>${credit(real)}` : photo(sky, seen, name, cameras)}
     ${story(line, ...(p?.story ?? [told]), !p && !told && real?.text, p ? '' : kind[1], g?.bar === 'strong' && !/ bar /.test(line) ? texts.BAR : '')}
     ${shaped ? `<p class="links">${link('As we see it', 'galaxies:side:home')}${link('From the side', 'galaxies:side:side')}${link('From above', 'galaxies:side:above')}${link('Stand back', 'galaxies:around')}</p>` : ''}
     ${facts([

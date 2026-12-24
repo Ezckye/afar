@@ -225,3 +225,31 @@ test('the photo of a galaxy leads to it', async () => {
   assert.deepEqual(again, photos);
   assert.equal(photos.find(p => p.id === 'heic0506a').galaxy, 'whirlpool');
 });
+
+test('a photo may take long, as long as more of it keeps coming', async () => {
+  const { createServer } = await import('node:http'),
+    { patiently } = await import('../site/js/gl/pieces.js'),
+    server = createServer((q, r) => {
+      if (q.url === '/none') return r.writeHead(404).end();
+      r.writeHead(200, { 'content-type': 'image/jpeg' });
+      let n = 0;
+      const drip = setInterval(() => {
+        r.write(Buffer.alloc(10, 65 + n));
+        if (++n < 6) return;
+        clearInterval(drip);
+        if (q.url === '/slow') r.end(); // the other one says nothing more
+      }, 60);
+    });
+  await new Promise(done => server.listen(0, '127.0.0.1', done));
+  const at = path => `http://127.0.0.1:${server.address().port}${path}`;
+  try {
+    const whole = await patiently(at('/slow'), 250);
+    assert.equal(whole.size, 60);
+    assert.equal(whole.type, 'image/jpeg');
+    await assert.rejects(patiently(at('/stuck'), 250), { name: 'AbortError' });
+    await assert.rejects(patiently(at('/none'), 250), e => e.status === 404);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});

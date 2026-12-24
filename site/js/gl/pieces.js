@@ -2,6 +2,31 @@
 // in view, a few at a time and the most useful first. It keeps what was used lately and forgets the rest.
 
 const down = new Map(); // servers that aren't answering, and when to try them again
+/** How long a server may say nothing, in ms. Whoever is still sending may take as long as it takes, or nothing would ever arrive on a slow connection. */
+const SILENT = 9e3;
+/** Fetch a file for as long as more of it keeps coming. */
+export async function patiently(address, silent = SILENT) {
+  const stop = new AbortController(),
+    parts = [];
+  let timer;
+  const wait = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => stop.abort(), silent);
+  };
+  wait();
+  try {
+    const r = await fetch(address, { signal: stop.signal });
+    if (!r.ok) throw Object.assign(new Error(r.status), { status: r.status });
+    for (const reader = r.body.getReader(); ; ) {
+      const { done, value } = await reader.read();
+      if (done) return new Blob(parts, { type: r.headers.get('content-type') ?? '' });
+      parts.push(value);
+      wait();
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+}
 /** Fetch a picture from the first address that has it. */
 async function load(addresses) {
   const host = a => new URL(a).host,
@@ -9,13 +34,10 @@ async function load(addresses) {
   let trouble;
   for (const address of answering.length ? answering : addresses)
     try {
-      const r = await fetch(address, { signal: AbortSignal.timeout(9e3) });
-      if (r.ok) return await createImageBitmap(await r.blob());
-      trouble = new Error(r.status);
-      if (r.status >= 500) down.set(host(address), performance.now() + 60e3);
+      return await createImageBitmap(await patiently(address));
     } catch (e) {
       trouble = e;
-      down.set(host(address), performance.now() + 60e3);
+      if (!(e.status < 500)) down.set(host(address), performance.now() + 60e3); // it is there, but doesn't have this one
     }
   throw trouble;
 }
