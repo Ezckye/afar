@@ -5,7 +5,7 @@ import { time, setTime, setRate, goLive, showSpeeds, DAY, MIN } from './time.js'
 import { choose, fly, setView, startOf } from './navigate.js';
 import { updateAddress } from './share.js';
 import { known } from './know.js';
-import { askAgain, files, launchAt, liftoffsHere, wayFor } from './liftoffs.js';
+import { askAbout, askAgain, files, launchAt, liftoffsHere, wayFor } from './liftoffs.js';
 import { flightOf, loadOf, momentsOf } from '../ascent.js';
 import { awayFor, filmOf } from '../shots.js';
 import { EYES, filmFrom, seeFrom, sightsOf, standFor } from '../lookout.js';
@@ -162,6 +162,7 @@ export async function showRide(what) {
       speeds: SPEEDS,
     };
   state.ride = r;
+  askAbout(l);
   fly(startOf('overhead'), 0); // away from whatever rocket we were at before
   dress(r);
   nameIt(r);

@@ -4,6 +4,7 @@ import { known } from '../know.js';
 import { fillIn, runs, shareGone } from '../tour.js';
 import { soft, story, button, rows } from './parts.js';
 import { morph } from './morph.js';
+import { liftoffSoonBar } from './liftoffs.js';
 
 /** Whether the tour is what the page is about right now. */
 export const touring = () => !!state.tour && guided();
@@ -52,7 +53,7 @@ function bar() {
   }
   if (tour) return ['aside', `${button('Back to the tour', 'tour:back')}${button('End it', 'tour:end', true)}`];
   if (surprise) return ['surprise', `${button('Surprise me again', 'surprise')}${button('Enough', 'tour:end', true)}`];
-  if (view === 'overhead' && !pick) return ['invite', `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
+  if (view === 'overhead' && !pick) return ['invite', liftoffSoonBar() || `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
   return [];
 }
 onChange(() => {

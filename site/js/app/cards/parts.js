@@ -28,6 +28,9 @@ export const rows = list =>
         `<li><button data-do="${what}"><b>${name}</b><em>${note}</em>${more ? `<span>${more}</span>` : ''}</button></li>`,
     )
     .join('')}</ul>`;
+/** The same for places outside of this page. Each row: its address, its name, and a short note on the right. */
+export const doors = list =>
+  `<ul class="rows doors">${list.map(([url, name, note = '']) => `<li><a href="${esc(url)}" target="_blank" rel="noopener"><b>${name}</b><em>${note}</em></a></li>`).join('')}</ul>`;
 /** Pairs of facts. Anything empty is left out. */
 export const facts = pairs =>
   `<dl>${pairs

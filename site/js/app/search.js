@@ -92,7 +92,7 @@ const SMALL = ['Small worlds', 'Side by side', 'Asteroids up close', 'Shapes of 
 /** The pages about rockets. */
 const RIDES = { ride: 'next', watch: 'next/near/dusk' },
   LAUNCHES = {
-  all: ['Rocket launches', 'The next ones, with a countdown, and the last ones', 'Launches', 'Next launch', 'Launch schedule', 'Upcoming launches', 'Countdown', 'Rockets'],
+  all: ['Rocket launches', 'The next ones, with a countdown, and the last ones', 'Launches', 'Next launch', 'Launch schedule', 'Upcoming launches', 'Countdown', 'Rockets', 'Live launch', 'Livestream', 'Live stream', 'Webcast'],
   rockets: ['Rockets', 'All that fly now, or soon will', 'Launch vehicles', 'Types of rockets'],
   ride: ['Ride along with a rocket', 'Beside it, from the pad up into orbit', 'Rocket ride', 'Liftoff', 'Blast off'],
   watch: ['Watch a rocket from the ground', 'Where to look, when its sound arrives, and how it glows', 'Watch a launch', 'Night launch', 'Sunset launch', 'Space jellyfish', 'Jellyfish in the sky', 'Rocket sound'],

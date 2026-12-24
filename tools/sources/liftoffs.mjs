@@ -1,6 +1,7 @@
 // Rockets: the launches of the coming months and those of the last weeks, from Launch Library 2 by The Space Devs. Anyone may ask it 15 times an
 // hour without a key. This asks four times, four times a day.
 import { get, round, save } from '../lib.mjs';
+import { webcastsOf } from '../../site/js/liftoffs.js';
 
 const API = 'https://ll.thespacedevs.com/2.3.0/launches/';
 /** How many launches we want in every detail, and how many more ahead only by name, date and place. */
@@ -36,7 +37,7 @@ export function readLaunch(r, { rockets, pads, places, companies }) {
     { pad, mission, launch_service_provider: by } = r,
     { location } = pad,
     links = [...(r.info_urls ?? []), ...(mission?.info_urls ?? [])],
-    streams = [...(r.vid_urls ?? []), ...(mission?.vid_urls ?? [])];
+    official = l => l.type?.name === 'Official Page';
   rockets[c.id] = {
     ...rockets[c.id],
     ...full({
@@ -82,8 +83,8 @@ export function readLaunch(r, { rockets, pads, places, companies }) {
     stages: r.rocket.launcher_stage?.map(stage),
     crew: r.rocket.spacecraft_stage?.reduce((sum, s) => sum + (s.launch_crew?.length ?? 0), 0) || null,
     ship: r.rocket.spacecraft_stage?.[0]?.spacecraft?.name,
-    page: links.sort((a, b) => a.priority - b.priority)[0]?.url,
-    stream: streams.filter(v => v.type?.name === 'Official Webcast').sort((a, b) => a.priority - b.priority)[0]?.url,
+    page: links.sort((a, b) => official(b) - official(a) || b.priority - a.priority)[0]?.url, // what matters more has a higher number there
+    watch: webcastsOf(r),
     plan: r.timeline?.map(t => [t.type?.abbrev, seconds(t.relative_time)]).filter(t => t[0] && t[1] !== null),
     year: r.orbital_launch_attempt_count_year, // the how-manieth of its year, and of all
     ever: r.orbital_launch_attempt_count,

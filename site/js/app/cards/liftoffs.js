@@ -4,10 +4,10 @@ import { clock, DAY, HOUR, MIN } from '../time.js';
 import { known } from '../know.js';
 import { ARC, cameFrom, farOff, files, leftBy, sightOf, utc, wayFor, willGlow } from '../liftoffs.js';
 import { canRide } from '../ride.js';
-import { DEPLOYED, FAILED, FLYING, HELD, LIKELY, PARTLY, WELL, ahead, apart, behind, countdown, nextOf, ticking, whenOf } from '../../liftoffs.js';
+import { DEPLOYED, FAILED, FLYING, HELD, LIKELY, PARTLY, WELL, ahead, apart, behind, countdown, isAlways, isCopy, isOwn, isTechnical, nextOf, onAir, ticking, whenOf } from '../../liftoffs.js';
 import { clockIn, compassWord, count, distance, lasting, num, ordinal, placeInSky, plural, stop, upper, whole } from '../../words.js';
 import { RAD } from '../../math.js';
-import { esc, soft, story, link, button, back, toExplore, rows, facts, key } from './parts.js';
+import { esc, soft, story, link, button, back, toExplore, rows, doors, facts, key } from './parts.js';
 
 const TITLE = 'Rocket launches',
   CREDIT = '<a href="https://thespacedevs.com/llapi" target="_blank" rel="noopener">Launch Library 2</a> by The Space Devs',
@@ -25,7 +25,7 @@ function dayOf(l) {
   return `${/^[QH]/.test(l.sure) ? 'by ' : ''}${monthly.format(l.at)}`;
 }
 /** To go up beside it, and to watch it from the ground: near its pad, or from the visitor's own city. */
-const rideWith = (l, text = 'Ride along with it') => (canRide(l) ? button(text, `ride:${esc(l.slug)}`) : ''),
+const rideWith = (l, text = 'Ride along with it', second = false) => (canRide(l) ? button(text, `ride:${esc(l.slug)}`, second) : ''),
   watchIt = (l, from = 'near', where = 'the ground') => (canRide(l) ? button(`Watch it from ${where}`, `ride:${esc(l.slug)}/${from}`, true) : ''),
   rideOne = l => rideWith(l, `Ride along with the ${l?.over ? 'last' : 'next'} one`);
 const RESULT = { [FAILED]: 'It failed', [PARTLY]: 'It went wrong in part', [FLYING]: 'On its way up' },
@@ -35,10 +35,81 @@ const RESULT = { [FAILED]: 'It failed', [PARTLY]: 'It went wrong in part', [FLYI
       time = !l.over && l.timed ? `${l.exact ? '' : 'about '}${clock.time(l.at)}` : RESULT[l.status],
       who = on !== 'rocket' && name !== rocketOf(l) && rocketOf(l),
       from = on !== 'port' && `${who ? 'from' : 'From'} ${l.port.name}`,
-      told = [[who, from].filter(Boolean).join(' '), time].filter(Boolean).join(', ');
+      [live] = l.over ? [] : feedsOf(l),
+      told = [[who, from].filter(Boolean).join(' '), time, live && `live on ${siteOf(live.url)}`].filter(Boolean).join(', ');
     return [`liftoff:${esc(l.slug)}`, esc(whole(name)), dayOf(l), more ?? esc(told && upper(told))];
   },
+  /** The same as a sentence at the end of another. */
+  liveOn = l => (!l.over && feedsOf(l).length ? ` Live on ${siteOf(feedsOf(l)[0].url)}.` : ''),
   moreOf = (list, which) => (list.length > state.liftoffs.more[which] ? `<p>${link('Show more', `liftoffs:more:${which}`)}</p>` : '');
+
+// --- The real thing --------------------------------------------------------------------------------------------------------
+
+/** What people call a place on the web, by its address without "www". All others go by that address. */
+const SITES = {
+    'youtube.com': 'YouTube',
+    'youtu.be': 'YouTube',
+    'x.com': 'X',
+    'twitter.com': 'X',
+    'twitch.tv': 'Twitch',
+    'facebook.com': 'Facebook',
+    'vimeo.com': 'Vimeo',
+    'vk.com': 'VK',
+    'vkvideo.ru': 'VK',
+    'rutube.ru': 'Rutube',
+    'bilibili.com': 'Bilibili',
+    'live.bilibili.com': 'Bilibili',
+    'weibo.com': 'Weibo',
+    'nicovideo.jp': 'Niconico',
+    'live.nicovideo.jp': 'Niconico',
+    'plus.nasa.gov': 'NASA+',
+  },
+  /** And whose place it is. */
+  OWNERS = { 'nasa.gov': 'NASA', 'esa.int': 'ESA', 'spacex.com': 'SpaceX', 'rocketlabcorp.com': 'Rocket Lab', 'rocketlabusa.com': 'Rocket Lab', 'arianespace.com': 'Arianespace', 'ulalaunch.com': 'United Launch Alliance' },
+  hostOf = url => new URL(url).hostname.replace(/^(www|m)\./, ''),
+  siteOf = url => SITES[hostOf(url)] ?? hostOf(url);
+const isOutside = url => /^https:\/\/[^/]/.test(url ?? ''),
+  outside = (url, text, act = '') => `<a href="${esc(url)}" target="_blank" rel="noopener"${act && ` class="${act}"`}>${text}</a>`;
+/** The page that SpaceX has for each of its launches shows them too, which is good for those who are not on X. */
+const PAGE = 'page';
+/** Where the launch can be watched, the best place first. */
+function feedsOf(l) {
+  const all = l.watch ?? [],
+    own = all.filter(isOwn);
+  return !l.over && isOutside(l.page) && hostOf(l.page) === 'spacex.com' ? [...own, { url: l.page, kind: PAGE, by: 'SpaceX' }, ...all.slice(own.length)] : all;
+}
+/** To the best of them. */
+export function webcastButton(l) {
+  const [v] = feedsOf(l);
+  if (!v) return '';
+  const where = esc(siteOf(v.url));
+  return outside(v.url, l.over ? `Watch the video on ${where}` : onAir(v, l, Date.now()) && !isAlways(v) ? `Live now on ${where}` : `Watch it live on ${where}`, 'act');
+}
+/** Who shows the launch, from when, and who else. */
+function whoShowsIt(l, now) {
+  const [v, ...others] = feedsOf(l),
+    company = l.by?.name ?? 'the company itself';
+  if (!v) return l.over || l.at > now + 14 * DAY ? '' : `<div style="margin-top:12px">${soft('Nobody has announced a webcast yet. If somebody does, the link turns up here.')}</div>`;
+  const by = v.by ?? (isOwn(v) ? company : 'Somebody'),
+    // The day only if it is not that of the launch.
+    from = v.from > now ? ` from ${clock.soon(v.from).replace(`${clock.soon(l.at).split(' at ')[0]} at `, '')}` : '',
+    [says] = [
+      l.over && (isOwn(v) ? '' : `The video is by ${by}.`),
+      onAir(v, l, now) && (isAlways(v) ? `A camera of ${by} that always runs.` : `${by} is showing it right now.`),
+      v.kind === PAGE && 'SpaceX shows its launches there, from about 10 minutes before they leave.',
+      from && `${by} shows it${from}.`,
+      `The webcast is by ${by}${isOwn(v) && v.by ? ' itself' : ''}.`,
+    ].filter(x => x !== false && x !== ''),
+    more = [says && !(l.over && isOwn(v)) ? upper(says) : '', v.tongue && `It is in ${v.tongue}.`, others.length && (l.over ? 'There is more:' : 'You can also watch it here:')].filter(Boolean).join(' ');
+  return `${more && `<p style="margin-top:12px">${esc(more)}</p>`}${others.length ? doors(others.map(o => [o.url, esc(o.kind === PAGE ? 'SpaceX’s own page' : `${o.by ?? 'Somebody else'}${isCopy(o) ? ', a copy' : isTechnical(o) ? ', technical' : isAlways(o) ? ', always on' : ''}`), esc(`${siteOf(o.url)}${o.tongue ? `, in ${o.tongue}` : ''}`)])) : ''}`;
+}
+/** For whoever watches our film of it: where the real one is. */
+export function theRealOne(l, now = Date.now()) {
+  const [v] = feedsOf(l);
+  if (!v) return '';
+  const to = text => outside(v.url, `${text} on ${esc(siteOf(v.url))}`);
+  return `<p style="margin-top:12px">${l.over ? `There is ${to('a video of the real one')}.` : onAir(v, l, now) && !isAlways(v) ? `The real one is ${to('live right now')}.` : `The real one will be ${to('live')}, ${clock.soon(l.at)}.`}</p>`;
+}
 
 /** How long until a rocket leaves, in large digits that count down. */
 const UNITS = { days: 'day', hours: 'hour', minutes: 'minute', seconds: 'second' };
@@ -89,7 +160,7 @@ function thisYear(gone) {
   return `<p>${over ? `In ${year}, ${num(last.year)} rockets set out for orbit` : `${upper(count(last.year, 'rocket'))} ${last.year === 1 ? 'has' : 'have'} set out for orbit in ${year} so far`}.${last.year > 30 ? ` That is one every ${hours} hours.` : ''}</p>`;
 }
 /** The next one: a clock if the minute is known, and otherwise about how long. */
-const next = l => (l ? `<h3>Next</h3>${l.exact ? until(l.at) : l.at > Date.now() ? `<p>In about ${lasting((l.at - Date.now()) / 1000)}.</p>` : ''}${rows([row(l)])}${rideWith(l)}${watchIt(l)}` : '');
+const next = l => (l ? `<h3>Next</h3>${l.exact ? until(l.at) : l.at > Date.now() ? `<p>In about ${lasting((l.at - Date.now()) / 1000)}.</p>` : ''}${rows([row(l)])}${webcastButton(l)}${rideWith(l, undefined, !!webcastButton(l))}${watchIt(l)}` : '');
 function everyLaunch() {
   const now = Date.now(),
     { more } = state.liftoffs,
@@ -133,7 +204,7 @@ export function rocketAhead(now = Date.now()) {
   const l = files.list && known.about && nextOf(files.list, now);
   if (!l) return null;
   const [name, rocket] = [titleOf(l), rocketOf(l)],
-    told = `${name === rocket ? rocket : `${name}, on ${rocket}`} from ${l.port.name}.${inView(sightOf(l)) ? ` You may see it from ${state.place.name}.` : ''}`;
+    told = `${name === rocket ? rocket : `${name}, on ${rocket}`} from ${l.port.name}.${inView(sightOf(l)) ? ` You may see it from ${state.place.name}.` : ''}${liveOn(l)}`;
   return { at: l.at, row: [`liftoff:${esc(l.slug)}`, 'Rocket launch', whenOf(l, clock, utc, now).replace(/^on /, ''), esc(whole(told))] };
 }
 
@@ -198,12 +269,6 @@ function fromHere(l) {
 /** Seconds before or after it leaves: "35 min before", "1:08". */
 const moment = t => (t < -90 ? `${Math.round(-t / 60)} min before` : t < 0 ? `${-t} s before` : t < 3600 ? `${Math.floor(t / 60)}:${two(t % 60)}` : t < 4 * 3600 ? `${Math.floor(t / 3600)}:${two(Math.floor(t / 60) % 60)}:${two(t % 60)}` : lasting(t)),
   two = n => String(n).padStart(2, '0');
-const HOSTS = { 'x.com': 'X', 'twitter.com': 'X', 'www.youtube.com': 'YouTube', 'youtube.com': 'YouTube', 'youtu.be': 'YouTube', 'www.spacex.com': 'SpaceX', 'www.nasa.gov': 'NASA', 'www.esa.int': 'ESA', 'rocketlabcorp.com': 'Rocket Lab', 'www.rocketlabusa.com': 'Rocket Lab', 'www.arianespace.com': 'Arianespace', 'www.ulalaunch.com': 'United Launch Alliance' };
-const outside = (address, text) => {
-  if (!/^https:\/\//.test(address ?? '')) return '';
-  const { hostname } = new URL(address);
-  return `<a href="${esc(address)}" target="_blank" rel="noopener">${text} ${esc(HOSTS[hostname] ?? hostname.replace(/^www\./, ''))}</a>`;
-};
 function one(l) {
   const now = Date.now(),
     { stepsOf, deckOf, orbitOf } = known.about.liftoffs,
@@ -216,13 +281,13 @@ function one(l) {
     steps = stepsOf(l.plan),
     up = leftBy(l).length,
     left = up && l.over && now - l.at > HOUR,
-    { lit } = state.liftoffs,
-    links = [outside(l.stream, l.over ? 'Watch it again on' : 'Watch it live on'), outside(l.page, 'More at')].filter(Boolean);
+    { lit } = state.liftoffs;
   return [
     name,
     `${back()}<h2>${esc(whole(name))}</h2>${soft(`${name === rocket ? 'From' : `${esc(rocket)} from`} ${esc(l.port.name)}`)}
     ${whenItIs(l, now)}
-    ${rideWith(l)}${watchIt(l)}${left ? button(lit ? 'Back to the launch' : 'Show what it left up there', 'liftoffs:light', !lit) : ''}
+    ${webcastButton(l)}${whoShowsIt(l, now)}
+    ${rideWith(l, undefined, !!webcastButton(l))}${watchIt(l)}${left ? button(lit ? 'Back to the launch' : 'Show what it left up there', 'liftoffs:light', !lit) : ''}
     ${left && lit ? `<p class="soft" style="margin-top:12px">These dots are all that is left of it up there: ${plural(up, 'object')}.</p>` : ''}
     <h3>What it carries</h3>${cargo(l)}${orbit ? story(orbit[1]) : ''}
     ${facts([
@@ -241,7 +306,7 @@ function one(l) {
     ${fromHere(l)}
     ${willGlow(l) ? `<p style="margin-top:9px">Around ${esc(l.port.name)}, the Sun ${l.over ? 'shone' : 'will shine'} on its exhaust while the sky ${l.over ? 'was' : 'is'} dark. People far away often take that for something from another world.</p>` : ''}
     ${steps.length ? `<h3>${l.over ? 'How it was planned' : 'How it will go'}</h3><dl class="ascent">${steps.map(([t, words]) => `<dt>${moment(t)}</dt><dd>${words}</dd>`).join('')}</dl>` : ''}
-    <p style="margin-top:15px">${links.join('<br>')}</p>
+    ${isOutside(l.page) ? `<p style="margin-top:15px">${outside(l.page, `More at ${esc(OWNERS[hostOf(l.page)] ?? hostOf(l.page))}`)}</p>` : ''}
     <p class="soft" style="margin-top:9px">From ${CREDIT}.</p>`,
   ];
 }
@@ -356,8 +421,20 @@ export function sayLiftoffs() {
   const next = nextOf(files.list, Date.now());
   return next ? sayNext(next) : '';
 }
+/** One that leaves within the hour, or should have left just now. */
+function atTheDoor(now) {
+  const l = files.list && known.about && nextOf(files.list, now);
+  return l && l.at > now - 15 * MIN && l.at < now + HOUR ? l : null;
+}
 /** For the card of the visitor's place, when one is about to leave. */
 export function sayLiftoffSoon(now = Date.now()) {
-  const l = files.list && known.about && nextOf(files.list, now);
-  return l && l.at > now && l.at < now + HOUR ? `${rocketOf(l)} leaves ${l.port.name} in ${l.exact ? '' : 'about '}${plural(Math.max(1, Math.round((l.at - now) / MIN)), 'minute')}.` : '';
+  const l = atTheDoor(now);
+  if (!l) return '';
+  return l.at > now ? `${rocketOf(l)} leaves ${l.port.name} in ${l.exact ? '' : 'about '}${plural(Math.max(1, Math.round((l.at - now) / MIN)), 'minute')}.` : sayNext(l, now);
+}
+/** What goes with that sentence, if somebody shows it: the way to the real thing, and to its page. */
+export function liftoffSoonBar(now = Date.now()) {
+  const l = atTheDoor(now),
+    live = l && webcastButton(l);
+  return live ? `${live}${button('About this launch', `liftoff:${esc(l.slug)}`, true)}` : '';
 }

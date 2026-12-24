@@ -8,7 +8,7 @@ import { files } from '../liftoffs.js';
 import { FAILED } from '../../liftoffs.js';
 import { compassWord, distance, lasting, num, plural, whole } from '../../words.js';
 import { esc, soft, story, button, back } from './parts.js';
-import { titleOf } from './liftoffs.js';
+import { theRealOne, titleOf } from './liftoffs.js';
 
 const TITLE = 'A rocket on its way up',
   LIGHTS = { real: 'At its own time', day: 'By day', dusk: 'At dusk', night: 'At night' },
@@ -104,6 +104,7 @@ export function ride() {
     ${gauges(r)}
     <h3>${happening.name}</h3>${story(happening.text)}
     ${button(playing() ? 'Stop' : t >= r.film.to - 1 ? 'Play again' : 'Play', 'playdays')}${r.free ? button('Follow it again', 'rides:follow', true) : see ? button(r.close ? 'Look with the bare eye' : 'Look through a telescope', 'rides:telescope', true) : ''}
+    ${theRealOne(l)}
     ${seats(r)}
     <h3>What happens when</h3>${list(moments.map(m => [`rides:to:${m.key}`, m.name, when(m.t)]), r.k)}
     ${see ? '' : `<h3>What it is made of</h3>${list(keys.map(key => [`stagepart:${key}`, parts[key].name]), keys.indexOf(r.part))}

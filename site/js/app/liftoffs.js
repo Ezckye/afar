@@ -6,7 +6,7 @@ import { over, turned, upAt } from './restless.js';
 import { renew } from './nature.js';
 import { known, learn } from './know.js';
 import { live, local } from '../feeds.js';
-import { FAILED, ahead, apart, behind, climbOf, freshen, fromLaunch, glows, liftoffsFrom, placeAt, seenFrom, wayOf, whenOf } from '../liftoffs.js';
+import { FAILED, ahead, apart, behind, climbOf, freshen, fromLaunch, glows, liftoffsFrom, nextOf, placeAt, seenFrom, wayOf, webcastsOf, whenOf } from '../liftoffs.js';
 import { clockIn } from '../words.js';
 import { fold } from '../place.js';
 import { unit } from '../math.js';
@@ -173,6 +173,7 @@ export async function showLiftoffs(what) {
   dress();
   lookAt();
   askNow();
+  askAbout(launch ?? (what === 'all' ? nextOf(files.list, Date.now()) : null));
   changed();
 }
 /** Where to look from. */
@@ -262,9 +263,36 @@ export async function askNow(now = Date.now()) {
   knowWays();
   changed();
 }
-/** Called now and then. When the next rocket is about to leave, or has just left, look whether it really does. */
+const heard = new Map(); // when we last asked about each launch, by its id
+let asks = []; // and when we asked at all, in the last hour
+/**
+ * Links to webcasts often come only on the day itself. So once that has come, ask the library about the launch that somebody looks at. The list
+ * needs some of the 15 answers an hour as well.
+ */
+export async function askAbout(l, now = Date.now()) {
+  if (!l || l.at > now + DAY || l.at < now - 3 * HOUR || now - Math.max(files.at, heard.get(l.id) ?? 0) < 10 * MIN) return;
+  asks = asks.filter(t => t > now - HOUR);
+  if (asks.length > 7) return;
+  asks.push(now);
+  heard.set(l.id, now);
+  const r = await live.liftoff(l.id).catch(e => console.warn('afar: launch library:', e.message));
+  if (!r) return;
+  const watch = webcastsOf(r),
+    moved = freshen(files.list, [r]);
+  if (!moved && JSON.stringify(watch) === JSON.stringify(l.watch ?? [])) return;
+  l.watch = watch.length ? watch : undefined;
+  if (moved) knowWays();
+  changed();
+}
+/** Called now and then. When the next rocket is about to leave, or has just left, look whether it really does, and who shows it. */
 export function watchClock() {
-  if (files.list) sortOut();
-  const next = files.list && ahead(files.list, Date.now())[0];
-  if (next && (state.liftoffs || Math.abs(next.at - Date.now()) < HOUR)) askNow();
+  if (!files.list) return;
+  sortOut();
+  const now = Date.now(),
+    [next] = ahead(files.list, now),
+    soon = !!next && Math.abs(next.at - now) < HOUR,
+    open = state.liftoffs?.launch ?? state.ride?.launch;
+  if (next && (state.liftoffs || soon)) askNow();
+  askAbout(open ?? (soon || state.liftoffs?.what === 'all' ? next : null));
+  if (soon) changed(); // the picture says how many minutes are left, and where to see it
 }

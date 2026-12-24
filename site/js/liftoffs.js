@@ -107,6 +107,58 @@ export const ticking = (at, now) => {
   return [days * 24 + hours, String(minutes).padStart(2, '0'), String(seconds).padStart(2, '0')].join(':');
 };
 
+/* ---------- Where to watch it ---------- */
+
+/**
+ * The kinds of videos that are for watching a launch, by their numbers in the library, and the better ones first: the company's own webcast, a
+ * copy of it that the company shows elsewhere, those of others, copies that others show, a technical one, and a camera that always runs.
+ * https://ll.thespacedevs.com/2.3.0/config/vidurl_types/
+ */
+const OWN = 1,
+  OWN_COPY = 2,
+  OTHER = 3,
+  COPY = 4,
+  TECHNICAL = 5,
+  ALWAYS = 7,
+  SHOWS = [OWN, OWN_COPY, OTHER, COPY, TECHNICAL, ALWAYS];
+export const isOwn = v => v.kind <= OWN_COPY;
+export const isCopy = v => v.kind === COPY;
+export const isTechnical = v => v.kind === TECHNICAL;
+export const isAlways = v => v.kind === ALWAYS;
+/**
+ * The webcasts of a launch, from what the library says about it: { url, kind, by, tongue, from, to, on }. Whatever it doesn't say is left out. A
+ * copy only counts if there is nothing better on the same site, and the last two kinds only if there is nothing else at all.
+ */
+export function webcastsOf({ vid_urls: own, mission }, most = 4) {
+  const seen = new Set(),
+    all = [...(own ?? []), ...(mission?.vid_urls ?? [])]
+      .filter(({ url, type }) => SHOWS.includes(type?.id) && /^https?:\/\/[^/]/.test(url) && !seen.has(url) && seen.add(url))
+      .sort((a, b) => SHOWS.indexOf(a.type.id) - SHOWS.indexOf(b.type.id) || (b.priority ?? 0) - (a.priority ?? 0)),
+    good = all.filter(v => v.type.id <= OTHER),
+    site = v => new URL(v.url).hostname,
+    copies = all.filter(v => v.type.id === COPY && !good.some(g => site(g) === site(v)));
+  return (good.length || copies.length ? [...good, ...copies] : all)
+    .slice(0, most)
+    .map(({ url, type, publisher, language, start_time: from, end_time: to, live }) => ({
+      url: url.replace(/^http:/, 'https:'),
+      kind: type.id,
+      ...(publisher && { by: publisher }),
+      ...(language && language.code !== 'en' && { tongue: language.name }),
+      ...(from && { from: Date.parse(from) }),
+      ...(to && { to: Date.parse(to) }),
+      ...(live && { on: true }),
+    }));
+}
+/**
+ * Whether one of them is running, as far as we can tell: somebody has said so today, or it was to begin before now. Many were set up for an
+ * earlier day on which nothing left, so its times only count around the launch.
+ */
+export function onAir(v, l, now) {
+  if (v.kind === ALWAYS) return true;
+  if (now > l.at + 75 * MIN || now < l.at - 6 * 60 * MIN || now >= v.to) return false;
+  return !!v.on || (v.from > l.at - 6 * 60 * MIN && now >= v.from);
+}
+
 /** What comes before the number of a series: "Starlink Group 15-21" and "Starlink Group 15-19" are of one kind, and so is "SatNet LEO Group 32". */
 export const seriesOf = name =>
   name

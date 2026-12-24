@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readLaunch, seconds } from '../tools/sources/liftoffs.mjs';
 import {
-  FAILED, ahead, apart, behind, climbOf, countdown, freshen, glows, liftoffsFrom, nextOf, placeAt, seenFrom, seriesOf, ticking, wayOf, waysInto, wentWhere, whenOf,
+  FAILED, ahead, apart, behind, climbOf, countdown, freshen, glows, isOwn, liftoffsFrom, nextOf, onAir, placeAt, seenFrom, seriesOf, ticking, wayOf, waysInto, webcastsOf, wentWhere, whenOf,
 } from '../site/js/liftoffs.js';
 import { PORTS } from '../site/js/about/spaceports.js';
 import { clockIn } from '../site/js/words.js';
@@ -26,12 +26,56 @@ test('a launch of the library, as short as it gets', () => {
   assert.equal(electron.orbit, 'LEO');
   assert.ok(!('number' in electron) && !('why' in electron), 'what is empty is left out');
   assert.match(electron.page, /^https:/);
-  assert.match(falcon.stream, /^https:/);
+  assert.deepEqual(falcon.watch.map(v => [v.kind, v.url]), [[1, 'https://x.com/i/broadcasts/1kKzDPYrZNdJv'], [4, 'https://www.youtube.com/watch?v=cANr44iNjd8']]);
+  assert.ok(!('watch' in electron));
   assert.match(falcon.about, /^A classified mission .*\.$/);
   const rocket = lists.rockets[electron.rocket];
   assert.deepEqual([rocket.name, rocket.long, rocket.wide, rocket.mass], ['Electron', 18, 1.2, 13]);
   assert.equal(lists.places[lists.pads[electron.pad].at].zone, 'Pacific/Auckland');
   assert.equal(lists.companies[falcon.by].name, 'SpaceX');
+});
+
+test('where a launch can be watched: the company itself first, then the others, and no video twice', () => {
+  const video = (id, priority, publisher, more = {}) => ({ priority, publisher, url: `https://www.youtube.com/watch?v=${publisher.replace(/\W/g, '')}`, type: { id, name: '' }, language: { id: 1, name: 'English', code: 'en' }, start_time: null, end_time: null, live: false, ...more }),
+    // As the library has them for a Falcon 9 in 2023, in its own order. The more a video matters to it, the higher its number.
+    r = {
+      vid_urls: [
+        video(4, 7, 'The Space Devs'),
+        video(3, 8, 'Spaceflight Now', { start_time: '2023-11-28T03:19:51Z', end_time: '2023-11-28T04:44:32Z' }),
+        video(3, 9, 'NASASpaceflight'),
+        video(1, 10, 'SpaceX', { url: 'http://twitter.com/i/broadcasts/1OyKAWXNpQaJb', live: true }),
+        video(8, 10, 'A press conference'),
+        video(3, 5, 'A stranger', { url: 'javascript:alert(1)' }),
+      ],
+      mission: { vid_urls: [video(3, 9, 'NASASpaceflight'), video(7, 4, 'Always on'), video(1, 1, 'Someone', { language: { id: 2, name: 'French', code: 'fr' } })] },
+    },
+    all = webcastsOf(r);
+  assert.deepEqual(all.map(v => v.by), ['SpaceX', 'Someone', 'NASASpaceflight', 'Spaceflight Now'], 'no copy of what is on the same site already, and no camera that shows an empty pad');
+  assert.deepEqual(all[0], { url: 'https://twitter.com/i/broadcasts/1OyKAWXNpQaJb', kind: 1, by: 'SpaceX', on: true });
+  assert.equal(all[1].tongue, 'French');
+  assert.deepEqual([all[3].from, all[3].to], ['2023-11-28T03:19:51Z', '2023-11-28T04:44:32Z'].map(Date.parse));
+  assert.deepEqual(all.map(isOwn), [true, true, false, false]);
+  const only = (...videos) => webcastsOf({ vid_urls: videos }).map(v => v.by);
+  assert.deepEqual(only(video(4, 7, 'The Space Devs'), video(1, 10, 'SpaceX', { url: 'https://x.com/i/broadcasts/1' })), ['SpaceX', 'The Space Devs'], 'a copy for those who are not on X');
+  assert.deepEqual(only(video(7, 4, 'Always on'), video(5, 4, 'The control room')), ['The control room', 'Always on']);
+  assert.deepEqual(webcastsOf({}), []);
+  assert.deepEqual(webcastsOf({ vid_urls: null, mission: { vid_urls: null } }), []);
+});
+
+test('a webcast is live only if somebody has said so, or it has begun by its own times', () => {
+  const at = Date.parse('2026-12-24T12:00Z'),
+    l = { at },
+    after = minutes => at + minutes * 6e4;
+  assert.equal(onAir({ kind: 1 }, l, after(1)), false, 'we don’t know when it began');
+  assert.equal(onAir({ kind: 1, on: true }, l, after(-10)), true);
+  assert.equal(onAir({ kind: 1, on: true }, l, after(400)), false, 'that was said long ago');
+  assert.equal(onAir({ kind: 1, from: after(-15) }, l, after(-16)), false);
+  assert.equal(onAir({ kind: 1, from: after(-15) }, l, after(-14)), true);
+  assert.equal(onAir({ kind: 1, from: after(-15) }, l, after(80)), false);
+  assert.equal(onAir({ kind: 1, from: after(-15), to: after(20) }, l, after(21)), false);
+  assert.equal(onAir({ kind: 1, on: true, from: after(-15), to: after(20) }, l, after(21)), false);
+  // A stream that was set up for a day on which the rocket did not leave.
+  assert.equal(onAir({ kind: 1, from: after(-1500) }, l, after(-300)), false);
 });
 
 test('periods of time, as the library writes them', () => {

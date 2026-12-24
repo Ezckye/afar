@@ -128,9 +128,12 @@ export function parseSesame(text, name) {
   );
 }
 
+const LAUNCHES = 'https://ll.thespacedevs.com/2.3.0/launches/';
 export const live = {
   /** The next rocket launches, straight from Launch Library 2 by The Space Devs: only their times, and how sure those are. */
-  liftoffs: () => json('https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=12&mode=list').then(d => d.results),
+  liftoffs: () => json(`${LAUNCHES}upcoming/?limit=12&mode=list`).then(d => d.results ?? []),
+  /** All it knows about one of them, with the links to its webcasts. */
+  liftoff: id => json(`${LAUNCHES}${encodeURIComponent(id)}/`),
   antennas: async () => {
     const r = await fetch(`${FEED}?r=${Math.floor(Date.now() / 5000)}`, { signal: AbortSignal.timeout(15e3) });
     if (!r.ok) throw new Error(r.status);
