@@ -22,11 +22,11 @@ const KPC = 3261.5638e-6,
   /** Toward the middle of our Galaxy, toward where we are going around it, and to its north. The Sun is so many kiloparsecs from the middle. */
   INWARD = [-0.0548755604162154, -0.873437090234885, -0.4838350155487132],
   ONWARD = [0.4941094278755837, -0.4448296299600112, 0.7469822444972189],
-  NORTH = [-0.8676661490190047, -0.1980763734312015, 0.4559837761750669],
   SUN = 8.15,
-  MIDDLE = mul(INWARD, SUN * KPC),
   /** From how many light-years away from the Sun we begin to see it from outside, and from where on we see nothing else. */
   LEAVING = [2500, 22000].map(Math.log);
+export const NORTH = [-0.8676661490190047, -0.1980763734312015, 0.4559837761750669],
+  MIDDLE = mul(INWARD, SUN * KPC);
 /** Rings around us to tell how far things are. */
 const RINGS = [];
 for (let r = 0.05; r < 3e4; r *= 10) for (const n of [1, 2, 4]) RINGS.push(r * n);
@@ -60,6 +60,9 @@ const TIPPED = { Andromeda: true },
  * to how far those two are apart. On the way neither of them leaves the picture.
  */
 export const onward = x => 1 - Math.exp(-((x / 3) ** 1.6));
+
+/** Whether one on the map would stand in the way of the two that are drawn instead: next to them, or at the same place in our sky. */
+const covered = ({ at, size, here }, to) => len(sub(to, at)) < size || (!here && len(cross(to, at)) < (size / len(at)) * dot(to, at));
 
 export function galaxyLayer(studio) {
   const { gl, draw, bubble } = studio;
@@ -110,6 +113,11 @@ export function galaxyLayer(studio) {
     film: false,
     /** Which of the near ones have a photo that shows them well: see bestPhotos in portraits.js. */
     photos: new Map(),
+    /**
+     * Two that meet are drawn by scene/collide.js instead: { at, aim, size, axes, here }. Nothing else is drawn within `size` of that place, or behind and in front of
+     * it as we see it, because the map may have the same two at a slightly other distance. If it is `here`, our own Galaxy is left out too. The camera knows it as "deep:pair".
+     */
+    guest: null,
     /** The number of one that we will go to soon, so that its photo is here by then. */
     ahead: null,
     /** How large one of them is in its photo, next to what the catalogs say, or null if we haven't read it yet. */
@@ -135,7 +143,7 @@ export function galaxyLayer(studio) {
       standing.set(`deep:g${i}`, axes);
       return axes;
     },
-    axes: name => standing.get(name) ?? null,
+    axes: name => (name === 'deep:pair' ? (layer.guest?.axes ?? null) : (standing.get(name) ?? null)),
     /** Get the pictures early, for somebody who is on the way out. */
     wake: load,
     openNear(list) {
@@ -163,6 +171,7 @@ export function galaxyLayer(studio) {
     },
     /** Where something is: "g12" is a galaxy of ours, "s1/12" one of the great map, "q12" a quasar, and anything else a place. Null if it isn't here yet. */
     placeOf(key) {
+      if (key === 'pair') return layer.guest?.aim ?? null;
       const [, kind, a, b] = key.match(/^([gsq])(\d+)(?:\/(\d+))?$/) ?? [];
       if (!kind) return layer.places.find(p => p.key === key)?.at ?? null;
       const list = kind === 'g' ? near : kind === 'q' ? layer.quasars : sloan[a],
@@ -218,8 +227,10 @@ export function galaxyLayer(studio) {
       if (layer.slice ? cut < 1 : cut > 0) studio.touch();
       drawDots(f, eye, wide, fade, slab);
       if (near && maps) drawDisks(f, eye, wide, fade * (1 - cut));
-      if (maps) drawOurs(f, eye, fade);
-      drawSun(f, eye, fade);
+      if (!layer.guest?.here) {
+        if (maps) drawOurs(f, eye, fade);
+        drawSun(f, eye, fade);
+      }
       if (!layer.plain) {
         drawRings(f, lines, eye, wide, fade * (1 - cut));
         namePlaces(f, eye, wide, fade);
@@ -322,6 +333,8 @@ export function galaxyLayer(studio) {
         uPick: place ? [...place.at, place.size] : [0, 0, 0, 1],
         uFlat: place?.shape ?? [0, 0, 1, 1],
         uLit: place ? lit : 0,
+        uGone: layer.guest ? [...layer.guest.at, layer.guest.size] : [0, 0, 0, 0],
+        uLine: layer.guest && !layer.guest.here ? [...layer.guest.at, layer.guest.size / len(layer.guest.at)] : [0, 0, 0, 0],
       },
       fade,
     );
@@ -380,6 +393,7 @@ export function galaxyLayer(studio) {
     const { place, wide: size, kind, light, n } = near,
       per = 2 / f.zoom / f.px.h, // how wide a pixel is, at a distance of 1
       { fwd } = f,
+      { guest } = layer,
       least = 1.3 * f.px.ratio,
       found = [];
     for (let i = 0; i < n; i++) {
@@ -390,6 +404,7 @@ export function galaxyLayer(studio) {
         limit = s / per / least,
         d2 = a * a + b * b + c * c;
       if (d2 > limit * limit || a * fwd[0] + b * fwd[1] + c * fwd[2] < -s) continue;
+      if (guest && covered(guest, [place[3 * i], place[3 * i + 1], place[3 * i + 2]])) continue;
       found.push([Math.sqrt(d2), i, a, b, c]);
     }
     found.sort((a, b) => b[0] - a[0]);

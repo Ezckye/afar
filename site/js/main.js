@@ -17,6 +17,7 @@ import { cometsClock, cometsEnd, followComets, turnComets } from './app/comets.j
 import { followSmall, smallEnd, turnSmall } from './app/small.js';
 import { followHoles, holeClock, turnHoles } from './app/holes.js';
 import { followGalaxies, galaxyClock, pairPhotos, turnGalaxies } from './app/galaxies.js';
+import { crashClock, followCrash, turnCrash } from './app/collide.js';
 import { followSwap } from './app/swap.js';
 import { followSuns } from './app/suns.js';
 import { followEcho } from './app/echo.js';
@@ -124,6 +125,7 @@ function beat(now) {
     moveHoleGauges();
   }
   if (followGalaxies(dt, held())) speak();
+  if (followCrash(dt, held())) speak();
   if (followSwap(dt, held())) speak();
   followSuns(dt, held());
   followEcho();
@@ -154,7 +156,7 @@ function beat(now) {
     rushing: scene.camera.rushing(now) || scene.galaxies.film,
   });
   const ages = state.view === 'stars',
-    there = rideClock() ?? holeClock() ?? galaxyClock() ?? worldsClock() ?? rocksClock() ?? flybysClock() ?? cometsClock(),
+    there = rideClock() ?? holeClock() ?? galaxyClock() ?? crashClock() ?? worldsClock() ?? rocksClock() ?? flybysClock() ?? cometsClock(),
     then = bornClock();
   if (there) strip.draw(there.at, Date.now());
   else if (then !== null) strip.draw(then, Date.now());
@@ -166,8 +168,8 @@ function beat(now) {
   if (face.textContent !== text) face.textContent = text;
   keepFresh(now);
 }
-/** The same on a phone while the card is closed: two worlds, one of them low in the picture, must not lie behind the sentence. */
-const besideWords = () => (state.swap?.how === 'outside' ? 0.25 : state.echo ? 0.28 : 0);
+/** What is low in the picture must not lie behind the sentence: two worlds on a phone while the card is closed, and two galaxies everywhere. */
+const besideWords = small => (state.crash ? (small ? 0.24 : 0.18) : !small ? 0 : state.swap?.how === 'outside' ? 0.25 : state.echo ? 0.28 : 0);
 /** Tell the picture how much of it the card hides, so it can slide its subject into the open. */
 function makeRoom(dt) {
   const { cover, calm } = scene,
@@ -178,7 +180,7 @@ function makeRoom(dt) {
     small = narrow(),
     right = hidden || small ? 0 : 1 - (box.left - 10) / view.clientWidth,
     closed = page === card && !card.classList.contains('open'),
-    bottom = hidden || !small ? 0 : closed ? besideWords() : 1 - (box.top + 96) / view.clientHeight, // 96 is the header
+    bottom = hidden ? 0 : !small || closed ? besideWords(small) : 1 - (box.top + 96) / view.clientHeight, // 96 is the header
     step = calm ? 1 : Math.min(1, dt * 5);
   if (Math.abs(right - cover.right) + Math.abs(bottom - cover.bottom) > 0.002) scene.touch();
   cover.right += (right - cover.right) * step;
@@ -222,7 +224,7 @@ async function start() {
   window.afar = { scene, state, time, begin, hang, looking, coming }; // for the curious, in the browser's console, and for the app
   labels = makeLabels($('#labels'), pressLabel);
   strip = makeRibbon($('.ribbon'), {
-    onMove: at => (state.ride ? turnRide(at) : state.hole ? turnHoles(at) : state.galaxies ? turnGalaxies(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : ['light', 'way'].includes(state.pick?.born) ? goToAge(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
+    onMove: at => (state.ride ? turnRide(at) : state.hole ? turnHoles(at) : state.galaxies ? turnGalaxies(at) : state.crash ? turnCrash(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : ['light', 'way'].includes(state.pick?.born) ? goToAge(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
   });
   useStrip(strip);
   document.fonts.ready.then(() => {

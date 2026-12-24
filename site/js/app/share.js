@@ -71,6 +71,7 @@ const ADDRESS = {
   small: what => `small${what === 'all' ? '' : `/${what}`}`,
   hole: what => (what === 'all' ? 'holes' : `hole/${what}`),
   galaxy: pathOfGalaxy,
+  crash: what => (what === 'all' ? 'collisions' : `collision/${what}`),
   swap: what => `swap/${what}`,
   suns: what => `daylight/${what}`,
   echo: key => (key === 'moon' ? 'echo' : `echo/${key}`),
@@ -305,6 +306,8 @@ export function openAddress(address = location.hash.slice(1)) {
     holes: () => choose({ hole: 'all' }),
     galaxies: () => choose({ galaxy: a === 'photos' ? (b === 'play' ? 'photos/play' : a) : a || 'all' }),
     galaxy: () => choose({ galaxy: a ? `@${a}` : 'all' }),
+    collisions: () => choose({ crash: 'all' }),
+    collision: () => choose({ crash: a ? [a, b].filter(Boolean).join('/') : 'all' }), // if there is no such thing, it shows all of them
     echo: () => (!a || isEcho(a)) && choose({ echo: a || 'moon' }),
     daylight: () => (!a || isSuns(a, b, c)) && choose({ suns: [a ?? 'arcturus', b, c].filter(Boolean).join('/') }),
     swap: () => (!a || isSwap(a, b)) && choose({ swap: !a ? 'jupiter' : b ? `${a}/${b}` : a }),

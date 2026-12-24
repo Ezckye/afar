@@ -56,7 +56,7 @@ function all(texts) {
     `${toExplore}<h2>${TITLE}</h2>
     <p>Every dot is a galaxy, at its real distance. They form walls and chains, with great empty spaces in between. Turn it, go closer, and press any of them.</p>
     ${counted()}
-    ${button('Zoom out from the Earth', 'galaxies:open:zoom')}${button('Galaxies up close', 'galaxies:open:photos', true)}${button('Cut a slice', 'galaxies:open:slice', true)}
+    ${button('Zoom out from the Earth', 'galaxies:open:zoom')}${button('Galaxies up close', 'galaxies:open:photos', true)}${button('Cut a slice', 'galaxies:open:slice', true)}${button('Galaxies that collide', 'crash:all', true)}
     ${Object.entries(GROUPS).map(([kind, name]) => `<h3>${name}</h3>${rows(PLACES.filter(p => p.kind === kind).map(placeRow))}`).join('')}
     <h3>Famous galaxies</h3>${rows(FAMOUS.map(([slug, name, line]) => [`galaxy:@${slug}`, esc(name), '', esc(line)]))}
     <h3>How true this is</h3>${story(...HONESTLY)}
@@ -64,6 +64,8 @@ function all(texts) {
   ];
 }
 
+/** From our own Galaxy and from Andromeda to what may become of the two. */
+const toAndromeda = button('Will they collide?', 'crash:andromeda');
 /** The way to the black hole in its middle, if that has a page. */
 function holeIn(pages) {
   const h = known.about.holes?.HOLES.find(o => pages.includes(o.galaxy));
@@ -83,7 +85,7 @@ function place(c, texts) {
     `${back('All galaxies')}<h2>${esc(p.name)}</h2>${ours ? '' : soft(`${farAway(far)} away`)}
     ${story(...p.story)}
     ${facts([!ours && ['Its light left', setOut(far)], p.members && ['On this map', `${num(p.members.length)} of its galaxies`]])}
-    ${holeIn([p.key])}${ours ? '' : button('See where it is in the sky', 'galaxies:sky', true)}
+    ${holeIn([p.key])}${p.key === 'milky-way' ? toAndromeda : ''}${ours ? '' : button('See where it is in the sky', 'galaxies:sky', true)}
     ${p.members ? `<h3>The brightest of them</h3>${rows(p.members.slice(0, 6).map(nearRow))}` : ''}
     ${sources(p.sources)}
     ${others.length ? `<h3>${texts.GROUPS[p.kind]}</h3>${rows(others.map(placeRow))}` : ''}`,
@@ -227,7 +229,7 @@ function one(c, texts) {
       g?.wide && ['How wide it is', roughly(g.wide)],
       names.length > 1 && ['Also called', esc(names.slice(1, 5).join(', '))],
     ])}
-    ${hole}${button('See where it is in the sky', 'galaxies:sky', true)}
+    ${hole}${name === 'Andromeda Galaxy' ? toAndromeda : ''}${button('See where it is in the sky', 'galaxies:sky', true)}
     ${g ? family(c, texts) : ''}
     <h3>How anybody knows how far it is</h3>${story(texts.HOW[how])}
     ${real ? `<h3>How true the picture is</h3>${story(...texts.LAID)}` : shaped ? soft('How large it is and how it leans was measured. Its arms on the map are those of its kind. The photo shows the real ones.') : ''}

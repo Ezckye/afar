@@ -385,13 +385,14 @@ export function storm({ storm: id }) {
 }
 
 export function photo({ photo: p }) {
-  const where = p.dir && constellationAt(toSky(p.dir));
+  const where = p.dir && constellationAt(toSky(p.dir)),
+    crashed = known.about?.collide.PAIRS.find(q => q.photo === p.id);
   return [
     p.title,
     `${back()}<h2>${esc(p.title)}</h2>${soft(`${p.tel === 'w' ? 'Webb' : 'Hubble'}, ${clock.long(Date.parse(p.date + 'T12:00Z'))}${where ? `, in ${esc(where.latin)}` : ''}`)}
     ${p.text ? `<p style="margin-top:10px">${esc(p.text)}</p>` : ''}
     ${p.dir && p.w > 2500 ? soft(`The picture is ${num(p.w)} by ${num(p.h)} pixels. Zoom in, and the detail keeps coming.`) : ''}
-    ${button('Step back', 'wider')}${button('Another', 'lucky', true)}${p.galaxy ? `<p style="margin-top:13px">${link('Fly around this galaxy', `galaxy:@${p.galaxy}`)}</p>` : ''}
+    ${button('Step back', 'wider')}${button('Another', 'lucky', true)}${crashed ? `<p style="margin-top:13px">${link('Watch how they came together', `crash:${crashed.key}`)}</p>` : ''}${p.galaxy ? `<p style="margin-top:13px">${link('Fly around this galaxy', `galaxy:@${p.galaxy}`)}</p>` : ''}
     <p style="margin-top:13px"><a href="${photoPage(p)}" target="_blank" rel="noopener">Full size and story at ESA</a></p>
     <p class="soft credit">${esc(p.credit)}</p>`,
   ];
@@ -481,5 +482,6 @@ export { comet } from './comets.js';
 export { small } from './small.js';
 export { hole } from './holes.js';
 export { galaxy } from './galaxies.js';
+export { crash } from './collide.js';
 export { liftoff } from './liftoffs.js';
 export { ride } from './ride.js';

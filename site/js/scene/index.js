@@ -26,6 +26,7 @@ import { smallLayer } from './small.js';
 import { ascentLayer } from './ascent.js';
 import { holeLayer } from './holes.js';
 import { galaxyLayer } from './galaxies.js';
+import { pairLayer } from './collide.js';
 import { echoLayer } from './echo.js';
 import { wakeLayer } from './wake.js';
 import { starLayer } from './suns.js';
@@ -64,6 +65,7 @@ export async function createScene(canvas) {
     ascent = ascentLayer(studio),
     holes = holeLayer(studio, sky),
     galaxies = galaxyLayer(studio),
+    pairs = pairLayer(studio, galaxies),
     echo = echoLayer(studio),
     wake = wakeLayer(studio, worlds),
     stars = starLayer(studio);
@@ -156,7 +158,10 @@ export async function createScene(canvas) {
       to = camera.flying && view.mode === 'sky' ? { dir: fromSky(view.ra, view.dec), fov: view.fov } : null;
     if (f.hole < 1) sky.draw(f, chosen, to);
     if (f.space > 0) drawSpace(f, world, chosen);
-    if (f.deep > 0) galaxies.draw(f);
+    if (f.deep > 0) {
+      galaxies.draw(f);
+      pairs.draw(f);
+    }
     if (f.among > 0 && f.deep < 1) {
       among.draw(f, chosen);
       exo.draw(f);
@@ -345,6 +350,7 @@ export async function createScene(canvas) {
     ascent,
     holes,
     galaxies,
+    pairs,
     echo,
     wake,
     stars,
@@ -373,7 +379,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || echo.busy || wake.busy || stars.busy;
+      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || echo.busy || wake.busy || stars.busy;
     },
     render,
     touch: studio.touch,

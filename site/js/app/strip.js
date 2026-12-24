@@ -23,6 +23,7 @@ import { byDay, magAt, yearsShown } from './comets.js';
 import { lightNow } from './small.js';
 import { NEARBY, roughly } from './holes.js';
 import { howFar, stripOf } from './galaxies.js';
+import { ageOf } from './collide.js';
 import { sunLeft, upBetween } from '../swap.js';
 import { standsAt, upBetween as sunnyHours } from '../suns.js';
 import { FROM, TAKES, filmAt, filmTo } from '../holes.js';
@@ -332,6 +333,22 @@ const SHOW = {
       ticks = film ? known.about.galaxies.ZOOM.filter(([, , name]) => name).map(([, km, name]) => [km, name]) : [[1e5, '100,000 light-years'], [1e6, '1 million'], [1e7, '10 million'], [1e8, '100 million'], [1e9, '1 billion'], [1e10, '10 billion']].map(([ly, name]) => [ly * LY, name]);
     return { fixed: stripOf(), clock: { full: at => `${howFar(10 ** at)} away` }, ticks: ticks.map(([km, name]) => [Math.log10(km), name]) };
   },
+  /** From before two galaxies met until they are one: how close they are to each other. */
+  crash() {
+    const { it } = state.crash,
+      [from, to] = [it.way.from, it.until],
+      far = Math.max(...Array.from({ length: 60 }, (_, i) => it.apart(from + ((to - from) * i) / 59))),
+      ages = ((to - from) * it.years) / 1e6,
+      step = [10, 20, 50, 100, 200, 500, 1000, 2000].find(n => ages / n <= 7) ?? 5000,
+      first = Math.ceil((from * it.years) / 1e6 / step),
+      ticks = Array.from({ length: 12 }, (_, i) => (first + i) * step).filter(n => n && (n * 1e6) / it.years < to);
+    return {
+      fixed: [from, to],
+      clock: { full: at => ageOf(at * it.years, it.p) },
+      ticks: [...ticks.map(n => [(n * 1e6) / it.years, `${n < 0 ? '−' : '+'}${Math.abs(n) < 1000 ? `${Math.abs(n)} million` : `${Math.abs(n) / 1000} billion`}`]), [0, it.p.own ? 'Closest' : 'Today', true]].sort((a, b) => a[0] - b[0]),
+      light: { at: at => 0.04 + 0.92 * (1 - it.apart(at) / far) ** 1.5, color: '#ffc08a' },
+    };
+  },
   slice: () => ({ fixed: stripOf(), clock: { full: at => `${Math.round(at)}` }, ticks: [[-500, '500 million light-years south'], [0, 'Us'], [500, '500'], [1000, '1,000'], [1500, '1,500'], [2000, '2,000 million north']] }),
   sky: () => ({
     span: [-2 * DAY, 5 * DAY],
@@ -389,9 +406,9 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, ride, swap, suns } = state,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, ride, swap, suns } = state,
     turning = small?.world && lightNow(),
-    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -420,6 +437,7 @@ export function update() {
       special === 'comets' && byDay().length,
       turning && small.key + turning.from,
       galaxies?.view === 'zoom',
+      crash && [crash.p?.key, crash.what].join('/'),
       swap && [swap.key, swap.how, swap.base, swap.film?.from].join('/'),
       suns && [suns.key, suns.warm, suns.base, suns.film?.from].join('/'),
       ride && ride.slug + ride.at,

@@ -271,6 +271,16 @@ export const SURPRISES = [
   ['hole/ton-618'],
   ['hole/the-earth'],
   ['hole/m87/fall'],
+  // Galaxies that collide. So do these.
+  ['collision/rose'],
+  ['collision/mice'],
+  ['collision/antennae'],
+  ['collision/penguin'],
+  ['collision/mayall'],
+  ['collision/andromeda'],
+  ['collision/andromeda/sky'],
+  ['collision/andromeda-later'],
+  ['collision/yours'],
   // Another star in place of the Sun
   ['daylight/arcturus'],
   ['daylight/rigel'],

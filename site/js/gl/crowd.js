@@ -6,7 +6,7 @@ import { LENS } from './shared.js';
 const V = `${LENS}
 layout(location=0) in vec3 aAt; layout(location=1) in vec4 aLook; // where, and four numbers from 0 to 1: color, light, how crowded it is there, and size
 uniform vec3 uFar, uNear; // where we are, in two parts, a round number and the rest, because a graphics card can't count finely that far out
-uniform float uWide, uGain, uLeast, uFloor, uPx, uLong, uBold; uniform vec4 uSlab, uPick, uFlat; uniform float uLit; uniform vec2 uInside; uniform bool uPlain; out vec3 vC;
+uniform float uWide, uGain, uLeast, uFloor, uPx, uLong, uBold; uniform vec4 uSlab, uPick, uFlat, uGone, uLine; uniform float uLit; uniform vec2 uInside; uniform bool uPlain; out vec3 vC;
 void main() {
   vec3 to = (aAt - uFar) - uNear; float away = max(length(to), 1e-9), k = uWide / away, light = .01 * pow(1600., aLook.y);
   // Those with many neighbors are brighter than they are, which is what makes the walls stand out from the voids
@@ -16,7 +16,7 @@ void main() {
   float wide = aLook.w > 0. ? 1e-5 * pow(2e5, aLook.w) * .5 / away * uLong : 0., b = uGain * seen * close * part * (1. - smoothstep(1.2, 4.5, wide / uPx));
   if (uLit > 0.) { vec3 off = aAt - uPick.xyz; off += uFlat.xyz * dot(off, uFlat.xyz) * (uFlat.w - 1.); b *= mix(1., mix(.32, 1.9, 1. - smoothstep(.85, 1.15, length(off) / uPick.w)), uLit); }
   gl_Position = vec4(2., 2., 0., 1.); gl_PointSize = 1.; vC = vec3(0.);
-  if (b < min(2e-4, uGain * .004)) return;
+  if (b < min(2e-4, uGain * .004) || distance(aAt, uGone.xyz) < uGone.w || length(cross(aAt, uLine.xyz)) < uLine.w * dot(aAt, uLine.xyz)) return;
   float grow = 1. + .55 * log2(1. + min(b, 12.)); gl_Position = lens(to); gl_PointSize = min(2.1 * grow, 9.) * uPx;
   vec3 hue = aLook.x < .5 ? mix(vec3(.3, .66, 1.), vec3(.92, .95, .98), aLook.x / .5) : mix(vec3(.92, .95, .98), vec3(1., .68, .3), (aLook.x - .5) / .5);
   vC = hue * b * (uPlain ? .4 : 1.) / (grow * grow) * (uPx > 1.4 ? 1. : 1.35);

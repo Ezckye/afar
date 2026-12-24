@@ -28,6 +28,8 @@ import { fold } from '../site/js/place.js';
 import { STANDINS } from '../site/js/swap.js';
 import { CALLED } from '../site/js/echo.js';
 import { SUNS } from '../site/js/suns.js';
+import { ownPair } from '../site/js/collide.js';
+import { OURS, PAIRS } from '../site/js/about/collide.js';
 import { readSmall } from '../site/js/small.js';
 import { lightAway } from '../site/js/words.js';
 
@@ -76,6 +78,8 @@ const THERE = {
   echo: a => !a || CALLED.includes(a),
   swap: (a, how) => (a === 'all' && !how) || (Object.hasOwn(STANDINS, a) && ['rise', 'full', 'sun', 'outside', undefined].includes(how)),
   daylight: (a, ...how) => (a === 'all' && !how.length) || (Object.hasOwn(SUNS, a) && (how[0] === 'warm' ? how.slice(1) : how).every((h, i) => !i && ['rise', 'noon', 'whole', 'night'].includes(h))),
+  collisions: a => !a,
+  collision: (a, how) => (OURS.some(o => o.key === a) && ['sky', undefined].includes(how)) || (!how && (a === 'yours' || !!ownPair(a) || PAIRS.some(p => p.key === a))),
   stars: a => constellations.some(c => plain(c.name) === a),
   galaxies: (a, how) => !a || ['zoom', 'slice'].includes(a) || (a === 'photos' && ['play', undefined].includes(how)) || (!how && AMONG.some(p => p.key === a)),
   galaxy: a => galaxies.has(a),

@@ -60,6 +60,7 @@
 <link rel="modulepreload" href="js/suns.js">
 <link rel="modulepreload" href="js/echo.js">
 <link rel="modulepreload" href="js/wake.js">
+<link rel="modulepreload" href="js/collide.js">
 <link rel="modulepreload" href="js/radio.js">
 <link rel="modulepreload" href="js/galaxies.js">
 <link rel="modulepreload" href="js/portraits.js">
@@ -108,6 +109,7 @@
 <link rel="modulepreload" href="js/app/suns.js">
 <link rel="modulepreload" href="js/app/echo.js">
 <link rel="modulepreload" href="js/app/wake.js">
+<link rel="modulepreload" href="js/app/collide.js">
 <link rel="modulepreload" href="js/app/frame.js">
 <link rel="modulepreload" href="js/app/galaxies.js">
 <link rel="modulepreload" href="js/app/liftoffs.js">
@@ -173,11 +175,14 @@
 <link rel="modulepreload" href="js/gl/veil.js">
 <link rel="modulepreload" href="js/gl/blaze.js">
 <link rel="modulepreload" href="js/gl/wake.js">
+<link rel="modulepreload" href="js/gl/collide.js">
+<link rel="modulepreload" href="js/gl/placard.js">
 <link rel="modulepreload" href="js/gl/zone.js">
 <link rel="modulepreload" href="js/scene/among.js">
 <link rel="modulepreload" href="js/scene/eclipse.js">
 <link rel="modulepreload" href="js/scene/echo.js">
 <link rel="modulepreload" href="js/scene/wake.js">
+<link rel="modulepreload" href="js/scene/collide.js">
 <link rel="modulepreload" href="js/scene/suns.js">
 <link rel="modulepreload" href="js/scene/exo.js">
 <link rel="modulepreload" href="js/scene/rocks.js">
@@ -219,6 +224,7 @@
 <link rel="modulepreload" href="js/app/cards/suns.js">
 <link rel="modulepreload" href="js/app/cards/echo.js">
 <link rel="modulepreload" href="js/app/cards/wake.js">
+<link rel="modulepreload" href="js/app/cards/collide.js">
 <link rel="modulepreload" href="js/app/cards/galaxies.js">
 <link rel="modulepreload" href="js/app/cards/liftoffs.js">
 <link rel="modulepreload" href="js/app/cards/ride.js">
@@ -385,6 +391,7 @@
     <p>The green ring is where water could be liquid on a world like ours, with the right air. It reaches from where Venus may still have had seas out to where Mars once had rivers.</p>
     <p><b>Black holes</b> bend the light of the real stars behind them the way Einstein’s equations say, worked out anew for wherever you are. The gas around them moves, glows and changes its color as it should, but nobody has seen it from close by. So its streaks are invented, and for some of the holes, so is the way the disk stands. The red glow is radio light, in the colors that such pictures are usually shown in. Real black holes turn, which makes their dark circle a little flatter on one side. Ours stand still. And all of them are drawn in one size, because one looks like the other, whether it is as wide as a city or as the whole solar system.</p>
     <p><b>Galaxies</b> are where measurements put them. For nearly all of them, that comes from how much their light was stretched on its way to us. Those in a cluster also race around each other, which stretches it too, so the ones that belong together were found and put back into a ball. How deep in it each of them sits is made up. The great survey has only looked at a third of the sky, and the dust of our own galaxy hides a part of the rest, so there are dark wedges where in truth there are just as many. Those in crowded places are drawn brighter than they are, and all colors are stronger. Up close, how large a galaxy is and how it leans is measured, and its arms are those of its kind. Our own galaxy is drawn from its measured arms, because no camera has ever been outside of it.</p>
+    <p><b>Galaxies that collide</b> are worked out star by star. Each star only feels the pull of the two galaxies as a whole. That is enough for the long tails, but the stars don’t pull on each other here, and there is no gas. How the real pairs came together was found by trying about ten thousand made-up collisions and changing the best ones until they looked like the photo. Another way may fit as well, and whatever comes after today is a guess. The arms before the meeting and the blue young stars are painted on.</p>
     <p><b>Asteroids</b> are all that the Minor Planet Center has on its list, each on the path that was worked out for it. The dots are drawn far too large, or you would see nothing: in the belt, the real ones are nearly a million km apart. From far away, only some of the belt’s dots are drawn. Today each is within about a million km of its true place. In other years it is less exact, because the pull of the planets is left out, and one that passes close to a planet goes on along a new path that we don’t show. The size of most asteroids is a guess, from how bright they are.</p>
     <p><b>Asteroids that pass the Earth</b> go along the paths that NASA’s Jet Propulsion Laboratory has worked out, with every pull there is. What you see is within 3 km of its own list of how close they come, and nearly always within 6 seconds of when. Some were seen for only a night or two, so nobody knows their paths that well, and their pages say so. New ones are found almost every day, and many of the small ones are never seen at all.</p>
     <p><b>Comets</b> follow paths from NASA’s Jet Propulsion Laboratory, and each great one has its own for every visit that we show. When they came closest to us fits the books to the day, and how close to within about 2 million km. The dates of other visits are only about right, because the planets pull on a comet and change its path on every round. From far away, the dots are drawn much too large.</p>
@@ -428,6 +435,7 @@
       <li>Sky surveys <span>DSS, 2MASS, WISE and Fermi, through CDS Strasbourg and Caltech/IPAC</span></li>
       <li>Stars, nebulae and constellations <span>XHIP and <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>, checked against SIMBAD</span></li>
       <li>How far and how bright they are, and how they move <span><a href="https://www.astronexus.com/projects/hyg">HYG</a> and <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a>, CC BY-SA 4.0, <a href="https://github.com/CelestiaProject/CelestiaContent">Celestia</a>, Open Exoplanet Catalogue, and <a href="https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt">Eric Mamajek’s table</a> of small stars</span></li>
+      <li>Galaxies that collide <span>First guesses from <a href="https://doi.org/10.1093/mnras/stw649">Holincheck and others, 2016</a>, and <a href="https://github.com/jfwallin/JSPAM">JSPAM</a>, Andromeda from <a href="https://arxiv.org/abs/2408.00064">Sawala and others, 2025</a></span></li>
       <li>Planets of other stars <span><a href="https://exoplanetarchive.ipac.caltech.edu/">NASA Exoplanet Archive</a>, <a href="https://www.openexoplanetcatalogue.com/">Open Exoplanet Catalogue</a> for pairs of suns, <a href="https://arxiv.org/abs/1404.5292">Kopparapu and others (2014)</a> for where water could be liquid, Chen and Kipping (2017) for sizes that nobody has measured</span></li>
       <li>Black holes <span>Karl Schwarzschild’s solution of Einstein’s equations, from 1916. How heavy and how far away each one is comes from those who measured it, and its page names them. The two real pictures: <a href="https://www.eso.org/public/images/eso1907a/">Event Horizon Telescope Collaboration</a>, through ESO, CC BY 4.0</span></li>
       <li>Galaxies around us <span><a href="https://arxiv.org/abs/1108.0669">2MASS Redshift Survey</a>, with distances from <a href="https://arxiv.org/abs/2101.02716">NANOGrav’s catalog</a>, the <a href="https://github.com/apace7/local_volume_database">Local Volume Database</a> and OpenNGC. The great map: <a href="https://www.sdss.org/">Sloan Digital Sky Survey</a>, as packed by <a href="https://github.com/astroML/astroML-data">astroML</a>. Quasars from <a href="https://github.com/Stellarium/stellarium">Stellarium</a>. The arms of our own galaxy: <a href="https://arxiv.org/abs/1910.03357">Reid and others (2019)</a>. Photos of single galaxies: Digitized Sky Survey, STScI/NASA, through CDS Strasbourg, and the Sloan Digital Sky Survey</span></li>

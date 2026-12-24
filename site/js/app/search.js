@@ -124,6 +124,14 @@ const DAYLIGHTS = {
   'trappist/warm': ['Daylight under TRAPPIST-1', 'From as close as it takes to be warm', 'Sky of TRAPPIST-1', 'Color of the sky on another planet', 'Alien sky', 'Skies of other planets'],
 };
 
+/** Galaxies that collide. The real pairs are also found by their own names. */
+const CRASHES = {
+  all: ['Galaxies that collide', 'Ten real pairs, and how they came together', 'Colliding galaxies', 'Galaxy collision', 'Galaxy crash', 'Interacting galaxies', 'Merging galaxies', 'Galaxy merger', 'Cosmic collision', 'When galaxies collide'],
+  andromeda: ['Will Andromeda hit us?', 'Three ways it may go, and nobody knows which', 'Andromeda collision', 'Milky Way and Andromeda', 'Milkomeda', 'Andromeda crash', 'Collision with Andromeda', 'Future of the Milky Way'],
+  'andromeda/sky': ['Andromeda in our sky', 'How the night could look in four billion years', 'Night sky of the future', 'Future of the night sky', 'The sky in four billion years'],
+  yours: ['Your own collision', 'You say how two galaxies meet', 'Make a galaxy collision', 'Make your own collision', 'Galaxy simulator', 'Collision simulator', 'Crash two galaxies', 'Smash galaxies'],
+};
+
 /** Calling the Moon and others with one's own voice. The rest of them are found as "Call Mars" and so on. */
 const CALLS = {
   moon: ['Call the Moon', 'Say something, and hear it come back', 'Echo from the Moon', 'Talk to the Moon', 'Speak to the Moon', 'Voice to the Moon', 'Moonbounce', 'Earth–Moon–Earth', 'Microphone', 'Speed of light', 'Light delay', 'Shout into space', 'Hello Moon'],
@@ -327,6 +335,10 @@ export function search(text) {
     }
   }
   if (typed.length > 2) {
+    for (const [what, [name, more, ...ways]] of Object.entries(CRASHES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.8 : 2.7, name, more, { crash: what });
+    for (const { key, name, short, who, line } of known.about?.collide.PAIRS ?? []) add(Math.max(...[name, name.replace(/^The /, ''), short, ...who.split(/ and | or |, /)].map(way => fit(way, typed))), 2.4, name, line, { crash: key });
+  }
+  if (typed.length > 2) {
     for (const [who, [name, more, ...ways]] of Object.entries(CALLS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { echo: who });
     for (const who of CALLED) if (!CALLS[who] && fold(titleOfCall(who)).startsWith(typed)) add(3, 1.9, titleOfCall(who), 'With your own voice', { echo: who });
   }
@@ -403,7 +415,7 @@ export function search(text) {
     for (const p of (state.data.photos?.photos ?? []).filter(p => p.dir && fit(p.title, typed)).slice(0, 12))
       add(fit(p.title, typed), -0.5, p.title, p.tel === 'w' ? 'Webb photo' : 'Hubble photo', { photo: p });
   // Whatever is in Explore can be found by the name that it has there.
-  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to)) add(fit(name, typed), 2.6, name, line, { to });
+  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to)) add(fit(name, typed), 2.6, name, line, { to });
   // Headlines that have all of these words in them, the newest first, after everything that goes by that name.
   if (typed.length > 3) {
     const words = typed.split(' ').filter(Boolean),
