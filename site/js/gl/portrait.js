@@ -22,7 +22,7 @@ void main() {
   vec3 seen = max(texture(uPhoto, vAt).rgb - uSky, 0.) / (1. - uSky); seen *= seen;
   vec4 disk = texture(uDisk, p / OUT * .5 + .5); vec3 calm = disk.rgb * disk.rgb; vec4 b = ball(vec3(p, 0.) + uHome * 9., -uHome);
   const vec3 W = vec3(.3, .55, .15); float dark = clamp(dot(seen, W) / max(dot(calm + b.rgb, W), 1e-4), .03, 1.), base = haze(r);
-  float dust = min(4., base - 1.6 * log(min(1., dark * 1.13)) * disk.a * smoothstep(1.2, .9, r) * smoothstep(.002, .02, dot(calm + b.rgb, W))); // a little darker than usual is only the grain of the photo
+  float dust = min(mix(4., .7, smoothstep(.3, .75, r)), base - 1.6 * log(min(1., dark * 1.13)) * disk.a * smoothstep(1.2, .9, r) * smoothstep(.002, .02, dot(calm + b.rgb, W))); // a little darker than usual is only the grain of the photo, and far out it is dark where there are no stars
   vec3 gone = exp(-dust * vec3(.75, 1., 1.35));
   vec3 left = max(seen - b.rgb * (b.a + (1. - b.a) * gone), 0.), half_ = .5 + .5 * gone, old = min(left / half_, calm / (.5 + .5 * exp(-base)) * 1.12), a = max(dust * vec3(.75, 1., 1.35) * .5, 1e-3), out_ = (1. - exp(-a)) / a, young = max(left - old * half_, 0.) / (out_ * out_); // that much of it comes out of a layer of dust twice as thick
   young = min(young, calm * 7. + .012); // the stars of our own Galaxy, which stand before it, don't belong in there
