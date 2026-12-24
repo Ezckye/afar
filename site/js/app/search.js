@@ -92,6 +92,12 @@ const COMETS = {
 /** What the row of small worlds is called, and what else people may type for it. */
 const SMALL = ['Small worlds', 'Side by side', 'Asteroids up close', 'Shapes of asteroids', 'Comets up close', 'Small moons', 'Size comparison', 'Potato moons'];
 
+/** The pages about black holes. Each of them also goes by what about/holes.js calls it. */
+const HOLES = {
+  all: ['Black holes up close', 'Go around them, and watch the sky bend.', 'Black hole', 'Event horizon', 'Gravitational lens', 'Bent light', 'Relativity', 'Einstein', 'Spacetime', 'Singularity', 'Gargantua', 'Quasars'],
+  'sagittarius-a/fall': ['Fall into a black hole', 'Past the horizon, and all the way to the middle.', 'Black hole from the inside', 'Falling into a black hole', 'Inside a black hole', 'Spaghettification'],
+};
+
 /** The pages about rockets. */
 const RIDES = { ride: 'next', watch: 'next/near/dusk' },
   LAUNCHES = {
@@ -245,6 +251,8 @@ export function search(text) {
       add(fit(w.name, typed), 2.7, `${w.name}, up close`, known.about.small.STORY[w.key][0], { small: w.key });
       if (typed.length > 2) for (const [i, [name, , , size]] of (w.names ?? []).entries()) add(fit(name, typed) - 0.5, 0.4 + Math.min(0.4, size / 1000), name, `${upper(known.about.small.sortOf(w.names[i][4]))} on ${w.name}`, { small: pageOf(w, i) });
     }
+  if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(HOLES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.8 : 2.75, name, more, { hole: what });
+  if (typed.length > 1) for (const h of known.about?.holes.HOLES ?? []) add(Math.max(...[h.name, ...h.also].map(way => fit(way, typed))), 2.7, h.kind === 'if' ? h.name.replace('one', 'a black hole') : h.name, h.kind === 'if' ? h.line : `Black hole. ${h.line}`, { hole: h.key });
   if (typed.length > 2) for (const [name, what, run, ...ways] of HERE) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.6, name, what, { run });
   const satellites = state.data.satellites;
   if (satellites && typed.length > 1) {

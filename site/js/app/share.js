@@ -61,6 +61,7 @@ const ADDRESS = {
   flyby: des => `passing${des === 'all' ? '' : `/${flybyPath(des)}`}`,
   comet: what => `comets${what === 'all' ? '' : `/${what}`}`,
   small: what => `small${what === 'all' ? '' : `/${what}`}`,
+  hole: what => (what === 'all' ? 'holes' : `hole/${what}`),
   liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
   ride(what) {
     const { slug, seat, light } = readRide(what);
@@ -277,6 +278,8 @@ export function openAddress(address = location.hash.slice(1)) {
         () => {},
       );
     },
+    holes: () => choose({ hole: 'all' }),
+    hole: () => choose({ hole: !a ? 'all' : b === 'fall' ? `${a}/fall` : a }), // if there is no such thing, it shows all of them
     born() {
       if (!a) return openOwn();
       if (a === 'night') return openOwn('night');

@@ -72,15 +72,17 @@ export function makeRibbon(root, { onMove }) {
       middle = place(now, w);
     let edge = -99;
     if (show.ticks) {
-      for (const [t, text] of show.ticks) {
+      const taken = [];
+      // The names that matter most take their place first, and the others go where there is still room.
+      for (const [t, text] of [...show.ticks].sort((a, b) => !!b[2] - !!a[2])) {
         const a = place(t, w),
           half = x.measureText(text).width / 2;
         x.fillStyle = LINE;
         x.fillRect(a - 0.5, y, 1, 4);
-        if (a - half < Math.max(0, edge + 10) || a + half > w) continue;
+        if (a - half < 0 || a + half > w || taken.some(([from, to]) => a - half < to + 10 && a + half > from - 10)) continue;
         x.fillStyle = TEXT;
         x.fillText(text, a - half, y + 17);
-        edge = a + half;
+        taken.push([a - half, a + half]);
       }
       return;
     }
@@ -146,7 +148,7 @@ export function makeRibbon(root, { onMove }) {
   return {
     /**
      * span: how far back and ahead of now it reaches, in ms. Or `fixed`: from when to when, with minutes counted from `since` if that is
-     * given, or with a mark at each of `ticks`: [time, text]. bands, bars, marks and light: what to draw. clock: how to write times.
+     * given, or with a mark at each of `ticks`: [time, text, whether that one matters most]. bands, bars, marks and light: what to draw. clock: how to write times.
      */
     set(o) {
       if (o.span) span = o.span;

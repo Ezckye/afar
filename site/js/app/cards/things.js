@@ -473,5 +473,6 @@ export { rock } from './rocks.js';
 export { flyby } from './flybys.js';
 export { comet } from './comets.js';
 export { small } from './small.js';
+export { hole } from './holes.js';
 export { liftoff } from './liftoffs.js';
 export { ride } from './ride.js';

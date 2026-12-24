@@ -24,6 +24,7 @@ import { flybyLayer } from './flybys.js';
 import { cometLayer } from './comets.js';
 import { smallLayer } from './small.js';
 import { ascentLayer } from './ascent.js';
+import { holeLayer } from './holes.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 
 const ALL = new Array(8).fill(1);
@@ -51,7 +52,8 @@ export async function createScene(canvas) {
     flybys = flybyLayer(studio),
     comets = cometLayer(studio),
     small = smallLayer(studio),
-    ascent = ascentLayer(studio);
+    ascent = ascentLayer(studio),
+    holes = holeLayer(studio, sky);
   const px = { w: 1, h: 1, ratio: 1 };
   let quality = 1,
     strain = 0,
@@ -71,6 +73,7 @@ export async function createScene(canvas) {
     if (key.startsWith('exo:')) return exo.where(key, ms);
     if (key.startsWith('comet:')) return comets.where(key.slice(6), ms);
     if (/^(small|row|guest):/.test(key)) return small.where(key, ms, dist);
+    if (key.startsWith('hole:')) return holes.where(key);
     if (key.startsWith('rise:')) return ascent.where(key, ms);
     if (key.startsWith('half:')) return mix(earth(ms), where(key.slice(5), ms, k) ?? moon(ms), 0.5);
     const c = signals.fleet?.byKey.get(key),
@@ -86,8 +89,9 @@ export async function createScene(canvas) {
     () => scene.place,
     sizeOf,
     bodyTurn,
-    (name, ms) => restless.axes(name, ms) ?? beside.axes(name, ms) ?? exo.axes(name) ?? small.axes(name, ms) ?? ascent.axes(name, ms),
+    (name, ms) => restless.axes(name, ms) ?? beside.axes(name, ms) ?? exo.axes(name) ?? holes.axes(name) ?? small.axes(name, ms) ?? ascent.axes(name, ms),
     (...of) => small.horizonOf(...of),
+    (...of) => holes.nearOf(...of),
   );
 
   function render(ms, rate, seconds) {
@@ -100,6 +104,8 @@ export async function createScene(canvas) {
     exo.prepare(f, camera);
     among.prepare(f, camera.view.focus);
     f.space *= f.home;
+    holes.prepare(f, camera.view);
+    f.among *= 1 - f.hole; // it bends the light of all of them
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -130,12 +136,13 @@ export async function createScene(canvas) {
 
     const { view } = camera,
       to = camera.flying && view.mode === 'sky' ? { dir: fromSky(view.ra, view.dec), fov: view.fov } : null;
-    sky.draw(f, chosen, to);
+    if (f.hole < 1) sky.draw(f, chosen, to);
     if (f.space > 0) drawSpace(f, world, chosen);
     if (f.among > 0) {
       among.draw(f, chosen);
       exo.draw(f);
     }
+    if (f.hole > 0) holes.draw(f);
     if (f.sky > 0.02 && !here && chosen?.eclipse?.kind === 'moon') eclipse.drawInSky(f, chosen.eclipse, f.sky);
     if (f.sky > 0.02)
       worlds.drawInSky(f, observer, chosen?.inSky, (key, ball, seenAt) => names.draw(f, key, ball, { fade: f.sky, chosen: chosen?.landmark, ms: seenAt }));
@@ -274,6 +281,7 @@ export async function createScene(canvas) {
     comets,
     small,
     ascent,
+    holes,
     satellites,
     weather,
     signals,
@@ -296,7 +304,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy;
+      return studio.stale || camera.moving || waiting > 0 || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy;
     },
     get quality() {
       return quality;

@@ -94,7 +94,8 @@ export function standing(place, ms) {
  * `aside` says how far to slide the picture clear of the card, from 0 (not at all) to 1 (to the middle of what is left).
  * `roll` leans the camera, in degrees, so that horizons and orbits cut across the picture.
  * `turn` is the way we face, in degrees clockwise from north, and `tilt` how much more we look toward the horizon than usual. `skim` is for
- * a flight low over the hills of a small world: whatever comes, its horizon stays at the same height in the picture.
+ * a flight low over the hills of a small world: whatever comes, its horizon stays at the same height in the picture. `inside` is for looking around from
+ * where we are, instead of at something from outside: then the picture follows the finger, and coming closer narrows the view.
  */
 const BLANK = {
   world: {
@@ -111,6 +112,7 @@ const BLANK = {
     turn: 0,
     tilt: 0,
     skim: false,
+    inside: false,
   },
   sky: { mode: 'sky', ra: 0, dec: 0, fov: 60, aside: 1, roll: 0 },
   /** `place` is where to stand, if that is not where the visitor is. `high` is how far our eyes are above the ground, in km, if that matters. */
@@ -143,7 +145,7 @@ const highOver = (r, dist) => Math.max(dist / r - 1, 1e-3);
 const leanOf = (tilt, high) => clamp(leanAt(high) + tilt * smooth(1.6, 0.8, high), 0, 1.12);
 /** How far to look up from straight down, in radians, for a pose around a ball of radius r, or over hills that we have looked at already. */
 function pitchOf({ r, tilt, ahead }, dist) {
-  if (!r) return 0;
+  if (!r) return ahead ?? 0;
   const high = highOver(r, dist);
   return ahead ?? leanOf(tilt, high) * Math.asin(1 / (1 + high));
 }
@@ -176,8 +178,9 @@ export function crossing(a, b, gap) {
  * has turned. Not everything is a ball, so `out` says on which side we are. `place()` is where the visitor is. `axesOf(name, ms)` gives the
  * axes of a spacecraft, for when we count angles from those, and with them how `low` we may go there, if not all the way around.
  * `horizonOf(focus, eye, up, way, ms)` says how far up from straight down the highest hill stands that is ahead of us, in radians, on a small world.
+ * `nearOf(focus, dist)` is for things that fill the picture when we come close: how far to look up from them, in radians, and how wide a view to have.
  */
-export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf = () => null, horizonOf = () => null) {
+export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf = () => null, horizonOf = () => null, nearOf = () => null) {
   let view = BLANK.world,
     from = null, // the pose we are flying from, if we are
     began = 0,
@@ -261,6 +264,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
       lean = Math.max(low, Math.min(1, leanOf(v.tilt, high) / LEAN)),
       down = mul(lean ? uprightAt(v.focus, out, r, ms, lean) : out, -1),
       north = own.z ?? own,
+      near = !r && nearOf(v.focus, v.dist),
       way = low && cross(spin(unit(cross(down, north)), down, v.turn * RAD), down);
     return {
       base: where(v.focus, ms, v.k, v.dist),
@@ -268,7 +272,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
       dist: v.dist,
       fwd: down,
       up: north,
-      fov: v.fov,
+      fov: near ? Math.max(v.fov, near.fov) : v.fov,
       k: v.k,
       sky: 0,
       ground: 0,
@@ -277,6 +281,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
       turn: v.turn,
       tilt: v.tilt,
       r,
+      ...(near && { ahead: near.up }),
       ...(low && { ahead: low * (aheadOf(v.focus, mul(out, v.dist), mul(down, -1), way, ms) + v.tilt) }),
     };
   }
@@ -363,7 +368,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
         start = same ? from : camera.pose(ms, now),
         home = same ? from.home : !from && view, // the world we leave goes on moving
         mode = next.mode ?? view.mode;
-      view = mode === view.mode ? { ...view, turn: 0, tilt: 0, skim: false, ...(mode === 'sky' && { roll: 0 }), ...next } : { ...BLANK[mode], ...next };
+      view = mode === view.mode ? { ...view, turn: 0, tilt: 0, skim: false, inside: false, ...(mode === 'sky' && { roll: 0 }), ...next } : { ...BLANK[mode], ...next };
       glide = [0, 0];
       from = seconds > 0 ? { ...start, home } : null;
       began = now;
@@ -455,6 +460,9 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
       } else if (view.mode === 'ground') {
         const c = Math.max(0.15, Math.cos(view.alt * RAD));
         view = { ...view, az: (view.az - (dx * s) / c + 360) % 360, alt: clamp(view.alt + dy * s, -12, 89) };
+      } else if (view.inside) {
+        const c = Math.max(0.15, Math.cos(view.lat * RAD));
+        view = { ...view, lon: view.lon + (dx * s) / c, lat: clamp(view.lat - dy * s, -88, 88) };
       } else {
         // A leaning camera still follows the finger, and so does one that faces another way.
         const { x, y } = at ?? { x: dx / 2, y: dy / 2 },
@@ -505,7 +513,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
       if (from) return;
       if (limits.haste) factor **= limits.haste;
       if (Math.abs(Math.log(factor)) > 0.004) zoomed = performance.now();
-      if (view.mode === 'world') {
+      if (view.mode === 'world' && !view.inside) {
         const r = below(),
           spot = at && height() < 2 ? groundAt(at.x, at.y, at.h) : null; // from farther away, keep the world in the middle instead
         view = { ...view, dist: clamp(r + (view.dist - r) * factor, limits.dist[0], limits.dist[1]) };

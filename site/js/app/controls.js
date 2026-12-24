@@ -35,6 +35,7 @@ import { ON_ROCKS, pressFinding, rocksNow, setRound, setTurn } from './rocks.js'
 import { ON_FLYBYS, files as passing, flybysNow, pressFlybys } from './flybys.js';
 import { ON_COMETS, cometsNow, pressComets } from './comets.js';
 import { ON_SMALL, files as smallFiles, pageOf, pressSmall, smallNow } from './small.js';
+import { ON_HOLES, openHolePart, pressHoles } from './holes.js';
 import { ON_LIFTOFFS, portAt } from './liftoffs.js';
 import { ON_RIDE, openPart, pressRide } from './ride.js';
 import { byName, calledBy, findRock, whoIs, whoIsNow } from './rockfiles.js';
@@ -166,7 +167,7 @@ const DO = {
   happening: (topic = 'all') => choose({ now: topic }),
   cyclone: id => choose({ cyclone: [...known.storms, ...(state.nature?.storms ?? [])].find(c => c.id === id) }),
   days: replayDays,
-  playdays: () => (state.ride ? pressRide() : state.small ? pressSmall() : state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : state.pick?.born === 'light' ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
+  playdays: () => (state.ride ? pressRide() : state.hole ? pressHoles() : state.small ? pressSmall() : state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : state.pick?.born === 'light' ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
   daybefore: () => stepDays(-1),
   dayafter: () => stepDays(1),
   berg: id => choose({ berg: state.nature.ice.find(b => b.id === id) }),
@@ -215,6 +216,9 @@ const DO = {
   /** Small worlds in their real shapes: all of them in a row, or one by its key. */
   small: (what = 'all') => ON_SMALL.open(what),
   smalls: (what, ...more) => ON_SMALL[what](...more),
+  /** Black holes: all of them, one by its key, or the way in: "m87/fall". */
+  hole: (what = 'all') => ON_HOLES.open(what),
+  holes: (what, ...more) => ON_HOLES[what](...more),
   /** Rocket launches: the list of them, one by its name in the address, or the page of a spaceport or a rocket. */
   liftoff: (what = 'all') => ON_LIFTOFFS.open(what),
   liftoffs: (what, ...more) => ON_LIFTOFFS[what](...more),
@@ -349,6 +353,7 @@ export function pressLabel(act) {
   else if (act.inSky) findInSky(act.inSky, { move });
   else if (act.place !== undefined) choose({ small: pageOf(state.small.world, act.place) });
   else if (act.stagepart) openPart(act.stagepart);
+  else if (act.holepart) openHolePart(act.holepart);
   else if (act.ground) lookUp();
   else if (act.aim) lookWithWebb();
   else if (act.hello) {
@@ -549,7 +554,7 @@ view.addEventListener('keydown', e => {
   else if (e.key === ' ' && reading() && state.news.play) ON_NEWS.pause();
   else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
   else if (e.key === '-') scene.camera.zoom(1.25, limits());
-  else if (e.key === ' ' && (state.ride || state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
+  else if (e.key === ' ' && (state.ride || state.hole || state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
   else if (e.key === ' ') {
     time.live = false;
     time.rate = time.rate ? 0 : 1;

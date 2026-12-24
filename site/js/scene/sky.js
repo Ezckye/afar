@@ -22,7 +22,8 @@ const FIRST =
       ',',
     ),
   CLOSER = [Infinity, 40, 20, 9]; // the widest view, in degrees, in which each lot is named
-const STILL = [0, 0, 0];
+const STILL = [0, 0, 0],
+  NOTHING = new Float32Array(8);
 const levelOf = ([, code, , , , size, mag]) =>
   FIRST.includes(code) ? 0 : NEXT.includes(code) ? 1 : size > 25 || (mag && mag < 7.5) ? 2 : 3;
 
@@ -186,6 +187,10 @@ export function skyLayer(studio) {
         });
       }
       if (sky > 0.3) nameThings(f, lean, chosen?.spot);
+    },
+    /** Only the stars, for a layer that shows the sky in its own way. */
+    drawStars(f, u) {
+      if (field) draw.drawStars(f.view, field, { uPx: f.px.ratio * clamp(f.px.h / f.px.ratio / 900, 0.7, 1.3), uZoom: 0, uTwinkle: 0, uBall: NOTHING, uEye: [0, 0, 0], uYears: 0, uFaint: [0, 0], ...u });
     },
     /** What is at this point of the picture: { star } or { thing }, or null. */
     pick(f, x, y, reach) {

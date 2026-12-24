@@ -80,6 +80,10 @@ vec3 air(vec3 d) {
   return c * uLit.z;
 }`;
 
+/** Light that arrives so many times as blue as it set out, from something about as hot as the Sun: how much more of its red, green and blue there is. */
+export const BLUER = `
+vec3 bluer(float shift) { const vec3 x = vec3(4.29, 4.76, 5.63); return (exp(x) - 1.) / (exp(x / clamp(shift, .1, 12.)) - 1.); }`;
+
 /** From the colors of a picture to light, and from light to the screen. */
 export const FILM = `
 vec3 linear(vec3 c) { return pow(c, vec3(2.2)); }

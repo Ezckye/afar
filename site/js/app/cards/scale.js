@@ -121,10 +121,39 @@ export function scaleDrawing(from, to = from, outline = LUMP, name = 'The rock')
     const wheels = grown => (p.wheels ?? []).map(([x, r]) => at(x, r, r * grown)).join('');
     if (i) return place(left, p.km ? 1000 : 1, p.path, p.thin ? 'thing thin' : 'thing') + (p.wheels ? place(left, 1, wheels(1.22), 'gap') + place(left, 1, wheels(0.94), 'thing') : '');
     const inner = left + ((to - from) / 2) * scale;
-    return `${to > from * 1.05 ? place(left, to, outline.path, 'most') : ''}${place(inner, from, outline.path, 'lump')}${outline.dents ? place(inner, from, outline.dents, 'dents') : ''}`;
+    return `${to > from * 1.05 ? place(left, to, outline.path, 'most') : ''}${place(inner, from, outline.path, outline.look ?? 'lump')}${outline.dents ? place(inner, from, outline.dents, 'dents') : ''}`;
   });
   return {
     names,
     svg: `<svg class="scale" viewBox="0 0 ${W} ${H}" role="img" aria-label="${name} next to ${names}">${drawn.join('')}<path class="floor" d="M0 ${H - 2.5}H${W}"/></svg>`,
   };
+}
+
+/** Round things to compare with, by how wide they are, in km. Those with a `path` are ways around the Sun. */
+const ROUND = [
+  { wide: 4.27e-5, name: 'a golf ball' },
+  { wide: 1.3927e6, name: 'the Sun' },
+  { wide: 1.158e8, name: 'the path of Mercury', path: true },
+  { wide: 2.992e8, name: 'the path of the Earth', path: true },
+  { wide: 1.557e9, name: 'the path of Jupiter', path: true },
+  { wide: 8.99e9, name: 'the path of Neptune', path: true },
+];
+/** Something round that is so many km wide, next to one or two of those: the next larger one and the next smaller one, as far as they can be seen beside it. */
+export function circlesDrawing(km, name) {
+  const [W, H, gap] = [320, 132, 24],
+    less = ROUND.findLast(t => t.wide < km && t.wide > km / 120),
+    more = ROUND.find(t => t.wide >= km && t.wide < km * 120),
+    beside = [less, more].filter(Boolean),
+    all = [{ wide: km, hole: true }, ...beside.sort((a, b) => a.wide - b.wide)],
+    scale = Math.min((H - 6) / Math.max(...all.map(t => t.wide)), (W - gap * (all.length - 1) - 6) / all.reduce((sum, t) => sum + t.wide, 0)),
+    whole = all.reduce((sum, t) => sum + t.wide * scale + gap, -gap),
+    names = beside.map(t => t.name).join(' and ');
+  let x = (W - whole) / 2;
+  const drawn = all.map(({ wide, hole, path }) => {
+    const r = Math.max((wide * scale) / 2, 0.9),
+      at = x + (wide * scale) / 2;
+    x += wide * scale + gap;
+    return `<circle cx="${at.toFixed(1)}" cy="${H / 2}" r="${r.toFixed(1)}" class="${hole ? 'hole' : path ? 'path' : 'thing'}"${path && r < 9 ? ' style="stroke-dasharray:none"' : ''}/>`;
+  });
+  return { names, svg: `<svg class="scale" viewBox="0 0 ${W} ${H}" role="img" aria-label="${name} next to ${names}">${drawn.join('')}</svg>` };
 }

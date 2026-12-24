@@ -19,6 +19,9 @@ import { files } from './rockfiles.js';
 import { files as passing } from './flybys.js';
 import { byDay, magAt, yearsShown } from './comets.js';
 import { lightNow } from './small.js';
+import { NEARBY, roughly } from './holes.js';
+import { FROM, TAKES, filmAt, filmTo } from '../holes.js';
+import { LAST_ORBIT, LIGHT_RING, falling, paceAt } from '../holes.js';
 import { WAYS, comingAt, crossingTime, crossings, dimmed, share, wobbleOf } from '../exo.js';
 import { num } from '../words.js';
 
@@ -250,6 +253,26 @@ const SHOW = {
       light: { at: at => Math.sqrt(clamp(climb.height(film.when(at / 1000)) / top, 0, 1)), color: ORANGE },
     };
   },
+  /** How far away from a black hole we are, from far on the left to close on the right, and how fast time goes there. */
+  hole: () => ({
+    fixed: NEARBY.map(r => -Math.log(r)).sort((a, b) => a - b),
+    clock: { full: at => `${roughly(Math.exp(-at))} radii from its middle` },
+    ticks: [[100, '100 radii'], [30, '30'], [10, '10'], [LAST_ORBIT, 'Last orbit'], [LIGHT_RING, 'Ring of light']].map(([r, name]) => [-Math.log(r), name]),
+    light: { at: at => paceAt(Math.exp(-at)), color: ORANGE },
+  }),
+  /** The way in, for as long as the film of it takes: how fast the watch of whoever falls seems to go, seen from far away. */
+  fall() {
+    const slow = r => {
+      const { energy, speed } = falling(r, FROM);
+      return r > 1 ? (1 - 1 / r) / (energy + speed) : 0;
+    };
+    return {
+      fixed: [0, TAKES * 1000],
+      clock: { full: at => `${roughly(filmAt(at / 1000))} radii from its middle` },
+      ticks: known.about.holes.FALL.filter(([, name]) => name).map(([r, name]) => [filmTo(r) * 1000, name, r === 1]),
+      light: { at: at => slow(filmAt(at / 1000)), color: ORANGE },
+    };
+  },
   sky: () => ({
     span: [-2 * DAY, 5 * DAY],
     bands: (state.data.telescopes?.webb ?? []).map(v => ({
@@ -306,9 +329,9 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, ride } = state,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, ride } = state,
     turning = small?.world && lightNow(),
-    special = ride && !ride.waiting ? 'ride' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,

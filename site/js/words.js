@@ -448,3 +448,16 @@ export const satelliteName = s =>
     .replace(/\[(.*?)\]/g, '($1)')
     .replace(/\s+/g, ' ')
     .replace(/[A-Z]+/g, properly);
+/** Any length of time in a few letters: "3.2 ms", "28 s", "99 min", "12 hours", "104 days". */
+export function brief(seconds) {
+  const [much, unit] = [
+    [seconds * 1e9, 'ns', 1e3],
+    [seconds * 1e6, 'µs', 1e3],
+    [seconds * 1e3, 'ms', 1e3],
+    [seconds, 's', 100],
+    [seconds / 60, 'min', 100],
+    [seconds / 3600, 'hours', 48],
+    [seconds / 86400, 'days', 1e4],
+  ].find(([v, , most]) => v < most) ?? [seconds / 31557600, 'years'];
+  return `${much < 9.95 ? much.toFixed(much < 0.0995 ? 2 : 1) : Math.round(much)} ${unit}`;
+}

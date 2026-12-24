@@ -203,6 +203,18 @@ export const STOPS = [
     stay: 20,
   },
   {
+    key: 'hole',
+    to: 'hole/sagittarius-a',
+    title: 'The middle of our Galaxy',
+    line: 'Our whole Galaxy turns around this place.',
+    text: [
+      'A black hole, as heavy as four million Suns. What gets too close never comes out again, not even light. The glow comes from gas that goes around it at about 30% of the speed of light.',
+      'In 2022, eight radio telescopes all over the Earth got a picture of it together. This is how it would look from close by.',
+    ],
+    far: '27,000 light-years',
+    stay: 24,
+  },
+  {
     key: 'deep',
     to: 'photo/w/weic2209a',
     title: 'Thousands of galaxies',
@@ -239,6 +251,14 @@ export const NEXT = [
  * every one of them is there.
  */
 export const SURPRISES = [
+  // Black holes. These have their own sentences.
+  ['hole/cygnus-x-1'],
+  ['hole/v404-cygni'],
+  ['hole/gaia-bh1'],
+  ['hole/m87'],
+  ['hole/ton-618'],
+  ['hole/the-earth'],
+  ['hole/m87/fall'],
   // Other worlds, from their moons to their mountains
   ['world/io', 'Jupiter’s moon Io has hundreds of volcanoes.'],
   ['world/europa', 'Under this ice lies twice as much water as in all our seas.'],

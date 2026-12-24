@@ -52,6 +52,7 @@ const TEXTS = {
   flybys: () => import('../about/flybys.js'),
   comets: () => import('../about/comets.js'),
   small: () => import('../about/small.js'),
+  holes: () => import('../about/holes.js'),
   tour: () => import('../about/tour.js'),
   liftoffs: () => import('../about/liftoffs.js'),
   news: () => import('../about/news.js'),

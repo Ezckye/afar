@@ -27,6 +27,7 @@ import { leaveRocks, showRocks } from './rocks.js';
 import { leaveFlybys, showFlybys } from './flybys.js';
 import { leaveComets, showComets } from './comets.js';
 import { leaveSmall, showSmall } from './small.js';
+import { closeHolePart, leaveHoles, showHoles } from './holes.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
 import { BESIDE, closePart, leaveRide, readRide, showRide } from './ride.js';
 import { store } from './state.js';
@@ -179,6 +180,7 @@ const BELONGS = {
   flyby: () => ['out'],
   comet: what => (/\/sky$/.test(what) ? ['ground'] : ['out']),
   small: what => (/\/here$/.test(what) ? ['overhead'] : ['out']),
+  hole: () => ['sky'],
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
   /** The day can be asked for over whatever is on the picture. */
@@ -213,6 +215,7 @@ const ARRIVE = {
   flyby: showFlybys,
   comet: showComets,
   small: showSmall,
+  hole: showHoles,
   liftoff: showLiftoffs,
   ride: showRide,
   born: showBorn,
@@ -258,6 +261,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveFlybys(kind);
   leaveComets(kind);
   leaveSmall(kind);
+  leaveHoles(kind);
   leaveLiftoffs(kind);
   leaveRide(kind);
   turnTo(kind, value);
@@ -283,7 +287,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -317,6 +321,8 @@ export function back() {
   if (was?.flyby && was.flyby !== 'all') return choose({ flyby: 'all' });
   if (state.comets && !state.comets.waiting && was?.comet !== 'all') return choose({ comet: stepOut(was) });
   if (was?.small && was.small !== 'all') return choose({ small: smallerStep(was.small) });
+  if (was?.hole && closeHolePart()) return;
+  if (was?.hole && was.hole !== 'all') return choose({ hole: was.hole.includes('/') ? was.hole.split('/')[0] : 'all' });
   if (was?.shower) return lookUp();
   if (state.shake) return choose({ quake: was.quake });
   if (state.days && !was.cyclone.great) return choose({ cyclone: was.cyclone });
@@ -656,6 +662,7 @@ export function limits() {
   if (state.flybys) return { fov, dist: [r * closest('earth'), 4e7] };
   if (state.comets) return { fov, dist: view.focus === 'sun' ? [r * closest('sun'), 3e11] : [4e6, 3e9] };
   if (/^(small|row|guest):/.test(view.focus) && state.small && !state.small.waiting) return { fov, dist: scene.small.reach(view.focus), haste: view.focus === 'row:' ? 1.5 : 1 };
+  if (/^hole:/.test(view.focus)) return { fov: [20, 100], dist: scene.holes.reach(), haste: 1.3 };
   if (/^exo:/.test(view.focus)) return { fov, dist: scene.exo.reach(view.focus), haste: 1.2 };
   if (/^(star|shape):/.test(view.focus)) return { fov, dist: [r * 2.6, 2e4 * LY], haste: 1.3 + 3 * voidAt(view.dist, r * 60, 0.3 * LY) };
   // There is nothing but dark between the farthest planets and the nearest star. Whoever goes on gets there. (See among.js.)

@@ -42,6 +42,7 @@ const NEEDS = {
   small: { fetch: key => smallHere().then(() => scene.small.fetch(key)), here: key => !!state.small?.world && !!scene.small.progressOf(key).ground },
   planets: { fetch: worldsHere, here: () => !!state.exo && state.exo.what !== 'all' },
   stars: { here: shape => !shape || state.pick?.shape !== undefined },
+  hole: { here: () => !!state.hole && !state.hole.waiting },
   launch: { here: (slug, how) => how !== 'ride' || !!state.ride?.film },
   photo: {
     async fetch(tel, id) {
