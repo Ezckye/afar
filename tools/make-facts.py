@@ -162,7 +162,11 @@ save('constellations.json', constellations)
 
 # --- Nebulae, clusters and galaxies ------------------------------------------------------------------------------------------
 # Listed twice under two numbers.
-TWICE = {'Cr 39', 'h Per', 'χ Per', '47 Tuc', 'ω Cen', 'NGC 292', 'NGC 651', 'NGC 2238', 'NGC 2246', 'η Car'}
+TWICE = {
+    'Cr 39', 'h Per', 'χ Per', '47 Tuc', 'ω Cen', 'NGC 292', 'NGC 651', 'NGC 2238', 'NGC 2246', 'η Car',
+    # These two only have a name because of a slip: the Cocoon Galaxy is NGC 4490 (https://cdsannotations.u-strasbg.fr/annotations/6684), and the Spindle NGC 3115.
+    'NGC 4990', 'NGC 2686',
+}
 RENAMED = {
     'M31': 'Andromeda Galaxy', 'M44': 'Beehive Cluster', 'M7': 'Ptolemy’s Cluster', 'M24': 'Sagittarius Star Cloud', 'M40': 'Winnecke 4', 'M73': 'M73', 'M81': 'Bode’s Galaxy',
     'NGC 104': '47 Tucanae', 'NGC 5139': 'Omega Centauri', 'NGC 869': 'Double Cluster (h Persei)', 'NGC 884': 'Double Cluster (χ Persei)',
