@@ -1,10 +1,10 @@
 // Close-up maps: which tiles are asked for, and which way the ground in them leans.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BARE, litFrom, patch, tilesInView } from '../site/js/gl/closeup.js';
+import { BARE, MAPS, litFrom, patch, tilesInView } from '../site/js/gl/closeup.js';
 import { DEG, RAD, angle, clamp } from '../site/js/math.js';
 
-const LAND = { across: 288, size: 512, first: 3, last: 7 },
+const LAND = MAPS.land,
   LEVEL = [
     [1, 0, 0],
     [0, 1, 0],
@@ -33,7 +33,7 @@ test('a tile lies where NASA says it does', () => {
 
 test('the tiles in view cover what is below us, once each, and get finer as we come down', () => {
   let before = 0;
-  for (const high of [0.6, 0.3, 0.1, 0.06]) {
+  for (const high of [0.6, 0.3, 0.1, 0.06, 0.02, 0.005, 0.0014]) {
     const tiles = above(high),
       level = Math.max(...tiles.map(t => t.z)),
       horizon = Math.acos(1 / (1 + high));
@@ -52,6 +52,22 @@ test('the tiles in view cover what is below us, once each, and get finer as we c
     before = level;
   }
   assert.equal(before, LAND.last);
+});
+
+test('what is finer than the photograph with the right colors knows where to find them', () => {
+  const { known, last, at } = LAND;
+  assert.match(at(known, 1, 2), /BlueMarble_NextGeneration\/default\/500m\/7\/2\/1\.jpeg$/);
+  assert.match(at(known + 1, 1, 2), /Landsat_WELD\w+\/default\/2000-12-01\/31\.25m\/8\/2\/1\.jpeg$/);
+  for (const [x, y] of [
+    [2143, 417],
+    [4, 1279],
+    [2559, 0],
+  ]) {
+    const t = patch(LAND, last, x, y),
+      by = last - known,
+      from = patch(LAND, known, x >> by, y >> by);
+    assert.ok(t.west >= from.west && t.north <= from.north && t.west + t.wide <= from.west + from.wide && t.north - t.wide >= from.north - from.wide);
+  }
 });
 
 test('from far away our own map will do', () => assert.equal(above(3).length, 0));

@@ -38,7 +38,7 @@ Right now there are about a thousand satellites above your horizon, a handful of
 
 **Find your birthday star.** [Say when you were born](https://afar.ezcky.dev/#born), and see how far the light of that day has come: a bubble around the Sun that passes one star after another. The one it gets to about now is yours, because its light set out for you when you were born. Then watch the night of that day over your city, with the Moon and the planets where they stood, and find out how old you are on Mars. Your birthday stays in your browser. Or try [the day of the first Moon landing](https://afar.ezcky.dev/#born/1969-07-20).
 
-**Come down.** Zoom in on Earth, the Moon, Mars or Mercury and NASA's sharpest maps load for the ground below you, with yesterday's clouds in 250 meter dots. The camera tips up as you descend, until you see the horizon.
+**Come down.** Zoom in on Earth, the Moon, Mars or Mercury and NASA's sharpest maps load for the ground below you. The camera tips up as you descend, until you see the horizon. On Earth you sink through yesterday's clouds to the height of an airliner, and look out over [San Francisco](https://afar.ezcky.dev/#ground/earth/San%20Francisco), [Mount Fuji](https://afar.ezcky.dev/#ground/earth/Mount%20Fuji) or your own city, with a dot for every 30 meters of ground.
 
 **Visit the moons.** Fly to any of 20 moons of other planets, from Phobos to Charon, and watch them go around. They pass through the shadows of their planets when the real ones do, and throw shadows of their own.
 
@@ -98,6 +98,7 @@ The last row is not about this project. It is there because the page shows those
 - The solar wind is what blew past Earth over the last 27 days, wrapped back around the Sun. It is an educated guess away from Earth.
 - Storms have the size, speed and direction NASA measured. Their texture is invented. So are the hills when you look up from the ground.
 - Spacecraft up close are NASA's models. The ships that are docked at the Space Station today are left out. Hubble got its newer wings, its open door and its mirror here, and Webb its second mirror. Far from Earth, the shaded side of a craft gets some extra light, and at Voyager sunlight is thousands of times weaker than it looks.
+- Low above the Earth, the shapes on the ground are from Landsat photos of 2001 and their colors from NASA's Blue Marble of 2004, so whatever was built since is missing. The clouds make way for you. The map of lights at night only has a dot for each kilometer, so from close by the lamps are made to light up the shapes that are there by day.
 - An eclipse in the future shows today's Sun behind the Moon, and yesterday's clouds. The corona close to its edge is NOAA's latest photo. Its long streamers are invented.
 - Rockets climb the way the webcasts of Falcon 9 show it, and all of them are drawn that way, because few others tell so much. Which way each one flew is worked out from the orbits of what it left up there. For one that has yet to fly, it is what others of its kind did before it, and its page says so. Some rockets bend their way around land, and here they fly straight. What you could see from your city follows from that, for a clear sky and nothing in the way.
 - Shooting stars are made up one by one. How many there are, how bright, how fast and from where is not. The thin lines they leave are there to show that they all come from one spot.
@@ -171,7 +172,7 @@ Some parts that were fun to work out:
 | Telescope photos | [ESA/Webb](https://esawebb.org/) and [ESA/Hubble](https://esahubble.org/), CC BY 4.0. Each photo's card names its makers. |
 | Sky surveys | DSS, 2MASS, WISE and Fermi, through [CDS Strasbourg](https://cds.unistra.fr/) and Caltech/IPAC |
 | Milky Way | NASA SVS, from ESA Gaia data |
-| Earth and its clouds | [NASA GIBS](https://www.earthdata.nasa.gov/gibs), part of ESDIS |
+| Earth and its clouds | [NASA GIBS](https://www.earthdata.nasa.gov/gibs), part of ESDIS. The sharpest ground is [GWELD](https://doi.org/10.5067/MEaSUREs/GWELD/GWELDYR.031), from Landsat |
 | The Moon, Mars and Mercury up close | NASA's Solar System Treks, with mosaics from LROC, Viking and MESSENGER |
 | Planet maps and heights | NASA, USGS, [Celestia](https://github.com/CelestiaProject/CelestiaContent), [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0, Björn Jónsson and Askaniy Anpilogov, CC BY 3.0. [What came from where](site/THIRD-PARTY.txt) |
 | Maps of their moons | NASA, USGS, Paul Schenk, Ted Stryk, Phil Stooke, Gerald Eichstädt, Benoît Seignovert and others, through [Celestia](https://github.com/CelestiaProject/CelestiaContent) and [CosmoScout VR](https://github.com/cosmoscout/cosmoscout-vr), under several licenses. [What came from where](site/THIRD-PARTY.txt) |

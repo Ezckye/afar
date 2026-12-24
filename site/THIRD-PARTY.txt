@@ -338,6 +338,8 @@ added, the solar cells drawn, and colors given to materials that came without th
 
 === Close-up maps (not stored here: your browser asks NASA's servers for what is in view) ===
 Earth, its clouds and Earth at night: Blue Marble Next Generation, VIIRS on NOAA-20, and Black Marble 2016.
+The ground from low above: GWELD, NASA Global Web-Enabled Landsat Data Annual Global 30 m V031, by David Roy and Hankui Zhang, 2019, NASA Land
+Processes Distributed Active Archive Center. https://doi.org/10.5067/MEaSUREs/GWELD/GWELDYR.031
 We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data
 and Information System (ESDIS). https://www.earthdata.nasa.gov/gibs
 

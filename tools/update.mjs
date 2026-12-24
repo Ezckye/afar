@@ -16,6 +16,7 @@ import { asteroids, FILES as ROCKS } from './sources/asteroids.mjs';
 import { flybys } from './sources/flybys.mjs';
 import { comets } from './sources/comets.mjs';
 import { liftoffs } from './sources/liftoffs.mjs';
+import { maps } from './sources/maps.mjs';
 import { accuracy } from './accuracy.mjs';
 
 /** Each job, and the files it writes. Accuracy goes last because it checks the others. */
@@ -35,6 +36,7 @@ const JOBS = {
   flybys: [flybys, 'flybys.json'],
   comets: [comets, 'comets.json'],
   liftoffs: [liftoffs, 'liftoffs.json'],
+  maps: [maps],
   accuracy: [accuracy, 'accuracy.json'],
 };
 

@@ -342,7 +342,8 @@ export function landmark({ landmark: m }) {
     ${m.craft ? button(`Where ${esc(m.name)} is now`, `craft:${m.craft}`) : ''}
     ${home ? button('Look up from here', 'stand') : ''}${rise ? button('Watch the Sun rise', `sunrise:${Math.round(rise)}`, home || !!m.craft) : ''}
     ${volcano?.more ?? ''}
-    <h3>Nearby</h3>${rows(nearby(m).map(({ m: o, far }) => [toLandmark(o), esc(o.name), `${num(far)} km`, describe(o).what]))}${nameSwitch()}`,
+    <h3>Nearby</h3>${rows(nearby(m).map(({ m: o, far }) => [toLandmark(o), esc(o.name), `${num(far)} km`, describe(o).what]))}${nameSwitch()}
+    ${home ? soft('From low above, you see the ground as Landsat photographed it in 2001. What was built since is missing. Photos: GWELD, NASA.') : ''}`,
   ];
 }
 

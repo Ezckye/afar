@@ -9,7 +9,7 @@ import { anglesOf, standing, UPS } from '../camera.js';
 import { photoRoll } from '../gl/tiles.js';
 import { radiusOf } from '../scene/worlds.js';
 import { beside as focusOf } from '../scene/beside.js';
-import { daylight, dayOf } from '../daylight.js';
+import { daylight, dayOf, sunOver } from '../daylight.js';
 import { webbAt, spotOf, subjectOf } from './webb.js';
 import { planPasses, passesOf, askClouds, darkHours, isDark, wanderers } from './tonight.js';
 import { findJourney } from './journeys.js';
@@ -391,14 +391,12 @@ function pastPlanet(key, far) {
 /** Come down to a place on a world, low enough to fill the view with it. The camera leans, so the horizon shows behind the small ones. */
 function flyToLandmark(m) {
   if (!m.people) byDay(m); // cities have lights
-  const r = radiusOf(m.world),
-    lowest = r * (closest(m.world) - 1) * 1.15;
   fly(
     {
       mode: 'world',
       focus: m.world,
       up: m.world,
-      dist: r + (narrow() ? clamp((m.km ?? 0) * 10, lowest * 2, r * 4) : clamp((m.km ?? 0) * 3, lowest, r * 2)), // a card leaves little room on a phone
+      dist: radiusOf(m.world) + heightOver(m),
       fov: 42,
       k: m.world === 'earth' || m.world === 'moon' ? 0.42 : squeeze(),
       aside: 1,
@@ -408,6 +406,17 @@ function flyToLandmark(m) {
     4,
     apply(bodyTurn(m.world, time.ms), m.up),
   );
+}
+/** How high above it to look at it from, in km. */
+function heightOver(m) {
+  const r = radiusOf(m.world),
+    least = r * (closest(m.world) - 1) * 1.15,
+    small = narrow(), // a card leaves little room on a phone
+    km = m.km ?? 0;
+  if (m.world !== 'earth') return small ? clamp(km * 10, least * 2, r * 4) : clamp(km * 3, least, r * 2);
+  // A city is best seen from the height of an airliner, but by night all we have is a map of its lights.
+  if (m.people) return (sunOver(m.world, m, time.ms) > 0 ? clamp(7 + 0.004 * Math.sqrt(m.people), 10, 24) : 240) * (small ? 2 : 1);
+  return km < 120 ? clamp(small ? km * 2 : km, least, 38) : small ? km * 3 : km; // below the clouds, if all of it can be seen from there
 }
 /** There is little to see of the ground by night, so go to the nearest moment when the Sun is up there. */
 function byDay(m) {
@@ -619,7 +628,7 @@ export function setPlace(place, { save = true } = {}) {
 }
 
 /** How close you can come to each world, in radii from its middle. The first four have maps fine enough for it. (See closeup.js.) */
-const CLOSEST = { earth: 1.06, moon: 1.06, mars: 1.09, mercury: 1.08, sun: 1.25, umbriel: 2, titania: 2, oberon: 2 };
+const CLOSEST = { earth: 1.0014, moon: 1.06, mars: 1.09, mercury: 1.08, sun: 1.25, umbriel: 2, titania: 2, oberon: 2 };
 const closest = key => CLOSEST[key] ?? (MOONS[key] ? 1.6 : 1.35);
 /** How close and how far each view lets you go. */
 export function limits() {

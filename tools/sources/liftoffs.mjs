@@ -1,6 +1,5 @@
 // Rockets: the launches of the coming months and those of the last weeks, from Launch Library 2 by The Space Devs. Anyone may ask it 15 times an
 // hour without a key. This asks four times, four times a day.
-import { gzipSync } from 'node:zlib';
 import { get, round, save } from '../lib.mjs';
 
 const API = 'https://ll.thespacedevs.com/2.3.0/launches/';
@@ -115,6 +114,5 @@ export async function liftoffs() {
       .sort((a, b) => a.at - b.at)
       .map(l => [l.name, l.number, l.at, l.rocket, l.pad, l.orbit ?? '']);
   await save('liftoffs.json', { from: 'Launch Library 2', at: new Date().toISOString(), ...lists, launches, before: passed });
-  console.log('COPY before ' + gzipSync(JSON.stringify({ pads: lists.pads, places: lists.places, passed }), { level: 9 }).toString('base64')); // for one run, to try the page with real ones
   return { launches: launches.length, before: passed.length, rockets: Object.keys(lists.rockets).length, places: Object.keys(lists.places).length };
 }

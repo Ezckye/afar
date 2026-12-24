@@ -8,7 +8,7 @@ import { LENS, NOISE_MAP } from './shared.js';
 import { mul, smooth, sub } from '../math.js';
 
 const EARTH = `${BALL}${NOISE_MAP}${LENS}
-uniform sampler2D uMap, uClouds, uAfter, uNight, uSea; uniform float uCloudy, uShare, uAir, uWithin, uHigh; uniform vec3 uMoon;
+uniform sampler2D uMap, uClouds, uAfter, uNight, uSea; uniform float uCloudy, uShare, uAir, uWithin, uHigh, uLow; uniform vec3 uMoon;
 /** Finer maps of what is in view, as big as the screen, and which of them there are. (See closeup.js.) */
 uniform sampler2D uLandSheet, uCloudSheet, uNightSheet; uniform vec3 uSheets;
 vec4 onSheet(sampler2D sheet, float there) { return there > 0. ? texelFetch(sheet, ivec2(gl_FragCoord.xy), 0) : vec4(0.); }
@@ -27,17 +27,20 @@ float airmass(float h, float c) {
   float low = r * sqrt(max(0., 1. - c * c)); return 2. * sqrt(1.5708 * low) * exp(min(1. / uAir - low, 50.)) - k / ((1. - k) * c + 1.) * exp(-h);
 }
 vec3 through(float h, float c) { return exp(-(AIR + OZONE + .015) * max(0., airmass(h, c))); }
+/** From the ground up to us, all but the air that is above us. seen is the cosine of the angle from straight up, down there. */
+float beyond() { return uHigh > 12. ? 0. : airmass(uHigh, max(0., dot(normalize(-uFrom), toEye))); }
+vec3 upTo(float seen) { return exp(-(AIR + OZONE + .015) * max(0., airmass(0., seen) - beyond())); }
 
 /** The light air adds along our line of sight, whether that ends on the ground or passes by. A few samples, spread where the air is. */
 vec3 airlight(bool ends) {
-  float seen = dot(ball, toEye), turn = dot(toEye, uSun), high = max(0., past - 1.), above = exp(-uHigh); vec3 sum = vec3(0.); int count = ends ? 4 : 6;
+  float seen = dot(ball, toEye), turn = dot(toEye, uSun), high = max(0., past - 1.), above = exp(-uHigh), rest = ends ? beyond() : 0.; vec3 sum = vec3(0.); int count = ends ? 4 : 6;
   for (int i = 0; i < count; i++) {
     float share = (float(i) + .5) / float(count), s, weight;
     if (ends) { float h = -log(mix(above, 1., share)) * uAir; s = sqrt(seen * seen + 2. * h + h * h) - seen; weight = (1. + h) / (s + seen) / float(count) * (1. - above); } // none of the air above us
     else { float z = share - .5; s = sqrt(uAir) * z * (2.35 + 5.2 * z * z); weight = sqrt(2. * PI / uAir) * exp(-high / uAir) / float(count); } // spread like a bell
     vec3 p = (ends ? ball : across) + toEye * s; float r = length(p), h = max(0., r - 1.) / uAir; p /= r;
     // Light that was scattered on its way is not all lost: much of it still gets here. That keeps dusk blue instead of brown.
-    sum += exp(-(AIR + OZONE) * (max(0., airmass(h, dot(p, uSun))) * .55 + max(0., airmass(h, dot(p, toEye))))) * weight;
+    sum += exp(-(AIR + OZONE) * (max(0., airmass(h, dot(p, uSun))) * .55 + max(0., airmass(h, dot(p, toEye)) - rest))) * weight;
   }
   float haze = .4375 / (4. * pow(1.5625 + 1.5 * turn, 1.5));                                                             // dust throws light forward
   return sum * (AIR * .1875 * (1. + turn * turn) * 1.35 + (ends ? .002 : .012) * haze);
@@ -78,7 +81,7 @@ float left;
 float moonPast(vec3 b) { return sunlit(uTurn * (b * vec3(1., 1., .99330562)) / sqrt(1. - .00669438 * b.z * b.z)); }
 
 vec3 surface(vec3 up, vec3 b) {
-  vec4 finer = onSheet(uLandSheet, uSheets.x); vec3 land = read(uMap).rgb * (1. - finer.a) + finer.rgb, sunny = transpose(uTurn) * uSun; float sun = dot(up, uSun), seen = max(dot(up, toEye), .02);
+  vec4 finer = onSheet(uLandSheet, uSheets.x); vec3 broad = read(uMap).rgb, land = broad * (1. - finer.a) + finer.rgb, sunny = transpose(uTurn) * uSun; float sun = dot(up, uSun), seen = max(dot(up, toEye), .02);
   float water = read(uSea).r, sea = mix(water * (1. - smoothstep(.20, .45, land.g)), smoothstep(.08, .55, water) * (1. - smoothstep(.07, .14, land.g - land.b * .3)), finer.a), noon = 1.5708 - abs(asin(clamp(b.z, -1., 1.)) - asin(clamp(sunny.z, -1., 1.)));
   // The cloud above, and the cloud a little closer to the Sun: that one shades the ground here, and its own far side.
   vec2 cloud = cloudAt(mapAt, onSheet(uCloudSheet, uSheets.y), noon); vec3 ahead = normalize(b + (sunny - b * sun) * min(.0024 / max(sun, .1), .016));
@@ -96,25 +99,33 @@ vec3 surface(vec3 up, vec3 b) {
   // Clouds are high enough to catch the Sun a little before the ground does, and a little after.
   float puff = clamp(1. + (cloud.x - shade) * 1.3 * (1. - .55 * max(sun, 0.)), .5, 1.6);
   vec3 white = mix(vec3(.62, .65, .70), vec3(.88), smoothstep(.45, .95, cloud.y)) * (max(0., sun * .97 + .03) * through(.9, sun) * puff * left + sky * 1.4);
-  // Straight down, cameras are set to see through the haze. Toward the edge nothing can.
-  float veil = mix(.22, 1., pow(1. - seen, 1.6)); c = mix(c, white, cloud.x) * pow(through(0., seen), vec3(veil)) + airlight(true) * veil * left;
+  // Straight down, cameras are set to see through the haze, and from low above to the sides as well. Toward the edge nothing can.
+  float veil = mix(.22, 1., pow(1. - seen, 1.6 + 3.4 * uLow)); c = mix(c, white, cloud.x) * pow(upTo(seen), vec3(veil)) + airlight(true) * veil * left;
 
   finer = onSheet(uNightSheet, uSheets.z); vec3 night = read(uNight).rgb * (1. - finer.a) + finer.rgb; float dark = 1. - smoothstep(-.12, .04, sun), city = pow(max(0., night.r - .20) / .80, 1.35);
+  // From low above, that map is a blur. What the lamps light up is the ground, so it shows by them as it does by day.
+  if (uLow > 0.) city *= mix(1., .3 * pow((dot(land, vec3(.33)) + .04) / (dot(broad, vec3(.33)) + .04), 2.), uLow);
   vec3 late = (vec3(1., .60, .24) * city * 1.8 + linear(night) * vec3(.26, .36, .60) * .45) * (1. - cloud.x * .8);
   late += mix(ground * vec3(1.0, 1.3, 2.0), vec3(.60, .74, 1.), cloud.x) * max(0., dot(up, uMoon)) * .07;                     // moonlight
   return c * SUNLIGHT + late * dark;
+}
+
+/** Low over the ground, eyes get used to how bright it is there: much for forests, little for sand. */
+float used() {
+  vec3 below = transpose(uTurn) * normalize(-uFrom), around = linear(textureLod(uMap, vec2(.5 + atan(below.y, below.x) / (2. * PI), .5 - asin(clamp(below.z, -1., 1.)) / PI), 5.).rgb);
+  return clamp(.17 / (dot(around, vec3(.3, .6, .1)) + .05), .9, 2.3);
 }
 
 void main() {
   meet(1.); if (uWithin > 0. && dot(uFrom, toEye) > 0.) edge = 0.; // the ground is behind us
   vec3 up = upward(), b = transpose(uTurn) * up; findOnMap(b); if (past - 1. > uAir * 8. && past > 1.022) discard;
   left = uShade[0].w > 0. ? moonPast(b) : 1.;
-  vec3 c = edge > 0. ? film(surface(up, b)) * edge : vec3(0.);
+  float gain = uLow > 0. ? mix(1., used(), uLow) : 1.; vec3 c = edge > 0. ? film(surface(up, b) * gain) * edge : vec3(0.);
   if (edge < 1.) {
     float glow = 0.; // close up, on the night side: a thin layer of air 95 km high glows faintly by itself
     if (uAir < .0013) { for (int i = 0; i < 3; i++) { float low = 1.0132 + float(i) * .0006; glow += sqrt(max(0., pow(low + .0016, 2.) - past * past)) - sqrt(max(0., low * low - past * past)); } glow *= glow * smoothstep(.10, -.22, dot(normalize(across), uSun)); }
     vec3 light = uWithin < 1. ? airlight(false) : vec3(0.); if (uWithin > 0.) light = mix(light, airAhead(), uWithin);
-    c += film(light * SUNLIGHT * left + vec3(.42, 1., .40) * glow * .45) * (1. - edge);
+    c += film(light * SUNLIGHT * left * gain + vec3(.42, 1., .40) * glow * .45) * (1. - edge);
   }
   float there = whole(edge > 0. ? ball : normalize(across)); color = vec4(c * uFade, edge * uFade) * there;
 }`;
@@ -138,7 +149,8 @@ export function earthDrawer(gl) {
       uClouds: clouds ?? map,
       uAfter: after ?? clouds ?? map,
       uShare: share,
-      uCloudy: clouds ? 1 : 0,
+      uCloudy: clouds ? smooth(0.006, 0.016, high) : 0, // from 100 km down to 40 we sink through them, and then the ground is clear
+      uLow: smooth(0.012, 0.003, high), // without all that white, eyes get used to the ground
       uNight: night,
       uSea: sea,
       uRelief: relief,

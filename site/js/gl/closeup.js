@@ -3,7 +3,7 @@
 // sheet, pixel by pixel, so light, air and shadow are worked out the same way near and far.
 import { program } from './core.js';
 import { LENS } from './shared.js';
-import { RAD, sub, mul, dot, len, unit, apply, transpose, angle, clamp } from '../math.js';
+import { RAD, add, sub, mul, dot, len, unit, apply, transpose, angle, clamp } from '../math.js';
 import { tileOf } from '../days.js';
 
 const GIBS = 'https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/',
@@ -11,16 +11,19 @@ const GIBS = 'https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/',
 
 /**
  * `across` is how many degrees a tile of level 0 covers, `size` how many pixels it has. Tiles of the next level are half as wide.
- * `first` is the first level that fits the ball exactly, and `last` the finest there is. `bare` ground was photographed in low
- * sunlight, so we keep only the lights and darks that are finer than our own map, and light them again.
+ * `first` is the first level that fits the ball exactly, and `last` the finest there is. Tiles finer than level `known` are from other
+ * photographs, with colors of their own. They only add their lights and darks to the colors of that level. `bare` ground was photographed
+ * in low sunlight, so we keep only the lights and darks that are finer than our own map, and light them again.
  */
-const MAPS = {
+export const MAPS = {
   land: {
     across: 288,
     size: 512,
     first: 3,
-    last: 7, // 500 m a pixel
-    at: (z, x, y) => `${GIBS}BlueMarble_NextGeneration/default/500m/${z}/${y}/${x}.jpeg`,
+    known: 7, // 500 m a pixel
+    last: 11, // 31 m: a year of Landsat, the clearest view of every spot
+    at: (z, x, y) =>
+      `${GIBS}${z > 7 ? 'Landsat_WELD_CorrectedReflectance_TrueColor_Global_Annual/default/2000-12-01/31.25m' : 'BlueMarble_NextGeneration/default/500m'}/${z}/${y}/${x}.jpeg`,
   },
   clouds: {
     across: 288,
@@ -66,16 +69,23 @@ export const BARE = Object.keys(MAPS).filter(name => MAPS[name].bare);
 export const SHARP = ['earth', ...BARE];
 
 const CELLS = 8;
+// A corner is where it is to within a few centimeters: `uCorner` is how far the northwestern one is from us, and the rest is counted from there.
 const TILE_V = `${LENS}
-uniform vec3 uFrom; uniform mat3 uTurn; uniform vec4 uPatch; out vec2 vAt, vWhole;
+uniform vec3 uCorner, uPatch; uniform mat3 uAxes; out vec2 vAt, vWhole;
 void main() {
   int cell = gl_VertexID / 6, corner = gl_VertexID % 6; ivec2 c = ivec2(cell % ${CELLS}, cell / ${CELLS}) + ivec2(corner == 2 || corner == 3 || corner == 5, corner == 1 || corner > 3);
-  vAt = vec2(c) / ${CELLS}.; float lon = uPatch.x + uPatch.z * vAt.x, lat = uPatch.y - uPatch.z * vAt.y; vWhole = vec2(lon / 6.2831853 + .5, .5 - lat / 3.14159265);
-  gl_Position = lens(uFrom + uTurn * vec3(cos(lat) * vec2(cos(lon), sin(lon)), sin(lat)));
+  vAt = vec2(c) / ${CELLS}.; vec2 by = uPatch.z * vAt, wide = 2. * sin(by * .5); float lat = uPatch.y - by.y; vWhole = vec2((uPatch.x + by.x) / 6.2831853 + .5, .5 - lat / 3.14159265);
+  gl_Position = lens(uCorner + uAxes * vec3(wide.y * sin(uPatch.y - by.y * .5) - cos(lat) * wide.x * wide.x * .5, cos(lat) * sin(by.x), -wide.y * cos(uPatch.y - by.y * .5)));
 }`;
-const TILE_F = `in vec2 vAt, vWhole; out vec4 color; uniform sampler2D uPiece, uAround; uniform float uFade, uLit, uBare;
+const TILE_F = `in vec2 vAt, vWhole; out vec4 color; uniform sampler2D uPiece, uAround; uniform float uFade, uLit, uBare; uniform vec4 uKnown;
 void main() {
   vec4 c = vec4(texture(uPiece, vAt).rgb, 1.);
+  // From other photographs: how much lighter or darker this spot is than what is around it, times the color we know. uKnown says where this
+  // tile lies on the one with that color, and how many levels finer it is. Where the satellite saw nothing, it is black.
+  if (uKnown.w > 0.) {
+    vec3 broad = textureLod(uPiece, vAt, uKnown.w + .5).rgb;
+    c.rgb = texture(uAround, uKnown.xy + vAt * uKnown.z).rgb * mix(vec3(1.), clamp(pow((c.rgb + .03) / (broad + .03), vec3(1.25)), .15, 2.6), smoothstep(.015, .045, max(c.r, max(c.g, c.b)))); // and a little more, for what the air took
+  }
   // Bare ground: how much lighter or darker this spot is than what is around it (half means the same), and which side it was lit from.
   if (uBare > 0.) c.rg = vec2(min(1., (c.r + .02) / (texture(uAround, vWhole).r + .02) * .5), uLit * .5 + .5);
   color = c * uFade;
@@ -282,12 +292,19 @@ export function closeUps(gl, store) {
           ask = (t, rank) => store.want(nameOf(t), [map.at(t.z, t.x, t.y, photo)], later ? rank - 2 : rank, image => store.keep(image, map.bare)),
           laid = new Map();
         let all = true;
+        /** For a tile from other photographs, the one that has its colors. */
+        const knownOf = t => (t.z > map.known ? above(t, t.z - map.known) : null);
         const lay = (t, o) => {
+          const from = knownOf(t),
+            known = from && store.get(nameOf(from));
+          if (from && known?.state !== 'ready') return 0;
           const shown = later ? +(o?.state === 'ready') : store.shown(o);
-          if (shown) laid.set(nameOf(t), { ...t, map: o.map, shown });
+          if (shown) laid.set(nameOf(t), { ...t, map: o.map, shown, known: from && { map: known.map, at: [(t.west - from.west) / from.wide, (from.north - t.north) / from.wide, t.wide / from.wide, t.z - from.z] } });
           return shown;
         };
         for (const t of tiles) {
+          const from = knownOf(t);
+          if (from && ask(from, 2.6 + t.near * 0.5).state === 'waiting') all = false;
           const own = ask(t, 1 + t.near * 0.5);
           if (own.state === 'waiting') all = false;
           if (lay(t, own) >= 1) continue;
@@ -314,15 +331,17 @@ export function closeUps(gl, store) {
       gl.bindVertexArray(gl.empty);
       const put = (list, part) => {
         for (const t of list) {
-          const lit = around ? around.under(t, slopes) : 0;
+          const lit = around ? around.under(t, slopes) : 0,
+            [c, s] = [Math.cos(t.west * RAD), Math.sin(t.west * RAD)];
           if (lit === null) continue;
           tile.use({
             ...f.view,
-            uFrom: mul(at, 1 / radius),
-            uTurn: turn,
-            uPatch: [t.west * RAD, t.north * RAD, t.wide * RAD, 0],
+            uCorner: add(mul(at, 1 / radius), apply(turn, point(t.west, t.north))),
+            uAxes: turn.map(([x, y, z]) => [x * c + y * s, y * c - x * s, z]), // turned to its western edge
+            uPatch: [t.west * RAD, t.north * RAD, t.wide * RAD],
             uPiece: t.map,
-            uAround: around?.map ?? t.map,
+            uAround: around?.map ?? t.known?.map ?? t.map,
+            uKnown: t.known?.at ?? [0, 0, 1, 0],
             uBare: around ? 1 : 0,
             uLit: lit,
             uFade: t.shown * part,

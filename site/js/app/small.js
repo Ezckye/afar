@@ -23,8 +23,8 @@ const TURN = 50,
   ROUND = 75,
   LOW = 110,
   RIDE = 60;
-/** What is shorter than this would be lost on a city, in km: the sharpest maps of the ground have a dot for every 500 m. */
-const STANDS = 4;
+/** What is shorter than this would be lost on a city, in km: the sharpest maps of the ground have a dot for every 30 m. */
+const STANDS = 0.4;
 
 const wide = (much = 1.75) => (narrow() ? much : 1),
   apart = (a, b) => ((((a - b + 180) % 360) + 360) % 360) - 180,
@@ -217,7 +217,7 @@ function standIt(c) {
   scene.small.site = state.place;
   scene.showDays({ now: scene.clearSky, next: null, share: 0 });
   setTime(ms, 1, null, 'small');
-  fly({ mode: 'world', focus: guest(w.key), up: guest(w.key), dist: Math.max(w.row.radius * 4.7 * wide(2), 45), lon, lat: 19, fov: 42, k: 1, aside: 1, roll: 0, turn: 0, tilt: 0 }, 6);
+  fly({ mode: 'world', focus: guest(w.key), up: guest(w.key), dist: w.row.radius * 4.7 * wide(2), lon, lat: 19, fov: 42, k: 1, aside: 1, roll: 0, turn: 0, tilt: 0 }, 6);
 }
 // --- The heartbeat -----------------------------------------------------------------------------------------------------------
 

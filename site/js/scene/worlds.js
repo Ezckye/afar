@@ -226,7 +226,7 @@ export function worldLayer(studio) {
       const { key, at, radius, size } = w,
         spot = f.screen(at),
         fade = f.space * w.fade * (key === 'moon' ? smooth(3e9, 3e6, f.dist) : 1);
-      if (w.d < w.shown * 1.0005 || fade <= 0 || !(spot || size > 40)) return false;
+      if (w.d < w.shown * (key === 'earth' ? 1.000002 : 1.0005) || fade <= 0 || !(spot || size > 40)) return false;
       if (key === 'sun' && f.by > 0.5) return false; // next to a spacecraft it is a blinding light, see gl/model.js
       if (f.shapes?.has(key)) return false; // it is drawn in its real shape, see small.js
       if (f.by && size < 1) return (drawAsStar(f, w, fade * f.by), false);
