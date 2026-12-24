@@ -359,8 +359,9 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
     rushing: (now = performance.now()) => !!from || now - zoomed < 160,
     /** Fly somewhere. Anything left out stays as it is. `onto` points from the middle of a world to the spot to look at. */
     go(next, { seconds = 2.4, now = performance.now(), ms, onto } = {}) {
-      const start = camera.pose(ms, now),
-        home = !from && view, // the world we leave goes on moving
+      const same = from && now - began < 100, // two orders at almost the same moment: the first has hardly begun, so forget about it
+        start = same ? from : camera.pose(ms, now),
+        home = same ? from.home : !from && view, // the world we leave goes on moving
         mode = next.mode ?? view.mode;
       view = mode === view.mode ? { ...view, turn: 0, tilt: 0, skim: false, ...(mode === 'sky' && { roll: 0 }), ...next } : { ...BLANK[mode], ...next };
       glide = [0, 0];

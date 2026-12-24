@@ -2,7 +2,8 @@
 
 /**
  * `key` is its name in an address, and `codes` is what CelesTrak's catalog of satellites calls it. `lat` and `lon` are in degrees, and `wide` is
- * how many km its pads may be away from there. `line` says in a few words what is special about it, and `text` tells more.
+ * how many km its pads may be away from there. `line` says in a few words what is special about it, and `text` tells more. Rockets leave from
+ * something `afloat` there, which is a ship or a platform out at sea.
  */
 export const PORTS = [
   // United States
@@ -238,6 +239,7 @@ export const PORTS = [
   },
   {
     key: 'haiyang',
+    afloat: true,
     codes: ['YSLA'],
     name: 'Haiyang',
     country: 'China',
@@ -250,6 +252,7 @@ export const PORTS = [
 
   {
     key: 'south-china-sea',
+    afloat: true,
     codes: ['SCSLA'],
     name: 'South China Sea',
     country: 'China',
@@ -419,6 +422,7 @@ export const PORTS = [
   },
   {
     key: 'sea-launch',
+    afloat: true,
     codes: ['SEAL'],
     name: 'Sea Launch',
     country: 'Pacific Ocean',

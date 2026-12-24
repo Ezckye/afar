@@ -237,6 +237,19 @@ const SHOW = {
     const { p, from, to, most } = state.exo.crossing;
     return { fixed: [from, to], light: { at: t => 1 - dimmed(p, t) / most, until: true } };
   },
+  /** A rocket on its way up, for as long as the film of it takes: how high it is, and what happens when. */
+  ride() {
+    const { film, flight, moments } = state.ride,
+      { climb, end } = flight,
+      top = climb.height(end),
+      after = at => Math.round(film.when(at / 1000));
+    return {
+      fixed: [0, film.takes * 1000],
+      clock: { full: at => `${Math.abs(after(at))} seconds ${after(at) < 0 ? 'before' : 'after'} liftoff` },
+      ticks: moments.filter(m => m.short).map(m => [film.seen(m.t) * 1000, m.short]),
+      light: { at: at => Math.sqrt(clamp(climb.height(film.when(at / 1000)) / top, 0, 1)), color: ORANGE },
+    };
+  },
   sky: () => ({
     span: [-2 * DAY, 5 * DAY],
     bands: (state.data.telescopes?.webb ?? []).map(v => ({
@@ -293,9 +306,9 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small } = state,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, ride } = state,
     turning = small?.world && lightNow(),
-    special = rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+    special = ride && !ride.waiting ? 'ride' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -322,6 +335,7 @@ export function update() {
       comets?.to,
       special === 'comets' && byDay().length,
       turning && small.key + turning.from,
+      ride && ride.slug + ride.at,
       live.kp?.length,
       scene.weather.storms.length,
       !!data.telescopes,

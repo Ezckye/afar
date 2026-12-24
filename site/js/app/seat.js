@@ -77,14 +77,14 @@ export const setMoving = on => {
 for (const kind of ['pointermove', 'pointerdown', 'wheel', 'keydown']) addEventListener(kind, () => seated() && wake(), { capture: true, passive: true });
 
 /** Whether something else decides where we look. */
-const busy = () => state.eclipse || state.shower || state.pass || state.born?.there || (state.tour && !state.tour.aside);
+const busy = () => state.ride || state.eclipse || state.shower || state.pass || state.born?.there || (state.tour && !state.tour.aside);
 /** Once a frame: let the view go by, and the buttons fade. `fingers` says how many are on the picture. */
 export function followSeat(dt, fingers) {
   if (!seated()) return;
   const { camera } = scene,
     { view } = camera;
   idle = fingers ? 0 : idle + dt;
-  if (!camera.flying) there += dt;
+  if (!camera.flying && !state.ride?.runs) there += dt; // a film may run to its end
   const asleep = idle > AWAKE && !bar.matches(':has(:focus-visible)') && !(matchMedia('(hover: hover)').matches && bar.matches(':hover'));
   if (asleep) body.classList.remove('awake');
   const title = $('#card .grip').textContent,

@@ -189,15 +189,14 @@ function lookAt() {
     from = flight?.pad ?? (rocket ? null : (next?.pad ?? state.place));
   if (from) over(turned(upAt(from)), 3.1, 3);
 }
-/** Something else is being opened: `kind` says what. */
+/** Something else is being opened: `kind` says what. Whoever rides along with a rocket comes back to its page. */
 export function leaveLiftoffs(kind) {
+  if (!['liftoff', 'ride'].includes(kind)) trail = [];
   if (!state.liftoffs) return;
   scene.satellites.pickOut(null);
   scene.restless.arcs = [];
   scene.restless.standout = null;
-  if (kind === 'liftoff') return;
-  state.liftoffs = null;
-  trail = [];
+  if (kind !== 'liftoff') state.liftoffs = null;
 }
 /** The page before this one, or null. */
 export function pageBefore() {
@@ -239,7 +238,7 @@ export const ON_LIFTOFFS = {
 
 /* ---------- Keeping up ---------- */
 
-function askAgain() {
+export function askAgain() {
   local
     .liftoffs()
     .then(useLiftoffs)

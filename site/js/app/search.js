@@ -93,6 +93,7 @@ const SMALL = ['Small worlds', 'Side by side', 'Asteroids up close', 'Shapes of 
 const LAUNCHES = {
   all: ['Rocket launches', 'The next ones, with a countdown, and the last ones', 'Launches', 'Next launch', 'Launch schedule', 'Upcoming launches', 'Countdown', 'Rockets'],
   rockets: ['Rockets', 'All that fly now, or soon will', 'Launch vehicles', 'Types of rockets'],
+  ride: ['Ride along with a rocket', 'Beside it, from the pad up into orbit', 'Rocket ride', 'Liftoff', 'Blast off', 'Watch a launch'],
   ports: ['Spaceports', 'Where rockets leave from', 'Launch sites', 'Launch pads', 'Cosmodromes'],
 };
 
@@ -259,7 +260,7 @@ export function search(text) {
         fame = m.people ? 1 + Math.log10(m.people) / 10 : m.noted ? 2 : 0.5 + Math.min(0.4, (m.km ?? 0) / 5000);
       add(score, fame, m.name, m.world === 'earth' ? what : `${what} on ${BODIES[m.world].name.replace('The ', 'the ')}`, { landmark: m });
     }
-  if (typed.length > 2) for (const [page, [name, what, ...ways]] of Object.entries(LAUNCHES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), page === 'all' ? 2.8 : 2.7, name, what, { liftoff: page });
+  if (typed.length > 2) for (const [page, [name, what, ...ways]] of Object.entries(LAUNCHES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), page === 'all' ? 2.8 : 2.7, name, what, page === 'ride' ? { ride: 'next' } : { liftoff: page });
   if (typed.length > 1 && launches.list && known.about) {
     for (const r of launches.rockets) add(fit(r.name, typed), r.line ? 2.4 : 1.4, r.name, r.line ? `Rocket. ${r.line}` : 'Rocket', { liftoff: `rocket/${r.key}` });
     for (const p of launches.ports) add(Math.max(fit(p.name, typed), p.country ? fit(`${p.country} spaceport`, typed) - 1 : 0), 2.4, p.name, `Spaceport${p.country ? `, ${p.country}` : ''}`, { liftoff: `port/${p.key}` });

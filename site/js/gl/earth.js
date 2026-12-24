@@ -52,7 +52,7 @@ vec3 airAhead() {
   for (int i = 0; i < 12; i++) {
     float share = (float(i) + .5) / 12.; vec3 p = eye - toEye * way * pow(share, 1.7); float r = length(p), h = max(0., r - 1.) / uAir; p /= r;
     float c = dot(p, toEye), lost = ahead > 0. ? airmass(h, c) - before : before - airmass(h, -c); // only the air between here and there
-    sum += exp(-(AIR + OZONE) * (max(0., airmass(h, dot(p, uSun))) * .55 + max(0., lost)) - h) * pow(share, .7);
+    sum += exp(-(AIR * .36 + OZONE) * max(0., airmass(h, dot(p, uSun))) - (AIR * .75 + OZONE) * max(0., lost) - h) * pow(share, .7); // light that is scattered more than once still gets here
   }
   return sum * way * 1.7 / 12. / uAir * (AIR * .1875 * (1. + turn * turn) * 1.35 + .012 * .4375 / (4. * pow(1.5625 + 1.5 * turn, 1.5)));
 }
@@ -124,7 +124,7 @@ void main() {
   if (edge < 1.) {
     float glow = 0.; // close up, on the night side: a thin layer of air 95 km high glows faintly by itself
     if (uAir < .0013) { for (int i = 0; i < 3; i++) { float low = 1.0132 + float(i) * .0006; glow += sqrt(max(0., pow(low + .0016, 2.) - past * past)) - sqrt(max(0., low * low - past * past)); } glow *= glow * smoothstep(.10, -.22, dot(normalize(across), uSun)); }
-    vec3 light = uWithin < 1. ? airlight(false) : vec3(0.); if (uWithin > 0.) light = mix(light, airAhead(), uWithin);
+    vec3 light = uWithin < 1. && !(uWithin > 0. && dot(uFrom, toEye) > 0.) ? airlight(false) : vec3(0.); if (uWithin > 0.) light = mix(light, airAhead(), uWithin);
     c += film(light * SUNLIGHT * left * gain + vec3(.42, 1., .40) * glow * .45) * (1. - edge);
   }
   float there = whole(edge > 0. ? ball : normalize(across)); color = vec4(c * uFade, edge * uFade) * there;

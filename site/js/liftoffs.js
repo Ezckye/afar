@@ -218,43 +218,76 @@ export function wayOf(l, list, satellites) {
 
 /**
  * How a rocket climbs. It is fitted to what the webcasts of Falcon 9 show, and stretched to the times of other rockets: `cut` and `there` are
- * when the first engines and the last ones stop, in seconds, `break` how high the first stage gets by then, and `high` how high the orbit is.
+ * when the first engines and the last ones stop, in seconds, `break` how high the first stage gets by then, and how `fast`, in km and km/s.
+ * `high` is how high the orbit is, `end` how fast it goes there, `push` how fast it picks up speed at first, and `steep` how
+ * many degrees above the horizon it is still heading at `cut`. If its engines do not burn all
+ * the way from `cut` to `there`, `burns` says when they do, and how much speed each time adds: [from, till, km/s].
  */
-export const CLIMB = { cut: 147, there: 520, break: 66, fast: 2.22, high: 160, end: 7.55 };
+export const CLIMB = { cut: 147, there: 520, break: 66, fast: 2.22, high: 160, end: 7.55, push: 0.0026, steep: 28 };
+const UPRIGHT = 12, // it goes straight up for so many seconds first
+  STEP = 0.5;
+/** The number between `a` and `b` for which `f` gives `goal`. `f` only goes up, or only down. */
+function solve(f, goal, a, b) {
+  const rising = f(b) > f(a);
+  for (let i = 0; i < 40; i++) {
+    const mid = (a + b) / 2;
+    if (f(mid) > goal === rising) b = mid;
+    else a = mid;
+  }
+  return (a + b) / 2;
+}
 export function climbOf(own = {}) {
   const c = { ...CLIMB, ...own },
-    up = (c.break * 2.4) / c.cut, // how fast it rises when the first stage stops
-    height = t => {
-      if (t <= 0) return 0;
-      if (t < c.cut) return c.break * (t / c.cut) ** 2.4;
-      if (t >= c.there) return c.high;
-      const s = t - c.cut,
-        long = c.there - c.cut,
-        u = s / long;
-      return c.break * (1 + 2 * u) * (1 - u) ** 2 + c.high * u * u * (3 - 2 * u) + up * long * u * (1 - u) ** 2;
-    },
+    start = Math.min(c.push, (0.6 * c.fast) / c.cut),
+    free = Math.min(UPRIGHT, c.cut * 0.1),
+    burns = own.burns ?? [[c.cut, c.there, c.end - c.fast]],
     speed = t => {
       if (t <= 0) return 0;
-      if (t < c.cut) return c.fast * (t / c.cut) ** 2.3;
-      return c.fast + (c.end - c.fast) * Math.min(1, (t - c.cut) / (c.there - c.cut)) ** 1.75;
+      if (t < c.cut) return start * t + (c.fast - start * c.cut) * (t / c.cut) ** 2.77;
+      return burns.reduce((sum, [from, till, more]) => sum + more * clamp((t - from) / (till - from)) ** 1.75, c.fast);
     },
-    // How far it has gone over the ground, added up second by second.
+    // How many degrees above the horizon it is heading. It leans over slowly, so that the air never pushes against its side.
+    first = bend => t => (t <= free ? 90 : 90 - (90 - c.steep) * Math.min(1, (t - free) / (c.cut - free)) ** bend),
+    second = bend => t => c.steep * Math.max(0, 1 - (t - c.cut) / (c.there - c.cut)) ** bend,
+    risen = (way, from, till) => {
+      let sum = 0;
+      for (let t = from + STEP / 2; t < till; t += STEP) sum += speed(t) * Math.sin(way(t) * RAD) * STEP;
+      return sum;
+    },
+    one = first(solve(bend => risen(first(bend), 0, c.cut), c.break, 0.2, 6)),
+    two = second(solve(bend => risen(second(bend), c.cut, c.there), c.high - c.break, 0.3, 14)),
+    lean = t => 90 - (t < c.cut ? one(t) : two(t)),
+    // How high it is and how far it has gone over the ground, added up in small steps.
+    high = [0],
     far = [0];
-  for (let t = 1; t <= c.there + 1; t++) {
-    const v = speed(t - 0.5),
-      rise = height(t) - height(t - 1);
-    far.push(far[t - 1] + Math.sqrt(Math.max(0, v * v - rise * rise)) / (1 + height(t - 0.5) / R));
+  for (let i = 1; i <= Math.ceil(c.there / STEP) + 1; i++) {
+    const t = Math.min((i - 0.5) * STEP, c.there),
+      v = speed(t),
+      way = (90 - lean(t)) * RAD;
+    high.push(high[i - 1] + v * Math.sin(way) * STEP);
+    far.push(far[i - 1] + (v * Math.cos(way) * STEP) / (1 + high[i - 1] / R));
   }
+  const over = high[Math.floor(c.cut / STEP)] / c.break, // rounding takes a little, so give it back
+    read = (list, t) => {
+      const at = Math.max(0, t / STEP),
+        i = Math.min(Math.floor(at), list.length - 2),
+        u = Math.min(1, at - i),
+        // A curve through four points, so that nothing jerks when we ride along.
+        [a, b, d, e] = [list[Math.max(0, i - 1)], list[i], list[i + 1], list[Math.min(list.length - 1, i + 2)]];
+      return b + (u / 2) * (d - a + u * (2 * a - 5 * b + 4 * d - e + u * (3 * (b - d) + e - a)));
+    };
   return {
     ...c,
-    height,
     speed,
+    /** In km above the sea. */
+    height: t => (t <= 0 ? 0 : t >= c.there ? c.high : read(high, t) / over),
+    /** Degrees from straight up: where it is heading, and where it points. */
+    lean: t => (t <= 0 ? 0 : lean(t)),
     /** In km over the ground. After the engines stop it goes on at the same speed. */
     far(t) {
       if (t <= 0) return 0;
-      if (t >= c.there) return far[Math.floor(c.there)] + (c.end / (1 + c.high / R)) * (t - Math.floor(c.there));
-      const i = Math.floor(t);
-      return far[i] + (far[i + 1] - far[i]) * (t - i);
+      const last = Math.floor(c.there);
+      return t >= last ? read(far, last) + (c.end / (1 + c.high / R)) * (t - last) : read(far, t);
     },
   };
 }

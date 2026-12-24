@@ -172,7 +172,7 @@ export function skyLayer(studio) {
         drawPhotos(f, open, sky * (open ? smooth(60, 30, fov) : smooth(30, 20, fov)), !!to);
       if (field) {
         const px = f.px.ratio * clamp(f.px.h / f.px.ratio / 900, 0.7, 1.3),
-          fade = (1 - photo * tiles.sharp) * lerp(0.85, 1, sky) * (1 - smooth(0.55, 1, f.daylight)) * (1 - 0.75 * (f.exo?.map ?? 0) * (1 - (f.next ?? 0))) * (1 - 0.6 * f.crowd); // on the map of planets, stars without any make way, and so do all of them among the comets
+          fade = (1 - photo * tiles.sharp) * lerp(0.85, 1, sky) * (1 - smooth(0.55, 1, f.daylight)) * (1 - 0.75 * (f.exo?.map ?? 0) * (1 - (f.next ?? 0))) * (1 - 0.6 * f.crowd) * smooth(1.25, 1.05, f.glare); // on the map of planets, stars without any make way, and so do all of them among the comets. Next to a rocket that is still in the air by day, there are none
         draw.drawStars(view, field, {
           uPx: px,
           // The brightest come first. Around a dark Sun a telescope finds more of them, like the ones that proved Einstein right.

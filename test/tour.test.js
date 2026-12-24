@@ -65,6 +65,7 @@ const THERE = {
   now: a => Object.hasOwn(TOPICS, a),
   shower: (a, year) => (year ? Object.hasOwn(STORMS, `${a}/${year}`) : Object.hasOwn(SHOWERS, a)),
   born: a => Date.parse(a) < Date.now(),
+  launch: (a, how, light) => a === 'next' && how === 'ride' && ['day', 'dusk', 'night', undefined].includes(light), // all others are gone after a while
 };
 const leads = address => {
   const [kind, ...rest] = address.split('/');
@@ -116,7 +117,7 @@ test('so is everything in Explore, each with a picture and a line of its own', (
 });
 
 test('Explore knows which of its pages somebody is on', () => {
-  const on = { '': 'satellites', 'satellite/20580': 'satellites', 'launch/next': 'launches', 'spaceport/kourou': 'launches', 'ground/earth/Tokyo': 'low', 'ground/titan/Huygens': 'ground', 'cyclone/1001269': 'now', 'cyclone/katrina-2005/days': 'storms', 'out/may-2024': 'may', 'craft/juno': 'system', 'close/25544/cupola': 'station', 'close/parker': 'voyager', 'star/vega': 'stars', 'stars/orion/ages': 'shapes', 'sky/84.0/-5.4/Orion': 'webb', 'photo/h/heic1501a': 'photos' };
+  const on = { '': 'satellites', 'satellite/20580': 'satellites', 'launch/next': 'launches', 'launch/next/ride': 'ride', 'launch/falcon-9-crew-13/ride/night': 'ride', 'spaceport/kourou': 'launches', 'ground/earth/Tokyo': 'low', 'ground/titan/Huygens': 'ground', 'cyclone/1001269': 'now', 'cyclone/katrina-2005/days': 'storms', 'out/may-2024': 'may', 'craft/juno': 'system', 'close/25544/cupola': 'station', 'close/parker': 'voyager', 'star/vega': 'stars', 'stars/orion/ages': 'shapes', 'sky/84.0/-5.4/Orion': 'webb', 'photo/h/heic1501a': 'photos' };
   for (const [address, key] of Object.entries(on)) assert.equal(thingAt(address)?.key, key, address);
   assert.equal(thingAt('tour'), null);
 });

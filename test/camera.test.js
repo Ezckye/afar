@@ -168,3 +168,23 @@ test('a flight between worlds starts and ends where it should, and never rushes'
     }
   }
 });
+
+test('two orders at almost the same moment make one flight', () => {
+  // A page that is left sends the camera home, and the next one sends it on from there. While time runs fast, the world is on its way around the Sun,
+  // and the flight has to go along with it from the start.
+  const watch = orders => {
+    const camera = makeCamera((focus, ms) => [ms, 0, 0], () => null, () => R); // a thousand km in every second
+    camera.go({ mode: 'world', focus: 'earth', up: 'earth', fov: 42, k: 1, lon: 30, lat: 20, roll: 0, dist: R * 3 }, { seconds: 0, ms: 0 });
+    camera.pose(0);
+    for (const [next, now] of orders) camera.go(next, { seconds: 2, now, ms: 0 });
+    return Array.from({ length: 23 }, (_, i) => camera.pose(i * 100, 1000 + i * 100));
+  };
+  const there = { lon: 90, lat: -10, dist: R * 2 },
+    one = watch([[there, 1000]]),
+    two = watch([[{ lon: -60, lat: 40, dist: R * 8 }, 990], [there, 1000]]);
+  one.forEach((p, i) => {
+    assert.ok(len(sub(p.eye, two[i].eye)) < 1, `${i / 10} s after it began, the two are ${len(sub(p.eye, two[i].eye))} km apart`);
+    assert.ok(angle(p.fwd, two[i].fwd) < 1e-3);
+    assert.ok(len(sub(p.eye, [i * 100, 0, 0])) > R * 1.5, 'and it never leads through the world');
+  });
+});

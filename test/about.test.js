@@ -17,6 +17,7 @@ import * as cyclones from '../site/js/about/cyclones.js';
 import * as exo from '../site/js/about/exo.js';
 import { FIRES } from '../site/js/about/fires.js';
 import * as liftoffs from '../site/js/about/liftoffs.js';
+import * as ascent from '../site/js/about/ascent.js';
 import { ROCKETS, UNKNOWN } from '../site/js/about/rockets.js';
 import { ELSEWHERE, PORTS, portOfCode } from '../site/js/about/spaceports.js';
 import { WORLDS } from '../site/js/about/worlds.js';
@@ -30,6 +31,9 @@ import { readName } from '../site/js/bergs.js';
 import { volcanoesFrom } from '../site/js/volcanoes.js';
 import { openList } from '../site/js/exo.js';
 import { satelliteName } from '../site/js/words.js';
+import { ODD, SHAPES, shapeOf } from '../site/js/rockets.js';
+import { flightOf, loadOf, momentsOf } from '../site/js/ascent.js';
+import { liftoffsFrom } from '../site/js/liftoffs.js';
 
 const file = name => readFileSync(new URL(`../site/data/${name}`, import.meta.url)),
   data = name => JSON.parse(file(`${name}.json`));
@@ -331,4 +335,45 @@ test('every launch has something to say', () => {
   // Starship stops its engines just short of an orbit, and lights them again. All others are in orbit then.
   const ship = stepsOf(file.launches.find(l => l.slug.includes('starship-flight-16')).plan).map(s => s[1]);
   assert.ok(ship.some(w => /short of an orbit/.test(w)) && ship.some(w => /now it is in orbit/.test(w)) && !ship.some(w => /^The engine stops/.test(w)));
+});
+
+test('there is something to say while a rocket climbs, about each of its parts, and about what it burns', () => {
+  const { list } = liftoffsFrom(data('liftoffs'), PORTS),
+    { FASTER, FIRE, HIGHER, HONESTLY, firesOf, partsOf, tellMoments, tellReady } = ascent;
+  for (const key of Object.keys(SHAPES).filter(key => !ODD.has(key))) {
+    const { is, name } = ROCKETS.find(r => r.key === key),
+      launches = list.filter(l => is.test(l.rocket.name));
+    for (const l of [null, ...launches.slice(-6)]) {
+      const { many, ship } = loadOf(l?.name ?? '', l?.ship),
+        flight = flightOf(shapeOf(key, l?.rocket ?? { name }, ship), { record: l?.rocket, plan: l?.plan, many }),
+        landing = l?.stages?.[0]?.lands ? liftoffs.deckOf(l.stages[0].on) : null,
+        whose = `${key}, ${l?.name ?? 'any launch'}`,
+        told = { key, flight, l, landing },
+        moments = tellMoments(momentsOf(flight), told);
+      assert.ok(moments.length >= 7, whose);
+      for (const m of moments) {
+        reads(m.says, whose);
+        assert.ok(m.says.length <= 62, `${whose}: “${m.says}” is too long for the picture`);
+        for (const t of [m.text].flat()) reads(t, whose);
+        assert.match(m.name, /^\p{Lu}[^.]*[^.,]$/u, whose);
+        assert.ok(m.short.length <= 13, `${whose}: “${m.short}” is too long for the strip`);
+      }
+      assert.equal(new Set(moments.map(m => m.name)).size, moments.length, `${whose} says the same twice`);
+      const ready = tellReady(flight);
+      reads(ready.text, whose);
+      const parts = partsOf(flight, told);
+      for (const p of flight.pieces) if (key !== 'starship' || p.part !== 'second') assert.ok(parts[p.part], `${whose}: nothing is said about “${p.part}”`);
+      for (const [part, { name, text }] of Object.entries(parts)) {
+        reads(text, `${whose}, ${part}`);
+        assert.match(name, /^\p{Lu}[^.]*$/u, whose);
+      }
+      for (const [name, text] of firesOf(flight.shape)) {
+        assert.ok(name, whose);
+        reads(text, whose);
+      }
+    }
+  }
+  assert.equal(Object.keys(FIRE).length, 7);
+  for (const list of [HIGHER, FASTER]) assert.ok(list.every(([from, words], i) => (!i || from > list[i - 1][0]) && /^\p{Lu}[^.]*$/u.test(words)));
+  for (const [key, words] of Object.entries(HONESTLY)) if (typeof words === 'string') reads(words, key);
 });

@@ -16,6 +16,7 @@ import { cometsClock, cometsEnd, followComets, turnComets } from './app/comets.j
 import { followSmall, smallEnd, turnSmall } from './app/small.js';
 import { followTour } from './app/tour.js';
 import { knowWays, useLiftoffs, watchClock } from './app/liftoffs.js';
+import { followRide, rideClock, rideEnd, turnRide } from './app/ride.js';
 import { YEAR } from './born.js';
 import { renew, useNature } from './app/nature.js';
 import { openAddress } from './app/share.js';
@@ -29,6 +30,7 @@ import { keepFresh, speak } from './app/cards/index.js';
 import { moveYears } from './app/cards/years.js';
 import { moveBar } from './app/cards/tour.js';
 import { moveCountdown } from './app/cards/liftoffs.js';
+import { moveGauges } from './app/cards/ride.js';
 import { pressLabel, nameHovered, held, onFirstTouch } from './app/controls.js';
 import { exploring } from './app/explore.js';
 import { followSeat, seated } from './app/seat.js';
@@ -83,7 +85,7 @@ function beat(now) {
   const gap = now - last,
     dt = Math.min(0.1, gap / 1000);
   last = now;
-  tick(dt, worldsEnd() ?? rocksEnd() ?? flybysEnd() ?? cometsEnd() ?? smallEnd() ?? strip.end);
+  tick(dt, rideEnd() ?? worldsEnd() ?? rocksEnd() ?? flybysEnd() ?? cometsEnd() ?? smallEnd() ?? strip.end);
   still = scene.busy || held() || time.rate > 1 || state.days?.playing ? 0 : still + dt;
   if (now - drawn < (exploring() ? 1000 : still > 4 ? 46 : 0)) return; // when nothing is happening or nobody can see it, draw less often and save power
   drawn = now;
@@ -101,6 +103,10 @@ function beat(now) {
   if (followFlybys(dt, held())) speak();
   if (followComets(dt, held())) speak();
   followSmall(dt, held());
+  if (followRide(dt)) {
+    speak();
+    moveGauges();
+  }
   if (followYears(dt)) {
     moveYears();
     speak();
@@ -124,7 +130,7 @@ function beat(now) {
     rushing: scene.camera.rushing(now),
   });
   const ages = state.view === 'stars',
-    there = worldsClock() ?? rocksClock() ?? flybysClock() ?? cometsClock(),
+    there = rideClock() ?? worldsClock() ?? rocksClock() ?? flybysClock() ?? cometsClock(),
     { born } = state,
     then = state.pick?.born === 'light' ? born.ms + born.reach * YEAR : null; // where the light of a birthday is, in time
   if (there) strip.draw(there.at, Date.now());
@@ -189,7 +195,7 @@ async function start() {
   window.afar = { scene, state, time, begin }; // for the curious, in the browser's console
   labels = makeLabels($('#labels'), pressLabel);
   strip = makeRibbon($('.ribbon'), {
-    onMove: at => (state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : state.pick?.born === 'light' ? goToAge(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
+    onMove: at => (state.ride ? turnRide(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : state.pick?.born === 'light' ? goToAge(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
   });
   useStrip(strip);
   document.fonts.ready.then(() => {

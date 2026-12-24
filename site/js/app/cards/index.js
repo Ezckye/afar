@@ -26,6 +26,7 @@ import { sayFlybys } from './flybys.js';
 import { sayComets } from './comets.js';
 import { saySmall } from './small.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
+import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
 import { years } from '../years.js';
 
@@ -141,6 +142,7 @@ const SAY_OF = {
   comet: sayComets,
   small: saySmall,
   liftoff: sayLiftoffs,
+  ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),
 };
 function sayOf(pick) {
@@ -164,7 +166,7 @@ export function speak() {
   const text = sayFor(state.pick),
     before = says.dataset.text ?? '';
   if (before === text) return;
-  const counting = (state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs;
+  const counting = (state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text));
   says.ariaLive = counting ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {

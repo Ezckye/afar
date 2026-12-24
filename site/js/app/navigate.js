@@ -28,6 +28,7 @@ import { leaveFlybys, showFlybys } from './flybys.js';
 import { leaveComets, showComets } from './comets.js';
 import { leaveSmall, showSmall } from './small.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
+import { closePart, leaveRide, showRide } from './ride.js';
 import { store } from './state.js';
 import { LY } from '../stars.js';
 import { tidyTarget } from '../words.js';
@@ -172,6 +173,7 @@ const BELONGS = {
   comet: what => (/\/sky$/.test(what) ? ['ground'] : ['out']),
   small: what => (/\/here$/.test(what) ? ['overhead'] : ['out']),
   liftoff: () => ['overhead'],
+  ride: () => ['overhead'],
   /** The day can be asked for over whatever is on the picture. */
   born: page => (page === 'light' ? ['stars'] : page === 'night' ? ['ground'] : ['stars', 'overhead', 'ground', 'out', 'sky']),
 };
@@ -205,6 +207,7 @@ const ARRIVE = {
   comet: showComets,
   small: showSmall,
   liftoff: showLiftoffs,
+  ride: showRide,
   born: showBorn,
   site(key) {
     if (state.view === 'overhead') fly({ ...HOME.overhead(), ...above(SITES[key]) }, 2.6);
@@ -249,8 +252,9 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveComets(kind);
   leaveSmall(kind);
   leaveLiftoffs(kind);
+  leaveRide(kind);
   turnTo(kind, value);
-  if (time.borrowed && !state.comets && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
+  if (time.borrowed && !state.comets && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
     setView(BELONGS[kind](value)[0]);
@@ -272,7 +276,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -310,6 +314,7 @@ export function back() {
   if (state.shake) return choose({ quake: was.quake });
   if (state.days && !was.cyclone.great) return choose({ cyclone: was.cyclone });
   if (was?.now && was.now !== 'all') return choose({ now: 'all' });
+  if (was?.ride) return closePart() || choose({ liftoff: state.ride.launch?.slug ?? 'all' });
   const before = was?.liftoff && (pageBefore() ?? (was.liftoff !== 'all' && 'all'));
   if (before) return choose({ liftoff: before });
   const topic = was && !was.now && !was.liftoff && topicOf(...Object.entries(was)[0]);
@@ -635,6 +640,8 @@ export function limits() {
   const { view } = scene.camera,
     near = scene.beside.reach(view.focus);
   if (near) return { dist: near };
+  const climbing = scene.ascent.reach(view.focus);
+  if (climbing) return { fov: [0.004, 85], dist: climbing, haste: 1.3 };
   const r = scene.sizeOf(view.focus) || 2e4,
     fov = view.mode === 'ground' ? [state.eclipse ? 1.3 : 9, 100] : [0.004, 85];
   if (view.focus === 'earth' && state.view === 'overhead') return { fov, dist: [r * closest('earth'), 1.4e6] };

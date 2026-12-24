@@ -3,6 +3,7 @@ import { state } from '../state.js';
 import { clock, DAY, HOUR, MIN } from '../time.js';
 import { known } from '../know.js';
 import { ARC, cameFrom, farOff, files, leftBy, sightOf, utc, wayFor, willGlow } from '../liftoffs.js';
+import { canRide } from '../ride.js';
 import { DEPLOYED, FAILED, FLYING, HELD, LIKELY, PARTLY, WELL, ahead, apart, behind, countdown, nextOf, ticking, whenOf } from '../../liftoffs.js';
 import { clockIn, compassWord, count, distance, lasting, num, ordinal, placeInSky, plural, stop, upper, whole } from '../../words.js';
 import { RAD } from '../../math.js';
@@ -23,6 +24,9 @@ function dayOf(l) {
   if (['Y', 'FY'].includes(l.sure)) return `${new Date(l.at).getUTCFullYear()}`;
   return `${/^[QH]/.test(l.sure) ? 'by ' : ''}${monthly.format(l.at)}`;
 }
+/** To go up beside it. */
+const rideWith = (l, text = 'Ride along with it') => (canRide(l) ? button(text, `ride:${esc(l.slug)}`) : ''),
+  rideOne = l => rideWith(l, `Ride along with the ${l?.over ? 'last' : 'next'} one`);
 const RESULT = { [FAILED]: 'It failed', [PARTLY]: 'It went wrong in part', [FLYING]: 'On its way up' },
   /** One line of a list. `on` is the page it stands on, 'rocket' or 'port', and need not be said again. */
   row = (l, { on, more } = {}) => {
@@ -84,7 +88,7 @@ function thisYear(gone) {
   return `<p>${over ? `In ${year}, ${num(last.year)} rockets set out for orbit` : `${upper(count(last.year, 'rocket'))} ${last.year === 1 ? 'has' : 'have'} set out for orbit in ${year} so far`}.${last.year > 30 ? ` That is one every ${hours} hours.` : ''}</p>`;
 }
 /** The next one: a clock if the minute is known, and otherwise about how long. */
-const next = l => (l ? `<h3>Next</h3>${l.exact ? until(l.at) : l.at > Date.now() ? `<p>In about ${lasting((l.at - Date.now()) / 1000)}.</p>` : ''}${rows([row(l)])}` : '');
+const next = l => (l ? `<h3>Next</h3>${l.exact ? until(l.at) : l.at > Date.now() ? `<p>In about ${lasting((l.at - Date.now()) / 1000)}.</p>` : ''}${rows([row(l)])}${rideWith(l)}` : '');
 function everyLaunch() {
   const now = Date.now(),
     { more } = state.liftoffs,
@@ -217,7 +221,7 @@ function one(l) {
     name,
     `${back()}<h2>${esc(whole(name))}</h2>${soft(`${name === rocket ? 'From' : `${esc(rocket)} from`} ${esc(l.port.name)}`)}
     ${whenItIs(l, now)}
-    ${left ? button(lit ? 'Back to the launch' : 'Show what it left up there', 'liftoffs:light', !lit) : ''}
+    ${rideWith(l)}${left ? button(lit ? 'Back to the launch' : 'Show what it left up there', 'liftoffs:light', !lit) : ''}
     ${left && lit ? `<p class="soft" style="margin-top:12px">These dots are all that is left of it up there: ${plural(up, 'object')}.</p>` : ''}
     <h3>What it carries</h3>${cargo(l)}${orbit ? story(orbit[1]) : ''}
     ${facts([
@@ -254,7 +258,7 @@ function spaceport(p) {
     p.name,
     `${back()}<h2>${esc(p.name)}</h2>${soft(esc(p.country ?? ''))}
     ${p.stranger ? soft('Nobody has written about this place here yet.') : story(...p.text)}
-    ${up?.length ? button(lit ? 'Back to the ground' : 'Show the satellites from here', 'liftoffs:light', !lit) : ''}
+    ${rideOne(p.next ?? p.last)}${up?.length ? button(lit ? 'Back to the ground' : 'Show the satellites from here', 'liftoffs:light', !lit) : ''}
     ${facts([
       p.flown && [p.wide ? 'Launches at sea so far' : 'Launches so far', num(p.flown)],
       up?.length && ['Satellites up there from here', num(up.length)],
@@ -295,6 +299,7 @@ function rocketPage(r) {
     r.name,
     `${back()}<h2>${esc(r.name)}</h2>${soft(esc(r.from ?? ''))}
     ${story(...(r.text ?? [UNKNOWN]))}
+    ${rideOne(ahead(r.flights, now)[0] ?? behind(r.flights, now)[0])}
     ${facts([
       tall && ['Height', `${num(tall)} m`],
       k?.mass && ['Weight, with fuel', tons(k.mass)],

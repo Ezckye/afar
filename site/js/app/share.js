@@ -60,6 +60,10 @@ const ADDRESS = {
   comet: what => `comets${what === 'all' ? '' : `/${what}`}`,
   small: what => `small${what === 'all' ? '' : `/${what}`}`,
   liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
+  ride(what) {
+    const [slug, light] = what.split('/');
+    return `launch/${slug}/ride${light ? `/${light}` : ''}`;
+  },
   shape: i => `stars/${plain(scene.sky.constellations[i].name)}${state.fromEarth ? '/ages' : ''}`,
   /** The visitor's own birthday is nobody else's business, so it isn't in the address. */
   born: page => `born${state.born && !state.born.own && page !== 'ask' ? `/${state.born.day}` : ''}${page === 'night' ? '/night' : ''}`,
@@ -281,7 +285,7 @@ export function openAddress(address = location.hash.slice(1)) {
     launches: () => toLaunch('all'),
     rockets: () => toLaunch('rockets'),
     spaceports: () => toLaunch('ports'),
-    launch: () => toLaunch(a || 'all'),
+    launch: () => (b === 'ride' ? choose({ ride: c ? `${a}/${c}` : a }) : toLaunch(a || 'all')),
     rocket: () => toLaunch(a ? `rocket/${a}` : 'rockets'),
     spaceport: () => toLaunch(a ? `port/${a}` : 'ports'),
     now() {

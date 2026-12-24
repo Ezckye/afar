@@ -134,7 +134,7 @@ export function worldLayer(studio) {
     draw.drawMoving(f.view, [...unit(at), ...(AS_STAR[key] ?? [1, 1, 1]), mag], {
       uPx: f.px.ratio * growth(f),
       uZoom: 0.6 - f.glare * 3,
-      uFade: fade * f.exposure,
+      uFade: fade * f.exposure * smooth(1.25, 1.05, f.glare),
       uTwinkle: 0,
       uBall: f.hide,
     });
