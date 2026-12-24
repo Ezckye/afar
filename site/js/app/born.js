@@ -297,7 +297,7 @@ export const ON_BORN = {
       await navigator.clipboard.writeText(address);
       toast('Link copied. The day is part of it, so whoever gets it can read it.');
     } catch {
-      history.replaceState(null, '', address);
+      history.replaceState(history.state, '', address);
       toast('Copy the address from the address bar.');
     }
   },

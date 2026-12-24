@@ -40,6 +40,16 @@ let shown = '',
   shownAt = 0,
   page = ''; // which of the news is in the card, if any
 
+/** What the views are called in the browser's list of pages. None of them says where someone lives. */
+const VIEWS = { overhead: '', ground: 'Tonight', out: 'Out there', stars: 'Stars', sky: 'Deep sky' };
+/** The name of this page for the browser's tab, and for the list behind its back button. */
+export function nameTab() {
+  const over = $('dialog[open][data-address]'),
+    title = (reading() && state.news.story?.title) || grip.textContent,
+    name = over ? $('h2', over).textContent : state.pick?.born ? 'Birthday star' : state.pick || touring() || reading() ? title : VIEWS[state.view];
+  document.title = name ? `${name} | Afar` : 'Afar';
+}
+
 function refresh(fresh) {
   if (!scene || !state.place) return;
   const kind = state.pick && Object.keys(state.pick)[0],
@@ -51,6 +61,7 @@ function refresh(fresh) {
   if (page && page === before) fresh = false; // it is only the picture that has changed
   shownAt = performance.now();
   if (grip.textContent !== title) grip.textContent = title;
+  nameTab();
   speak();
   if (html === shown) return;
   const active = inside.contains(document.activeElement) ? document.activeElement : null;

@@ -148,11 +148,15 @@ export async function startTour(key) {
   if (!(await wordsHere()) || state.pick !== pick || state.view !== view) return; // or someone has gone elsewhere in the meantime
   openStop(Math.max(0, stops().findIndex(s => s.key === key)));
 }
-/** The visitor wants to look at something else. The tour, or the news, waits, and the way back stays on the picture. */
+/**
+ * The visitor wants to look at something else. The tour, or a story of the news, waits, and the way back stays on the picture. For the list of the
+ * news there is a tab, which is way enough.
+ */
 export function setAside() {
   const { tour, surprise, news } = state;
   if (surprise) surprise.aside = true;
-  if (news) news.aside = true;
+  if (news?.story || news?.play) news.aside = true;
+  else state.news = null;
   if (tour && !tour.aside) {
     if (isLast(tour)) state.tour = null;
     else tour.aside = true;

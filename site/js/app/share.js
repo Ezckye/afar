@@ -1,5 +1,6 @@
 // Links that open the page on exactly what you are looking at, and messages sent at the speed of light.
 import { state, scene, changed, reading, toast, $ } from './state.js';
+import { nameTab } from './cards/index.js';
 import { goLive, DAY } from './time.js';
 import { choose, go, lookUp, openCard, findInSky } from './navigate.js';
 import { spotAt } from './spots.js';
@@ -33,6 +34,7 @@ import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
 import { fold } from '../place.js';
 import { TOPICS } from '../scene/signs.js';
+import { makeTrail } from '../trail.js';
 import { fromSky } from '../math.js';
 
 /** Strip anything invisible or text-reversing from words that came from a link. */
@@ -136,16 +138,22 @@ export function addressNow() {
   if (reading()) return `news${story ? `/${encodeURIComponent(story)}` : ''}`;
   return ADDRESS[kind]?.(value) ?? (state.replay ? 'out/may-2024' : VIEW[state.view]) ?? '';
 }
-let ours = false; // true while we are the ones changing the address
-export function updateAddress() {
-  const hash = $('dialog[open][data-address]')?.dataset.address ?? addressNow();
-  ours = true;
-  history.replaceState(null, '', hash ? '#' + hash : location.pathname + location.search);
-  ours = false;
+/** The way of this visit through the pages, for the browser's back button. */
+const trail = makeTrail(history, location.hash.slice(1), address => (address ? `#${address}` : location.pathname + location.search));
+/** `closed` says that something which lay over the picture may just have gone. */
+export function updateAddress(closed = false) {
+  trail.show($('dialog[open][data-address]')?.dataset.address ?? addressNow(), closed);
+}
+/** The page is open. From here on, whatever the visitor opens is a step that the back button can undo. */
+export function followVisitor() {
+  for (const kind of ['pointerdown', 'keydown', 'wheel']) addEventListener(kind, trail.ask, { capture: true, passive: true });
 }
 
 /** A page that lies over the picture has an address of its own for as long as it is open. */
-const watching = new MutationObserver(updateAddress);
+const watching = new MutationObserver(() => {
+  updateAddress(true);
+  nameTab();
+});
 for (const d of document.querySelectorAll('dialog[data-address]')) watching.observe(d, { attributeFilter: ['open', 'data-address'] });
 
 /** Open one of the storms or icebergs, as soon as we have heard of them. Until then, and if it is gone, show the page about all of them. */
@@ -403,10 +411,12 @@ export function openAddress(address = location.hash.slice(1)) {
   return !!open && open() !== false;
 }
 addEventListener('hashchange', () => {
-  if (ours) return;
-  if (!/^#(tour|news)/.test(location.hash)) setAside();
+  const address = location.hash.slice(1);
+  if (trail.arrive(address)) return updateAddress(); // we went back there ourselves, and are there already
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
-  openAddress();
+  if (address === addressNow()) return; // it only lay under what was open
+  if (!/^(tour|news)/.test(address)) setAside();
+  if (!openAddress()) go('overhead');
 });
 
 /** Follow a message to a craft. It left Earth at `at` and moves at the speed of light, whoever is watching. */

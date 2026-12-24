@@ -22,7 +22,7 @@ import { knowWays, useLiftoffs, watchClock } from './app/liftoffs.js';
 import { followRide, rideClock, rideEnd, turnRide } from './app/ride.js';
 import { YEAR } from './born.js';
 import { renew, useNature } from './app/nature.js';
-import { openAddress } from './app/share.js';
+import { followVisitor, openAddress } from './app/share.js';
 import { planPasses } from './app/tonight.js';
 import { showStorms } from './app/replay.js';
 import { learn, known } from './app/know.js';
@@ -69,14 +69,16 @@ function begin() {
   document.body.classList.remove('opening');
   countVisit();
   state.view = null; // nowhere yet, so that an address picks the view it belongs to
-  const asked = location.hash;
-  if (openAddress()) return;
+  const asked = location.hash,
+    open = openAddress();
+  followVisitor();
+  if (open) return;
   go('overhead');
   // A link to something we have never heard of may be meant for a newer page than this one.
   if (asked.length > 1)
     newer.then(yes => {
       if (!yes) return;
-      history.replaceState(null, '', asked);
+      history.replaceState(history.state, '', asked);
       location.reload();
     });
 }
