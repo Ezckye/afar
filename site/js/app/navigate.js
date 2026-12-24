@@ -1,5 +1,5 @@
 // Moving around: which view we are in, what is chosen, and the flights between them.
-import { state, scene, changed, narrow, whereWeStand, $ } from './state.js';
+import { state, scene, changed, guided, narrow, whereWeStand, $ } from './state.js';
 import { time, clock, setTime, goLive, setZone, showSpeeds, MIN, DAY } from './time.js';
 import { BODIES, EARTH_R, planet, earth, offset, sighted, bodyTurn, lookToward, compass } from '../astro.js';
 import { MOONS, reachOf } from '../moons.js';
@@ -268,7 +268,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || !(['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {

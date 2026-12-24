@@ -41,6 +41,8 @@ import { known } from './know.js';
 import { eclipseOn } from '../eclipses.js';
 import { startReplay, endReplay } from './replay.js';
 import { togglePhone, letGo, nudge } from './phone.js';
+import { ON_TOUR, setAside, surprise } from './tour.js';
+import { touring } from './cards/tour.js';
 import { forget } from './cards/index.js';
 import { newPhotos } from './cards/views.js';
 import * as places from '../place.js';
@@ -54,15 +56,19 @@ const photo = (tel, id) => state.data.photos.photos.find(p => p.tel === tel && p
 /** What each button does. Buttons say so in data-do, as "what:with". */
 const DO = {
   view(name) {
+    state.surprise = null;
     endReplay();
     letGo();
     go(name);
   },
   home() {
+    state.surprise = null;
     endReplay();
     goLive();
     go('overhead');
   },
+  tour: (what, ...more) => ON_TOUR[what](...more),
+  surprise,
   find: openSearch,
   real: () => $('#real').showModal(),
   keep: keepPicture,
@@ -84,6 +90,7 @@ const DO = {
     state.pass = scene.land.pass = null;
     goLive();
     changed();
+    updateAddress();
   },
   at: ms => setTime(+ms, 1),
   play: ms => setTime(+ms, 21600),
@@ -223,11 +230,14 @@ const DO = {
   send: sendHello,
   copy: copyLink,
 };
+/** These leave the tour as it is. With all others someone wants to see something else, so it has to wait. */
+const STAYS = new Set(['tour', 'surprise', 'rate', 'playdays', 'keep', 'grip', 'real', 'find']);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-do]');
   if (!b) return;
   if (b.tagName === 'A') e.preventDefault();
   const [what, ...rest] = b.dataset.do.split(':');
+  if (!STAYS.has(what)) setAside();
   DO[what]?.(...rest);
 });
 document.addEventListener('submit', e => {
@@ -293,6 +303,7 @@ document.addEventListener('keydown', e => {
 /** What a name on the picture does when pressed. */
 export function pressLabel(act) {
   if (!act || state.eclipse?.stand) return; // under an eclipse, names are only there to read
+  setAside();
   const spot = state.view !== 'stars' && spotFor(act),
     move = state.view !== 'ground'; // from the ground it is in plain view already
   if (spot) choose(spot, { move });
@@ -493,7 +504,8 @@ view.addEventListener('keydown', e => {
   if (move) {
     scene.camera.drag(...move, view.clientHeight);
     scene.camera.still();
-  } else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
+  } else if (e.key === ' ' && touring()) ON_TOUR.pause();
+  else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
   else if (e.key === '-') scene.camera.zoom(1.25, limits());
   else if (e.key === ' ' && (state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
   else if (e.key === ' ') {
@@ -507,11 +519,18 @@ view.addEventListener('keydown', e => {
 addEventListener('keydown', e => {
   if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey || $('dialog[open]')) return;
   const name = { 1: 'overhead', 2: 'out', 3: 'stars', 4: 'sky' }[e.key];
-  if (name) DO.view(name);
-  else if (e.key === '/') {
+  if (name) {
+    setAside();
+    DO.view(name);
+  } else if (e.key === '/') {
     e.preventDefault();
     openSearch();
-  } else if (e.key === 's') keepPicture(); else if (e.key === 'Escape' && state.pick) back();
+  } else if (e.key === 's') keepPicture();
+  else if (e.key === 'Escape' && touring()) ON_TOUR.end();
+  else if (e.key === 'Escape' && state.pick) {
+    setAside();
+    back();
+  }
 });
 for (const d of document.querySelectorAll('dialog'))
   d.addEventListener('click', e => e.target === d && d.close());

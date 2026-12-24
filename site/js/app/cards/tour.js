@@ -1,0 +1,67 @@
+// What the card, the big sentence and the bar over the foot of the picture say on the guided tour.
+import { state, onChange, guided, $ } from '../state.js';
+import { known } from '../know.js';
+import { fillIn, runs, shareGone } from '../tour.js';
+import { soft, story, button, rows } from './parts.js';
+import { morph } from './morph.js';
+
+/** Whether the tour is what the page is about right now. */
+export const touring = () => !!state.tour && guided();
+
+export function tourCard() {
+  const { i, stop } = state.tour,
+    { STOPS, NEXT } = known.about.tour,
+    far = fillIn(stop.far),
+    last = i === STOPS.length - 1,
+    all = STOPS.slice(0, -1).map(
+      (s, n) => `<li><button data-do="tour:stop:${n}"${n === i ? ' aria-current="step"' : ''}><b>${s.title}</b><em>${fillIn(s.far)}</em></button></li>`,
+    );
+  return [
+    stop.title,
+    `<h2>${stop.title}</h2>${last ? '' : soft(`Stop ${i + 1} of ${STOPS.length - 1}. ${far}`)}
+    ${story(...stop.text.map(fillIn))}
+    ${last ? button('Surprise me', 'surprise') : button(i === STOPS.length - 2 ? 'Back home' : 'Next stop', 'tour:next') + button('More about this', 'tour:more', true)}
+    ${last ? `<h3>Go on with</h3>${rows(NEXT.map(([what, name, line]) => [what, name, '', line]))}` : ''}
+    <h3>${last ? 'Where we have been' : 'The whole tour'}</h3><ul class="rows stops">${all.join('')}</ul>`,
+  ];
+}
+
+/** The sentence for the picture: that of the stop, or of a place that nobody asked for. `first` says that it goes before what the page would say by itself. */
+export function tourLine() {
+  const { tour, surprise } = state;
+  if (surprise && !surprise.aside) return { line: surprise.line, first: !!surprise.line };
+  if (!touring()) return { line: '', first: false };
+  const { stop, since } = tour;
+  return { line: fillIn(stop.line), first: !stop.own || since <= stop.own };
+}
+
+const box = $('#tour');
+/** Which bar there is, if any, and what is in it. */
+function bar() {
+  const { tour, surprise, view, pick } = state;
+  if (touring()) {
+    const stops = known.about.tour.STOPS.slice(0, -1),
+      { i, paused } = tour,
+      last = i === stops.length;
+    return [
+      'going',
+      `<div class="steps" aria-hidden="true">${stops.map((s, n) => `<i data-do="tour:stop:${n}" title="${s.title}" class="${n < i ? 'past' : n === i ? 'current' : ''}"></i>`).join('')}</div>
+      <p>${last ? 'That was the tour.' : `${i + 1} of ${stops.length}`}</p>
+      ${last ? '<button data-do="tour:start">Take it again</button>' : `${runs() ? `<button data-do="tour:pause">${paused ? 'Go on' : 'Pause'}</button>` : ''}<button data-do="tour:next">Next</button>`}<button data-do="tour:end">End</button>`,
+    ];
+  }
+  if (tour) return ['aside', `${button('Back to the tour', 'tour:back')}${button('End it', 'tour:end', true)}`];
+  if (surprise) return ['surprise', `${button('Surprise me again', 'surprise')}${button('Enough', 'tour:end', true)}`];
+  if (view === 'overhead' && !pick) return ['invite', `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
+  return [];
+}
+onChange(() => {
+  const [kind, html = ''] = bar();
+  if (kind) document.body.dataset.bar = kind;
+  else delete document.body.dataset.bar;
+  morph(box, html);
+});
+/** Once a frame: fill the mark of the stop that we are at. */
+export function moveBar() {
+  if (touring()) box.style.setProperty('--gone', shareGone().toFixed(3));
+}

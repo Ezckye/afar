@@ -1,10 +1,12 @@
 // Links that open the page on exactly what you are looking at, and messages sent at the speed of light.
-import { state, scene, changed, toast, $ } from './state.js';
+import { state, scene, changed, guided, toast, $ } from './state.js';
 import { goLive, DAY } from './time.js';
 import { choose, go, lookUp, openCard, findInSky } from './navigate.js';
 import { spotAt } from './spots.js';
 import { findLandmark, nameGround, pathTo } from './landmarks.js';
-import { standAt } from './eclipse.js';
+import { nextTotal, standAt } from './eclipse.js';
+import { startReplay } from './replay.js';
+import { setAside, startTour } from './tour.js';
 import { canFlyUp, upClose } from './beside.js';
 import { isShower } from './showers.js';
 import { findQuake, watchWaves } from './restless.js';
@@ -101,7 +103,8 @@ const flybyPath = des => {
 let ours = false; // true while we are the ones changing the address
 export function updateAddress() {
   const [kind, value] = state.pick ? Object.entries(state.pick)[0] : [],
-    hash = ADDRESS[kind]?.(value) ?? VIEW[state.view];
+    onTour = state.tour && guided(),
+    hash = onTour ? `tour/${state.tour.stop.key}` : (ADDRESS[kind]?.(value) ?? (state.replay ? 'out/may-2024' : VIEW[state.view]));
   ours = true;
   history.replaceState(null, '', hash ? '#' + hash : location.pathname + location.search);
   ours = false;
@@ -127,10 +130,9 @@ function amongStars(openIt) {
     if (known.moves && state.pick === pick && state.view === view && openIt() === false && view !== 'stars') go('stars');
   });
 }
-/** Open whatever the address asks for. Returns false if it asks for nothing we know. */
-export function openAddress() {
-  const [kind, a, b, c, d] = location.hash
-    .slice(1)
+/** Open whatever an address asks for: that of the page, or another one. Returns false if it asks for nothing we know. */
+export function openAddress(address = location.hash.slice(1)) {
+  const [kind, a, b, c, d] = address
     .split('/')
     .map(part => {
       try {
@@ -141,7 +143,15 @@ export function openAddress() {
     });
   const { fleet } = scene.signals;
   const open = {
-    out: () => go('out'),
+    tour() {
+      if (!state.view) go('overhead'); // the words come a little after the page
+      startTour(a);
+    },
+    out() {
+      if (a !== 'may-2024') return go('out');
+      if (!state.view) go('out');
+      startReplay().catch(e => console.warn('afar: May 2024:', e.message));
+    },
     stars() {
       if (!a) return go('stars');
       amongStars(() => {
@@ -255,8 +265,11 @@ export function openAddress() {
       learn().then(() => {
         if (state.pick !== pick) return;
         const great = known.storms.find(c => c.id === a);
-        if (great) choose({ cyclone: great });
-        else updateAddress();
+        if (!great) return updateAddress();
+        choose({ cyclone: great });
+        if (!/^\d/.test(b)) return;
+        watchDays(great, b);
+        changed(true);
       });
     },
     iceberg: () => fromNature('icebergs', 'ice', a, b => choose({ berg: b })),
@@ -285,14 +298,14 @@ export function openAddress() {
     craft: () => fleet.byKey.has(a) && choose({ craft: a }),
     world: () => isWorld(a) && choose({ world: a }),
     eclipse() {
-      const e = eclipseOn(a);
+      const e = a === 'next' ? nextTotal() : eclipseOn(a);
       if (!e) return false;
       choose({ eclipse: e });
       if (b && e.kind === 'sun') standAt(e, b);
     },
     photo() {
       const p = state.data.photos?.photos.find(p => p.tel === a && p.id === b);
-      return p && choose({ photo: p });
+      return !!p && choose({ photo: p });
     },
     ground() {
       const place = () => findLandmark(a, b, ...(c ? [+c, +d] : [])),
@@ -330,7 +343,9 @@ export function openAddress() {
   return !!open && open() !== false;
 }
 addEventListener('hashchange', () => {
-  if (!ours) openAddress();
+  if (ours) return;
+  if (!/^#tour/.test(location.hash)) setAside();
+  openAddress();
 });
 
 /** Follow a message to a craft. It left Earth at `at` and moves at the speed of light, whoever is watching. */

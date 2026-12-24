@@ -44,6 +44,10 @@ export const state = {
   flybys: null,
   /** The comets, or the one of them that is open: { what, … }. See comets.js. */
   comets: null,
+  /** The guided tour: { i, stop, … }. It can be set aside while the visitor looks at something else. See tour.js. */
+  tour: null,
+  /** Where the button "Surprise me" has taken us: { to, line }, until something else is opened. */
+  surprise: null,
   /** How many years from now it is among the stars. */
   years: 0,
   /** Whether the constellation that is open is seen from Earth, and not from the side. */
@@ -59,6 +63,9 @@ export const setScene = s => {
 };
 /** The place whose sky is on the picture. An eclipse, a meteor shower or a birthday can take us to another one than the visitor's own. */
 export const whereWeStand = () => (state.view === 'ground' && scene.camera.spot) || state.place;
+
+/** Whether somebody else decides what we look at: the tour, or the button "Surprise me". */
+export const guided = () => !!state.surprise || (!!state.tour && !state.tour.aside);
 
 const listeners = new Set();
 export const onChange = f => listeners.add(f);

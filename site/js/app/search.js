@@ -27,6 +27,7 @@ import { readCode } from '../rocks.js';
 import { files as passing } from './flybys.js';
 import { VISITORS, cometsHere, files as cometFiles, visitOf } from './comets.js';
 import { files as smallFiles, pageOf, smallHere } from './small.js';
+import { setAside, startTour, surprise } from './tour.js';
 
 const dialog = $('#find'),
   box = $('#find input'),
@@ -211,6 +212,10 @@ export function search(text) {
       add(fit(w.name, typed), 2.7, `${w.name}, up close`, known.about.small.STORY[w.key][0], { small: w.key });
       if (typed.length > 2) for (const [i, [name, , , size]] of (w.names ?? []).entries()) add(fit(name, typed) - 0.5, 0.4 + Math.min(0.4, size / 1000), name, `${upper(known.about.small.sortOf(w.names[i][4]))} on ${w.name}`, { small: pageOf(w, i) });
     }
+  if (typed.length > 2) {
+    add(Math.max(...['Guided tour', 'Take the tour', 'Trip through space', 'Where to start', 'Help'].map(way => fit(way, typed))), 2.6, 'The guided tour', 'From the satellites above us out to the farthest galaxies', { tour: true });
+    add(Math.max(...['Surprise me', 'Random place', 'Anything', 'Feeling lucky'].map(way => fit(way, typed))), 2.5, 'Surprise me', 'Somewhere you didn’t ask for', { surprise: true });
+  }
   const satellites = state.data.satellites;
   if (satellites && typed.length > 1) {
     let n = 0;
@@ -287,6 +292,9 @@ function open(i) {
   if (!found[i]) return;
   dialog.close();
   const { pick } = found[i];
+  if (pick.tour) return void startTour();
+  if (pick.surprise) return void surprise();
+  setAside();
   if (pick.view) go(pick.view);
   else if (pick.born) openOwn();
   else choose(pick);

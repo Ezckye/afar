@@ -17,6 +17,16 @@ export function nextEclipses() {
   if (!coming || coming[0].span()[1] < now) coming = eclipsesAfter(now - 0.2 * DAY, 8).filter(e => e.span()[1] > now);
   return coming;
 }
+let total = null;
+/** The next one in which the Moon covers all of the Sun. That can be years away. */
+export function nextTotal() {
+  const now = Date.now();
+  if (total?.span()[1] > now) return total;
+  for (let from = now - 0.2 * DAY; ; from = total.peak + DAY) {
+    [total] = eclipsesAfter(from, 1);
+    if (total.kind === 'sun' && total.type === 'total' && total.span()[1] > now) return total;
+  }
+}
 let famous = null;
 /** Others worth seeing, long ago or far ahead. */
 export const famousEclipses = () => (famous ??= known.about?.eclipses.FAMOUS.map(eclipseOn)) ?? [];

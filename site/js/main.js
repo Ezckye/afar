@@ -14,6 +14,7 @@ import { followRocks, rocksClock, rocksEnd, turnRocks } from './app/rocks.js';
 import { flybysClock, flybysEnd, followFlybys, turnFlybys, useFlybys } from './app/flybys.js';
 import { cometsClock, cometsEnd, followComets, turnComets } from './app/comets.js';
 import { followSmall, smallEnd, turnSmall } from './app/small.js';
+import { followTour } from './app/tour.js';
 import { YEAR } from './born.js';
 import { renew, useNature } from './app/nature.js';
 import { openAddress } from './app/share.js';
@@ -25,6 +26,7 @@ import { nameGround, nearMoon } from './app/landmarks.js';
 import { useStrip, redraw } from './app/strip.js';
 import { keepFresh, speak } from './app/cards/index.js';
 import { moveYears } from './app/cards/years.js';
+import { moveBar } from './app/cards/tour.js';
 import { pressLabel, nameHovered, held, onFirstTouch } from './app/controls.js';
 import { createScene } from './scene/index.js';
 import { FAMOUS, EARLY } from './scene/satellites.js';
@@ -97,6 +99,8 @@ function beat(now) {
     moveYears();
     speak();
   }
+  if (followTour(dt, held())) speak();
+  moveBar();
   scene.camera.step(dt, view.clientHeight, held());
   if (scene.exposure < 1) {
     scene.exposure = begun ? Math.min(1, scene.exposure + dt * 1.5) : opening.exposure;
@@ -151,8 +155,9 @@ function keepClear() {
       [0, -h, w, small ? 92 : 62],
       [0, h - 78, w, h * 2],
     ],
-    keep = $('#keep').getBoundingClientRect();
-  boxes.push([keep.left, keep.top, keep.right, keep.bottom]);
+    keep = $('#keep').getBoundingClientRect(),
+    bar = $('#tour').getBoundingClientRect();
+  boxes.push([keep.left, keep.top, keep.right, keep.bottom], [bar.left, bar.top, bar.right, bar.bottom]);
   if (says.textContent && !(small && $('#card').classList.contains('open'))) {
     const s = says.getBoundingClientRect();
     boxes.push([s.left, s.top, s.right, s.bottom]);

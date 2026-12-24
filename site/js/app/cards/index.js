@@ -25,6 +25,7 @@ import { sayRocks } from './rocks.js';
 import { sayFlybys } from './flybys.js';
 import { sayComets } from './comets.js';
 import { saySmall } from './small.js';
+import { tourCard, touring, tourLine } from './tour.js';
 import { years } from '../years.js';
 
 const inside = $('#card .inside'),
@@ -36,7 +37,7 @@ let shown = '',
 function refresh(fresh) {
   if (!scene || !state.place) return;
   const kind = state.pick && Object.keys(state.pick)[0],
-    [title, html] = (things[kind] ?? views[state.view])(state.pick ?? {});
+    [title, html] = touring() ? tourCard() : (things[kind] ?? views[state.view])(state.pick ?? {});
   shownAt = performance.now();
   if (grip.textContent !== title) grip.textContent = title;
   speak();
@@ -138,11 +139,16 @@ const SAY_OF = {
   small: saySmall,
   landmark: m => (m.number ? sayVolcano(m) : ''),
 };
-function sayFor(pick) {
+function sayOf(pick) {
   if (state.eclipse) return sayEclipse(state.eclipse);
   if (state.shower) return sayShower(state.shower);
   const [kind, value] = pick ? Object.entries(pick)[0] : [];
   return (SAY_OF[kind] ?? SAY[state.view])(value);
+}
+/** On the tour, its own sentence comes first. Later the one of the page takes over, if it has any. */
+function sayFor(pick) {
+  const { line, first } = tourLine();
+  return first ? line : sayOf(pick) || line;
 }
 /** Put the right sentence on the picture. */
 export function speak() {

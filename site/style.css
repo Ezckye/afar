@@ -80,11 +80,18 @@ nav button { padding: 9px 13px 8px; font-weight: 640; font-stretch: 86%; } nav b
 nav { grid-column: 2; }
 .tools { display: grid; grid-template-columns: 1fr 1fr; height: 100%; } .tools button { padding: 0 22px; font-weight: 640; font-stretch: 86%; } .tools button + button { border-left: 1px solid var(--rule); } .tools button:hover { background: #fff; color: #000; }
 
-#says { position: absolute; left: var(--edge); bottom: calc(var(--foot) + 24px); width: min(12.5em, calc(100vw - var(--card) - var(--edge) * 2)); font-weight: 580; font-stretch: 100%; font-size: clamp(28px, 3.7vw, 60px); line-height: 1; letter-spacing: -.035em; text-wrap: balance; text-shadow: 0 1px 22px rgb(0 0 0 / .55); pointer-events: none; transition: opacity .28s; }
+#says { position: absolute; left: var(--edge); bottom: calc(var(--foot) + var(--bar) + 24px); width: min(12.5em, calc(100vw - var(--card) - var(--edge) * 2)); font-weight: 580; font-stretch: 100%; font-size: clamp(28px, 3.7vw, 60px); line-height: 1; letter-spacing: -.035em; text-wrap: balance; text-shadow: 0 1px 22px rgb(0 0 0 / .55); pointer-events: none; transition: opacity .28s; }
 #says[data-size=medium] { font-size: clamp(27px, 3.1vw, 50px); width: min(14em, calc(100vw - var(--card) - var(--edge) * 2)); } #says[data-size=small] { font-size: clamp(25px, 2.6vw, 42px); line-height: 1.04; width: min(15em, calc(100vw - var(--card) - var(--edge) * 2)); }
 #says.changing { opacity: 0; }
 
-#keep { position: absolute; right: calc(var(--card) + 12px); bottom: calc(var(--foot) + 14px); width: 44px; height: 40px; display: grid; place-content: center; opacity: .72; } #keep:hover { opacity: 1; } #keep svg { width: 24px; fill: none; stroke: #fff; stroke-width: 1.7; filter: drop-shadow(0 0 3px rgb(0 0 0 / .8)); }
+#keep { position: absolute; right: calc(var(--card) + 12px); bottom: calc(var(--foot) + var(--bar) + 14px); width: 44px; height: 40px; display: grid; place-content: center; opacity: .72; } #keep:hover { opacity: 1; } #keep svg { width: 24px; fill: none; stroke: #fff; stroke-width: 1.7; filter: drop-shadow(0 0 3px rgb(0 0 0 / .8)); }
+
+/* The tour runs along the foot of the picture, with a mark for each stop. Before and after it, the same place has the buttons that start it. */
+body { --bar: 0px; } body[data-bar] { --bar: 66px; } body[data-bar=going] { --bar: 48px; }
+#tour { position: absolute; left: 0; right: var(--card); bottom: var(--foot); height: var(--bar); padding: 0 var(--edge); display: flex; align-items: flex-start; pointer-events: none; } #tour > * { pointer-events: auto; } #tour .act { margin: 0 8px 0 0; } #tour .act.second { background: rgb(0 0 0 / .45); } #tour .act.second:hover { background: #fff; }
+[data-bar=going] #tour { align-items: center; background: var(--panel); border-top: 1px solid var(--rule); padding-right: calc(var(--edge) - 12px); } #tour p { margin-right: auto; font-weight: 600; font-stretch: 86%; font-variant-numeric: tabular-nums; } #tour button:not(.act) { padding: 9px 12px 8px; font-weight: 640; font-stretch: 86%; } #tour button:not(.act):hover { background: #fff; color: #000; }
+.steps { position: absolute; inset: -9px 0 auto; height: 17px; display: flex; gap: 3px; } .steps i { flex: 1; cursor: pointer; padding: 7px 0; background: linear-gradient(#fff, #fff) no-repeat 0 / 0 3px, linear-gradient(rgb(255 255 255 / .3), rgb(255 255 255 / .3)) no-repeat 0 / 100% 3px; } .steps .past { background-size: 100% 3px; } .steps .current { background-size: calc(var(--gone, 0) * 100%) 3px, 100% 3px; } .steps i:hover { background-size: 100% 7px; }
+#card .stops button { position: relative; } #card .stops em { color: var(--soft); } #card .stops [aria-current]::before { content: ''; position: absolute; left: -15px; top: 16px; width: 8px; height: 8px; background: #fff; border-radius: 50%; }
 
 #card { position: absolute; right: 0; top: 0; bottom: var(--foot); width: var(--card); padding-top: var(--head); background: var(--panel); border-left: 1px solid var(--rule); display: flex; flex-direction: column; }
 #card::before { content: ''; position: absolute; top: var(--head); left: 0; right: 0; border-top: 1px solid var(--rule); }
@@ -129,7 +136,7 @@ dialog { color: #fff; background: #000; border: 1px solid rgb(255 255 255 / .5);
 dialog form { display: flex; gap: 14px; padding: 13px 22px; border-bottom: 1px solid var(--rule); position: sticky; top: 0; background: #000; } dialog form button { font-weight: 640; padding: 8px 0; margin-left: auto; text-decoration: underline; text-underline-offset: 3px; }
 #find { margin-top: 12vh; } #find input { flex: 1; min-width: 0; font-size: 21px; font-weight: 560; outline: none; } #find input::-webkit-search-cancel-button { display: none; } #find ul { list-style: none; padding: 6px 0 10px; } #find li button { width: 100%; padding: 10px 22px; display: flex; gap: 14px; justify-content: space-between; } #find li b { font-weight: 640; } #find li span { color: var(--soft); text-align: right; } #find li [aria-selected=true], #find li button:hover { background: #fff; color: #000; } #find li [aria-selected=true] span, #find li button:hover span { color: #444; } #find li p { padding: 10px 22px; color: var(--soft); }
 .read { padding: 22px 26px 30px; } .read h2 { font-weight: 700; font-stretch: 112%; font-size: 40px; line-height: .98; letter-spacing: -.045em; margin-bottom: 16px; } .read h3 { font-weight: 680; font-stretch: 92%; font-size: 17px; margin: 24px 0 5px; } .read p + p { margin-top: 10px; } .read a { text-underline-offset: 3px; } .read ul { padding: 0; list-style: none; } .read li { padding: 7px 0; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 18px; } .read li span { color: var(--soft); text-align: right; }
-#toast { position: absolute; left: var(--edge); bottom: calc(var(--foot) + 24px); transform: translateY(10px); background: #fff; color: #000; font-weight: 600; padding: 12px 17px 11px; opacity: 0; transition: .2s; pointer-events: none; max-width: calc(100vw - 32px); z-index: 3; } #toast.show { opacity: 1; transform: none; }
+#toast { position: absolute; left: var(--edge); bottom: calc(var(--foot) + var(--bar) + 24px); transform: translateY(10px); background: #fff; color: #000; font-weight: 600; padding: 12px 17px 11px; opacity: 0; transition: .2s; pointer-events: none; max-width: calc(100vw - 32px); z-index: 3; } #toast.show { opacity: 1; transform: none; }
 .stop { position: absolute; inset: 0; display: grid; place-content: center; padding: 30px; background: #000; font-size: 22px; max-width: none; z-index: 9; }
 
 /* --- The opening: the name reaches from one side of the screen to the other, then pulls itself together in its corner. --- */
@@ -142,7 +149,7 @@ dialog form { display: flex; gap: 14px; padding: 13px 22px; border-bottom: 1px s
 .arriving .here { margin-top: 12px; font-size: 16px; } .arriving .here span { animation: appear .6s; } .arriving button { font-weight: 660; text-decoration: underline; text-underline-offset: 3px; pointer-events: auto; }
 @keyframes appear { from { opacity: 0; } }
 .opening .name { font-size: calc((100vw - var(--edge) * 2) / 3.25); font-stretch: 200%; translate: 0 calc(100vh - 100% - var(--edge) - 12px); position: absolute; left: var(--edge); top: 0; padding: 0; line-height: .82; }
-nav, .maker, .tools, #card, #time, #says, #labels, #keep { animation: appear .7s .55s backwards; } .opening :is(nav, .maker, .tools, #card, #time, #says, #labels, #keep) { opacity: 0; pointer-events: none; animation: none; }
+nav, .maker, .tools, #card, #time, #says, #labels, #keep, #tour { animation: appear .7s .55s backwards; } .opening :is(nav, .maker, .tools, #card, #time, #says, #labels, #keep, #tour) { opacity: 0; pointer-events: none; animation: none; }
 .opening #labels button { pointer-events: none; }
 
 @media (max-width: 1180px) { .speeds { display: none; } }
@@ -159,7 +166,8 @@ nav, .maker, .tools, #card, #time, #says, #labels, #keep { animation: appear .7s
   #card .grip::after { content: ''; position: absolute; right: 22px; top: 50%; width: 9px; height: 9px; border: solid; border-width: 2px 0 0 2px; transform: translateY(-20%) rotate(45deg); transition: transform .2s; } #card.open .grip::after { transform: translateY(-75%) rotate(225deg); right: 50%; margin-right: -5px; }
   #card .inside { display: none; padding: 2px var(--edge) 22px; } #card.open .inside { display: block; } #card.open .grip { font-size: 0; padding: 14px; } #card h3 { margin-inline: calc(var(--edge) * -1); padding-inline: var(--edge); } .photos { margin-inline: calc(var(--edge) * -1); }
   #keep { right: 6px; bottom: auto; top: calc(var(--head) + 6px + env(safe-area-inset-top)); }
-  #says, #says[data-size] { bottom: calc(var(--foot) + 66px); width: calc(100vw - var(--edge) * 2); font-size: 31px; } #says[data-size=small] { font-size: 27px; } body:has(#card.open) #says { opacity: 0; } #toast { bottom: calc(var(--foot) + 66px); }
+  body[data-bar]:not([data-bar=going]) { --bar: 56px; } #tour { right: 0; bottom: calc(var(--foot) + 49px + env(safe-area-inset-bottom)); } body:has(#card.open) #tour { display: none; } body[data-bar] #card .grip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #says, #says[data-size] { bottom: calc(var(--foot) + var(--bar) + 66px); width: calc(100vw - var(--edge) * 2); font-size: 31px; } #says[data-size=small] { font-size: 27px; } body:has(#card.open) #says { opacity: 0; } #toast { bottom: calc(var(--foot) + var(--bar) + 66px); }
   #time { gap: 14px; } .clock { min-width: 0; font-size: 14px; } .play:not([hidden]) ~ .clock { display: none; } .ribbon { height: 46px; } .now span { display: none; } #labels .wind { font-size: 18px; }
 }
 @media (max-height: 560px) and (min-width: 761px) { #says { font-size: 26px; } }

@@ -194,8 +194,9 @@ export function followStars(dt, fingers) {
     if (go(dt) === true) next ??= go;
   }
   if (camera.flying || view.mode !== 'world') return (rested = 0);
-  const far = len(camera.pose(time.ms).eye); // the last frame may still have been drawn from somewhere else
-  if (state.view === 'out' && far > OUT) return crossOver('stars');
+  const far = len(camera.pose(time.ms).eye), // the last frame may still have been drawn from somewhere else
+    soon = [state.comets, state.flybys, state.small].some(page => page?.waiting); // a page that has yet to arrive, and to take us there
+  if (state.view === 'out' && far > OUT && !soon) return crossOver('stars');
   if (state.view === 'stars' && view.focus === 'sun' && far < IN) return crossOver('out');
   if (state.view !== 'stars') return;
   if (playing) {

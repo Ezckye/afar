@@ -25,10 +25,10 @@ export const lineOf = (s, i = s.i) => s.c.days?.[s.days[i]?.date];
 const beat = s => clamp(60 / s.days.length, 1.7, 3.3);
 const isOver = s => s.at === s.days.length - 1 && s.to === null && s.goal === null;
 
-/** Show a storm again from its first day, or on its strongest for those who asked for less motion. */
-export function watchDays(c) {
+/** Show a storm again from its first day, or from another one, such as "2017-09-04". For those who asked for less motion, that is its strongest. */
+export function watchDays(c, from = null) {
   const days = daysHere(c),
-    first = scene.calm ? days.reduce((best, d, i) => (d.knots > days[best].knots ? i : best), 0) : 0;
+    first = scene.calm ? days.reduce((best, d, i) => (d.knots > days[best].knots ? i : best), 0) : Math.max(0, days.findIndex(d => d.date === from));
   state.days = {
     c,
     days,

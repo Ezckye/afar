@@ -44,6 +44,14 @@ export function lasting(s) {
   const near = Math.round(m / 60);
   return `${plural(Math.floor(near / 24), 'day')}${near % 24 ? ` ${plural(near % 24, 'hour')}` : ''}`;
 }
+/** How far something is whose light takes so many seconds: "1.3 light-seconds", "43 light-minutes", "one light-day". */
+export function lightAway(s) {
+  if (s < 90) return `${s.toFixed(1)} light-seconds`;
+  if (s < 7200) return `${Math.round(s / 60)} light-minutes`;
+  const hours = Math.round(s / 3600);
+  if (hours < 24) return `${hours} light-hours`;
+  return hours === 24 ? 'one light-day' : `${(s / 86400).toFixed(1)} light-days`;
+}
 export function rate(b) {
   return b <= 0
     ? null
