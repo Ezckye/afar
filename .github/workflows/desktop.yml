@@ -1,0 +1,71 @@
+# Packs the app for Linux, Windows and Mac, opens each one on a computer of that kind, and keeps the pictures and the packages for two weeks.
+name: Try the app
+
+on:
+  push:
+    branches: [desktop]
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, on: ubuntu-latest, pack: linux x64, program: out/Afar-linux-x64/afar }
+          - { name: Windows, on: windows-latest, pack: win32 x64, program: out/Afar-win32-x64/Afar.exe }
+          - { name: Mac, on: macos-latest, pack: darwin arm64, program: out/Afar-darwin-arm64/Afar.app/Contents/MacOS/Afar }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: node build.mjs ${{ matrix.pack }}
+      # Without a certificate, a Mac app gets a signature that says nothing about who made it. Macs with Apple's own chips open nothing without one.
+      - name: Sign
+        if: matrix.name == 'Mac'
+        run: codesign --force --deep --sign - out/Afar-darwin-arm64/Afar.app && codesign --verify --deep --strict --verbose=2 out/Afar-darwin-arm64/Afar.app
+      - name: Get a screen and a window manager
+        if: matrix.name == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends xvfb openbox
+      - name: Try it
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a -s "-screen 0 1440x900x24" bash -c "openbox & sleep 1; node try.mjs ${{ matrix.program }}"
+          else
+            node try.mjs ${{ matrix.program }}
+          fi
+        env:
+          FLAGS: --enable-unsafe-swiftshader # there is no graphics card
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.name }}
+          path: desktop/pictures
+          retention-days: 14
+      - name: Pack for the way
+        run: |
+          case "$RUNNER_OS" in
+            Linux) tar czf Afar-linux-x64.tar.gz -C out Afar-linux-x64 ;;
+            Windows) 7z a -bso0 Afar-windows-x64.zip ./out/Afar-win32-x64 ;;
+            macOS) ditto -c -k --keepParent out/Afar-darwin-arm64/Afar.app Afar-mac-arm64.zip ;;
+          esac
+          ls -l Afar-*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Afar-${{ matrix.name }}
+          path: desktop/Afar-*
+          compression-level: 0
+          retention-days: 14

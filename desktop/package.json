@@ -1,0 +1,20 @@
+{
+  "name": "afar-desktop",
+  "productName": "Afar",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Afar in a window of its own, with a living wallpaper and a view for when you are away.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "node build.mjs",
+    "try": "node try.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2",
+    "playwright-core": "1.66.1"
+  }
+}
