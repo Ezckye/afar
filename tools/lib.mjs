@@ -25,6 +25,15 @@ function made(b, as, url) {
     throw new Error(`${b.length} bytes that make no sense from ${url} (${e.message}): ${b.toString('utf8', 0, 80)}`);
   }
 }
+/** Until when all fetching has to be done. After that it fails at once, so that one slow server can't hold up everything else. */
+let until = Infinity;
+export const timeFor = minutes => (until = Date.now() + minutes * 60e3);
+const late = () => Date.now() >= until,
+  signal = most => {
+    if (late()) throw new Error('it took too long');
+    return AbortSignal.timeout(Math.min(most, until - Date.now()));
+  };
+
 /** Fetch text or bytes with retries. `maxAge` (hours) reuses a copy on disk, which keeps repeated runs off other people's servers. */
 export async function get(
   url,
@@ -56,7 +65,7 @@ export async function get(
         method: body ? 'POST' : 'GET',
         body,
         headers: { 'User-Agent': UA, ...headers },
-        signal: AbortSignal.timeout(timeout),
+        signal: signal(timeout),
       });
       if (!r.ok) throw Object.assign(new Error(`${r.status} from ${url}`), { status: r.status });
       const b = Buffer.from(await r.arrayBuffer()),
@@ -66,7 +75,7 @@ export async function get(
       return out;
     } catch (e) {
       error = e;
-      if ([400, 401, 403, 404].includes(e.status)) break; // asking again will not help
+      if ([400, 401, 403, 404].includes(e.status) || late()) break; // asking again will not help
       await sleep(2000 * 2.4 ** i);
     }
   }
@@ -78,7 +87,7 @@ export async function get(
  * second tries: whoever reads it would have to start over.
  */
 export async function* lines(url, { timeout = 15 * 60e3 } = {}) {
-  const r = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(timeout) });
+  const r = await fetch(url, { headers: { 'User-Agent': UA }, signal: signal(timeout) });
   if (!r.ok) throw new Error(`${r.status} from ${url}`);
   yield* linesOf(r.body);
 }

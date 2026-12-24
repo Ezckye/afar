@@ -1,6 +1,6 @@
 // Asteroids that come close to the Earth: those of these weeks, a few great passes, some that hit, and some that stayed for a while as a second
 // moon. When and how close is from JPL's list of close approaches, and the way they take past us from its Horizons service.
-import { get, save } from '../lib.mjs';
+import { get, lastCopy, save } from '../lib.mjs';
 import { around, fromJulian, packed, states as statesOf } from '../horizons.mjs';
 import { DAY } from '../../site/js/astro.js';
 import { EACH, LUNAR, below, closest, closestToMoon, placeAt, spanOf } from '../../site/js/flybys.js';
@@ -212,7 +212,11 @@ async function moons() {
 }
 
 export async function flybys(now = Date.now()) {
-  const out = { from: 'JPL', at: new Date(now).toISOString(), since: now - BACK * DAY, until: now + AHEAD * DAY, within: WITHIN, now: await lately(now), great: await great(), hits: await hits(), moons: await moons() };
+  const before = (await lastCopy('flybys.json')) ?? {},
+    out = { from: 'JPL', at: new Date(now).toISOString(), since: now - BACK * DAY, until: now + AHEAD * DAY, within: WITHIN, now: await lately(now), great: await great(), hits: await hits(), moons: await moons() };
+  // Those hardly ever change. If some could not be had this time, the last list is better.
+  for (const [key, table] of Object.entries({ great: GREAT, hits: HITS, moons: MOONS }))
+    if (out[key].length < table.length && before[key]?.length > out[key].length) out[key] = before[key];
   await save('flybys.json', out);
   return { now: out.now.length, great: out.great.length, hits: out.hits.length, moons: out.moons.length };
 }

@@ -565,6 +565,8 @@ export async function spacecraft(now = Date.now()) {
     }
     await sleep(250);
   }
+  const wanted = CRAFT.filter(c => !c.at).length;
+  if (blocks.length < wanted * 0.8) throw new Error(`paths for only ${blocks.length} of ${wanted} craft`);
   const all = new Float32Array(offset);
   let at = 0;
   for (const b of blocks) {

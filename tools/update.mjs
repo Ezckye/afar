@@ -1,6 +1,6 @@
 // Fetches everything the page cannot read live and saves it in site/data. GitHub runs this four times a day.
 // By hand: npm run update, or for only some of it: npm run update storms photos
-import { published, tidy } from './lib.mjs';
+import { published, tidy, timeFor } from './lib.mjs';
 import { satellites } from './sources/satellites.mjs';
 import { spacecraft } from './sources/spacecraft.mjs';
 import { journeys } from './sources/journeys.mjs';
@@ -38,17 +38,26 @@ const JOBS = {
   accuracy: [accuracy, 'accuracy.json'],
 };
 
+/** So many minutes at most for each job, and for all of them together. They usually take a few seconds each. */
+const LONG = { asteroids: 14 },
+  SHORT = 5,
+  ALL = 24;
+
 const wanted = process.argv.slice(2),
+  began = performance.now(),
+  minutes = () => (performance.now() - began) / 60e3,
   failed = [];
 for (const [name, [job, ...files]] of Object.entries(JOBS)) {
   if (wanted.length && !wanted.includes(name)) continue;
   console.log(name);
+  timeFor(Math.min(LONG[name] ?? SHORT, Math.max(0, ALL - minutes())));
   try {
     const result = await job();
     if (result) console.log(' ', JSON.stringify(result));
   } catch (e) {
     // One source being down should not take the rest with it. Fall back to the last good copy.
     failed.push(`${name} (${e.message})`);
+    timeFor(2);
     const kept = await published(files).catch(() => false);
     console.warn(
       `  failed: ${e.message}\n  using ${kept ? 'the copy from the live site' : 'the copy saved with the code'}`,

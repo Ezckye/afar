@@ -13,7 +13,8 @@ export async function journeys(now = Date.now()) {
   const craft = {},
     blocks = [];
   let offset = 0;
-  for (const c of CRAFT.filter(c => c.around === 'sun')) {
+  const wanted = CRAFT.filter(c => c.around === 'sun');
+  for (const c of wanted) {
     const start = LOOPING.has(c.key) ? now - 2 * YEAR : Date.UTC(c.launched, 0, 1),
       end = now + (LOOPING.has(c.key) ? 0.5 : 6) * YEAR,
       days = Math.max(c.key === 'parker' ? 1 : 2, Math.ceil((end - start) / DAY / POINTS));
@@ -30,6 +31,7 @@ export async function journeys(now = Date.now()) {
     }
     await sleep(250);
   }
+  if (blocks.length < wanted.length * 0.8) throw new Error(`journeys of only ${blocks.length} of ${wanted.length} craft`);
   const all = new Float32Array(offset * 3);
   let at = 0;
   for (const b of blocks) {
