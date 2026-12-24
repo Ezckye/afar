@@ -99,6 +99,8 @@ export const local = {
   comets: () => json('data/comets.json', 60e3),
   /** The small worlds that have a shape: where each is and how it turns. See small.js. */
   small: () => json('data/small.json', 60e3),
+  /** The rocket launches of the coming months and of the last weeks. See liftoffs.js. */
+  liftoffs: () => json('data/liftoffs.json'),
   magnetic: () => json('data/magnetic.json'),
   craft: () =>
     Promise.all([json('data/spacecraft.json'), bytes('data/spacecraft.bin')]),
@@ -125,6 +127,8 @@ export function parseSesame(text, name) {
 }
 
 export const live = {
+  /** The next rocket launches, straight from Launch Library 2 by The Space Devs: only their times, and how sure those are. */
+  liftoffs: () => json('https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=12&mode=list').then(d => d.results),
   antennas: async () => {
     const r = await fetch(`${FEED}?r=${Math.floor(Date.now() / 5000)}`, { signal: AbortSignal.timeout(15e3) });
     if (!r.ok) throw new Error(r.status);

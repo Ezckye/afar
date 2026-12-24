@@ -164,6 +164,8 @@ export const ordinal = n => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : (['th',
 /** Finish a sentence, unless it already ends in "p.m." */
 export const stop = text => (text.endsWith('.') ? text : text + '.');
 export const upper = text => text[0].toUpperCase() + text.slice(1);
+/** Names like "Yaogan 50-05" stay in one piece at the end of a line. */
+export const whole = name => name.replace(/-/g, '\u2060-\u2060');
 /** "high in the south", "a third of the way up, in the west" */
 export function placeInSky({ az, el }) {
   const height = heightWord(el);

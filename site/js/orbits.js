@@ -53,8 +53,8 @@ export function packOrbits(csv) {
 /** Keep who owns each satellite and when it was launched, from an older copy that knew. */
 export function rememberOwners(fresh, old) {
   const at = new Map(old.id.map((id, i) => [id, i])),
-    keep = key => fresh.id.map(id => old[key][at.get(id)] ?? '');
-  return { ...fresh, owner: keep('owner'), launch: keep('launch') };
+    keep = key => fresh.id.map(id => old[key]?.[at.get(id)] ?? '');
+  return { ...fresh, owner: keep('owner'), launch: keep('launch'), site: keep('site') };
 }
 
 /** One satellite's orbit in the form the orbit library reads. */

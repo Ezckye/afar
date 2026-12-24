@@ -1,9 +1,9 @@
-// The signs on the ground of the restless Earth: storms that turn, rings where it shook, volcanoes and icebergs. What each looks like, what
-// it is called, and what opens when it is pressed.
+// The signs on the ground of the restless Earth: storms that turn, rings where it shook, volcanoes and icebergs, and a rocket where rockets
+// leave. What each looks like, what it is called, and what opens when it is pressed.
 import { clamp, lerp } from '../math.js';
 import { compass } from '../astro.js';
 import { strength, whereAt } from '../cyclones.js';
-import { QUAKE, STORM, VOLCANO, ICE } from '../gl/pins.js';
+import { QUAKE, STORM, VOLCANO, ICE, ROCKET } from '../gl/pins.js';
 
 const HOUR = 36e5,
   FRESH = [1, 0.36, 0.16],
@@ -28,6 +28,7 @@ export const TOPICS = {
   volcanoes: ['edges', 'volcanoes'],
   icebergs: ['ice'],
   fires: ['fires'],
+  launches: ['ports'],
 };
 
 const upAt = place => compass(place.lat, place.lon).up;
@@ -95,5 +96,17 @@ export const SIGNS = {
     rank: c => 12 - (c.over ? 5 : 0),
     id: c => 'cyclone' + c.id,
     opens: c => ({ cyclone: c }),
+  },
+  /** Spaceports. `soon` says that a rocket leaves in the next days, `next` that one is planned at all, and `label` is the name with the time. See app/liftoffs.js. */
+  ports: {
+    kind: ROCKET,
+    up: upAt,
+    size: p => (p.soon ? 19 : p.next ? 15 : 11),
+    solid: 0.8,
+    look: (p, { seconds, i }) => (p.soon ? { color: [1, 0.7, 0.34], fresh: 1, pulse: (seconds * 0.4 + i * 0.37) % 1 } : p.next ? { color: [1, 1, 1] } : { color: [0.78, 0.82, 0.88], alpha: 0.8 }),
+    name: (p, all, i, close) => (p.next || p.lately || close) && p.label,
+    rank: (p, i) => (p.soon ? 9 : p.next ? 6 : 3) - Math.min(1, i * 0.02),
+    id: p => 'port' + p.key,
+    opens: p => ({ liftoff: `port/${p.key}` }),
   },
 };

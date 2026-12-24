@@ -2,7 +2,7 @@
 export const state = {
   /** 'overhead' (Earth from space), 'ground' (your own sky), 'out' (the solar system), 'stars' (those around the Sun) or 'sky' (deep space). */
   view: 'overhead',
-  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { eclipse }, { beside }, { years }, { shower }, { now }, { quake }, { cyclone }, { berg }, { plate }, { star }, { shape }, { exo }, { rock }, { flyby }, { comet }, { small }, { born }, { hello } or null. */
+  /** What is open in the card: { craft }, { sat }, { world }, { storm }, { photo }, { spot }, { eclipse }, { beside }, { years }, { shower }, { now }, { quake }, { cyclone }, { berg }, { plate }, { star }, { shape }, { exo }, { rock }, { flyby }, { comet }, { small }, { liftoff }, { born }, { hello } or null. */
   pick: null,
   place: null,
   /** Everything loaded from data/. */
@@ -44,6 +44,8 @@ export const state = {
   flybys: null,
   /** The comets, or the one of them that is open: { what, … }. See comets.js. */
   comets: null,
+  /** The page about rocket launches that is open: { what, launch, port, rocket, … }. See liftoffs.js. */
+  liftoffs: null,
   /** The guided tour: { i, stop, … }. It can be set aside while the visitor looks at something else. See tour.js. */
   tour: null,
   /** Where the button "Surprise me" has taken us: { to, line }, until something else is opened. */

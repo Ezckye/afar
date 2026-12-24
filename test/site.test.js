@@ -144,6 +144,19 @@ test('storms and the solar wind are in order', () => {
   assert.ok(wind.v.filter(Boolean).every(v => v > 100 && v < 4000));
 });
 
+test('launches: each has its rocket, its pad and its time', () => {
+  const { at, launches, rockets, pads, places, companies, before = [] } = data('liftoffs'),
+    within = (value, most) => Number.isFinite(value) && Math.abs(value) <= most;
+  assert.ok(launches.length >= 20 && launches.some(l => l.at > Date.parse(at)) && launches.some(l => l.at < Date.parse(at)));
+  assert.equal(new Set(launches.map(l => l.id)).size, launches.length);
+  launches.forEach((l, i) => {
+    assert.ok(l.id && l.slug && l.name && l.status && rockets[l.rocket]?.name && pads[l.pad] && (!l.by || companies[l.by]?.name), l.slug);
+    assert.ok(Number.isFinite(l.at) && (!i || l.at >= launches[i - 1].at), l.slug);
+  });
+  for (const p of Object.values(pads)) assert.ok(p.name && within(p.lat, 90) && within(p.lon, 180) && places[p.at]?.name, p.name);
+  for (const [name, number, when, rocket, pad] of before) assert.ok(name && number && Number.isFinite(when) && rockets[rocket] && pads[pad], name);
+});
+
 test('everything the page needs to start is asked for at once', () => {
   const needed = new Set();
   (function follow(path) {

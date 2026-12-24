@@ -35,6 +35,7 @@ import { ON_ROCKS, pressFinding, rocksNow, setRound, setTurn } from './rocks.js'
 import { ON_FLYBYS, files as passing, flybysNow, pressFlybys } from './flybys.js';
 import { ON_COMETS, cometsNow, pressComets } from './comets.js';
 import { ON_SMALL, files as smallFiles, pageOf, pressSmall, smallNow } from './small.js';
+import { ON_LIFTOFFS, portAt } from './liftoffs.js';
 import { byName, calledBy, findRock, whoIs, whoIsNow } from './rockfiles.js';
 import { greatOnes, lookCloser, watchWaves } from './restless.js';
 import { known } from './know.js';
@@ -191,6 +192,9 @@ const DO = {
   /** Small worlds in their real shapes: all of them in a row, or one by its key. */
   small: (what = 'all') => ON_SMALL.open(what),
   smalls: (what, ...more) => ON_SMALL[what](...more),
+  /** Rocket launches: the list of them, one by its name in the address, or the page of a spaceport or a rocket. */
+  liftoff: (what = 'all') => ON_LIFTOFFS.open(what),
+  liftoffs: (what, ...more) => ON_LIFTOFFS[what](...more),
   // your sky
   ground: lookUp,
   orbit: lookDown,
@@ -470,6 +474,7 @@ const NAME = {
   plate: code => `${known.plates.byCode.get(code).name} Plate`,
   cyclone: c => c.name,
   berg: b => b.name,
+  liftoff: what => portAt(what.slice(5)).name,
   rock: n => (whoIsNow(n) ? calledBy(whoIsNow(n)) : '…'),
   flyby: des => passing.byDes.get(des)?.pass.name || passing.byDes.get(des)?.pass.first,
   comet: key => scene.comets.nameOf(scene.comets.find(key)),

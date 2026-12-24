@@ -19,7 +19,7 @@ import { RAD, add, apply, cross, dot, len, mul, slerp, smooth, spin, sub, transp
  * the signs of that page. The pages are in scene/signs.js.
  */
 export const topicOf = (kind, value) =>
-  kind === 'now' ? value : ({ quake: 'earthquakes', plate: 'earthquakes', cyclone: 'storms', berg: 'icebergs' }[kind] ?? (kind === 'landmark' && value.number ? 'volcanoes' : null));
+  kind === 'now' ? value : ({ quake: 'earthquakes', plate: 'earthquakes', cyclone: 'storms', berg: 'icebergs', liftoff: 'launches' }[kind] ?? (kind === 'landmark' && value.number ? 'volcanoes' : null));
 const GAP = 62 * RAD; // from the middle of the gap to its sides, as in scene/restless.js
 
 export const upAt = place => compass(place.lat, place.lon).up;

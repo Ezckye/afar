@@ -27,6 +27,7 @@ import { leaveRocks, showRocks } from './rocks.js';
 import { leaveFlybys, showFlybys } from './flybys.js';
 import { leaveComets, showComets } from './comets.js';
 import { leaveSmall, showSmall } from './small.js';
+import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
 import { store } from './state.js';
 import { LY } from '../stars.js';
 import { tidyTarget } from '../words.js';
@@ -170,6 +171,7 @@ const BELONGS = {
   flyby: () => ['out'],
   comet: what => (/\/sky$/.test(what) ? ['ground'] : ['out']),
   small: what => (/\/here$/.test(what) ? ['overhead'] : ['out']),
+  liftoff: () => ['overhead'],
   /** The day can be asked for over whatever is on the picture. */
   born: page => (page === 'light' ? ['stars'] : page === 'night' ? ['ground'] : ['stars', 'overhead', 'ground', 'out', 'sky']),
 };
@@ -202,6 +204,7 @@ const ARRIVE = {
   flyby: showFlybys,
   comet: showComets,
   small: showSmall,
+  liftoff: showLiftoffs,
   born: showBorn,
   site(key) {
     if (state.view === 'overhead') fly({ ...HOME.overhead(), ...above(SITES[key]) }, 2.6);
@@ -245,6 +248,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveFlybys(kind);
   leaveComets(kind);
   leaveSmall(kind);
+  leaveLiftoffs(kind);
   turnTo(kind, value);
   if (time.borrowed && !state.comets && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
@@ -306,7 +310,9 @@ export function back() {
   if (state.shake) return choose({ quake: was.quake });
   if (state.days && !was.cyclone.great) return choose({ cyclone: was.cyclone });
   if (was?.now && was.now !== 'all') return choose({ now: 'all' });
-  const topic = was && !was.now && topicOf(...Object.entries(was)[0]);
+  const before = was?.liftoff && (pageBefore() ?? (was.liftoff !== 'all' && 'all'));
+  if (before) return choose({ liftoff: before });
+  const topic = was && !was.now && !was.liftoff && topicOf(...Object.entries(was)[0]);
   if (topic) return choose({ now: topic });
   if (world && world !== 'earth') return choose({ world }, { move: false }); // stay, and choose another place there
   if (MOONS[was?.world]) return choose({ world: MOONS[was.world].of });

@@ -1,5 +1,5 @@
-// Signs that lie flat on the ground: a ring where an earthquake was, a storm that turns, a volcano, an iceberg. They keep about the same size
-// on the screen.
+// Signs that lie flat on the ground: a ring where an earthquake was, a storm that turns, a volcano, an iceberg, a rocket. They keep about the
+// same size on the screen.
 import { program } from './core.js';
 import { LENS } from './shared.js';
 
@@ -8,7 +8,8 @@ export const QUAKE = 0,
   STORM = 1,
   VOLCANO = 2,
   ICE = 3,
-  RING = 4; // a thin one, around something that can be seen by itself
+  RING = 4, // a thin one, around something that can be seen by itself
+  ROCKET = 5;
 
 const PIN_V = `${LENS}
 layout(location=0) in vec4 aUp; layout(location=1) in vec4 aColor; layout(location=2) in vec4 aHow;
@@ -41,6 +42,12 @@ float slab(vec2 p, float turn, float soft) {
   p = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * p; float a = atan(p.y, p.x), d = max(abs(p.x + p.y * .18) * .86, abs(p.y - p.x * .12) * 1.25) + .05 * sin(a * 3. + turn * 7.) + .03 * sin(a * 7. + turn * 3.);
   return 1. - smoothstep(.72 - soft, .72 + soft, d);
 }
+/** A pointed nose, a straight body, and a fin on either side. */
+float rocket(vec2 p, float soft) {
+  float x = abs(p.x), nose = clamp((p.y - .08) / .84, 0., 1.), body = smoothstep(-soft, soft, .25 * sqrt(1. - nose * nose) - x) * smoothstep(-soft, soft, p.y + .56) * smoothstep(-soft, soft, .92 - p.y);
+  float low = p.y + .74 - (x - .25) * -.55, fin = smoothstep(-soft, soft, .25 + (-.08 - p.y) * .58 - x) * smoothstep(-soft, soft, low) * smoothstep(-soft, soft, x - .2);
+  return max(body, fin);
+}
 void main() {
   float r = length(vP), soft = fwidth(r) * 1.2, a, dark = 0.; int kind = int(vHow.x + .5); vec3 c = vC.rgb;
   if (kind == ${QUAKE}) {
@@ -49,9 +56,9 @@ void main() {
   } else if (kind == ${RING}) a = ring(r, .8, .02, soft);
   else {
     vec2 p = vP * 1.25; // leaves room for the dark edge, which keeps a sign apart from the clouds behind it
-    a = kind == ${STORM} ? storm(p, vHow.w, soft) : kind == ${VOLCANO} ? cone(p, soft) : slab(p, vHow.w, soft);
-    float wider = kind == ${STORM} ? storm(p * .93, vHow.w, soft + .13) : kind == ${VOLCANO} ? cone(p * .86, soft + .16) : slab(p * .88, vHow.w, soft + .12); dark = wider * .62;
-    if (vHow.y > 0.) { float glow = pow(max(0., 1. - length(vP - vec2(0., kind == ${VOLCANO} ? .32 : 0.))), 2.) * vHow.y * (.55 + .45 * sin(vHow.z * 2. * PI)); c = mix(c, vec3(1., .86, .55), a * glow * .8); color = vec4(vC.rgb * glow * .8 * vC.a, 0.); } else color = vec4(0.);
+    a = kind == ${STORM} ? storm(p, vHow.w, soft) : kind == ${VOLCANO} ? cone(p, soft) : kind == ${ROCKET} ? rocket(p, soft) : slab(p, vHow.w, soft);
+    float wider = kind == ${STORM} ? storm(p * .93, vHow.w, soft + .13) : kind == ${VOLCANO} ? cone(p * .86, soft + .16) : kind == ${ROCKET} ? rocket(p * .84, soft + .14) : slab(p * .88, vHow.w, soft + .12); dark = wider * .62;
+    if (vHow.y > 0.) { float glow = pow(max(0., 1. - length(vP - vec2(0., kind == ${VOLCANO} ? .32 : kind == ${ROCKET} ? -.52 : 0.))), 2.) * vHow.y * (.55 + .45 * sin(vHow.z * 2. * PI)); c = mix(c, vec3(1., .86, .55), a * glow * .8); color = vec4(vC.rgb * glow * .8 * vC.a, 0.); } else color = vec4(0.);
     a = min(a, 1.) * vC.a; dark *= vC.a; if (a + dark + color.r < .004) discard; color += vec4(c * a, a + dark * (1. - a)); return;
   }
   a = min(a, 1.) * vC.a; if (a < .004) discard; color = vec4(c * a, a * .8);

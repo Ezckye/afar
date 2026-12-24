@@ -1,5 +1,6 @@
 // The restless Earth: storms, earthquakes, volcanoes, icebergs and fires, as they are now. The plates of its crust, the waves of one
-// earthquake on their way around it and through it, and great storms of the past on their way across the sea.
+// earthquake on their way around it and through it, and great storms of the past on their way across the sea. Also what people do on it: the
+// places that rockets leave from, and which way they fly.
 import { EARTH_R, bodyTurn, compass } from '../astro.js';
 import { add, angle, apply, clamp, cross, dot, lerp, mul, slerp, smooth, sub, transpose, unit, DEG } from '../math.js';
 import { ANGLES, CORE, DEPTHS, INNER_CORE, arrival, wavesFrom } from '../inside.js';
@@ -7,7 +8,7 @@ import { SLOW } from '../quakes.js';
 import { whereAt } from '../cyclones.js';
 import { gapAlong } from '../gl/shake.js';
 import { RING } from '../gl/pins.js';
-import { lineBatch } from './frame.js';
+import { DASHED, PLAIN, lineBatch } from './frame.js';
 import { SIGNS, TOPICS, tint } from './signs.js';
 
 const R = 6371,
@@ -43,6 +44,10 @@ export function restlessLayer(studio) {
     dates: [],
     /** A storm that is being shown again, and the moment it is at: { path, name, ms }. See app/cyclones.js. */
     story: null,
+    /** The spaceport that is open, or that the launch that is open leaves from. */
+    standout: null,
+    /** The ways of rockets: { id, points, color, dashed }, with points in the Earth's own axes, in Earth radii from its middle. */
+    arcs: [],
     /** The place under the mouse has its name on the map already. */
     pointed: null,
     /** See plates.js. Null until they are here. */
@@ -107,7 +112,7 @@ export function restlessLayer(studio) {
       layer.fade = ease(layer.fade, layer.on ? 1 : 0, 4);
       layer.open = ease(layer.open, layer.show?.cut ? 1 : 0, 2.4);
       signs = ease(signs, layer.show || layer.story ? 0 : 1, 5);
-      for (const kind of TOPICS.all.concat('edges')) {
+      for (const kind of [...Object.keys(SIGNS), 'fires', 'edges']) {
         const wanted = layer.shown[kind] || (layer.topic !== 'all' && kind !== 'edges'); // a page of its own is about nothing else
         fades[kind] = ease(fades[kind] ?? 0, TOPICS[layer.topic]?.includes(kind) && wanted ? 1 : 0, 4);
       }
@@ -124,6 +129,7 @@ export function restlessLayer(studio) {
         if (fades.edges > 0 && layer.plates) edges(f, ball, chosen?.plate, there * fades.edges);
         if (fades.fires > 0) embers.draw(f, ball, there * fades.fires * (isOwn('fires') ? 1 : 0.6)); // there are thousands, so among the rest they stay quiet
         paths(f, ball, chosen, there);
+        if (fades.ports > 0) ways(f, ball, there * fades.ports);
         for (const kind of Object.keys(SIGNS)) if (fades[kind] > 0) putDown(f, kind, chosen, there * fades[kind]);
         pins(f, { at, radius, pole: turn.map(row => row[2]) }, list);
         list = [];
@@ -159,8 +165,10 @@ export function restlessLayer(studio) {
     },
     pressed: null, // where that was
     /** Where one of these things is on the screen, or the ground that was pointed at. */
-    spotOf(f, { quake, cyclone, berg, plate }) {
+    spotOf(f, { quake, cyclone, berg, plate, liftoff }) {
       if (!last) return null;
+      const port = liftoff && things.ports.find(({ what }) => liftoff === `port/${what.key}`);
+      if (port) return spotOn(f, upOf('ports', port, f.ms));
       const what = quake ?? cyclone ?? berg;
       if (what) return spotOn(f, SIGNS[quake ? 'quakes' : cyclone ? 'storms' : 'ice'].up(what, f.ms));
       const on = plate && layer.pressed && spotOn(f, layer.pressed);
@@ -190,7 +198,7 @@ export function restlessLayer(studio) {
     isOwn = kind => layer.topic !== 'all' && !!TOPICS[layer.topic]?.includes(kind),
     upOf = (kind, thing, ms) => thing.up ?? SIGNS[kind].up(thing.what, ms),
     /** Is this what is open in the card? */
-    isOpen = (chosen, what) => !!chosen && Object.values(chosen).includes(what);
+    isOpen = (chosen, what) => !!chosen && (what === layer.standout || Object.values(chosen).includes(what));
   let list = []; // what goes to pins.js
   /** Put down all signs of one kind, with their names. */
   function putDown(f, kind, chosen, fade) {
@@ -249,6 +257,26 @@ export function restlessLayer(studio) {
     if (!open) return;
     for (const { id, up, text } of layer.dates) {
       const spot = spotOn(f, up);
+      if (spot) f.label({ id: 'date' + id, ...spot, text, kind: 'date', rank: 8, fade });
+    }
+  }
+  /** The ways of rockets, as high above the ground as they really are. They fade where the engines have stopped. */
+  function ways(f, { at, radius, turn }, fade) {
+    const lines = lineBatch(f.px.ratio);
+    for (const { points, color, dashed, width } of layer.arcs) {
+      let last = null;
+      points.forEach((p, i) => {
+        const on = add(at, mul(apply(turn, p), radius)),
+          along = i / (points.length - 1);
+        if (last) lines.add(last, on, [...color, fade * smooth(1, 0.55, along)], { width, kind: dashed ? DASHED : PLAIN, from: (i - 1) * 0.5, to: i * 0.5 });
+        last = on;
+      });
+    }
+    marks.drawLines(f, lines.list);
+    for (const { id, up, text, high = 1 } of layer.dates) {
+      const way = apply(turn, up),
+        p = add(at, mul(way, radius * high)),
+        spot = dot(p, way) < 0 && f.screen(p);
       if (spot) f.label({ id: 'date' + id, ...spot, text, kind: 'date', rank: 8, fade });
     }
   }

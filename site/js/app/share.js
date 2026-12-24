@@ -21,6 +21,7 @@ import { findRock, plain as plainRock } from './rockfiles.js';
 import { files as passing, flybysHere } from './flybys.js';
 import { cometsHere, files as cometFiles, partsOf } from './comets.js';
 import { smallHere, files as smallFiles } from './small.js';
+import { hasPage, liftoffsHere } from './liftoffs.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
 import { fold } from '../place.js';
@@ -55,6 +56,7 @@ const ADDRESS = {
   flyby: des => `passing${des === 'all' ? '' : `/${flybyPath(des)}`}`,
   comet: what => `comets${what === 'all' ? '' : `/${what}`}`,
   small: what => `small${what === 'all' ? '' : `/${what}`}`,
+  liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
   shape: i => `stars/${plain(scene.sky.constellations[i].name)}${state.fromEarth ? '/ages' : ''}`,
   /** The visitor's own birthday is nobody else's business, so it isn't in the address. */
   born: page => `born${state.born && !state.born.own && page !== 'ask' ? `/${state.born.day}` : ''}${page === 'night' ? '/night' : ''}`,
@@ -62,6 +64,7 @@ const ADDRESS = {
   quake: q => `quake/${q.id}${state.shake ? (state.shake.cut ? '/inside' : '/waves') : ''}`,
   eclipse: e => `eclipse/${e.key}${state.eclipse?.stand ? `/${encodeURIComponent(state.eclipse.spot)}` : ''}`,
 };
+const LAUNCH_PAGES = { all: 'launches', ports: 'spaceports', rockets: 'rockets' };
 const isWorld = key => Object.hasOwn(BODIES, key);
 /** What the kinds of asteroids are called in an address. */
 const KIND_PATHS = { belt: 'belt', near: 'near-earth', hilda: 'hildas', ahead: 'trojans', between: 'between-planets', beyond: 'beyond-neptune' };
@@ -100,6 +103,17 @@ const flybyPath = des => {
   const pass = passing.byDes.get(des)?.pass;
   return pass ? plainRock(fold(pass.name || pass.first)) : plainRock(fold(des));
 };
+/** Open a page about launches. The list comes a little after the page, so until then, and if there is no such thing, show all of them. */
+function toLaunch(what) {
+  choose({ liftoff: Object.keys(LAUNCH_PAGES).includes(what) ? what : 'all' });
+  const { pick } = state;
+  if (pick.liftoff === what) return;
+  liftoffsHere.then(() => {
+    if (state.pick !== pick) return;
+    if (hasPage(what)) choose({ liftoff: what });
+    else updateAddress();
+  });
+}
 let ours = false; // true while we are the ones changing the address
 export function updateAddress() {
   const [kind, value] = state.pick ? Object.entries(state.pick)[0] : [],
@@ -249,8 +263,15 @@ export function openAddress(address = location.hash.slice(1)) {
       const key = b ? `${a}/${b}` : a;
       return isShower(key) && choose({ shower: key });
     },
+    launches: () => toLaunch('all'),
+    rockets: () => toLaunch('rockets'),
+    spaceports: () => toLaunch('ports'),
+    launch: () => toLaunch(a || 'all'),
+    rocket: () => toLaunch(a ? `rocket/${a}` : 'rockets'),
+    spaceport: () => toLaunch(a ? `port/${a}` : 'ports'),
     now() {
       const topic = a || 'all';
+      if (topic === 'launches') return toLaunch('all');
       if (!Object.hasOwn(TOPICS, topic)) return false;
       choose({ now: topic });
     },

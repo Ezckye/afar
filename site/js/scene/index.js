@@ -252,7 +252,7 @@ export async function createScene(canvas) {
       if (on || signals.linksAt(f.ms).some(l => l.site === s.key))
         pin(s, { id: 'site' + s.key, text: s.name, kind: 'site', rank: on ? 25 : 6, on, act: { site: s.key }, fade: on ? near : near * plenty });
     }
-    if (lately && !f.guest) satellites.draw(f, { centre: at, sun: f.sun, fade: near * lately * plenty, chosen: chosen?.sat });
+    if (lately && !f.guest) satellites.draw(f, { centre: at, sun: f.sun, fade: near * lately * plenty, alone: near * lately, chosen: chosen?.sat });
   }
 
   const scene = {
@@ -357,7 +357,7 @@ export async function createScene(canvas) {
       if (sign) return sign;
       const passing = flybys.pick(last, x, y, reach);
       if (passing !== null) return { flyby: passing };
-      if (atHome && restless.fade < 0.5 && (last.ground > 0.9 || (last.space > 0.9 && last.dist < 4e5))) {
+      if (atHome && (restless.fade < 0.5 || satellites.few) && (last.ground > 0.9 || (last.space > 0.9 && last.dist < 4e5))) {
         const i = satellites.pick(last, atHome.at, x, y, reach);
         if (i !== null) return { sat: i };
       }
@@ -388,7 +388,7 @@ export async function createScene(canvas) {
     },
     /** Where something that was picked is on the screen now, with its radius if it is a ball. Null if it can't be seen. */
     spotOf(picked) {
-      const { sat, world, inSky, landmark, part, quake, cyclone, berg, plate } = picked;
+      const { sat, world, inSky, landmark, part, quake, cyclone, berg, plate, liftoff } = picked;
       if (!last || camera.flying) return null;
       if (picked.exo) return exo.spotOf(last, picked);
       if (picked.rock !== undefined) return last.rocks > 0.5 ? rocks.spotOf(last, picked.rock) : null;
@@ -398,7 +398,7 @@ export async function createScene(canvas) {
       if (last.among > 0.5) return among.spotOf(last, picked);
       if (part) return beside.spotOf(part);
       if (landmark) return names.spotOf(last, landmark);
-      if (quake || cyclone || berg || plate) return restless.spotOf(last, picked);
+      if (quake || cyclone || berg || plate || liftoff) return restless.spotOf(last, picked);
       if (sat !== undefined) return atHome && satellites.spotOf(last, atHome.at, sat);
       if (inSky) return worlds.inSky.find(w => w.key === inSky) ?? null;
       if (world === undefined) return last.sky > 0.9 ? sky.spotOf(last, picked) : null;

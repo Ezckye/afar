@@ -22,15 +22,17 @@ const OVER = new Set([WELL, FAILED, FLYING, PARTLY, DEPLOYED]);
 /** How well its time is known: to the minute, about to the hour, or only the day, the month and so on. */
 const EXACT = new Set(['SEC', 'MIN']),
   TIMED = new Set(['SEC', 'MIN', 'HR']);
+const marked = l => Object.assign(l, { over: OVER.has(l.status), exact: EXACT.has(l.sure), timed: TIMED.has(l.sure) });
 
 /** How far apart two places are over the ground, in km. */
 export const apart = (a, b) => R * Math.acos(clamp(dot(compass(a.lat, a.lon).up, compass(b.lat, b.lon).up), -1, 1));
 
 /**
  * The file as a list of launches, each with its rocket, its pad and its spaceport. `ports` are the spaceports we know: { key, lat, lon }. A pad
- * belongs to the nearest of them, if that is not far, and otherwise it makes a spaceport of its own.
+ * belongs to the nearest of them, if that is not far, and otherwise it makes a spaceport of its own. `early` are the launches before those, with
+ * just enough to tell which way they went.
  */
-export function liftoffsFrom({ at, rockets, pads, places, companies, launches }, ports) {
+export function liftoffsFrom({ at, rockets, pads, places, companies, launches, before = [] }, ports) {
   const found = new Map(),
     portOf = id => {
       if (found.has(id)) return found.get(id);
@@ -44,25 +46,66 @@ export function liftoffsFrom({ at, rockets, pads, places, companies, launches },
     };
   return {
     at: Date.parse(at),
-    list: launches.map(l => ({
-      ...l,
-      rocketId: l.rocket,
-      rocket: rockets[l.rocket],
-      pad: pads[l.pad],
-      port: portOf(l.pad),
-      zone: places[pads[l.pad].at].zone,
-      flown: places[pads[l.pad].at].flown,
-      by: companies[l.by],
-      over: OVER.has(l.status),
-      exact: EXACT.has(l.sure),
-      timed: TIMED.has(l.sure),
-    })),
+    list: launches.map(l =>
+      marked({
+        ...l,
+        rocketId: l.rocket,
+        rocket: rockets[l.rocket],
+        pad: pads[l.pad],
+        port: portOf(l.pad),
+        zone: places[pads[l.pad].at].zone,
+        flown: places[pads[l.pad].at].flown,
+        by: companies[l.by],
+      }),
+    ),
+    early: before.map(([name, number, at, rocketId, pad, orbit]) => ({ name, number, at, rocketId, pad: pads[pad], port: portOf(pad), orbit, over: true })),
   };
+}
+/** Times change until the last minute. Take over what the library says now, and tell whether that is news. `results` are its own words. */
+export function freshen(list, results) {
+  let news = false;
+  for (const { id, net, status, net_precision: sure, failreason: why } of results) {
+    const l = list.find(l => l.id === id),
+      now = { at: Date.parse(net), status: status?.id, sure: sure?.abbrev };
+    if (!l || !now.at || !now.status || Object.entries(now).every(([key, value]) => l[key] === value)) continue;
+    marked(Object.assign(l, now, why && { why }));
+    news = true;
+  }
+  if (news) list.sort((a, b) => a.at - b.at);
+  return news;
 }
 /** The next one with a time of day to count down to, and those after it. One stays the next until half an hour after its time. */
 export const ahead = (list, now) => list.filter(l => !l.over && l.at > now - 30 * MIN);
 export const behind = (list, now) => list.filter(l => l.over && l.at <= now + 30 * MIN).reverse();
 export const nextOf = (list, now) => ahead(list, now).find(l => l.timed) ?? null;
+
+const QUARTERS = { Q1: 'January and March', Q2: 'April and June', Q3: 'July and September', Q4: 'October and December' },
+  HALVES = { H1: 'first', H2: 'second' };
+/**
+ * When it is, as well as anyone knows: "tonight at 9:30 PM", "tomorrow at about …", "on Mon, Jan 4", "in January 2027", "between April and June
+ * 2027". `clock` writes times as they are for the visitor. Without a time of day it is a day in Greenwich, which `utc` writes.
+ */
+export function whenOf({ at, sure, exact, timed }, clock, utc, now = Date.now()) {
+  const year = new Date(at).getUTCFullYear();
+  if (exact) return clock.soon(at, now);
+  if (timed) return clock.soon(at, now).replace(' at ', ' at about ');
+  if (['AM', 'PM', 'DAY'].includes(sure)) return `on ${utc.date(at)}`;
+  if (sure === 'WK') return `in the week of ${utc.short(at)}`;
+  if (QUARTERS[sure]) return `between ${QUARTERS[sure]} ${year}`;
+  if (HALVES[sure]) return `in the ${HALVES[sure]} half of ${year}`;
+  if (sure === 'Y' || sure === 'FY') return `in ${year}`;
+  return sure === 'DEC' ? 'in a few years' : `in ${utc.month(at)}`;
+}
+/** How long until then, or since then: { days, hours, minutes, seconds }. */
+export function countdown(at, now) {
+  const s = Math.floor(Math.abs(at - now) / 1000);
+  return { days: Math.floor(s / 86400), hours: Math.floor(s / 3600) % 24, minutes: Math.floor(s / 60) % 60, seconds: s % 60 };
+}
+/** The same as on a clock: "9:21:14", "0:04:30". */
+export const ticking = (at, now) => {
+  const { days, hours, minutes, seconds } = countdown(at, now);
+  return [days * 24 + hours, String(minutes).padStart(2, '0'), String(seconds).padStart(2, '0')].join(':');
+};
 
 /** What comes before the number of a series: "Starlink Group 15-21" and "Starlink Group 15-19" are of one kind, and so is "SatNet LEO Group 32". */
 export const seriesOf = name =>
@@ -102,20 +145,32 @@ export function waysInto(tilt, lat) {
     return { node, azimuth, tilt: lean, down: !!down };
   });
 }
+const groups = new WeakMap();
+/** The satellites of each launch, by its number: their places in the list. */
+export function fromLaunch(number, satellites) {
+  if (!groups.has(satellites)) {
+    const all = new Map();
+    satellites.intl.forEach((name, k) => {
+      const launch = name.match(/^\d{4}-\d{3}/)?.[0];
+      if (launch) (all.get(launch) ?? all.set(launch, []).get(launch)).push(k);
+    });
+    groups.set(satellites, all);
+  }
+  return groups.get(satellites).get(number) ?? [];
+}
 /**
  * Which way a rocket went, from the orbits of what it left up there: { azimuth, tilt, count }. An orbit keeps its place among the stars but for
  * a slow turn that we can undo, so we know where it was when the rocket left, and which way it came over the pad. Null if they can't tell.
  */
 export function wentWhere({ number, at, pad }, satellites) {
   if (!number || !satellites) return null;
-  const { intl, i: tilts, node, n, e, epoch, epoch0 } = satellites,
+  const { i: tilts, node, n, e, epoch, epoch0 } = satellites,
     start = Date.parse(epoch0),
     here = pad.lon + turnOfDay(at),
-    votes = [];
-  let count = 0;
-  for (let k = 0; k < intl.length; k++) {
-    if (!intl[k].startsWith(number) || /\d/.test(intl[k][number.length] ?? '')) continue;
-    count++;
+    votes = [],
+    left = fromLaunch(number, satellites),
+    count = left.length;
+  for (const k of left) {
     if (n[k] < 11 || e[k] > 0.05) continue; // those far up have moved on from the orbit that they were left in
     const days = start / DAY + epoch[k] - at / DAY,
       then = node[k] - drift(tilts[k], n[k], e[k]) * days,
@@ -133,8 +188,8 @@ export function wentWhere({ number, at, pad }, satellites) {
 const EASTWARD = new Set(['GTO', 'GEO', 'Direct-GEO', 'TLI', 'LO', 'Lunar', 'Helio-N/A', 'Helio.', 'Mars', 'L1', 'L2']);
 /**
  * Which way a launch goes, as { azimuth, tilt, how, like }. `how` says how we know: 'seen' from its own satellites, 'series' from others of its
- * kind that went before it, 'place' from others that left the same spaceport for the same kind of orbit, or 'east' because of where it is going.
- * Null if nobody has said and we can't tell.
+ * kind that went before it, 'place' from others that left the same spaceport for the same kind of orbit, 'east' because of where it is going, or
+ * 'rocket' from others like it that left from there. `list` has the launches before it, oldest first. Null if we can't tell.
  */
 export function wayOf(l, list, satellites) {
   const own = wentWhere(l, satellites);
@@ -155,7 +210,8 @@ export function wayOf(l, list, satellites) {
     if (alike?.like > 1) return { ...alike, how: 'place' };
   }
   if (EASTWARD.has(l.orbit)) return { ...waysInto(Math.abs(l.pad.lat) + 0.01, l.pad.lat)[0], how: 'east' };
-  return null;
+  const same = !l.over && agreed(before.filter(o => o.rocketId === l.rocketId));
+  return same?.like > 1 ? { ...same, how: 'rocket' } : null;
 }
 
 /* ---------- On its way up ---------- */

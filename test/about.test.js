@@ -16,6 +16,9 @@ import * as icebergs from '../site/js/about/icebergs.js';
 import * as cyclones from '../site/js/about/cyclones.js';
 import * as exo from '../site/js/about/exo.js';
 import { FIRES } from '../site/js/about/fires.js';
+import * as liftoffs from '../site/js/about/liftoffs.js';
+import { ROCKETS, UNKNOWN } from '../site/js/about/rockets.js';
+import { ELSEWHERE, PORTS, portOfCode } from '../site/js/about/spaceports.js';
 import { WORLDS } from '../site/js/about/worlds.js';
 import { lightLeft } from '../site/js/about/light.js';
 import { LOOPERS } from '../site/js/craft.js';
@@ -277,4 +280,55 @@ test('every planet of another star has a description, and so does every star tha
   }
   for (const [, line] of [...exo.TRIPS, ...exo.MILESTONES]) reads(line, 'planets');
   for (const [, , line] of exo.records(list)) reads(line, 'records');
+});
+
+test('every rocket and every spaceport has a description', () => {
+  for (const [list, what] of [[ROCKETS, 'rockets'], [PORTS, 'spaceports']]) {
+    assert.equal(new Set(list.map(r => r.key)).size, list.length, `two ${what} have the same name in an address`);
+    for (const { key, name, line, text, from, country } of list) {
+      assert.match(key, /^[a-z0-9-]+$/);
+      assert.ok(name && (from ?? country), key);
+      reads(line, key);
+      assert.ok(line.length <= 62, `${key}: ${line.length} characters are too many for the picture`);
+      for (const t of text) reads(t, key);
+    }
+  }
+  reads(UNKNOWN, 'any other rocket');
+  for (const t of Object.values(ELSEWHERE)) reads(t, 'a satellite from elsewhere');
+  // All that are on the list fit one, and all satellites came from a place that we know, or in some other way.
+  const file = data('liftoffs');
+  for (const { name } of Object.values(file.rockets)) assert.ok(ROCKETS.some(r => r.is.test(name)), name);
+  for (const code of new Set(data('satellites').site)) assert.ok(!code || portOfCode(code) || ELSEWHERE[code], code);
+  // Some names begin alike, and must not take each other's place.
+  const called = name => ROCKETS.find(r => r.is.test(name)).key;
+  assert.deepEqual(['Falcon 9 Block 5', 'Falcon Heavy', 'Long March 6A', 'Long March 6C', 'Long March 7A', 'Long March 12', 'Kii-based Advanced & Instant ROcket System'].map(called), ['falcon-9', 'falcon-heavy', 'long-march-6a', 'long-march-6c', 'long-march-7a', 'long-march-12', 'kairos']);
+});
+
+test('every launch has something to say', () => {
+  const { cargoOf, isSecret, orbitOf, stepsOf, deckOf, titleOf, tidy } = liftoffs,
+    file = data('liftoffs');
+  for (const l of file.launches) {
+    const title = titleOf(l.name, 'Falcon 9');
+    assert.ok(title && !/TBD|Unknown|\?$/.test(title), title);
+    const own = cargoOf(l.name, l.about);
+    if (own) reads(own, l.name);
+    assert.ok(own || l.about, l.name);
+    if (l.about) assert.doesNotMatch(tidy(l.about), /['"]| \* /, l.name);
+    if (l.orbit !== 'N/A') reads(orbitOf(l.orbit)[1], l.orbit);
+    const steps = stepsOf(l.plan);
+    assert.equal(new Set(steps.map(s => s[1])).size, steps.length, `${l.name} says the same twice`);
+    assert.ok(steps.every(([t], i) => !i || t >= steps[i - 1][0]), l.name);
+    if (l.plan) assert.ok(steps.some(([t, words]) => t === 0 && words === 'It leaves the ground'), l.name);
+    for (const { on } of l.stages ?? []) if (on && on !== 'Unknown') assert.match(deckOf(on), /^(on|in) /);
+  }
+  assert.equal(titleOf('Unknown Payload', 'Long March 2C'), 'Long March 2C');
+  assert.equal(titleOf('Kosmos (Unknown Payload)', ''), 'Kosmos');
+  assert.equal(titleOf('SatNet LEO Group TBD?', ''), 'SatNet LEO');
+  assert.equal(titleOf('Geely Constellation Group 07?', ''), 'Geely Constellation Group 07');
+  assert.equal(titleOf('Flight Two', 'Eris'), 'Eris, flight two');
+  assert.equal(isSecret('Unknown Payload'), true);
+  assert.equal(tidy('Two: * SpaceX\'s "one" * another - small'), 'Two: SpaceX’s “one”, another, small');
+  // Starship stops its engines just short of an orbit, and lights them again. All others are in orbit then.
+  const ship = stepsOf(file.launches.find(l => l.slug.includes('starship-flight-16')).plan).map(s => s[1]);
+  assert.ok(ship.some(w => /short of an orbit/.test(w)) && ship.some(w => /now it is in orbit/.test(w)) && !ship.some(w => /^The engine stops/.test(w)));
 });

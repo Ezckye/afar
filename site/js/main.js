@@ -15,6 +15,7 @@ import { flybysClock, flybysEnd, followFlybys, turnFlybys, useFlybys } from './a
 import { cometsClock, cometsEnd, followComets, turnComets } from './app/comets.js';
 import { followSmall, smallEnd, turnSmall } from './app/small.js';
 import { followTour } from './app/tour.js';
+import { knowWays, useLiftoffs, watchClock } from './app/liftoffs.js';
 import { YEAR } from './born.js';
 import { renew, useNature } from './app/nature.js';
 import { openAddress } from './app/share.js';
@@ -27,6 +28,7 @@ import { useStrip, redraw } from './app/strip.js';
 import { keepFresh, speak } from './app/cards/index.js';
 import { moveYears } from './app/cards/years.js';
 import { moveBar } from './app/cards/tour.js';
+import { moveCountdown } from './app/cards/liftoffs.js';
 import { pressLabel, nameHovered, held, onFirstTouch } from './app/controls.js';
 import { createScene } from './scene/index.js';
 import { FAMOUS, EARLY } from './scene/satellites.js';
@@ -100,6 +102,7 @@ function beat(now) {
     speak();
   }
   if (followTour(dt, held())) speak();
+  if (moveCountdown()) speak();
   moveBar();
   scene.camera.step(dt, view.clientHeight, held());
   if (scene.exposure < 1) {
@@ -306,6 +309,7 @@ async function useSatellites(d) {
   state.kindCounts = KINDS.map((_, k) => d.sorted.filter(s => s.kind === k).length);
   addLoopers(signals.fleet, d);
   planPasses();
+  knowWays();
 }
 /** How well all this has been checked, in the "What's real" panel. */
 function showAccuracy(d) {
@@ -371,6 +375,8 @@ function connect() {
     if (late) showLate('storms');
   });
   feed('asteroids passing the Earth', local.flybys, 60, useFlybys);
+  feed('launches', local.liftoffs, 60, d => useLiftoffs(d).catch(e => console.warn('afar: launches:', e.message)));
+  setInterval(watchClock, 5 * MIN);
   feed('eruptions', live.storms, 90, d => {
     const all = new Map([...state.storms, ...d].map(s => [s.id, s]));
     state.storms = [...all.values()].sort((a, b) => a.start - b.start);

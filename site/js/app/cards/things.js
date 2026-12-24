@@ -170,6 +170,11 @@ const others = i => {
     { line } = sorted[i];
   return line < 0 ? 0 : sorted.reduce((n, s) => n + (s.line === line), -1);
 };
+/** The spaceport that a satellite came from. Those that were let go up there, by a station or another satellite, came from there too. */
+function fromWhere(list, i) {
+  const port = known.about?.spaceports.portOfCode(list.site?.[i]);
+  return port && ['Left the Earth from', link(esc(port.name), `liftoff:port/${port.key}`)];
+}
 export function sat({ sat: i }) {
   const list = state.data.satellites,
     id = list.id[i],
@@ -204,6 +209,7 @@ export function sat({ sat: i }) {
       letGo(list, i)
         ? ['Let go from', 'The Space Station']
         : list.launch[i] && ['Launched', clock.long(Date.parse(list.launch[i] + 'T12:00Z'))],
+      fromWhere(list, i),
       ['From', OWNER[list.owner[i]]],
       others(i) > 0 && ['Others like it', num(others(i))],
     ])}
@@ -466,3 +472,4 @@ export { rock } from './rocks.js';
 export { flyby } from './flybys.js';
 export { comet } from './comets.js';
 export { small } from './small.js';
+export { liftoff } from './liftoffs.js';

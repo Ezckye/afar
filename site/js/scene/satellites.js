@@ -41,6 +41,7 @@ export function satelliteLayer(studio) {
     now = null, // the two moments being drawn
     next = null, // the two after that, ready before they are needed
     busy = false,
+    some = null, // the few that are picked out: { list, swarm, states }
     loop = null; // the path of the chosen one
   worker.onmessage = ({ data }) => {
     asked.get(data.id)?.(data.r);
@@ -56,8 +57,14 @@ export function satelliteLayer(studio) {
   const use = pair => {
     now = pair;
     swarm.set(pair.first, pair.second);
+    if (some) follow();
     studio.touch();
   };
+  /** The two moments again, but only for those that are picked out. */
+  function follow() {
+    [now.first, now.second].forEach((all, k) => some.list.forEach((i, j) => some.states[k].set(all.subarray(i * 6, i * 6 + 6), j * 6)));
+    some.swarm.set(...some.states);
+  }
 
   /** Which kinds to draw. From the ground, only the ones bright enough to see. The famous ones come last. */
   const visible = f => [
@@ -85,6 +92,21 @@ export function satelliteLayer(studio) {
     nameOf: () => '',
     get list() {
       return list;
+    },
+    /** How many are picked out, and shown alone. */
+    get few() {
+      return some?.list.length ?? 0;
+    },
+    /** Show only these, by their places in the list, and larger the fewer they are. Null shows all again. */
+    pickOut(chosen) {
+      some?.swarm.drop();
+      some = null;
+      if (chosen?.length && swarm) {
+        const looks = new Float32Array(chosen.flatMap(i => [...COLOR[list.sorted[i].kind], list.sorted[i].kind || 1])); // none of them larger than the others
+        some = { list: chosen, swarm: draw.swarm(chosen.length, looks, new Float32Array(chosen.length)), states: [0, 1].map(() => new Float32Array(chosen.length * 6)) };
+        if (now) follow();
+      }
+      studio.touch();
     },
     async load(d) {
       const { epoch0, name, intl, id, epoch, n, e, i, node, peri, m, bstar } = d;
@@ -165,28 +187,33 @@ export function satelliteLayer(studio) {
       studio.touch();
     },
 
-    /** Draw them all. `centre` is Earth's, in drawing units. `passing` is the one being watched from the ground. */
-    draw(f, { centre, sun, fade, chosen, passing }) {
-      if (!swarm || !now || fade <= 0) return;
+    /**
+     * Draw them all. `centre` is Earth's, in drawing units. `passing` is the one being watched from the ground. `alone` is how far those that
+     * are picked out have faded in.
+     */
+    draw(f, { centre, sun, fade, chosen, passing, alone = 0 }) {
+      if (!swarm || !now) return;
       const day = dayTurn(f.ms),
-        along = (f.ms - now.a) / (now.b - now.a);
-      if (along > -0.5 && along < 2)
-        draw.drawSwarm(f.view, swarm, {
-          uTurn: day.map(row => mul(row, f.scale)),
-          uCentre: centre,
-          uSun: sun,
-          uEarth: EARTH_R * f.scale,
-          uScale: f.scale,
-          uT: along,
-          uStep: (now.b - now.a) / 1000,
-          uBold: layer.bold,
-          uPx: f.px.ratio * clamp(f.px.h / f.px.ratio / 900, 0.75, 1.4),
-          uFade: fade,
-          uSize: 1.5,
-          uShow: new Float32Array(visible(f)),
-          uYears: [Math.min(layer.until, 1e4), layer.fresh],
-          uBall: f.hide,
-        });
+        along = (f.ms - now.a) / (now.b - now.a),
+        paint = (which, look) => {
+          if (along > -0.5 && along < 2)
+            draw.drawSwarm(f.view, which, {
+              uTurn: day.map(row => mul(row, f.scale)),
+              uCentre: centre,
+              uSun: sun,
+              uEarth: EARTH_R * f.scale,
+              uScale: f.scale,
+              uT: along,
+              uStep: (now.b - now.a) / 1000,
+              uPx: f.px.ratio * clamp(f.px.h / f.px.ratio / 900, 0.75, 1.4),
+              uSize: 1.5,
+              uBall: f.hide,
+              ...look,
+            });
+        };
+      if (some && alone > 0) paint(some.swarm, { uBold: clamp(1 - layer.few / 900), uFade: alone, uShow: new Float32Array(9).fill(1), uYears: [1, 0] });
+      if (fade <= 0) return;
+      paint(swarm, { uBold: layer.bold, uFade: fade, uShow: new Float32Array(visible(f)), uYears: [Math.min(layer.until, 1e4), layer.fresh] });
       const spot = p => add(centre, mul(apply(day, p), f.scale));
       if (chosen !== undefined && loop?.i === chosen && !f.ground) {
         const lines = lineBatch(f.px.ratio),
@@ -230,9 +257,10 @@ export function satelliteLayer(studio) {
         show = visible(f);
       let best = null,
         least = reach;
-      for (let i = 0; i < list.count; i++) {
-        const { kind } = list.sorted[i];
-        if (born[i] > layer.until || (!show[kind] && !(kind === 0 && isSeen(i) && show[SEEN]))) continue;
+      for (let k = 0; k < (some ? layer.few : list.count); k++) {
+        const i = some ? some.list[k] : k,
+          { kind } = list.sorted[i];
+        if (!some && (born[i] > layer.until || (!show[kind] && !(kind === 0 && isSeen(i) && show[SEEN])))) continue;
         const p = layer.at(i, f.ms);
         if (!p) continue;
         const at = add(centre, mul(apply(day, p), f.scale)),

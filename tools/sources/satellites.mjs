@@ -1,5 +1,4 @@
 // Orbits of every active satellite, from CelesTrak.
-import { gzipSync } from 'node:zlib';
 import { get, save } from '../lib.mjs';
 import { packOrbits, parseCSV } from '../../site/js/orbits.js';
 
@@ -20,7 +19,5 @@ export async function satellites() {
     launch: d.id.map(id => info.get(id)?.LAUNCH_DATE ?? ''),
     site: d.id.map(id => info.get(id)?.LAUNCH_SITE ?? ''),
   });
-  const sites = Object.fromEntries(d.id.map((id, k) => [(d.intl[k] ?? '').slice(0, 8), info.get(id)?.LAUNCH_SITE ?? '']));
-  console.log('COPY sites ' + gzipSync(JSON.stringify(sites), { level: 9 }).toString('base64')); // for one run, to save a first copy with the code
   return { satellites: d.count };
 }

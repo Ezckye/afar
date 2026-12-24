@@ -65,6 +65,8 @@ export async function wind(now = Date.now()) {
       console.warn(`  solar wind, ${name}: ${e.message}`);
     }
   }
+  const missing = v.filter(x => x === null).length;
+  if (missing > n / 2) throw new Error(`only ${n - missing} of ${n} hours`); // the last good copy has more
   await save('wind.json', {
     from: 'NASA OMNI, ACE and Wind',
     at: new Date(now).toISOString(),
@@ -73,5 +75,5 @@ export async function wind(now = Date.now()) {
     v,
     d,
   });
-  return { hours: n, missing: v.filter(x => x === null).length, used };
+  return { hours: n, missing, used };
 }

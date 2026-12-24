@@ -27,6 +27,9 @@ import { readCode } from '../rocks.js';
 import { files as passing } from './flybys.js';
 import { VISITORS, cometsHere, files as cometFiles, visitOf } from './comets.js';
 import { files as smallFiles, pageOf, smallHere } from './small.js';
+import { files as launches, utc } from './liftoffs.js';
+import { rocketOf, titleOf } from './cards/liftoffs.js';
+import { whenOf } from '../liftoffs.js';
 import { setAside, startTour, surprise } from './tour.js';
 
 const dialog = $('#find'),
@@ -68,6 +71,13 @@ const COMETS = {
 
 /** What the row of small worlds is called, and what else people may type for it. */
 const SMALL = ['Small worlds, side by side', 'Asteroids up close', 'Shapes of asteroids', 'Comets up close', 'Small moons', 'Size comparison', 'Potato moons'];
+
+/** The pages about rockets. */
+const LAUNCHES = {
+  all: ['Rocket launches', 'The next ones, with a countdown, and the last ones', 'Launches', 'Next launch', 'Launch schedule', 'Upcoming launches', 'Countdown', 'Rockets'],
+  rockets: ['Rockets', 'All that fly now, or soon will', 'Launch vehicles', 'Types of rockets'],
+  ports: ['Spaceports', 'Where rockets leave from', 'Launch sites', 'Launch pads', 'Cosmodromes'],
+};
 
 /** How well a name fits what was typed: the whole of it, its start, the start of a word, or anywhere. */
 const fit = (name, typed) => fits(fold(name), typed);
@@ -235,6 +245,15 @@ export function search(text) {
         fame = m.people ? 1 + Math.log10(m.people) / 10 : m.noted ? 2 : 0.5 + Math.min(0.4, (m.km ?? 0) / 5000);
       add(score, fame, m.name, m.world === 'earth' ? what : `${what} on ${BODIES[m.world].name.replace('The ', 'the ')}`, { landmark: m });
     }
+  if (typed.length > 2) for (const [page, [name, what, ...ways]] of Object.entries(LAUNCHES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), page === 'all' ? 2.8 : 2.7, name, what, { liftoff: page });
+  if (typed.length > 1 && launches.list && known.about) {
+    for (const r of launches.rockets) add(fit(r.name, typed), r.line ? 2.4 : 1.4, r.name, r.line ? `Rocket. ${r.line}` : 'Rocket', { liftoff: `rocket/${r.key}` });
+    for (const p of launches.ports) add(Math.max(fit(p.name, typed), p.country ? fit(`${p.country} spaceport`, typed) - 1 : 0), 2.4, p.name, `Spaceport${p.country ? `, ${p.country}` : ''}`, { liftoff: `port/${p.key}` });
+    for (const l of launches.list) {
+      const name = titleOf(l);
+      if (name !== rocketOf(l)) add(fit(name, typed), l.over ? 0.8 : 1.6, name, `${l.over ? 'Launched' : 'Leaves'} ${l.over ? clock.day(l.at) : whenOf(l, clock, utc)}, ${rocketOf(l)}`, { liftoff: l.slug });
+    }
+  }
   add(Math.max(...['The sky filling up', 'Launches', 'History of satellites', 'Satellites by year'].map(way => fit(way, typed))), 2.5, 'The sky filling up', 'Every satellite, on the day it was launched', { years: true });
   if (typed.length > 2) {
     for (const [topic, [name, what, ...ways]] of Object.entries(PAGES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.6, name, what, { now: topic });

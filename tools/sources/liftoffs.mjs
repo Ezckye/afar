@@ -1,12 +1,14 @@
 // Rockets: the launches of the coming months and those of the last weeks, from Launch Library 2 by The Space Devs. Anyone may ask it 15 times an
-// hour without a key. This asks three times, four times a day.
+// hour without a key. This asks four times, four times a day.
 import { gzipSync } from 'node:zlib';
 import { get, round, save } from '../lib.mjs';
 
 const API = 'https://ll.thespacedevs.com/2.3.0/launches/';
 /** How many launches we want in every detail, and how many more ahead only by name, date and place. */
 const NEAR = 30,
-  FAR = 70;
+  FAR = 70,
+  /** How many before those, to see which way each kind of launch goes. */
+  EARLIER = 100;
 
 const ms = text => (text ? Date.parse(text) : null),
   text = (s, most = 900) => {
@@ -100,14 +102,19 @@ export async function liftoffs() {
   const ask = async query => (await get(`${API}${query}`, { as: 'json', maxAge: 1, tries: 3 })).results,
     ahead = await ask(`upcoming/?limit=${NEAR}&mode=detailed`),
     before = await ask(`previous/?limit=${NEAR}&mode=detailed`),
-    later = await ask(`upcoming/?limit=${FAR}&offset=${NEAR}&mode=normal`).catch(e => (console.warn(`  those further ahead: ${e.message}`), []));
+    later = await ask(`upcoming/?limit=${FAR}&offset=${NEAR}&mode=normal`).catch(e => (console.warn(`  those further ahead: ${e.message}`), [])),
+    earlier = await ask(`previous/?limit=${EARLIER}&offset=${NEAR}&mode=normal`).catch(e => (console.warn(`  those before: ${e.message}`), []));
   if (ahead.length < 10 || before.length < 10) throw new Error(`only ${ahead.length} launches ahead and ${before.length} before`);
   const lists = { rockets: {}, pads: {}, places: {}, companies: {} },
     // What went up in the last day is still listed among the next ones.
     all = new Map([...later, ...ahead, ...before].map(r => [r.id, readLaunch(r, lists)])),
-    launches = [...all.values()].sort((a, b) => a.at - b.at);
-  const file = { from: 'Launch Library 2', at: new Date().toISOString(), ...lists, launches };
-  await save('liftoffs.json', file);
-  console.log('COPY liftoffs ' + gzipSync(JSON.stringify(file), { level: 9 }).toString('base64')); // for one run, to save a first copy with the code
-  return { launches: launches.length, rockets: Object.keys(lists.rockets).length, places: Object.keys(lists.places).length };
+    launches = [...all.values()].sort((a, b) => a.at - b.at),
+    passed = earlier
+      .map(r => readLaunch(r, lists))
+      .filter(l => l.number && !all.has(l.id))
+      .sort((a, b) => a.at - b.at)
+      .map(l => [l.name, l.number, l.at, l.rocket, l.pad, l.orbit ?? '']);
+  await save('liftoffs.json', { from: 'Launch Library 2', at: new Date().toISOString(), ...lists, launches, before: passed });
+  console.log('COPY before ' + gzipSync(JSON.stringify({ pads: lists.pads, places: lists.places, passed }), { level: 9 }).toString('base64')); // for one run, to try the page with real ones
+  return { launches: launches.length, before: passed.length, rockets: Object.keys(lists.rockets).length, places: Object.keys(lists.places).length };
 }

@@ -134,7 +134,8 @@ export function marks(gl) {
       const vao = gl.createVertexArray(),
         a = gl.createBuffer(),
         b = gl.createBuffer(),
-        c = gl.createBuffer();
+        c = gl.createBuffer(),
+        d = gl.createBuffer();
       gl.bindVertexArray(vao);
       for (const [buf, at] of [
         [a, 0],
@@ -151,7 +152,7 @@ export function marks(gl) {
       gl.bufferData(gl.ARRAY_BUFFER, looks, gl.STATIC_DRAW);
       gl.enableVertexAttribArray(4);
       gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bindBuffer(gl.ARRAY_BUFFER, d);
       gl.bufferData(gl.ARRAY_BUFFER, born, gl.STATIC_DRAW);
       gl.enableVertexAttribArray(5);
       gl.vertexAttribPointer(5, 1, gl.FLOAT, false, 0, 0);
@@ -164,6 +165,10 @@ export function marks(gl) {
           gl.bufferSubData(gl.ARRAY_BUFFER, 0, first);
           gl.bindBuffer(gl.ARRAY_BUFFER, b);
           gl.bufferSubData(gl.ARRAY_BUFFER, 0, second);
+        },
+        drop() {
+          gl.deleteVertexArray(vao);
+          for (const buf of [a, b, c, d]) gl.deleteBuffer(buf);
         },
       };
     },

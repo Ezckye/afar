@@ -16,6 +16,7 @@ import { flyUps } from './beside.js';
 import { lately } from './restless.js';
 import { starButton } from './born.js';
 import { nextPassing } from './flybys.js';
+import { nextLiftoff } from './liftoffs.js';
 
 function passList(many) {
   const { passes } = state;
@@ -56,6 +57,7 @@ export function overhead() {
     ${nextShower()}
     <h3>${state.place.lat < 0 ? 'Southern' : 'Northern'} lights tonight?</h3>${auroraLine()}
     ${lately()}
+    ${nextLiftoff()}
     ${nextPassing()}
     ${flyUps(true)}
     ${kinds()}`,

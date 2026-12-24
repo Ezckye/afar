@@ -3,7 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readLaunch, seconds } from '../tools/sources/liftoffs.mjs';
-import { apart, climbOf, placeAt, seriesOf, waysInto, wentWhere } from '../site/js/liftoffs.js';
+import {
+  FAILED, ahead, apart, behind, climbOf, countdown, freshen, glows, liftoffsFrom, nextOf, placeAt, seenFrom, seriesOf, ticking, wayOf, waysInto, wentWhere, whenOf,
+} from '../site/js/liftoffs.js';
+import { PORTS } from '../site/js/about/spaceports.js';
+import { clockIn } from '../site/js/words.js';
 import { dot, len } from '../site/js/math.js';
 
 const json = name => JSON.parse(readFileSync(new URL(name, import.meta.url))),
@@ -90,4 +94,120 @@ test('the climb of a rocket', () => {
   near(len(there), 6531, 0.5);
   near(Math.acos(dot(from, there) / len(from) / len(there)) * 6371, climb.far(520), 1);
   near(apart(CAPE, VANDENBERG), 3830, 40);
+});
+
+/* ---------- The list ---------- */
+
+const file = json('../site/data/liftoffs.json'),
+  { at: made, list, early } = liftoffsFrom(file, PORTS),
+  launch = part => list.find(l => l.slug.includes(part));
+
+test('every launch has its rocket, its pad and a place that we tell about', () => {
+  assert.ok(list.length > 100 && made > Date.parse('2026-12-24'));
+  for (const l of list) {
+    assert.ok(l.rocket.name && l.port.key && l.zone && l.at, l.name);
+    assert.ok(!l.port.stranger, `${l.pad.name} belongs to ${l.port.name}`);
+    assert.ok(apart(l.port, l.pad) < (l.port.wide ?? 60), l.name);
+  }
+  // A ship at sea belongs to the waters it is in, and a pad that nobody has told about makes a place of its own.
+  assert.equal(launch('tiangang').port.key, 'south-china-sea');
+  assert.equal(launch('geely').port.key, 'haiyang');
+  const { list: alone } = liftoffsFrom(file, []);
+  assert.ok(alone.every(l => l.port.stranger && l.port.name));
+  assert.ok(Array.isArray(early));
+});
+
+test('what comes next, and what is over', () => {
+  const now = Date.parse('2026-12-24T05:00Z');
+  assert.equal(nextOf(list, now).slug, 'long-march-2c-unknown-payload');
+  assert.ok(ahead(list, now).every(l => !l.over && l.at > now - 18e5));
+  assert.ok(behind(list, now).every((l, i, all) => l.over && (!i || l.at <= all[i - 1].at)));
+  // Until somebody says that it has left, it stays the next one for half an hour.
+  assert.equal(nextOf(list, Date.parse('2026-12-24T14:50Z')).slug, 'long-march-2c-unknown-payload');
+  assert.notEqual(nextOf(list, Date.parse('2026-12-24T14:56Z')).slug, 'long-march-2c-unknown-payload');
+});
+
+test('when it leaves, only as well as anyone knows', () => {
+  const now = Date.parse('2026-12-24T05:00Z'),
+    utc = clockIn('UTC'),
+    when = (at, sure) => whenOf({ at: Date.parse(at), sure, exact: sure === 'MIN', timed: ['MIN', 'HR'].includes(sure) }, utc, utc, now);
+  const real = Date.now;
+  Date.now = () => now; // the names of days depend on what day it is
+  try {
+    assert.match(when('2026-12-24T14:25Z', 'MIN'), /^today at 2:25\sPM$/);
+    assert.match(when('2026-12-24T14:00Z', 'HR'), /^today at about 2:00\sPM$/);
+    assert.equal(when('2027-01-29T00:00Z', 'DAY'), 'on Fri, Jan 29');
+    assert.equal(when('2027-01-31T00:00Z', 'M'), 'in January 2027');
+    assert.equal(when('2027-03-31T00:00Z', 'Q1'), 'between January and March 2027');
+    assert.equal(when('2027-06-30T00:00Z', 'H1'), 'in the first half of 2027');
+    assert.equal(when('2027-12-31T00:00Z', 'Y'), 'in 2027');
+  } finally {
+    Date.now = real;
+  }
+});
+
+test('counting down', () => {
+  const at = Date.parse('2026-12-27T19:18Z');
+  assert.deepEqual(countdown(at, at - 3 * 864e5 - 4 * 36e5 - 5 * 6e4 - 6000), { days: 3, hours: 4, minutes: 5, seconds: 6 });
+  assert.equal(ticking(at, at - 33674e3), '9:21:14');
+  assert.equal(ticking(at, at - 65e3), '0:01:05');
+});
+
+test('taking over what the library says by now', () => {
+  const now = list.map(l => ({ ...l })),
+    l = now.find(l => l.slug.includes('group-15-21')),
+    same = { id: l.id, net: new Date(l.at).toISOString(), status: { id: l.status }, net_precision: { abbrev: l.sure } };
+  assert.equal(freshen(now, [same, { ...same, id: 'nobody' }]), false, 'nothing has changed');
+  assert.equal(freshen(now, [{ ...same, net: '2026-12-26T20:01:30Z', net_precision: { abbrev: 'SEC' } }]), true);
+  assert.deepEqual([l.at, l.exact, l.over], [Date.parse('2026-12-26T20:01:30Z'), true, false]);
+  assert.equal(freshen(now, [{ ...same, net: '2026-12-26T20:01:30Z', status: { id: FAILED }, failreason: 'The engine stopped.' }]), true);
+  assert.deepEqual([l.over, l.why], [true, 'The engine stopped.']);
+  assert.ok(now.every((l, i) => !i || l.at >= now[i - 1].at), 'the soonest still comes first');
+  assert.equal(freshen(now, [{ id: l.id, net: null }, {}]), false, 'an answer without a time is no news');
+});
+
+/* ---------- Which way, and who can see it ---------- */
+
+test('which way a launch goes, and how we know', () => {
+  const way = part => wayOf(launch(part), [...early, ...list], satellites);
+  // Its own satellites tell. This one went west, against the turning of the Earth.
+  const west = way('yaogan-50-05');
+  assert.equal(west.how, 'seen');
+  assert.ok(west.tilt > 135 && west.azimuth > 260 && west.azimuth < 300, `${west.azimuth}`);
+  near(way('oneweb-21').azimuth, 180, 8);
+  // To high orbit, a rocket flies east.
+  assert.equal(way('h3-22-jsdf').how, 'east');
+  near(way('h3-22-jsdf').azimuth, 90, 3);
+  // Nothing of its kind has left from there, and nobody knows.
+  assert.equal(wayOf(launch('long-march-2c'), [], satellites), null);
+  // Others of its kind have. A launch still to come goes the same way.
+  const like = { ...launch('yaogan-50-05'), id: 'next', number: undefined, at: Date.parse('2027-02-01T00:00Z'), over: false },
+    guess = wayOf(like, list, satellites);
+  assert.equal(guess.how, 'series');
+  near(guess.azimuth, west.azimuth, 4);
+});
+
+test('who can see it go', () => {
+  const climb = climbOf(),
+    from = (place, at, azimuth = 43, pad = CAPE) => seenFrom(place, { at: Date.parse(at), pad }, azimuth, climb),
+    ORLANDO = { lat: 28.54, lon: -81.38 },
+    BERMUDA = { lat: 32.3, lon: -64.78 };
+  const night = from(ORLANDO, '2026-12-20T05:00Z');
+  assert.ok(night.best.el > 20 && night.dark && !night.day && night.least < 90, 'high over Orlando');
+  assert.ok(from(ORLANDO, '2026-12-20T17:00Z').day);
+  // Along the coast it comes past Bermuda minutes later, low in the west or northwest.
+  const far = from(BERMUDA, '2026-12-20T05:00Z');
+  assert.ok(far.first.t > 200 && far.best.el < 25 && far.best.az > 270, `${far.best.az}`);
+  // People in New York do see those that go to the Space Station: low in the southeast, about eight minutes after they leave.
+  const coast = from({ lat: 40.7, lon: -74 }, '2026-12-20T05:00Z').best;
+  assert.ok(coast.az > 110 && coast.az < 160 && coast.el > 8 && coast.el < 25 && coast.t > 420, JSON.stringify(coast));
+  assert.equal(from({ lat: 31.23, lon: 121.47 }, '2026-12-20T05:00Z'), null, 'not from Shanghai');
+});
+
+test('when its exhaust glows in the dark sky', () => {
+  const climb = climbOf(),
+    glow = at => glows({ at: Date.parse(at), pad: VANDENBERG }, 180, climb);
+  assert.equal(glow('2017-12-23T01:27Z'), true, 'half of California stopped to look at this one');
+  assert.equal(glow('2017-12-22T20:00Z'), false, 'at noon');
+  assert.equal(glow('2017-12-23T08:00Z'), false, 'at midnight');
 });

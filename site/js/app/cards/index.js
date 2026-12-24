@@ -25,6 +25,7 @@ import { sayRocks } from './rocks.js';
 import { sayFlybys } from './flybys.js';
 import { sayComets } from './comets.js';
 import { saySmall } from './small.js';
+import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { tourCard, touring, tourLine } from './tour.js';
 import { years } from '../years.js';
 
@@ -71,7 +72,9 @@ const SAY = {
   overhead() {
     if (state.pick) return '';
     const next = state.passes?.[0],
-      aurora = auroraTonight();
+      aurora = auroraTonight(),
+      rocket = sayLiftoffSoon();
+    if (rocket) return rocket;
     if (next && next.start.ms - Date.now() < 20 * HOUR)
       return stop(`${NICKNAME[next.name] ?? next.name} crosses your sky ${clock.soon(next.start.ms)}`);
     if (aurora?.chance > 1) return `You might see the aurora from ${state.place.name} tonight.`;
@@ -137,6 +140,7 @@ const SAY_OF = {
   flyby: sayFlybys,
   comet: sayComets,
   small: saySmall,
+  liftoff: sayLiftoffs,
   landmark: m => (m.number ? sayVolcano(m) : ''),
 };
 function sayOf(pick) {
@@ -160,7 +164,7 @@ export function speak() {
   const text = sayFor(state.pick),
     before = says.dataset.text ?? '';
   if (before === text) return;
-  const counting = (state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing;
+  const counting = (state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs;
   says.ariaLive = counting ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {
