@@ -5,7 +5,7 @@ import { appendFile, cp, mkdtemp, readFile, readdir, rm, stat } from 'node:fs/pr
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stamp } from '../tools/stamp.mjs';
+import { packer, stamp as stampWith } from '../tools/stamp.mjs';
 
 const from = fileURLToPath(new URL('../site/', import.meta.url)),
   exists = path => stat(path).then(() => true, () => false);
@@ -20,7 +20,8 @@ const asks = async site => [...(await readFile(join(site, 'index.html'), 'utf8')
 
 test('each release has files of its own, and the last ones stay for pages that are still open', async t => {
   const room = await mkdtemp(join(tmpdir(), 'afar-')),
-    kept = join(room, 'kept');
+    kept = join(room, 'kept'),
+    stamp = (site, kept) => stampWith(site, kept, {}); // the files as they are
   t.after(() => rm(room, { recursive: true }));
 
   const first = await fresh(room, 'first'),
@@ -52,4 +53,37 @@ test('each release has files of its own, and the last ones stay for pages that a
   for (let i = 0; i < 6; i++) await stamp((last = await fresh(room, `later${i}`, `\n// ${i}\n`)), kept);
   assert.ok(!(await exists(join(last, `js-${one}`))) && !(await exists(join(last, `js-${two}`))));
   assert.equal((await readdir(last)).filter(f => f.startsWith('js-')).length, 6);
+});
+
+test('a release is packed into a few files, and nothing gets lost on the way', { skip: !packer && 'Run npm ci first' }, async t => {
+  const room = await mkdtemp(join(tmpdir(), 'afar-')),
+    site = await fresh(room, 'site'),
+    name = await stampWith(site, join(room, 'kept')),
+    home = join(site, `js-${name}`),
+    files = await readdir(home),
+    asked = await asks(site),
+    code = Object.fromEntries(await Promise.all(files.map(async f => [f, await readFile(join(home, f), 'utf8')])));
+  t.after(() => rm(room, { recursive: true }));
+
+  assert.notEqual(name, await stampWith(await fresh(room, 'plain'), join(room, 'other'), {}), 'the same name would mean the same files');
+  for (const f of ['opening.js', 'main.js', 'sky.worker.js']) assert.ok(files.includes(f), f);
+  assert.ok(files.length < 90 && asked.length < 25, `${files.length} files, ${asked.length} of them at once`);
+  assert.ok(asked.every(f => f.startsWith(`js-${name}/`) || f === `style-${name}.css`), 'none from another release');
+
+  // Every file that another one wants is there, by whichever way it asks for it.
+  const wants = f => [...code[f].matchAll(/(?:from|import|import\(|new URL\()"\.\/([^"]+)"/g)].map(m => m[1]),
+    wanted = new Set(files.flatMap(wants));
+  assert.ok(wanted.has('sky.worker.js') && wanted.size > 40);
+  for (const f of wanted) assert.ok(files.includes(f), `${f} is missing`);
+  assert.deepEqual(files.filter(f => !wanted.has(f) && !asked.includes(`js-${name}/${f}`)), [], 'files that nobody asks for');
+
+  // What the page needs to start is asked for at once: following the imports from its two scripts leads to nothing new.
+  const listed = new Set(asked.map(f => f.split('/')[1]));
+  for (const f of listed) if (f) for (const [, next] of code[f].matchAll(/(?:from|import)"\.\/([^"]+)"/g)) assert.ok(listed.has(next), `${next} comes late`);
+
+  // Every description of everything is still in there, each in a file of its own that is not asked for at the start.
+  const texts = (await readdir(join(from, 'js/about'))).filter(f => f.endsWith('.js'));
+  assert.ok(texts.length > 25);
+  const late = files.filter(f => !listed.has(f)).map(f => code[f]).join('');
+  for (const words of ['Kawah Ijen', 'Golden Record', 'Betelgeuse']) assert.ok(late.includes(words), words);
 });

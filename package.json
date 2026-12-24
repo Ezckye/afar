@@ -5,10 +5,15 @@
   "description": "A live view of everything above you: satellites, spacecraft, solar storms and the deep sky.",
   "license": "GPL-3.0-or-later",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node tools/serve.mjs",
     "update": "node tools/update.mjs",
     "test": "node --test"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

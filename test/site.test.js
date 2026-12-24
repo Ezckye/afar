@@ -206,7 +206,10 @@ test('every script can be read', async () => {
 });
 
 test('the opening knows how big its files are, so its progress is honest', async () => {
-  const { SIZES } = await import('../site/js/arrivals.js');
+  const { SIZES, NEXT } = await import('../site/js/arrivals.js');
+  for (const path of NEXT) assert.ok(!SIZES[path] && existsSync(join(site, path)), path);
+  const first = Object.values(SIZES).reduce((sum, [sent]) => sum + sent, 0);
+  assert.ok(first < 1050, `the page waits for ${first} KB before it opens`); // on a slow connection, 500 KB are a second
   for (const [path, [, unpacked]] of Object.entries(SIZES)) {
     const real = statSync(join(site, path)).size / 1024;
     assert.ok(Math.abs(real - unpacked) < unpacked * 0.4 + 12, `${path} is ${Math.round(real)} KB, not ${unpacked}`);

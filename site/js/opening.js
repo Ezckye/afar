@@ -1,14 +1,13 @@
 // The opening. This runs before the rest of the code has arrived. It starts the downloads and shows how far along they are: the name
 // fills with light, the sky brightens like a long exposure, and a line says how far light has gone in the meantime.
-import { SIZES, fetchEarly } from './arrivals.js';
+import { fetchEarly } from './arrivals.js';
 
 /** Phones get pictures half the size. */
 export const roomy =
   Math.max(screen.width, screen.height) * (devicePixelRatio || 1) > 2000 && !matchMedia('(pointer: coarse)').matches;
-const wrongSize = roomy ? /(earth|night|sea|relief)-2k/ : /galaxy|(earth|night|sea|relief)\.webp/,
-  share = fetchEarly(Object.keys(SIZES).filter(url => !wrongSize.test(url)));
 
-const body = document.body,
+const share = fetchEarly(),
+  body = document.body,
   calm = matchMedia('(prefers-reduced-motion: reduce)').matches,
   number = new Intl.NumberFormat('en'),
   far = document.querySelector('.arriving .far'),

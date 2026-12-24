@@ -66,7 +66,7 @@ const TRIPS = [
 const SHAPES = ['Ori', 'UMa', 'Cas', 'Cru', 'Sco', 'Cyg', 'Leo', 'Peg', 'Gem', 'Tau'];
 
 export function stars() {
-  const { constellations } = scene.sky;
+  const constellations = scene.sky.constellations ?? [];
   if (!known.moves || !known.about) return ['Among the stars', `<h2>Among the stars</h2>${soft('Working out how far away each of them is…')}`];
   const { years } = state,
     trips = TRIPS.flatMap(([name, line]) => {

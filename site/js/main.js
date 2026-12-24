@@ -219,6 +219,7 @@ async function start() {
   requestAnimationFrame(beat);
   opening.add('The Milky Way.');
 
+  // What the first view is made of. Without these there is nothing to see.
   const needed = [
     Promise.all([local.places(), local.magnetic()]).then(([cities, magnetic]) => {
       Object.assign(state.data, { places: cities, magnetic });
@@ -234,9 +235,8 @@ async function start() {
       opening.add(`${num(scene.sky.stars.length)} stars.`);
     }),
   ];
-  const loading = [
-    ...needed,
-    scene.ready.earth.then(() => opening.add('Earth.')),
+  // On a slow connection these come in while somebody is already looking around.
+  const more = [
     scene.ready.sun.then(() => opening.add('The Sun.')),
     local.starNames().then(d => (scene.sky.names = d)),
     local.constellations().then(d => {
@@ -266,28 +266,34 @@ async function start() {
     }),
     json('data/accuracy.json').then(showAccuracy),
   ];
-  Promise.all(loading.map(p => p.catch(e => console.warn('afar:', e.message)))).then(() => {
-    opening.finish();
+  const surely = list => Promise.all(list.map(p => p.catch(e => console.warn('afar:', e.message)))),
+    everything = surely([...needed, ...more]);
+  everything.then(() => {
     changed();
+    nameGround();
     learn().then(() => {
       nameStars();
       deepen();
       for (const [id, { parts }] of Object.entries(known.about?.beside.UP_CLOSE ?? {})) scene.beside.parts[id] = parts ?? {};
       if (known.plates) scene.restless.setPlates(known.plates, Object.fromEntries(Object.entries(known.about.plates.PLATES).flatMap(([code, { at }]) => (at ? [[code, at]] : []))));
     });
-    nameGround();
-    setTimeout(begin, scene.calm || location.hash ? 200 : 1300);
     setTimeout(findNewPhotos, 6000);
   });
   try {
-    await Promise.all(needed);
+    await Promise.all([...needed, surely([scene.ready.earth.then(() => opening.add('Earth.'))])]);
   } catch {
     opening.stuck('Something Afar can’t start without didn’t arrive.');
     return;
   }
   ready = true;
-  setTimeout(begin, 9000); // on a slow connection, start anyway
   connect();
+  // On a quick connection the rest is about to arrive, so that the page opens with everything in place. On a slow one it doesn't wait. A link
+  // may lead to any of it, so that always does.
+  const wait = location.hash ? 9000 : performance.now() < 3000 ? 900 : 0;
+  await Promise.race([everything, new Promise(done => setTimeout(done, wait))]);
+  opening.finish();
+  setTimeout(begin, scene.calm || location.hash ? 200 : 600);
+  everything.then(() => setTimeout(() => scene.sharpen().catch(e => console.warn('afar: sharper maps:', e.message)), 1500));
 }
 
 /** Orbits drift. If the saved ones are more than three days old, fetch today's instead, or make do. */
@@ -333,6 +339,7 @@ async function useSatellites(d) {
   addLoopers(signals.fleet, d);
   planPasses();
   knowWays();
+  if (begun) changed(); // the page has been open for a while, without them
 }
 /** How well all this has been checked, for the page about Afar. */
 function showAccuracy(d) {
@@ -424,6 +431,5 @@ function connect() {
         .catch(e => console.warn('afar: clouds:', e.message)),
     1200,
   );
-  setTimeout(() => scene.sharpenSky().catch(e => console.warn('afar: the Milky Way:', e.message)), 2500);
 }
 start();

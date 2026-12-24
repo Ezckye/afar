@@ -25,6 +25,10 @@ const SMALL = new Set(['venus', 'saturn', 'uranus', 'neptune', 'umbriel', 'titan
   RELIEF = new Set(['moon', 'mars', 'mercury']);
 /** How many maps to keep at once: large ones take 40 MB each on the graphics card, and the rest 10. */
 const KEEP = { large: 6, small: 16 };
+/** From far away these look the same with a map of 256 dots around, and all of those fit in one small picture. See tools/make-dots.py. */
+const FAR = ['mercury', 'venus', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'],
+  FAR_SIZE = [256, 128],
+  FAR_PIXELS = 36; // up to this many pixels from the middle to the edge
 
 export async function makeStudio(gl) {
   let stale = true;
@@ -34,34 +38,44 @@ export async function makeStudio(gl) {
     return t;
   };
   const big = roomy && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096,
-    size = big ? '' : '-2k',
     ours = big ? 4096 : 2048, // how many pixels our own maps have all the way around
     pieces = pieceStore(gl, () => (stale = true)),
     closer = closeUps(gl, pieces);
   let earthMaps = null,
+    earthWide = 2048,
     hot,
     cool;
-  const earthReady = Promise.all([
-      load(`art/earth${size}.webp`, WRAP),
-      load(`art/night${size}.webp`, WRAP),
-      load(`art/sea${size}.webp`, GRAY),
-      load(`art/earth-relief${size}.webp`, GRAY),
-    ]).then(([map, night, sea, relief]) => (earthMaps = { map, night, sea, relief })),
+  const earthOf = size =>
+      Promise.all([
+        load(`art/earth${size}.webp`, WRAP),
+        load(`art/night${size}.webp`, WRAP),
+        load(`art/sea${size}.webp`, GRAY),
+        load(`art/earth-relief${size}.webp`, GRAY),
+      ]).then(([map, night, sea, relief]) => ({ map, night, sea, relief })),
+    // Enough to begin with. The rest of the Milky Way and the finer Earth can wait until the page is open.
+    earthReady = earthOf('-2k').then(maps => (earthMaps = maps)),
     sunReady = Promise.all([load('art/sun304.webp'), load('art/sun195.webp')]).then(two => ([hot, cool] = two));
   for (const p of [earthReady, sunReady]) p.catch(() => {}); // the opening reports it
-  // Enough to begin with. The rest of the Milky Way can wait until the page is open.
-  const [sky, strip] = await Promise.all([
-      load('art/sky-2k.webp', WRAP),
-      big ? load('art/galaxy-4k.webp', WRAP).catch(() => null) : null,
-    ]),
-    galaxy = backdrop(gl, sky, strip);
-  async function sharpenSky() {
+  const galaxy = backdrop(gl, await load('art/sky-2k.webp', WRAP));
+  /** The page opened with small pictures. Put the large ones in their place, the most visible first. */
+  async function sharpen() {
     if (navigator.connection?.saveData) return;
     const add = async (part, name) => galaxy.sharpen({ [part]: await load(`art/${name}.webp`, WRAP) });
-    if (!big) return add('strip', 'galaxy-4k');
-    if (gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192) await add('strip', 'galaxy');
+    await add('strip', 'galaxy-4k');
+    if (!big) return;
+    const finer = await earthOf('');
+    for (const t of Object.values(earthMaps ?? {})) gl.deleteTexture(t);
+    earthMaps = finer;
+    earthWide = ours;
     await add('sky', 'sky');
+    if (gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192) await add('strip', 'galaxy');
   }
+  const small = new Map(); // the worlds as they look from far away
+  let smallFailed = false;
+  picture('art/worlds-small.webp')
+    .then(sheet => Promise.all(FAR.map((name, i) => createImageBitmap(sheet, 0, i * FAR_SIZE[1], ...FAR_SIZE).then(map => small.set(name, texture(gl, map, WRAP))))))
+    .catch(() => (smallFailed = true))
+    .then(() => (stale = true));
 
   const maps = new Map(); // the planets' pictures, loaded when first needed, most recently used last
   function mapOf(name, options = WRAP) {
@@ -79,10 +93,12 @@ export async function makeStudio(gl) {
   }
   /** What a world wears when it is this many pixels from its middle to its edge: a small map at first, then a sharper one. */
   function wear(name, pixels) {
+    const far = small.has(name) ? { map: small.get(name), relief: null } : null;
+    if (pixels < FAR_PIXELS && FAR.includes(name) && !smallFailed) return far;
     const near = big && pixels > 240,
       large = near && !SMALL.has(name) && mapOf(name + '-4k'),
       map = large || mapOf(name);
-    if (!map) return null;
+    if (!map) return far; // blurry for a moment, while the sharper one is on its way
     const relief =
       RELIEF.has(name) && pixels > 40
         ? (near && mapOf(name + '-relief-4k', GRAY)) || mapOf(name + '-relief', GRAY)
@@ -117,8 +133,9 @@ export async function makeStudio(gl) {
   function lean(f, key, ball) {
     const lay = (name, more) => closer.lay(name, f, ball, { ours, ...more });
     if (key === 'earth') {
-      const { now, next, share } = skies();
-      near[key] = { land: lay('land'), clouds: now ? lay('clouds', { photo: now.photo, next: next?.photo, share, ours: Math.min(ours, now.wide, next?.wide ?? ours) }) : null, night: lay('night') };
+      const { now, next, share } = skies(),
+        ours = earthWide;
+      near[key] = { land: lay('land', { ours }), clouds: now ? lay('clouds', { photo: now.photo, next: next?.photo, share, ours: Math.min(ours, now.wide, next?.wide ?? ours) }) : null, night: lay('night', { ours }) };
       leaned = true;
     } else if (BARE.includes(key) && slopesOf(key)) near[key] = lay(key, { slopes: slopesOf(key) });
   }
@@ -156,7 +173,7 @@ export async function makeStudio(gl) {
     pieces,
     globe: globes(gl),
     backdrop: galaxy,
-    sharpenSky,
+    sharpen,
     land: landscape(gl),
     shore: shoreline(gl),
     flow: flows(gl),

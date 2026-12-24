@@ -44,18 +44,18 @@ const LIVE = {
   upclose: small => [photoUrl({ tel: 'h', id: 'opo0907h' }, small ? 'thumb300y' : 'screen'), 50, 'fill'],
   flight: small => [photoUrl({ tel: 'h', id: 'opo0501a' }, small ? 'thumb300y' : 'screen'), 50],
 };
-/** Until one of those is here, and wherever it can't be had, there is a picture of our own. */
+/** Until one of those is here, and wherever it can't be had, there is a picture of our own behind it. */
 const pictureOf = ({ key }, small) => {
   const own = `art/explore/${key}.webp`,
     [live, part, fit = 'cover'] = LIVE[key]?.(small) ?? [];
-  return `<img src="${esc(live ?? own)}"${live ? ` data-else="${own}" style="background-image:url(${own});object-position:50% ${part}%;object-fit:${fit}"` : ''} alt="" width="640" height="400" loading="lazy" decoding="async">`;
+  return `<img src="${esc(live ?? own)}"${live ? ` data-over style="background-image:url(${own});object-position:50% ${part}%;object-fit:${fit}"` : ''} alt="" width="640" height="400" loading="lazy" decoding="async">`;
 };
+/** One dot that can be seen through. */
+const NOTHING = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 addEventListener(
   'error',
   ({ target }) => {
-    if (!target.dataset?.else) return;
-    target.src = target.dataset.else;
-    delete target.dataset.else;
+    if (target.dataset?.over !== undefined && target.src !== NOTHING) target.src = NOTHING; // or the browser puts its sign for a broken picture there
   },
   true,
 );

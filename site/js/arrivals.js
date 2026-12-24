@@ -1,27 +1,23 @@
-// The files the page cannot open without. They are all asked for at once, before the code that uses them has arrived, and counted
-// as they come in.
+// The files the page starts with. They are all asked for at once, before the code that uses them has arrived, and counted as they come in.
 
-/** Each one's size in KB: first as it is sent, which sets its share of the work, then unpacked, which tells how much of it is here. */
+/**
+ * What the page can't open without. Each one's size in KB: first as it is sent, which sets its share of the work, then unpacked, which
+ * tells how much of it is here.
+ */
 export const SIZES = {
-  'art/galaxy-4k.webp': [324, 324],
-  'art/earth.webp': [660, 660],
-  'art/night.webp': [308, 308],
-  'art/sea.webp': [190, 190],
-  'art/earth-relief.webp': [263, 263],
   'art/sky-2k.webp': [99, 99],
   'art/earth-2k.webp': [164, 164],
   'art/night-2k.webp': [84, 84],
   'art/sea-2k.webp': [78, 78],
   'art/earth-relief-2k.webp': [93, 93],
-  'art/sun304.webp': [44, 44],
-  'art/sun195.webp': [21, 21],
-  'data/satellites.json': [648, 2312],
-  'data/photos.json': [319, 1282],
   'data/stars.bin': [184, 206],
   'data/spacecraft.bin': [177, 187],
   'data/places.json': [111, 311],
-  'data/objects.json': [19, 55],
 };
+/** The first thing to be seen. */
+const SKY = 'art/sky-2k.webp';
+/** What follows right behind, once most of the others are here. On a slow connection the page doesn't wait for these. */
+export const NEXT = ['art/worlds-small.webp', 'art/sun304.webp', 'art/sun195.webp', 'data/satellites.json', 'data/objects.json', 'data/photos.json'];
 const early = new Map(), // downloads nobody has collected yet
   arrived = new Map(); // how much of each is here, 0 to 1
 
@@ -45,13 +41,20 @@ export function fetched(url, options) {
   early.delete(url);
   return started ?? counted(url, options);
 }
-/** Start downloading. Returns a function that says how much of it all has arrived, 0 to 1. */
-export function fetchEarly(urls) {
-  for (const url of urls) {
-    const download = counted(url);
+/** Start downloading. Returns a function that says how much of what the page needs has arrived, 0 to 1. */
+export function fetchEarly() {
+  const start = (url, download) => {
     download.catch(() => {}); // whoever collects it deals with that
     early.set(url, download);
-  }
-  const whole = urls.reduce((sum, url) => sum + SIZES[url][0], 0);
-  return () => urls.reduce((sum, url) => sum + SIZES[url][0] * (arrived.get(url) ?? 0), 0) / whole;
+  };
+  const urls = Object.keys(SIZES),
+    whole = urls.reduce((sum, url) => sum + SIZES[url][0], 0),
+    share = () => urls.reduce((sum, url) => sum + SIZES[url][0] * (arrived.get(url) ?? 0), 0) / whole;
+  for (const url of urls) start(url, counted(url, { priority: url === SKY ? 'high' : 'low' })); // the code goes first, and then the sky
+  // Whatever is on its way at the same time shares the connection, so the rest waits its turn. If something got lost, it doesn't wait for ever.
+  const turn = new Promise(done => {
+    const look = setInterval(() => (share() > 0.8 || performance.now() > 15e3) && done(clearInterval(look)), 40);
+  });
+  for (const url of NEXT) start(url, turn.then(() => counted(url)));
+  return share;
 }
