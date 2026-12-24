@@ -256,8 +256,8 @@ export const tidyTarget = t =>
     .replace(/[-_](OFFSET|BKG|BACKGROUND|SKY|OFF|IFP?).*$/i, '')
     .replace(/_+/g, ' ')
     .replace(/^([A-Z]{1,4})-?(\d)/, '$1 $2')
-    .replace(/(?<![A-Z0-9])[A-Z]{4,}(?![A-Z0-9])/g, word =>
-      CATALOGS.has(word) ? word : word[0] + word.slice(1).toLowerCase(),
+    .replace(/(^|[^A-Z0-9])([A-Z]{4,})(?![A-Z0-9])/g, (_, before, word) =>
+      before + (CATALOGS.has(word) ? word : word[0] + word.slice(1).toLowerCase()),
     )
     .trim();
 export const OWNER = {

@@ -30,7 +30,7 @@ function twin(i) {
 export function byLetter(i) {
   const [letter, id] = known.letters.get(i) ?? [],
     of = letter && constellation(id)?.of;
-  return of && `${letter.replace(/(?<=\D)\d/g, digit => RAISED[digit])} ${of}${twin(i)}`;
+  return of && `${letter.replace(/(\D)(\d)/g, (_, before, digit) => before + RAISED[digit])} ${of}${twin(i)}`;
 }
 let names = null,
   readFrom = null;

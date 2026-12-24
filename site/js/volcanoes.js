@@ -18,7 +18,7 @@ const plain = s =>
 /** Whole sentences, as many as fit in so many letters, and at least one. */
 export function beginning(text, most) {
   let out = '';
-  for (const sentence of text.split(/(?<=[a-z0-9)’”][a-z0-9)’”%][.])\s+(?=[A-Z])/)) {
+  for (const sentence of text.replace(/([a-z0-9)’”][a-z0-9)’”%][.])\s+(?=[A-Z])/g, '$1\n').split('\n')) {
     if (out && out.length + sentence.length > most) break;
     out = `${out} ${sentence}`.trim();
   }

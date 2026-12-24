@@ -201,6 +201,8 @@ test('every script can be read', async () => {
   // Outside a browser they stop at the first thing only a browser has. By then they have been read, with all that they import.
   for (const path of scripts)
     await import(join(site, path)).catch(e => assert.ok(!(e instanceof SyntaxError), `${path}: ${e.message}`));
+  // Safari only knows (?<=…) and (?<!…) since version 16.4. Before, one of them is enough for it to refuse the whole file.
+  for (const path of scripts) assert.doesNotMatch(read(path), /\(\?<[=!]/, path);
 });
 
 test('the opening knows how big its files are, so its progress is honest', async () => {
