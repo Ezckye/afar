@@ -1,6 +1,8 @@
 // Turning numbers into plain language.
 import { DAY } from './astro.js';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+/** Letters that nobody sees, or that turn the rest of a line around. Joiners stay, because some scripts can't do without them. */
+export const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb]/g;
 const n0 = new Intl.NumberFormat('en', { maximumFractionDigits: 0 });
 export const num = x => n0.format(x);
 export const plural = (n, one, many = one + 's') => `${num(n)} ${n === 1 ? one : many}`;

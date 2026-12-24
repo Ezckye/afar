@@ -1,6 +1,8 @@
 // The board: what people have to say about this page. Every post is an issue in its repository on GitHub, because the page has no server of its
 // own that could keep them. This makes the links that open GitHub's form with everything filled in, and turns what comes back into posts.
 // https://docs.github.com/en/rest/issues/issues, https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-an-issue
+import { HIDDEN } from './words.js';
+
 export const REPO = 'Ezckye/afar';
 const HOME = 'https://afar.ezcky.dev/',
   ISSUES = `https://api.github.com/repos/${REPO}/issues`;
@@ -46,8 +48,6 @@ export const repliesUrl = n => `${ISSUES}/${n}/comments?per_page=${MOST}`;
 export const pageOf = n => `https://github.com/${REPO}/issues/${n}`;
 export const allUrl = `https://github.com/${REPO}/issues?q=is%3Aissue`;
 
-/** Letters that nobody sees, or that turn the rest of a line around. Joiners stay, because some scripts can't do without them. */
-const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb]/g;
 /** What somebody has written, as nothing but words and paragraphs: no pictures, no links to press, nothing for a browser to run. */
 export function plainText(text, most = 4000) {
   const plain = String(text ?? '')

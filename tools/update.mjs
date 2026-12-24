@@ -17,6 +17,7 @@ import { flybys } from './sources/flybys.mjs';
 import { comets } from './sources/comets.mjs';
 import { liftoffs } from './sources/liftoffs.mjs';
 import { board } from './sources/board.mjs';
+import { news } from './sources/news.mjs';
 import { maps } from './sources/maps.mjs';
 import { accuracy } from './accuracy.mjs';
 
@@ -38,6 +39,7 @@ const JOBS = {
   comets: [comets, 'comets.json'],
   liftoffs: [liftoffs, 'liftoffs.json'],
   board: [board, 'board.json'],
+  news: [news, 'news.json'],
   maps: [maps],
   accuracy: [accuracy, 'accuracy.json'],
 };
