@@ -30,6 +30,17 @@ test('distances, directions and full stops', () => {
   assert.equal(words.stop('at 18:06'), 'at 18:06.');
 });
 
+test('news is so many minutes or hours old, and then from a day', () => {
+  const clock = words.clockIn('Asia/Shanghai'),
+    now = Date.parse('2026-12-24T10:00:00Z'), // 6 PM on a Thursday
+    ago = minutes => clock.ago(now - minutes * 6e4, now);
+  assert.deepEqual([0, 1, 5, 59, 60, 100, 600].map(ago), ['just now', 'just now', '5 minutes ago', '59 minutes ago', '1 hour ago', '2 hours ago', '10 hours ago']);
+  assert.equal(ago(26 * 60), 'yesterday');
+  assert.match(ago(9 * 1440), /^on Tue, Dec 15$/);
+  assert.equal(words.upper('just now'), 'Just now');
+  assert.equal(words.upper(''), '');
+});
+
 test('text from outside cannot become part of the page', () => {
   assert.ok(!/[<>"']/.test(words.esc('<img src=x onerror="alert(\'hi\')">')));
 });

@@ -36,6 +36,8 @@ import { openExplore } from './explore.js';
 import { canFill, sit, toggleFull } from './seat.js';
 import { openAbout } from './visits.js';
 import { openBoard } from './board.js';
+import { files as news, openNews } from './news.js';
+import { nameOf as writtenBy } from './cards/news.js';
 import { openAddress } from './share.js';
 
 const dialog = $('#find'),
@@ -49,6 +51,7 @@ let found = [],
 const HERE = [
   ['The guided tour', 'From the satellites above us out to the farthest galaxies', startTour, 'Guided tour', 'Take the tour', 'Trip through space', 'Where to start', 'Help'],
   ['Explore', 'Everything there is here, with a picture of each', openExplore, 'What’s new', 'New features', 'All features', 'Menu', 'Overview', 'Everything', 'Index'],
+  ['Space news', 'What newsrooms, agencies and observatories are writing', () => openNews(), 'News', 'Headlines', 'Latest news', 'Articles', 'Current events', 'Press releases'],
   ['Window seat', 'Everything but the view goes away, and the view drifts by', sit, 'Immersive mode', 'Screensaver', 'Hide the interface', 'Zen mode', 'Cinema mode', 'Ambient mode', 'Relax'],
   ['Surprise me', 'Somewhere you didn’t ask for', surprise, 'Random place', 'Anything', 'Feeling lucky'],
   ['Feedback', 'Say what is missing or wrong, and read what others have said', openBoard, 'Suggestions', 'Improvements', 'Comments', 'Ideas', 'Report a bug', 'Something is wrong', 'Contact', 'Board'],
@@ -305,6 +308,12 @@ export function search(text) {
       add(fit(p.title, typed), -0.5, p.title, p.tel === 'w' ? 'Webb photo' : 'Hubble photo', { photo: p });
   // Whatever is in Explore can be found by the name that it has there.
   if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name)) add(fit(name, typed), 2.6, name, line, { to });
+  // Headlines that have all of these words in them, the newest first, after everything that goes by that name.
+  if (typed.length > 3) {
+    const words = typed.split(' ').filter(Boolean),
+      stories = (news.list ?? []).filter(({ title }) => words.every(word => fits(fold(title), word) > 1)).slice(0, 4);
+    for (const [i, s] of stories.entries()) add(1, 0.9 - i / 10, s.title, `${writtenBy(s.from)}, ${clock.ago(s.at)}`, { run: () => openNews(s.id) });
+  }
   // Some objects go by two names. Keep the better match for each spot in the sky.
   const spots = new Set(),
     once = ({ pick: { spot: s }, what }) => {

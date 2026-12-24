@@ -2,6 +2,7 @@
 import { state, scene, reading, toast, $ } from './state.js';
 import { limits } from './navigate.js';
 import { surprise } from './tour.js';
+import { nameOf as writtenBy } from './cards/news.js';
 
 const { body } = document,
   bar = $('#seat'),
@@ -94,7 +95,8 @@ export function followSeat(dt, fingers) {
   if (!camera.flying && !state.ride?.runs) there += dt; // a film may run to its end
   const asleep = idle > AWAKE && !bar.matches(':has(:focus-visible)') && !(matchMedia('(hover: hover)').matches && bar.matches(':hover'));
   if (asleep) body.classList.remove('awake');
-  const title = (reading() && state.news.lead?.title) || $('#card .grip').textContent,
+  const { lead } = (reading() && state.news) || {},
+    title = lead ? `${writtenBy(lead.from)}: ${lead.title}` : $('#card .grip').textContent,
     name = $('p', bar);
   if (name.textContent !== title) {
     name.textContent = title;

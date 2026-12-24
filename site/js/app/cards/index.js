@@ -28,7 +28,7 @@ import { saySmall } from './small.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
-import { newsCard, newsLine } from './news.js';
+import { inTheNews, newsCard, newsLine } from './news.js';
 import { years } from '../years.js';
 
 const inside = $('#card .inside'),
@@ -41,7 +41,9 @@ let shown = '',
 function refresh(fresh) {
   if (!scene || !state.place) return;
   const kind = state.pick && Object.keys(state.pick)[0],
-    [title, html] = touring() ? tourCard() : reading() ? newsCard() : (things[kind] ?? views[state.view])(state.pick ?? {}),
+    guide = touring() ? tourCard() : reading() ? newsCard() : null,
+    [title, own] = guide ?? (things[kind] ?? views[state.view])(state.pick ?? {}),
+    html = guide ? own : own + inTheNews(),
     before = page;
   page = reading() ? `${state.news.from}/${state.news.story?.id}` : '';
   if (page && page === before) fresh = false; // it is only the picture that has changed

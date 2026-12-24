@@ -271,6 +271,25 @@ export function guide({ SUBJECTS, MISSIONS }, { objects = [], photos = [], launc
   };
 }
 
+/** A craft has a page of its own, and one up close. An asteroid has up to three. */
+const KIN = { satellite: 'craft', close: 'craft', small: 'asteroid', asteroids: 'asteroid', passing: 'asteroid' };
+/** What a page is about, however it is opened: one word for its address and for all others that lead to the same thing. */
+export function kinOf(address) {
+  const [kind, ...rest] = address.split('/').map(part => decodeURIComponent(part));
+  if (!rest.length) return kind;
+  if (kind === 'sky') return `sky/${rest.at(-1)}`.toLowerCase();
+  return [KIN[kind] ?? kind, ...rest.slice(0, ['ground', 'photo'].includes(kind) ? 2 : 1)].join('/').toLowerCase();
+}
+/**
+ * The stories about what a page shows, by the address of that page. A launch also has those that name it, and a rocket those about its `flights`.
+ * What is about nothing that we have leads to the satellites, so there it says nothing.
+ */
+export function storiesOn(address, stories, { launch, flights = [] } = {}) {
+  if (!address) return [];
+  const all = new Set([address, ...flights.map(l => `launch/${l.slug}`)].map(kinOf));
+  return stories.filter(s => (s.to && all.has(kinOf(s.to))) || (launch && s.launches?.includes(launch.id)));
+}
+
 /* ---------- What matters most ---------- */
 
 const HOUR = 36e5,

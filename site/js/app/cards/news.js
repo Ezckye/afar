@@ -2,7 +2,7 @@
 import { state } from '../state.js';
 import { clock } from '../time.js';
 import { known } from '../know.js';
-import { files, flightFor, inList } from '../news.js';
+import { aboutThis, files, flightFor, inList } from '../news.js';
 import { runs } from '../tour.js';
 import { FEEDS, othersOn } from '../../news.js';
 import { count, plural, stop, upper } from '../../words.js';
@@ -10,13 +10,15 @@ import { esc, soft, story as told, link, button, toExplore, rows } from './parts
 import { rocketOf } from './liftoffs.js';
 
 const TITLE = 'Space news',
-  API = '<a href="https://thespacedevs.com/snapi" target="_blank" rel="noopener">Spaceflight News API</a> by The Space Devs';
+  API = '<a href="https://spaceflightnewsapi.net/" target="_blank" rel="noopener">Spaceflight News API</a> by The Space Devs';
 /** What to call a source, and who they are. */
 const sourceOf = key => known.about?.news.SOURCES[key] ?? [key, ''];
 export const nameOf = key => sourceOf(key)[0];
 /** "NASA, SpaceNews and Spaceflight Now" */
 const and = names => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
 const toStory = s => `news:story:${esc(s.id)}`,
+  /** One below the other, each with who has it and since when. */
+  listed = stories => rows(stories.map(s => [toStory(s), esc(s.title), '', esc(`${nameOf(s.from)}, ${clock.ago(s.at)}`)])),
   outside = (s, text, act = '') => `<a href="${esc(s.url)}" target="_blank" rel="noopener"${act && ` class="${act}"`}>${text}</a>`,
   /** To the story itself. Over the picture on a phone there is no room for the name of the source, but that stands right above it. */
   readIt = s => outside(s, `Read it <span class="on-wide">at ${esc(nameOf(s.from))}</span><span class="on-phone">there</span>`, 'act');
@@ -72,7 +74,7 @@ function storyCard({ story: s }) {
     ${s.text ? `<blockquote>${esc(s.text)}</blockquote>` : ''}
     ${outside(s, `Read it at ${esc(name)}`, 'act')}<span class="on-phone">${button('Next story', 'news:next', true)}</span>
     <h3>On the picture</h3><p>${esc(pictureOf(s))}${s.to ? ` ${link('More about it', 'news:more')}` : ''}</p>
-    ${others.length ? `<h3>Others about the same</h3>${rows(others.map(o => [toStory(o), esc(o.title), '', esc(`${nameOf(o.from)}, ${clock.ago(o.at)}`)]))}` : ''}
+    ${others.length ? `<h3>Others about the same</h3>${listed(others)}` : ''}
     <h3>Who wrote this</h3><p>${esc(line || `${name} is one of the sources of this list.`)} ${link('All its stories here', `news:from:${esc(s.from)}`)}</p>`,
   ];
 }
@@ -81,6 +83,12 @@ export function newsCard() {
   const n = state.news;
   if (!n.waiting) return n.story ? storyCard(n) : listCard(n);
   return [TITLE, `<h2>${TITLE}</h2>${files.trouble ? `${soft('The news isn’t answering.')}${button('Try again', 'news:again')}` : soft('Fetching the news…')}`];
+}
+
+/** For the end of any other page: what they write about the thing that it shows. */
+export function inTheNews() {
+  const stories = aboutThis();
+  return stories.length ? `<h3>In the news</h3>${listed(stories.slice(0, 3))}` : '';
 }
 
 /* ---------- Over the picture ---------- */

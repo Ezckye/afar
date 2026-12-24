@@ -3,7 +3,7 @@
 import { state, scene, changed, listing, narrow, reading, toast, $ } from './state.js';
 import { MIN, DAY } from './time.js';
 import { go, openCard } from './navigate.js';
-import { openAddress, updateAddress } from './share.js';
+import { addressNow, openAddress, updateAddress } from './share.js';
 import { known, learn } from './know.js';
 import { PATIENCE, fetchAhead, needOf, rests, runs, setAside, tidy } from './tour.js';
 import { canRide } from './ride.js';
@@ -11,7 +11,7 @@ import { busy, passBy, seated } from './seat.js';
 import { files as launches, launchAt, rocketAt } from './liftoffs.js';
 import { FAILED, HELD, ahead, behind } from '../liftoffs.js';
 import { live } from '../feeds.js';
-import { guide, isNews, merge, playlist, recent, talked, topOf } from '../news.js';
+import { guide, isNews, merge, playlist, recent, storiesOn, talked, topOf } from '../news.js';
 
 const PAGE = 25, // stories in the list at first, and with every "Show more"
   AGAIN = 10 * MIN; // how often we ask for new ones while the news is open
@@ -102,7 +102,7 @@ function turnTo(lead, more) {
     to = placeOf(lead),
     same = was.to === to && !was.aside,
     list = $('#card .inside');
-  state.news = { ...was, ...(listing() && { scroll: list.scrollTop }), lead, to, waiting: false, aside: false, ...more };
+  state.news = { ...was, ...(listing() && !was.waiting && { scroll: list.scrollTop }), lead, to, waiting: false, aside: false, ...more };
   if (!same) {
     Object.assign(state.news, { there: false, view: null, waited: 0, since: 0, touched: false });
     tidy();
@@ -123,7 +123,8 @@ function tell() {
 export async function openNews(id = '') {
   setAside(); // whatever has taken us somewhere
   state.surprise = null;
-  const n = { id, story: null, lead: null, to: null, from: null, shown: PAGE, scroll: 0, play: null, waiting: true, aside: false };
+  // Whoever comes from the page of what the story is about stays there.
+  const n = { id, story: null, lead: null, to: id && addressNow(), from: null, shown: PAGE, scroll: 0, play: null, waiting: true, aside: false, there: false, view: null, waited: 0, since: 0, touched: false };
   state.news = n;
   if (Date.now() - asked > AGAIN) askThem();
   if (!files.list || (id && !storyBy(id))) {
@@ -142,6 +143,12 @@ async function lookUp(id) {
   const story = /^\d+$/.test(id) ? await live.story(id).catch(() => null) : null;
   if (story) place(story);
   return story;
+}
+/** The stories about what is on the picture. */
+export function aboutThis() {
+  const address = addressNow(),
+    [kind, key] = address.split('/');
+  return storiesOn(address, files.list ?? [], { launch: kind === 'launch' && launchAt(key), flights: (kind === 'rocket' && rocketAt(key)?.flights) || [] });
 }
 /** The stories of the list as it is now: all, or those of one source. */
 export const inList = ({ from } = state.news) => (from ? files.list.filter(s => s.from === from) : files.list);
@@ -195,6 +202,7 @@ export const ON_NEWS = {
   open: () => (reading() && !state.news.waiting ? ON_NEWS.list() : openNews()),
   list: () => turnTo(state.news.lead, { story: null, play: null }),
   story(id) {
+    if (!state.news || state.news.aside) return openNews(id); // from the page of what it is about
     const story = storyBy(id);
     if (story) turnTo(story, { story, play: null });
   },

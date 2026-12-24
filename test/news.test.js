@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { newsUrl, FEEDS, KEPT, fromApi, fromFeed, guide, isNews, merge, recent, carriedOn, lineOf, teaserOf, plainUrl, topOf, playlist } from '../site/js/news.js';
+import { newsUrl, storyUrl, FEEDS, KEPT, fromApi, fromFeed, guide, isNews, merge, recent, carriedOn, lineOf, teaserOf, plainUrl, topOf, talked, othersOn, playlist, kinOf, storiesOn } from '../site/js/news.js';
 import * as about from '../site/js/about/news.js';
 
 const DAY = 864e5,
@@ -281,6 +281,42 @@ test('the top story is the one that most of them write about now, and a round th
   assert.ok(round.length >= 4);
   assert.equal(topOf([], now, about), null);
   assert.deepEqual(playlist([], now, about), []);
+});
+
+test('most talked about is what several sources have, the most of them first, and not what only one of them writes a lot about', () => {
+  const s = (id, from, hours, to) => ({ id, title: `Story ${id}`, from, at: now - hours * 36e5, to }),
+    stories = [
+      s('a', 'NASA', 1, 'world/venus'), s('b', 'NASA', 2, 'world/venus'), s('c', 'NASA', 3, 'world/venus'),
+      s('d', 'SpaceNews', 5, 'rocket/starship'), s('e', 'Arstechnica', 6, 'rocket/starship'), s('f', 'SpaceNews', 8, 'rocket/starship'),
+      s('g', 'ESA', 9, 'close/25544'), s('h', 'NASA', 10, 'close/25544'), s('i', 'Universe Today', 11, 'close/25544'),
+      s('j', 'NASA', 3, 'launches'), s('k', 'ESA', 3, 'launches'), s('l', 'ESA', 3, ''), s('m', 'NASA', 3, ''), s('n', 'NASA', 3), s('o', 'ESA', 3),
+    ];
+  assert.deepEqual(talked(stories, now, about), [{ story: stories[6], from: ['ESA', 'NASA', 'Universe Today'] }, { story: stories[3], from: ['SpaceNews', 'Arstechnica'] }]);
+  assert.equal(talked(stories, now, about, 1).length, 1);
+  // Under a story come the others about the same thing, but not everything about rockets in general.
+  assert.deepEqual(othersOn(stories[3], stories, about).map(o => o.id), ['e', 'f']);
+  assert.deepEqual(othersOn(stories[9], stories, about), []);
+  assert.deepEqual(othersOn(stories[11], stories, about), []);
+  assert.deepEqual(othersOn(stories[13], stories, about), []);
+});
+
+test('the page of a thing has the stories about it, by whichever address it is opened', () => {
+  for (const [a, b] of [['close/25544/cupola', 'satellite/25544'], ['craft/webb', 'close/webb'], ['asteroids/bennu', 'small/bennu'], ['planets/trappist-1/e/crossing', 'planets/trappist-1'], ['sky/83.6250/22.0167/Crab%20Nebula', 'sky/83.625/22.0167/Crab%20Nebula'], ['ground/moon/Chang%E2%80%99e%206', 'ground/moon/Chang’e 6'], ['launch/x-1/watch/home/dusk', 'launch/x-1']])
+    assert.equal(kinOf(a), kinOf(b), a);
+  for (const [a, b] of [['world/mars', 'world/moon'], ['asteroids', 'asteroids/bennu'], ['comets', 'comets/halley'], ['ground/mars/Curiosity', 'ground/mars/Perseverance'], ['photo/w/a', 'photo/w/b'], ['now/storms', 'now/fires'], ['stars/orion', 'star/orion'], ['launch/mars', 'world/mars']]) assert.notEqual(kinOf(a), kinOf(b), a);
+  const stories = [{ id: 1, to: 'close/25544' }, { id: 2, to: 'launch/crew-15' }, { id: 3, to: 'rocket/falcon-9' }, { id: 4, to: '' }, { id: 5 }, { id: 6, to: 'world/moon', launches: ['uuid-of-crew-15'] }],
+    on = (...page) => storiesOn(page[0], stories, page[1]).map(s => s.id);
+  assert.deepEqual(on('close/25544/cupola'), [1]);
+  assert.deepEqual(on('launch/crew-15/ride', { launch: { id: 'uuid-of-crew-15' } }), [2, 6]);
+  assert.deepEqual(on('rocket/falcon-9', { flights: [{ slug: 'crew-15' }] }), [2, 3]);
+  assert.deepEqual(on(''), [], 'the satellites, where stories lead that are about nothing we have');
+  // Nothing in the rules can trip over it.
+  for (const [, to] of about.SUBJECTS) assert.equal(typeof kinOf(to), 'string', to);
+});
+
+test('a single story can be asked for by its number', () => {
+  assert.equal(storyUrl('35994'), 'https://api.spaceflightnewsapi.net/v4/articles/35994/');
+  assert.doesNotMatch(storyUrl('../x?y#z'), /\.\.\/|\?|#/);
 });
 
 test('who writes is told in one or two sentences', () => {
