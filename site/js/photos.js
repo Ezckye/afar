@@ -43,22 +43,26 @@ export const family = p => p.tel + p.id.replace(/(\d)[a-z]$/, '$1');
 /** ESA's list of pictures, newest first, about a hundred at a time. */
 export const catalogue = tel => `https://${site({ tel })}/images/d2d/`;
 const round = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
-const plain = html =>
-  html
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;|\u00a0/g, ' ')
+const SIGNS = { nbsp: ' ', quot: '"', lt: '<', gt: '>', mdash: '—', ndash: '–', hellip: '…', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', deg: '°', times: '×', eacute: 'é', uuml: 'ü', ouml: 'ö', auml: 'ä' };
+/** Signs that a page writes as words, such as &mdash;, and names that ran together where a line ended. */
+const tidied = text =>
+  text
+    .replace(/&#39;/g, '’')
+    .replace(/&#(\d+);/g, (_, n) => (n > 31 ? String.fromCodePoint(n) : ' '))
+    .replace(/&([a-z]+);/gi, (sign, name) => SIGNS[name] ?? sign)
     .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&rsquo;/g, '’')
     .replace(/\s+/g, ' ')
+    .replace(/([^\s.,;:]) ?(?=Acknowledge?ment)/g, '$1. ')
+    .replace(/([.,;:])(?=Acknowledge?ment)/g, '$1 ')
     .trim();
-/** The first sentence or two, short enough to read at a glance. */
+const plain = html => tidied(html.replace(/<\/?(p|br|div|li|ul|ol|h\d)\b[^>]*>/gi, ' ').replace(/<[^>]+>/g, ''));
+/** The first sentence or two, short enough to read at a glance. A point inside of a number, as in 2.5, doesn’t end one. */
 function gist(html, max = 260) {
   const text = plain(html)
     .replace(/\[[^\]]*Image description.*$/i, '')
     .trim();
   let out = '';
-  for (const s of text.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [text]) {
+  for (const s of text.match(/(?:[^.!?]|[.!?](?![.!?\s]|$))+[.!?]+(?=\s|$)/g) ?? [text]) {
     if (out && (out + s).length > max) break;
     out += s;
     if (out.length > max * 0.6) break;
@@ -102,6 +106,16 @@ export function photoFrom(c, tel) {
       for (const k of ['ra', 'dec', 'sw', 'sh', 'rot', 'rx', 'ry']) delete e[k];
   }
   return e;
+}
+
+/**
+ * A record that was made before December 25, 2026. At that time a number such as 2.5 broke a text apart, and half of a sentence was lost. Cut away what
+ * is left of it, at the beginning or in the middle. (30 Doradus and 2MASX are names.)
+ */
+export function mended(p) {
+  const text = tidied(p.text).replace(/([a-z)][.!?])(?=[\dA-Z+-]).*$/, '$1'),
+    torn = /^[\da-z,]/.test(text) && !/^(30 Dor|2MASX)/.test(text);
+  return { ...p, title: tidied(p.title), credit: tidied(p.credit), text: torn ? text.replace(/^.*?[.!?](\s+|$)/, '') : text };
 }
 
 /** Add newly found pictures to a list, newest first. Old ones without a place in the sky are of no use here. */

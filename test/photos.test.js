@@ -1,7 +1,7 @@
 // Telescope photos, as ESA describes them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { photoFrom, mergePhotos, photoUrl, photoPage, sizesFrom, squareUrl, squarePart } from '../site/js/photos.js';
+import { photoFrom, mergePhotos, mended, photoUrl, photoPage, sizesFrom, squareUrl, squarePart } from '../site/js/photos.js';
 import { photoPoint, inPhoto, photoRoll, photoCentre } from '../site/js/gl/tiles.js';
 import { makeCamera } from '../site/js/camera.js';
 import { DEG, angle, dot, sub, toSky, unit } from '../site/js/math.js';
@@ -37,6 +37,26 @@ test('a record becomes a photo with a place in the sky', () => {
   assert.equal(p.date, '2026-12-01');
   assert.deepEqual([p.ra, p.dec, p.sw, p.sh, p.rot, p.rx, p.ry], [83.82, -5.39, 0.06, 0.04, 12.346, 0.5, 0.25]);
   assert.ok(p.text.startsWith('The first sentence') && !p.text.includes('third'));
+});
+
+test('a number doesn’t break its text apart, and signs are signs', () => {
+  const read = (Description, more) => photoFrom({ ...record, Description, ...more }, 'h');
+  assert.equal(
+    read('<p>Galaxy UGC 2885 may be the largest one nearby. It is 2.5 times wider than our own &mdash; and has 10 times as many stars.</p>').text,
+    'Galaxy UGC 2885 may be the largest one nearby. It is 2.5 times wider than our own — and has 10 times as many stars.',
+  );
+  assert.equal(read('It lies 3.5 million light-years away. Is it far? Not really!').text, 'It lies 3.5 million light-years away. Is it far? Not really!');
+  assert.equal(read('No point at the end').text, 'No point at the end');
+  assert.equal(read('One.</p><p>Two.').text, 'One. Two.');
+  for (const Credit of ['<p>NASA &amp; ESA</p><p>Acknowledgement: A. B.</p>', 'NASA &amp; ESAAcknowledgement: A. B.', 'NASA &amp; ESA. Acknowledgement: A. B.', 'NASA &#38; ESA.Acknowledgement: A. B.'])
+    assert.equal(read('', { Credit }).credit, 'NASA & ESA. Acknowledgement: A. B.');
+  // What older texts have left.
+  const old = text => mended({ title: 'A &ldquo;V&rdquo;', credit: 'ESA', text }).text;
+  assert.equal(old('It may be the largest one in the local universe.5 times wider than our Milky Way. It is far.'), 'It may be the largest one in the local universe.');
+  assert.equal(old('4 billion years after the Big Bang. It was young.'), 'It was young.');
+  assert.equal(old('5+3745.'), '');
+  assert.equal(old('30 Doradus is the brightest region.'), '30 Doradus is the brightest region.');
+  assert.equal(mended({ title: 'A &ldquo;V&rdquo;', credit: 'ESA', text: '' }).title, 'A “V”');
 });
 
 test('videos are skipped, and nonsense coordinates are not trusted', () => {
