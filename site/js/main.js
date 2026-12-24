@@ -58,6 +58,7 @@ import { makeLabels } from './labels.js';
 import * as places from './place.js';
 import { satelliteName, num } from './words.js';
 import { opening, newer } from './opening.js';
+import { guard, startOver } from './again.js';
 import { REST, namesOf, own, roomy } from './settings.js';
 
 const view = $('#view');
@@ -204,17 +205,16 @@ function keepClear() {
 }
 
 // --- Start --------------------------------------------------------------------------------------------------------------
+const stop = why => document.body.insertAdjacentHTML('beforeend', `<p class="stop">${why}</p>`);
 async function start() {
   try {
     setScene(await createScene(view));
   } catch (e) {
     console.error(e);
-    document.body.insertAdjacentHTML(
-      'beforeend',
-      '<p class="stop">Afar draws with your graphics card, and this browser won’t let it. Try a recent version of Chrome, Safari, Firefox or Edge.</p>',
-    );
+    if (!startOver()) stop('Afar draws with your graphics card, and this browser won’t let it. Try a recent version of Chrome, Safari, Firefox or Edge.');
     return;
   }
+  guard(view, () => stop('Your browser has taken the graphics card away from Afar twice within a minute. Close other pages that draw a lot, then load this one again.'));
   scene.names.onClose = world => world === 'moon' && nearMoon();
   useSettings();
   window.afar = { scene, state, time, begin, hang, looking, coming }; // for the curious, in the browser's console, and for the app
