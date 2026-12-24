@@ -2,9 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BANDS, GRAINS, PULL, along, brightness, coast, dustOf, pathOf, throughDust, turnOf, windAt } from '../site/js/comets.js';
+import {
+  BANDS, GRAINS, PULL, along, awake, brightness, closestDay, coast, codeOf, daysWithin, dustOf, pathFor, pathOf, readComets, stateOf, throughDust, turnOf, windAt,
+} from '../site/js/comets.js';
 import { fromJulian, readRows } from '../tools/horizons.mjs';
-import { codeOf, gather, readBright, readList } from '../tools/sources/comets.mjs';
+import { gather, readBright, readList } from '../tools/sources/comets.mjs';
 import { AU, DAY, ECLIPTIC_UP } from '../site/js/astro.js';
 import { DEG, RAD, angle, cross, dot, len, mul, sub, unit } from '../site/js/math.js';
 
@@ -158,4 +160,32 @@ test('the list that the page gets', () => {
   assert.equal(day('halley'), '1986-02-09');
   assert.ok(Object.keys(great).length >= 45);
   assert.ok(angle(unit([0, 0, 1]), ECLIPTIC_UP) * DEG < 24);
+});
+
+test('from the list to things that move', () => {
+  const all = readComets(data),
+    of = key => all.find(c => c.key === key),
+    halley = of('halley'),
+    at = date => Date.parse(date);
+  assert.equal(new Set(all.map(c => c.key)).size, all.length);
+  assert.equal(of('hale-bopp').name, 'C/1995 O1 (Hale-Bopp)');
+  assert.equal(of('2022-e3')?.name ?? 'C/2022 E3 (ZTF)', 'C/2022 E3 (ZTF)');
+  assert.ok(halley.great && halley.known && halley.gone === Infinity);
+  // Each visit has a path of its own, and between them there is one that comes around.
+  assert.equal(pathFor(halley, at('1986-04-01')), halley.visits[0]);
+  near((closestDay(halley, at('1986-04-01')) - at('1986-02-09T11:00Z')) / DAY, 0, 0.6);
+  for (const c of all) {
+    const s = stateOf(c, at('2026-12-24'));
+    assert.ok(s.every(Number.isFinite), c.name);
+  }
+  // Small ones that got too close to the Sun are gone.
+  const melted = all.filter(c => /SOHO/.test(c.name) && c.path.q < 0.05 * AU && !/^\d+P/.test(c.name));
+  assert.ok(melted.length > 1000 && melted.every(c => c.gone < Infinity));
+  // How long it stays close, compared with what the path says.
+  const p = of('donati').visits[0],
+    long = daysWithin(p, 2 * AU);
+  near(len(along(p, p.tp + long).slice(0, 3)) / AU, 2, 1e-4);
+  near(len(along(p, p.tp - long).slice(0, 3)) / AU, 2, 1e-4);
+  assert.equal(daysWithin(p, 0.5 * AU), 0);
+  near(awake({ m: 5, n: 4 }, AU / 10), -5, 1e-9);
 });
