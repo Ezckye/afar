@@ -1,5 +1,5 @@
 // Space news: what agencies, observatories and newsrooms write, tidied up for this page. Headlines and first sentences stay as they made them,
-// and every story keeps its source and its address. The same code runs in the job that collects stories four times a day (see
+// and every story keeps its source and its address. The same code runs in the job that collects stories every three hours (see
 // tools/sources/news.mjs) and in the browser, which asks for the newest ones itself.
 // https://api.spaceflightnewsapi.net/v4/docs/
 import { fold } from './place.js';

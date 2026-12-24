@@ -1,4 +1,4 @@
-// Fetches everything the page cannot read live and saves it in site/data. GitHub runs this four times a day.
+// Fetches everything the page cannot read live and saves it in site/data. GitHub runs this every three hours.
 // By hand: npm run update, or for only some of it: npm run update storms photos
 import { published, tidy, timeFor } from './lib.mjs';
 import { satellites } from './sources/satellites.mjs';

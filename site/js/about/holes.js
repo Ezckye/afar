@@ -52,7 +52,7 @@ export const HOLES = [
       'In June 2015, radio telescopes saw jets of gas shoot out of it at up to 60% of the speed of light, and turn to another side within minutes. The hole turns, and drags the space around it along, which makes the inner disk wobble like a top.',
     ],
     star: 'An orange star that is lighter than the Sun but six times as wide. The two go around each other in six and a half days, and the hole slowly takes it apart.',
-    seen: 'By the star next to it. The faster a star is pulled around something dark, the heavier that has to be. This was the first one for which nobody could think of anything else that heavy.',
+    seen: 'By the star next to it. The faster a star is pulled around something dark, the heavier that has to be. In 1992 that came to at least six Suns here, and nothing else that dark can be that heavy.',
     drawn: 'This is what the inner part of the disk may look like while it is lit up. Most of the time, it is dark. The whole disk is about 10 million kilometers wide, far more than what you see here.',
     source: ['https://public.nrao.edu/news/black-hole-jets-rapid-wobble/', 'NRAO, 2019'],
   },
@@ -131,7 +131,7 @@ export const HOLES = [
     gas: { radio: true, to: 11, thick: 0.3 },
     line: 'The one in the middle of our Galaxy.',
     story: [
-      'It is as heavy as 4.3 million Suns, and yet it would easily fit inside the path of Mercury. Stars race around it. One of them, S2, takes 16 years, and in May 2018 it came as close as 20 billion kilometers, at almost 3% of the speed of light.',
+      'It is as heavy as 4.3 million Suns, and yet it would easily fit inside the path of Mercury. Stars race around it. One of them, S2, takes 16 years, and in May 2018 it came within 20 billion kilometers, at almost 3% of the speed of light.',
       'Its picture came out on May 12, 2022. It was hard to get, because the gas goes around it in minutes. Those who made it said that it was like taking a clear picture of a puppy that runs after its tail. In our sky, it is as large as a doughnut on the Moon.',
     ],
     seen: 'By the stars around it, which people have followed for more than 30 years. Reinhard Genzel and Andrea Ghez got a Nobel Prize for that in 2020. Then eight radio telescopes, working together as if they were one, saw its shadow.',
@@ -235,7 +235,7 @@ export const HOLES = [
     line: 'Six kilometers across, and as heavy as the Sun is now.',
     story: [
       'Suppose that the Sun turned into a black hole overnight. The Earth would not fall in. It would go on around it as always, because from here a black hole pulls no harder than the star that it was. It would only get dark, and very cold.',
-      'It can’t happen. The Sun is far too light for that: in some five billion years it will swell up, blow off its outer parts and end as a white dwarf, about as large as the Earth.',
+      'It can’t happen. The Sun is far too light for that. In some five billion years it will swell up, then blow off its outer parts, and end as a white dwarf, about as large as the Earth.',
     ],
     source: ['https://imagine.gsfc.nasa.gov/educators/blackholes/imagine/page26.html', 'NASA'],
   },

@@ -24,7 +24,7 @@ export const files = {
   /** Whether there is no news to be had. */
   trouble: false,
 };
-let saved = [], // the stories as this site has collected them, four times a day
+let saved = [], // the stories as this site has collected them, every three hours
   latest = [], // and what their library has had since
   leads = null, // tells what a story is about
   asked = 0, // when we last asked that library

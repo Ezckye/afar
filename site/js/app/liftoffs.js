@@ -262,7 +262,7 @@ export function askAgain() {
 }
 let asked = 0;
 /**
- * The site hears of launches four times a day. On the day of a launch, ask the library itself, because times change until the last minute.
+ * The site hears of launches every three hours. On the day of a launch, ask the library itself, because times change until the last minute.
  * It answers 15 times an hour, so this asks far less often than that.
  */
 export async function askNow(now = Date.now()) {

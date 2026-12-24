@@ -1,5 +1,5 @@
 // Rockets: the launches of the coming months and those of the last weeks, from Launch Library 2 by The Space Devs. Anyone may ask it 15 times an
-// hour without a key. This asks four times, four times a day.
+// hour without a key. This asks four times, every three hours.
 import { get, round, save } from '../lib.mjs';
 import { webcastsOf } from '../../site/js/liftoffs.js';
 
