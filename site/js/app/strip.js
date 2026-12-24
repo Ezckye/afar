@@ -13,6 +13,8 @@ import { showLasts } from './restless.js';
 import { age, nearness } from './among.js';
 import { starsOf } from './born.js';
 import { YEAR } from '../born.js';
+import { startsAt } from './wake.js';
+import { AGAINST, birthdaysOf, moving, pacesOf } from '../wake.js';
 import { byYear, onlyNow, systemHere, thisYear } from './exo.js';
 import { byYear as rocksByYear, bent, unbent } from './rocks.js';
 import { files } from './rockfiles.js';
@@ -133,6 +135,27 @@ const SHOW = {
       clock: { full: at => clock.month(at) },
       ticks: [[ms, own ? 'Born' : year(0)], ...Array.from({ length: Math.floor(whole / step) }, (_, n) => [ms + (n + 1) * step * YEAR, name((n + 1) * step)])],
       bars: found ? [...stars.filter(s => s.ly && s.ly <= whole && s.mag <= 6.5).map(s => stick(s, FAINT)), ...found.passed.map(i => stick(stars[i], '#fff'))] : [],
+    };
+  },
+  /** From that day until now: how fast the Earth flew, faster and slower every year. Around the Sun, the last time around. */
+  way(now) {
+    const { born } = state,
+      { way, own, day, ms } = born,
+      from = startsAt(),
+      v = AGAINST[way.against],
+      { least, most } = pacesOf(now, v),
+      room = (most - least) * 0.25,
+      years = (now - from) / YEAR,
+      step = [1, 2, 5, 10, 20, 25, 50].find(s => years / s <= 8) ?? 50,
+      first = own ? 'Born' : String(new Date(ms).getUTCFullYear());
+    return {
+      fixed: [from, now],
+      clock: { full: at => clock.month(at) },
+      ticks:
+        way.against === 'sun' || years < 2
+          ? ticksOf(from, now)
+          : [[from, first, true], ...birthdaysOf(day, ms, now).filter(([age]) => age % step === 0).map(([age, at]) => [at, own ? `${age}` : String(new Date(at).getUTCFullYear())])],
+      light: { at: at => (len(moving(at, v)) - least + room) / (most - least + 1.6 * room), color: '#b7deff' },
     };
   },
   /** One night, from an hour before it gets dark until an hour after. */
@@ -357,7 +380,7 @@ export function update() {
   if (!strip || !state.place) return;
   const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, ride, swap } = state,
     turning = small?.world && lightNow(),
-    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -370,6 +393,7 @@ export function update() {
       days?.c.id,
       special,
       born?.ms,
+      born?.way?.against,
       shower?.pick,
       exo?.what.key ?? exo?.what,
       exo && onlyNow(),

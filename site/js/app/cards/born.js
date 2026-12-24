@@ -2,7 +2,7 @@
 import { state, scene } from '../state.js';
 import { time, clock } from '../time.js';
 import { known } from '../know.js';
-import { birthplace, called, ownDay, playWord, starsOf, today } from '../born.js';
+import { birthplace, called, ownDay, playWord, starsOf, today, wanted } from '../born.js';
 import { constellationAt } from '../webb.js';
 import { starFacts } from '../spots.js';
 import { describeWanderer, wanderers } from '../tonight.js';
@@ -15,6 +15,7 @@ import { clockIn, distance, num, plural, stop } from '../../words.js';
 import { esc, soft, story, link, button, back, rows, facts } from './parts.js';
 import { bestCity } from '../eclipse.js';
 import { nameOfEclipse, whereEclipse } from './eclipse.js';
+import { sayWay, titleOf, way } from './wake.js';
 
 /** "27.8 light-years", "12 light-days" */
 export function far(ly) {
@@ -42,11 +43,15 @@ const inFront = mag => (mag < 2 ? 'It is one of the brightest in the sky.' : mag
 export const starButton = second => button(ownDay() ? 'Your birthday star' : 'Find your birthday star', 'born', second);
 
 function ask() {
-  const { day = '' } = ownDay() ?? {};
+  const { day = '' } = ownDay() ?? {},
+    [title, head, text] =
+      wanted === 'way'
+        ? ['Where you were born, in space', 'Where in space were you born?', 'The Earth has moved on since that day, by billions of kilometers. Say when it was, and Afar shows you the place and flies you back there.']
+        : ['Your birthday star', 'Find your birthday star', 'It is the star whose light set out for us when you were born. That light gets here now, while the light that left the Earth on that day gets there.'];
   return [
-    'Your birthday star',
-    `${back()}<h2>Find your birthday star</h2>
-    <p>It is the star whose light set out for us when you were born. That light gets here now, while the light that left the Earth on that day gets there.</p>
+    title,
+    `${back()}<h2>${head}</h2>
+    <p>${text}</p>
     <form data-born><h3>The day you were born</h3><div class="field"><input id="birthday" type="date" min="${FIRST}" max="${today()}" value="${day}" required aria-label="The day you were born"></div>
     <button class="act">Show me</button></form>
     <p class="soft" style="margin-top:12px">It stays in this browser and is sent nowhere.</p>
@@ -110,7 +115,7 @@ function numbers({ day, ms, own }) {
     [`${num(days)} days`, after(days)],
     [`${billions === 1 ? 'A' : billions} billion seconds`, after(on)],
     [own ? 'You have gone around the Sun' : 'The Earth went around the Sun', distance(travelled(ms))],
-    ['And with the Sun around the Galaxy', distance(reachOf(ms) * YEAR / 1000 * 230)],
+    ['And with the Sun around the Galaxy', distance((reachOf(ms) * YEAR) / 1000 * 248)],
   ])}`;
 }
 /** The shower that is at its best on that day of the year, if there is one worth a look. */
@@ -167,7 +172,7 @@ function light() {
     own && star ? star.title : head,
     `${back()}<h2>${own ? (star?.title ?? 'The light of your birthday') : head}</h2>
     ${own ? (star?.text ?? '') : `${text ? `<p>${text}</p>` : ''}${theLight(born, found)}`}
-    ${button('See the sky of that night', 'born:night')}${button(playWord(born), 'born:again', true)}
+    ${button('See the sky of that night', 'born:night')}${button(titleOf(born), 'born:way', true)}${button(playWord(born), 'born:again', true)}
     ${own ? `<h3>How far your light has come</h3>${theLight(born, found)}` : star ? `<h3>${star.title}</h3>${star.text}` : ''}
     ${passed(born, found)}
     ${onOtherWorlds(born)}
@@ -209,12 +214,17 @@ function night() {
 }
 
 export function born({ born: page }) {
-  return page === 'ask' || !state.born ? ask() : page === 'night' ? night() : light();
+  if (page === 'ask' || !state.born) return ask();
+  if (page === 'night') return night();
+  if (page === 'light') return light();
+  const [title, html] = way();
+  return [title, html + ways(state.born)];
 }
 /** The big sentence. */
 export function sayBorn(page) {
   const { born } = state;
-  if (page === 'ask' || !born) return 'Every star shows you a different year.';
+  if (page === 'ask' || !born) return wanted === 'way' ? 'Where in space were you born?' : 'Every star shows you a different year.';
+  if (page === 'way') return sayWay();
   const { own, whole, reach, dark } = born;
   if (page === 'night') {
     if (dark?.rise && time.ms > dark.rise - 15 * 6e4) return own ? 'The morning after you were born.' : 'The next morning.';

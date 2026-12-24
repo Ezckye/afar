@@ -98,7 +98,7 @@ export function worldLayer(studio) {
       const maps = studio.earthMaps();
       if (!maps) return;
       if (f.gap) globe.shake.inside(f, { ...turned, gap: f.gap }, f.gap.wave);
-      globe.earth(f, { ...turned, shade: own?.shade ?? shadeOn(key, ms), gap: own ? null : f.gap }, { ...maps, moon: own ? [0, 0, 0] : moonlight(ms), near: own ? {} : studio.near(key) });
+      globe.earth(f, { ...turned, shade: own?.shade ?? shadeOn(key, ms), gap: own ? null : f.gap }, { ...maps, ...(own?.bare && { clouds: null }), moon: own ? [0, 0, 0] : moonlight(ms), near: own ? {} : studio.near(key) });
     } else {
       const look = LOOK[key],
         size = f.pixels(ball.radius, len(ball.at)),
@@ -265,6 +265,8 @@ export function worldLayer(studio) {
   const inSky = []; // what the last frame had, for pointing at: { key, x, y, size }
   const layer = {
     inSky,
+    /** The Earth as it was at another moment, somewhere else. Nobody remembers its clouds. */
+    ghost: (f, ball, ms) => drawWorld(f, 'earth', ball, ms, { turn: bodyTurn('earth', ms), shade: shadeOn('earth', ms), bare: true }),
     /** What stands where the Moon is, if anything does: { key, was, since, beside }. `was` is what stood there before, and gives way from second `since` on. `beside` shows the Moon next to it. */
     instead: null,
     change,
@@ -299,10 +301,10 @@ export function worldLayer(studio) {
           lean(f, key, size, { at, radius: f.radiusFor(size, 1), sun }, ms);
         }
     },
-    drawOrbits(f, fade) {
+    drawOrbits(f, fade, ms = f.ms) {
       const lines = lineBatch(f.px.ratio);
       for (const key of Object.keys(PLANETS)) {
-        const points = orbit(key, f.ms).map(p => f.rel(f.squash(p)));
+        const points = orbit(key, ms).map(p => f.rel(f.squash(p)));
         lines.path(points, [0.78, 0.85, 1, 0.2 * fade], { width: key === 'earth' ? 1.4 : 1 });
       }
       draw.drawLines(f, lines.list);

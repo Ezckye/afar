@@ -108,7 +108,7 @@ export function amongLayer(studio, sky) {
         wide = f.dist / LY; // how much of space we are looking at
       if (!/^(star|shape|exo):/.test(focus)) left = false;
       else if (len(f.eye) < 3e5) left = true;
-      f.home = left ? 0 : 1 - smooth(...LEAVING, len(f.eye));
+      f.home = left ? 0 : focus === 'wake:' ? 1 : 1 - smooth(...LEAVING, len(f.eye)); // where the Earth was long ago, the Sun is still the one that shines
       f.among = (1 - f.sky) * (1 - f.home);
       f.starry = null;
       if (!f.among) return;

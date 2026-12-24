@@ -48,7 +48,7 @@ const VIEWS = { overhead: '', ground: 'Tonight', out: 'Out there', stars: 'Stars
 export function nameTab() {
   const over = $('dialog[open][data-address]'),
     title = (reading() && state.news.story?.title) || grip.textContent,
-    name = over ? $('h2', over).textContent : state.pick?.born ? 'Birthday star' : state.pick || touring() || reading() ? title : VIEWS[state.view];
+    name = over ? $('h2', over).textContent : state.pick?.born ? (state.pick.born === 'way' ? 'Your birthplace in space' : 'Birthday star') : state.pick || touring() || reading() ? title : VIEWS[state.view];
   document.title = name ? `${name} | Afar` : 'Afar';
 }
 
@@ -195,7 +195,7 @@ export function speak() {
     text = by ? `${line}\n${by}` : line,
     before = says.dataset.text ?? '';
   if (before === text) return;
-  const counting = !by && ((state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text)));
+  const counting = state.pick?.born === 'way' || !by && ((state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text)));
   says.ariaLive = counting ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {

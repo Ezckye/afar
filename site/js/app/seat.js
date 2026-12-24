@@ -14,6 +14,8 @@ const { body } = document,
   away = [...document.querySelectorAll('header, #card, #time, #tour, #says, #labels, #corner')];
 
 export const seated = () => body.classList.contains('seated');
+/** Whether this is only a picture on somebody’s desktop, see frame.js. */
+export const hung = () => body.classList.contains('hung');
 let idle = 0, // seconds since anyone touched anything
   there = 0, // seconds at this place
   moving = false, // whether the places change by themselves
@@ -23,7 +25,7 @@ let idle = 0, // seconds since anyone touched anything
 
 /** Keep the screen on for as long as someone sits here. The browser takes that back when the page is hidden, and may refuse it to save power. */
 async function stayOn() {
-  if (!seated() || document.hidden || lock) return;
+  if (!seated() || hung() || document.hidden || lock) return;
   try {
     lock = (await navigator.wakeLock?.request('screen')) ?? null;
   } catch {
@@ -79,7 +81,7 @@ export const setMoving = on => {
 for (const kind of ['pointermove', 'pointerdown', 'wheel', 'keydown']) addEventListener(kind, () => seated() && wake(), { capture: true, passive: true });
 
 /** Whether something else decides where we look. */
-export const busy = () => state.ride || state.galaxies || state.hole?.view === 'fall' || state.eclipse || state.shower || state.swap || state.echo || state.pass || state.born?.there || (state.tour && !state.tour.aside);
+export const busy = () => state.ride || state.galaxies || state.hole?.view === 'fall' || state.eclipse || state.shower || state.swap || state.echo || state.pass || state.born?.there || state.pick?.born === 'way' || (state.tour && !state.tour.aside);
 /** Let the view go by for `dt` seconds. `there` says for how long we have been here. */
 export function passBy(dt, there) {
   const { camera } = scene;
@@ -106,7 +108,7 @@ export function followSeat(dt, fingers) {
   if (moving && there > STAY && idle > SETTLE && !(reading() && state.news.play)) ON_SEAT.other();
   // Some pages turn the view by themselves. Two of us would only fight over it.
   const turned = last && last.mode === view.mode && last.focus === view.focus && Math.abs((view.lon ?? 0) - (last.lon ?? 0)) > 0.05 * dt;
-  if (!scene.calm && !turned && !camera.flying && idle > SETTLE && !busy()) passBy(dt * Math.min(1, (idle - SETTLE) / 3), there);
+  if (!scene.calm && (!hung() || body.classList.contains('adrift')) && !turned && !camera.flying && idle > SETTLE && !busy()) passBy(dt * Math.min(1, (idle - SETTLE) / 3), there);
   last = camera.view;
 }
 

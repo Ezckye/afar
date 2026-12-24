@@ -258,6 +258,14 @@ export function search(text) {
       'Whose light set out when you were born, and how far yours has come',
       { born: 'light' },
     );
+  if (typed.length > 2)
+    add(
+      Math.max(...['Where you were born, in space', 'Birthplace in space', 'Place in space', 'How fast are we moving', 'How fast am I moving', 'Speed of the Earth', 'How far have I traveled', 'Afterglow of the Big Bang', 'Cosmic microwave background', 'Fly back in time', 'Path of the Earth'].map(way => fit(way, typed))),
+      2.4,
+      'Where you were born, in space',
+      'The Earth has moved on since. Fly back to where it was',
+      { born: 'way' },
+    );
   // Asteroids. There is one for nearly every name, so those without a story come after nearly everything else.
   if (typed.length > 2) for (const [kind, [name, what, ...ways]] of Object.entries(ROCKS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), kind === 'all' ? 2.6 : 2.3, name, what, { rock: kind });
   for (const { n, score, number, name } of byName(typed)) {
@@ -412,7 +420,7 @@ function open(i) {
   setAside();
   if (pick.to !== undefined) openAddress(pick.to) || go('overhead');
   else if (pick.view) go(pick.view);
-  else if (pick.born) openOwn();
+  else if (pick.born) openOwn(pick.born);
   else choose(pick);
 }
 export function openSearch() {

@@ -9,7 +9,7 @@ import { followShower } from './app/showers.js';
 import { followWaves, showLate } from './app/restless.js';
 import { followDays } from './app/cyclones.js';
 import { age, deepen, followStars, setYears } from './app/among.js';
-import { followBorn, goToAge } from './app/born.js';
+import { bornClock, followBorn, goToAge } from './app/born.js';
 import { followWorlds, turnWorlds, worldsClock, worldsEnd } from './app/exo.js';
 import { followRocks, rocksClock, rocksEnd, turnRocks } from './app/rocks.js';
 import { flybysClock, flybysEnd, followFlybys, turnFlybys, useFlybys } from './app/flybys.js';
@@ -23,7 +23,6 @@ import { followTour } from './app/tour.js';
 import { followNews, useNews } from './app/news.js';
 import { knowWays, useLiftoffs, watchClock } from './app/liftoffs.js';
 import { followRide, rideClock, rideEnd, turnRide } from './app/ride.js';
-import { YEAR } from './born.js';
 import { renew, useNature } from './app/nature.js';
 import { followVisitor, openAddress } from './app/share.js';
 import { planPasses } from './app/tonight.js';
@@ -41,6 +40,7 @@ import { moveHoleGauges } from './app/cards/holes.js';
 import { pressLabel, nameHovered, held, onFirstTouch } from './app/controls.js';
 import { exploring } from './app/explore.js';
 import { followSeat, seated } from './app/seat.js';
+import { coming, hang, looking, resting } from './app/frame.js';
 import { keepUp, setting, useSettings, waitFor } from './app/settings.js';
 import { countVisit } from './app/visits.js';
 import { createScene } from './scene/index.js';
@@ -98,7 +98,7 @@ function beat(now) {
   tick(beaten, rideEnd() ?? worldsEnd() ?? rocksEnd() ?? flybysEnd() ?? cometsEnd() ?? smallEnd() ?? strip.end);
   still = scene.busy || held() || time.rate > 1 || state.days?.playing ? 0 : still + beaten;
   const gap = now - drawn,
-    pause = exploring() ? 1000 : waitFor(scene.camera.moving || held() > 0, still); // when nothing is happening or nobody can see it, draw less often and save power
+    pause = exploring() ? 1000 : Math.max(resting(), waitFor(scene.camera.moving || held() > 0, still)); // when nothing is happening or nobody can see it, draw less often and save power
   if (gap < pause) return;
   const dt = Math.min(0.1, gap / 1000); // since the last picture, so that nothing goes slower when there are fewer of them
   drawn = now;
@@ -152,8 +152,7 @@ function beat(now) {
   });
   const ages = state.view === 'stars',
     there = rideClock() ?? holeClock() ?? galaxyClock() ?? worldsClock() ?? rocksClock() ?? flybysClock() ?? cometsClock(),
-    { born } = state,
-    then = state.pick?.born === 'light' ? born.ms + born.reach * YEAR : null; // where the light of a birthday is, in time
+    then = bornClock();
   if (there) strip.draw(there.at, Date.now());
   else if (then !== null) strip.draw(then, Date.now());
   else if (ages) strip.draw(state.years, 0);
@@ -218,10 +217,10 @@ async function start() {
   }
   scene.names.onClose = world => world === 'moon' && nearMoon();
   useSettings();
-  window.afar = { scene, state, time, begin }; // for the curious, in the browser's console
+  window.afar = { scene, state, time, begin, hang, looking, coming }; // for the curious, in the browser's console, and for the app
   labels = makeLabels($('#labels'), pressLabel);
   strip = makeRibbon($('.ribbon'), {
-    onMove: at => (state.ride ? turnRide(at) : state.hole ? turnHoles(at) : state.galaxies ? turnGalaxies(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : state.pick?.born === 'light' ? goToAge(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
+    onMove: at => (state.ride ? turnRide(at) : state.hole ? turnHoles(at) : state.galaxies ? turnGalaxies(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : ['light', 'way'].includes(state.pick?.born) ? goToAge(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
   });
   useStrip(strip);
   document.fonts.ready.then(() => {

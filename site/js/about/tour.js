@@ -422,6 +422,7 @@ export const SURPRISES = [
   ['eclipse/1919-05-29'],
   ['eclipse/2024-04-08'],
   ['born/1969-07-20'],
+  ['born/1969-07-20/way'],
   // Photos from the telescopes
   ['photo/w/weic2205a', 'They look like cliffs, and are the edge of a cloud of gas.'],
   ['photo/h/heic1502a', 'A piece of Andromeda, with over 100 million stars in it.'],

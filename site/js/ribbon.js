@@ -76,13 +76,14 @@ export function makeRibbon(root, { onMove }) {
       // The names that matter most take their place first, and the others go where there is still room.
       for (const [t, text] of [...show.ticks].sort((a, b) => !!b[2] - !!a[2])) {
         const a = place(t, w),
-          half = x.measureText(text).width / 2;
+          half = x.measureText(text).width / 2,
+          mid = a > -1 && a < 1 ? half : a > w - 1 && a < w + 1 ? w - half : a; // at the very ends, the name stands beside its mark
         x.fillStyle = LINE;
         x.fillRect(a - 0.5, y, 1, 4);
-        if (a - half < 0 || a + half > w || taken.some(([from, to]) => a - half < to + 10 && a + half > from - 10)) continue;
+        if (mid - half < 0 || mid + half > w || taken.some(([from, to]) => mid - half < to + 10 && mid + half > from - 10)) continue;
         x.fillStyle = TEXT;
-        x.fillText(text, a - half, y + 17);
-        taken.push([a - half, a + half]);
+        x.fillText(text, mid - half, y + 17);
+        taken.push([mid - half, mid + half]);
       }
       return;
     }

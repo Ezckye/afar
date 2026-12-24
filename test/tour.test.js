@@ -80,7 +80,7 @@ const THERE = {
   photo: (tel, id) => photos.has(`${tel}/${id}`),
   now: a => Object.hasOwn(TOPICS, a),
   shower: (a, year) => (year ? Object.hasOwn(STORMS, `${a}/${year}`) : Object.hasOwn(SHOWERS, a)),
-  born: a => Date.parse(a) < Date.now(),
+  born: (a, ...rest) => (a === 'way' || (Date.parse(a) < Date.now() && [undefined, 'way'].includes(rest.shift()))) && [undefined, 'galaxy', 'sun'].includes(rest.shift()) && !rest.length,
   craft: a => craft.has(a),
   satellite: a => satellites.has(+a),
   rocket: a => ROCKETS.some(r => r.key === a),
@@ -136,10 +136,10 @@ test('so is everything in Explore, each with a picture and a line of its own', (
     assert.ok(picture.length < 6e4, `${key} takes ${picture.length} bytes`);
   }
   assert.equal(GROUPS.reduce((sum, g) => sum + inGroup(g.key).length, 0), THINGS.length);
-  // The deep sky has a row of four. All others fill rows of three.
+  // The deep sky and you have a row of four. All others fill rows of three.
   for (const g of GROUPS) {
     const many = inGroup(g.key).length;
-    assert.ok(g.key === 'sky' ? many === 4 : many && many % 3 === 0, `${g.key} has ${many}`);
+    assert.ok(['sky', 'you'].includes(g.key) ? many === 4 : many && many % 3 === 0, `${g.key} has ${many}`);
   }
 });
 

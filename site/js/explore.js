@@ -26,7 +26,8 @@ export const THINGS = [
 
   { key: 'echo', group: 'you', to: 'echo', at: /^echo(\/(?!voyager).+)?$/, name: 'Call the Moon', line: 'Say something, and hear it come back at the speed of light.', since: '2026-12-24T18:58' },
   { key: 'wait', group: 'you', to: 'echo/voyager1', at: /^echo\/voyager/, name: 'An echo from Voyager', line: 'Say something now, and hear it again in two days.', since: '2026-12-24T18:57' },
-  { key: 'born', group: 'you', to: 'born', at: /^born/, name: 'Your birthday star', line: 'Its light set out when you were born.', since: '2026-12-23T20:05' },
+  { key: 'way', group: 'you', to: 'born/way', at: /^born\/(.+\/)?way/, name: 'Where you were born', line: 'That place in space is empty now. Fly back there.', since: '2026-12-24T19:50' },
+  { key: 'born', group: 'you', to: 'born', at: /^born(?!\/(.+\/)?way)/, name: 'Your birthday star', line: 'Its light set out when you were born.', since: '2026-12-23T20:05' },
 
   { key: 'swap', group: 'if', to: 'swap/jupiter', at: /^swap(\/(?!.+\/(rise|sun)$).+)?$/, name: 'Jupiter for a Moon', line: 'Or Saturn, or Mars: over your own city, at this moment.', since: '2026-12-24T17:51' },
   { key: 'comesup', group: 'if', to: 'swap/saturn/rise', at: /^swap\/[^/]+\/rise$/, name: 'Saturn comes up', line: 'First the rings, then the rest of it, over the hills.', since: '2026-12-24T17:50' },

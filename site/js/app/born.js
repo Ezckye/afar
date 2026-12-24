@@ -6,6 +6,7 @@ import { goToYear } from './years.js';
 import { wanderers } from './tonight.js';
 import { starName } from './spots.js';
 import { known } from './know.js';
+import { followWay, leaveWay, ON_WAY, pressWay, showWay, turnWay, wayWord } from './wake.js';
 import { comingOf, landmarksOf, noonOf, reachOf, starOf, YEAR } from '../born.js';
 import * as places from '../place.js';
 import { lookToward, earth } from '../astro.js';
@@ -35,23 +36,26 @@ function begin(day, own, place = null) {
   return { day, ms, own, place, page: 'light', whole: Math.max(reachOf(ms), 1 / 8766), reach: 0, playing: false };
 }
 /** Open a day that is not the visitor's own: one of those that everyone knows, or one from a link. */
-export function openDay(day, page = 'light') {
+export function openDay(day, page = wanted, against) {
   const born = begin(day, false);
   if (!born) return false;
-  state.born = born;
+  state.born = Object.assign(born, against && { way: { against } });
   choose({ born: page });
 }
-/** Open the visitor's own, or ask for it. */
-export function openOwn(page = 'light') {
+/** The page that is meant while we ask for the day. */
+export let wanted = 'light';
+/** Open the visitor's own, or ask for it. `against` is what to measure against, see wake.js. */
+export function openOwn(page = 'light', against) {
   const own = ownDay();
-  if (own) state.born = begin(own.day, true, own.place);
+  wanted = page;
+  state.born = own && Object.assign(begin(own.day, true, own.place), against && { way: { against } });
   choose({ born: own ? page : 'ask' });
 }
 /** What the button below the date does. */
 export function tellDay(day) {
   if (noonOf(day) === null) return toast('Pick a day between 1800 and today.');
   remember({ day, place: ownDay()?.place ?? null });
-  openOwn();
+  openOwn(wanted);
 }
 
 /** What a star is called here. This one goes by a name that hardly anyone knows. */
@@ -124,6 +128,7 @@ function moveLight(reach, turn = 0) {
 /** Play on, stop, or start again from the first day. */
 export function pressBorn() {
   const { born } = state;
+  if (state.pick.born === 'way') return pressWay();
   if (state.pick.born === 'night') return choose({ born: 'night' });
   if (born.reach >= born.whole) {
     moveLight(0);
@@ -135,6 +140,7 @@ export function pressBorn() {
 }
 /** Go to a moment on the strip of time. */
 export function goToAge(ms) {
+  if (state.pick.born === 'way') return turnWay(ms);
   state.born.playing = false;
   moveLight((ms - state.born.ms) / YEAR);
   changed();
@@ -194,6 +200,7 @@ export function readOn(page) {
 export function showBorn(page, moved) {
   if (page === 'light') showLight();
   else if (page === 'night') showNight();
+  else if (page === 'way') showWay();
   else if (moved) fly(startOf('stars'), 3);
 }
 /** What can be opened from these pages. From all of those, "Back" leads here again. */
@@ -205,6 +212,7 @@ export function leaveBorn(kind) {
   scene.among.light = null;
   if (!born) return;
   born.playing = false;
+  if (page === 'way') leaveWay();
   if (page) born.read = { ...born.read, [page]: $('#card .inside').scrollTop };
   if (born.there) {
     if (page) born.seen = kind === 'born' ? null : time.ms; // that night goes on from there, once we are back from something in its sky
@@ -223,6 +231,7 @@ export function followBorn(dt, fingers) {
   const { born, pick } = state,
     page = pick?.born;
   if (!born || !page || page === 'ask') return false;
+  if (page === 'way') return followWay(dt);
   if (page === 'night') {
     if (!time.rate && !time.until && time.borrowed && !scene.calm) setTime(time.ms, 1, null, 'born');
     if (!fingers && !scene.camera.flying) faceSunrise(born);
@@ -243,17 +252,27 @@ export function followBorn(dt, fingers) {
   return true;
 }
 onChange(() => {
-  if (state.pick?.born !== 'light') return;
+  const page = state.pick?.born;
+  if (page !== 'light' && page !== 'way') return;
   const play = $('.play');
   play.hidden = false;
-  play.textContent = playWord();
+  play.textContent = page === 'way' ? wayWord() : playWord();
 });
+/** The moment that the strip of time and the clock should show: where the light of that day is, or which day we have flown back to. Null if that is now. */
+export function bornClock() {
+  const { born, pick } = state;
+  return pick?.born === 'light' ? born.ms + born.reach * YEAR : pick?.born === 'way' ? (born.way?.at ?? null) : null;
+}
 export const playWord = ({ playing, reach, whole } = state.born) => (playing ? 'Stop' : reach >= whole ? 'Play it again' : 'Play');
 
 /** What the buttons on these pages do. */
 export const ON_BORN = {
   open: openOwn,
-  ask: () => choose({ born: 'ask' }),
+  ask() {
+    wanted = state.pick?.born === 'way' ? 'way' : 'light';
+    choose({ born: 'ask' });
+  },
+  way: (what, ...more) => (what ? ON_WAY[what](...more) : choose({ born: 'way' })),
   light: () => choose({ born: 'light' }),
   night: () => choose({ born: 'night' }),
   day: day => openDay(day),
@@ -292,7 +311,8 @@ export const ON_BORN = {
   },
   async link() {
     const { day } = state.born,
-      address = `${location.origin}${location.pathname}#born/${day}${state.pick.born === 'night' ? '/night' : ''}`;
+      page = state.pick.born,
+      address = `${location.origin}${location.pathname}#born/${day}${page === 'light' ? '' : `/${page}`}`;
     try {
       await navigator.clipboard.writeText(address);
       toast('Link copied. The day is part of it, so whoever gets it can read it.');

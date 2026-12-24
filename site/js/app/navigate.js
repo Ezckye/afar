@@ -207,7 +207,7 @@ const BELONGS = {
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
   /** The day can be asked for over whatever is on the picture. */
-  born: page => (page === 'light' ? ['stars'] : page === 'night' ? ['ground'] : ['stars', 'overhead', 'ground', 'out', 'sky']),
+  born: page => (page === 'light' ? ['stars'] : page === 'night' ? ['ground'] : page === 'way' ? ['out'] : ['stars', 'overhead', 'ground', 'out', 'sky']),
 };
 const ARRIVE = {
   sat(i) {
@@ -697,6 +697,7 @@ export function limits() {
   if (/^(small|row|guest):/.test(view.focus) && state.small && !state.small.waiting) return { fov, dist: scene.small.reach(view.focus), haste: view.focus === 'row:' ? 1.5 : 1 };
   if (/^hole:/.test(view.focus)) return { fov: [20, 100], dist: scene.holes.reach(), haste: 1.3 };
   if (/^deep:/.test(view.focus)) return { fov, dist: reachOfGalaxies(), haste: 1.5 };
+  if (view.focus === 'wake:') return { fov, dist: [1.35e4, 3.6e9], haste: 1.4 };
   if (/^exo:/.test(view.focus)) return { fov, dist: scene.exo.reach(view.focus), haste: 1.2 };
   if (/^(star|shape):/.test(view.focus)) return { fov, dist: [r * 2.6, 2e4 * LY], haste: 1.3 + 3 * voidAt(view.dist, r * 60, 0.3 * LY) };
   // There is nothing but dark between the farthest planets and the nearest star. Whoever goes on gets there, and then to the other galaxies. (See among.js and galaxies.js.)

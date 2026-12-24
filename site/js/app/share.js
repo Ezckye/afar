@@ -15,7 +15,7 @@ import { findQuake, watchWaves } from './restless.js';
 import { natureHere } from './nature.js';
 import { known, learn } from './know.js';
 import { deepen, watchShape } from './among.js';
-import { openDay, openOwn } from './born.js';
+import { openDay, openOwn, wanted } from './born.js';
 import { daysHere, watchDays } from './cyclones.js';
 import { watchCrossing, worldsHere } from './exo.js';
 import { KINDS, rocksNow } from './rocks.js';
@@ -38,6 +38,7 @@ import { fold } from '../place.js';
 import { TOPICS } from '../scene/signs.js';
 import { makeTrail } from '../trail.js';
 import { fromSky } from '../math.js';
+import { AGAINST } from '../wake.js';
 
 /** Strip anything invisible or text-reversing from words that came from a link. */
 const clean = s => s.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, 48);
@@ -78,7 +79,12 @@ const ADDRESS = {
   },
   shape: i => `stars/${plain(scene.sky.constellations[i].name)}${state.fromEarth ? '/ages' : ''}`,
   /** The visitor's own birthday is nobody else's business, so it isn't in the address. */
-  born: page => `born${state.born && !state.born.own && page !== 'ask' ? `/${state.born.day}` : ''}${page === 'night' ? '/night' : ''}`,
+  born(page) {
+    const { born } = state,
+      shown = page === 'ask' ? wanted : page,
+      against = page === 'way' && born.way?.against;
+    return `born${born && !born.own && page !== 'ask' ? `/${born.day}` : ''}${shown === 'light' ? '' : `/${shown}`}${against && against !== 'glow' ? `/${against}` : ''}`;
+  },
   plate: code => (known.plates ? `plate/${known.plates.byCode.get(code).key}` : 'now/earthquakes'),
   quake: q => `quake/${q.id}${state.shake ? (state.shake.cut ? '/inside' : '/waves') : ''}`,
   eclipse: e => `eclipse/${e.key}${state.eclipse?.stand ? `/${encodeURIComponent(state.eclipse.spot)}` : ''}`,
@@ -301,9 +307,10 @@ export function openAddress(address = location.hash.slice(1)) {
     swap: () => (!a || isSwap(a, b)) && choose({ swap: !a ? 'jupiter' : b ? `${a}/${b}` : a }),
     hole: () => choose({ hole: !a ? 'all' : b === 'fall' ? `${a}/fall` : a }), // if there is no such thing, it shows all of them
     born() {
-      if (!a) return openOwn();
-      if (a === 'night') return openOwn('night');
-      return openDay(a, b === 'night' ? 'night' : 'light');
+      const page = word => (['night', 'way'].includes(word) ? word : 'light'),
+        frame = word => (Object.hasOwn(AGAINST, word) ? word : undefined);
+      if (!a || page(a) === a) return openOwn(page(a), frame(b));
+      return openDay(a, page(b), frame(c));
     },
     tonight: () => lookUp(),
     years: () => choose({ years: true }),
