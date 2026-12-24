@@ -58,6 +58,9 @@ test('where a launch can be watched: the company itself first, then the others, 
   const only = (...videos) => webcastsOf({ vid_urls: videos }).map(v => v.by);
   assert.deepEqual(only(video(4, 7, 'The Space Devs'), video(1, 10, 'SpaceX', { url: 'https://x.com/i/broadcasts/1' })), ['SpaceX', 'The Space Devs'], 'a copy for those who are not on X');
   assert.deepEqual(only(video(7, 4, 'Always on'), video(5, 4, 'The control room')), ['The control room', 'Always on']);
+  // The library names the site instead of the company for what is on X.
+  assert.deepEqual(only(video(1, 10, 'X', { url: 'https://x.com/i/broadcasts/2VNzaXJAnLvKld' }), video(4, 7, 'SPACE AFFAIRS')), [undefined, 'SPACE AFFAIRS']);
+  assert.deepEqual(only(video(1, 10, 'NASA', { url: 'https://plus.nasa.gov/scheduled-video/x/' })), ['NASA']);
   assert.deepEqual(webcastsOf({}), []);
   assert.deepEqual(webcastsOf({ vid_urls: null, mission: { vid_urls: null } }), []);
 });

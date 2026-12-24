@@ -101,7 +101,7 @@ function whoShowsIt(l, now) {
       `The webcast is by ${by}${isOwn(v) && v.by ? ' itself' : ''}.`,
     ].filter(x => x !== false && x !== ''),
     more = [says && !(l.over && isOwn(v)) ? upper(says) : '', v.tongue && `It is in ${v.tongue}.`, others.length && (l.over ? 'There is more:' : 'You can also watch it here:')].filter(Boolean).join(' ');
-  return `${more && `<p style="margin-top:12px">${esc(more)}</p>`}${others.length ? doors(others.map(o => [o.url, esc(o.kind === PAGE ? 'SpaceX’s own page' : `${o.by ?? 'Somebody else'}${isCopy(o) ? ', a copy' : isTechnical(o) ? ', technical' : isAlways(o) ? ', always on' : ''}`), esc(`${siteOf(o.url)}${o.tongue ? `, in ${o.tongue}` : ''}`)])) : ''}`;
+  return `${more && `<p style="margin-top:12px">${esc(more)}</p>`}${others.length ? doors(others.map(o => [o.url, esc(o.kind === PAGE ? 'SpaceX’s own page' : `${o.by ?? (isOwn(o) ? company : 'Somebody else')}${isCopy(o) ? ', a copy' : isTechnical(o) ? ', technical' : isAlways(o) ? ', always on' : ''}`), esc(`${siteOf(o.url)}${o.tongue ? `, in ${o.tongue}` : ''}`)])) : ''}`;
 }
 /** For whoever watches our film of it: where the real one is. */
 export function theRealOne(l, now = Date.now()) {

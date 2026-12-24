@@ -120,7 +120,8 @@ const OWN = 1,
   COPY = 4,
   TECHNICAL = 5,
   ALWAYS = 7,
-  SHOWS = [OWN, OWN_COPY, OTHER, COPY, TECHNICAL, ALWAYS];
+  SHOWS = [OWN, OWN_COPY, OTHER, COPY, TECHNICAL, ALWAYS],
+  SITE = /^(x|twitter|youtube|twitch|facebook)$/i; // where a video is, which the library sometimes has in place of who shows it
 export const isOwn = v => v.kind <= OWN_COPY;
 export const isCopy = v => v.kind === COPY;
 export const isTechnical = v => v.kind === TECHNICAL;
@@ -142,7 +143,7 @@ export function webcastsOf({ vid_urls: own, mission }, most = 4) {
     .map(({ url, type, publisher, language, start_time: from, end_time: to, live }) => ({
       url: url.replace(/^http:/, 'https:'),
       kind: type.id,
-      ...(publisher && { by: publisher }),
+      ...(publisher && !SITE.test(publisher) && { by: publisher }),
       ...(language && language.code !== 'en' && { tongue: language.name }),
       ...(from && { from: Date.parse(from) }),
       ...(to && { to: Date.parse(to) }),
