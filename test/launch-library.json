@@ -1,0 +1,303 @@
+{
+ "results": [
+  {
+   "id": "426bd2a5-02dd-4fbd-9f4d-2b8439c3a1ff",
+   "name": "Electron | The Sea God Surveys (iQPS Launch 9)",
+   "slug": "electron-the-sea-god-surveys-iqps-launch-9",
+   "launch_designator": null,
+   "status": {
+    "id": 1,
+    "name": "Go for Launch",
+    "abbrev": "Go"
+   },
+   "last_updated": "2026-10-31T13:53:23Z",
+   "net": "2026-11-02T16:41:00Z",
+   "net_precision": {
+    "id": 1,
+    "name": "Minute",
+    "abbrev": "MIN"
+   },
+   "window_end": "2026-11-02T18:20:00Z",
+   "window_start": "2026-11-02T16:00:00Z",
+   "probability": null,
+   "failreason": "",
+   "launch_service_provider": {
+    "id": 147,
+    "name": "Rocket Lab",
+    "abbrev": "RL",
+    "type": {
+     "id": 3,
+     "name": "Commercial"
+    },
+    "country": [
+     {
+      "id": 2,
+      "name": "United States of America",
+      "alpha_2_code": "US"
+     }
+    ],
+    "founding_year": 2006,
+    "total_launch_count": 98,
+    "consecutive_successful_launches": 57,
+    "successful_launches": 94,
+    "failed_launches": 4,
+    "pending_launches": 60,
+    "consecutive_successful_landings": 4,
+    "successful_landings": 7,
+    "failed_landings": 2,
+    "attempted_landings": 9,
+    "successful_landings_spacecraft": 0,
+    "failed_landings_spacecraft": 0,
+    "attempted_landings_spacecraft": 0,
+    "successful_landings_payload": 0,
+    "failed_landings_payload": 0,
+    "attempted_landings_payload": 0
+   },
+   "rocket": {
+    "id": 8761,
+    "configuration": {
+     "id": 26,
+     "name": "Electron",
+     "full_name": "Electron",
+     "variant": "",
+     "reusable": false,
+     "max_stage": 3,
+     "length": 18.0,
+     "diameter": 1.2,
+     "maiden_flight": "2017-05-25",
+     "launch_mass": 13.0,
+     "leo_capacity": 300.0,
+     "gto_capacity": null,
+     "sso_capacity": 225.0,
+     "to_thrust": 162.0,
+     "total_launch_count": 98,
+     "consecutive_successful_launches": 57,
+     "successful_launches": 94,
+     "failed_launches": 4,
+     "pending_launches": 57,
+     "attempted_landings": 9,
+     "successful_landings": 7,
+     "failed_landings": 2,
+     "consecutive_successful_landings": 4
+    }
+   },
+   "mission": {
+    "id": 7352,
+    "name": "The Sea God Surveys (iQPS Launch 9)",
+    "type": "Earth Science",
+    "orbit": {
+     "id": 8,
+     "name": "Low Earth Orbit",
+     "abbrev": "LEO"
+    },
+    "info_urls": [],
+    "vid_urls": [],
+    "description": "Synthetic aperture radar Earth observation satellite for Japanese Earth imaging company iQPS."
+   },
+   "pad": {
+    "id": 210,
+    "name": "Unknown Pad",
+    "latitude": -39.260881,
+    "longitude": 177.865826,
+    "country": {
+     "id": 51,
+     "name": "New Zealand",
+     "alpha_2_code": "NZ"
+    },
+    "total_launch_count": 0,
+    "orbital_launch_attempt_count": 0,
+    "location": {
+     "id": 10,
+     "name": "Rocket Lab Launch Complex 1, Mahia Peninsula, New Zealand",
+     "country": {
+      "id": 51,
+      "name": "New Zealand",
+      "alpha_2_code": "NZ"
+     },
+     "longitude": 177.86586,
+     "latitude": -39.26085,
+     "timezone_name": "Pacific/Auckland",
+     "total_launch_count": 85,
+     "total_landing_count": 17
+    }
+   },
+   "orbital_launch_attempt_count": 7428,
+   "location_launch_attempt_count": 86,
+   "pad_launch_attempt_count": 1,
+   "agency_launch_attempt_count": 99,
+   "orbital_launch_attempt_count_year": 255,
+   "location_launch_attempt_count_year": 17,
+   "pad_launch_attempt_count_year": 1,
+   "agency_launch_attempt_count_year": 20,
+   "info_urls": [
+    {
+     "priority": 10,
+     "url": "https://rocketlabcorp.com/missions/launches/iqps-the-sea-god-surveys/",
+     "type": {
+      "id": 1,
+      "name": "Official Page"
+     }
+    }
+   ],
+   "vid_urls": []
+  },
+  {
+   "id": "54d471e8-695c-4fa7-a3cf-dbd8b389e8ae",
+   "name": "Falcon 9 Block 5 | USSF-432",
+   "slug": "falcon-9-block-5-ussf-432",
+   "launch_designator": null,
+   "status": {
+    "id": 1,
+    "name": "Go for Launch",
+    "abbrev": "Go"
+   },
+   "last_updated": "2026-11-01T11:02:55Z",
+   "net": "2026-11-03T01:42:00Z",
+   "net_precision": {
+    "id": 1,
+    "name": "Minute",
+    "abbrev": "MIN"
+   },
+   "window_end": "2026-11-03T05:42:00Z",
+   "window_start": "2026-11-03T01:42:00Z",
+   "probability": null,
+   "failreason": "",
+   "launch_service_provider": {
+    "id": 121,
+    "name": "SpaceX",
+    "abbrev": "SpX",
+    "type": {
+     "id": 3,
+     "name": "Commercial"
+    },
+    "country": [
+     {
+      "id": 2,
+      "name": "United States of America",
+      "alpha_2_code": "US"
+     }
+    ],
+    "founding_year": 2002,
+    "total_launch_count": 743,
+    "consecutive_successful_launches": 228,
+    "successful_launches": 728,
+    "failed_launches": 15,
+    "pending_launches": 134,
+    "consecutive_successful_landings": 37,
+    "successful_landings": 688,
+    "failed_landings": 29,
+    "attempted_landings": 716,
+    "successful_landings_spacecraft": 63,
+    "failed_landings_spacecraft": 3,
+    "attempted_landings_spacecraft": 68,
+    "successful_landings_payload": 1,
+    "failed_landings_payload": 0,
+    "attempted_landings_payload": 1
+   },
+   "rocket": {
+    "id": 9285,
+    "configuration": {
+     "id": 164,
+     "name": "Falcon 9",
+     "full_name": "Falcon 9 Block 5",
+     "variant": "Block 5",
+     "reusable": true,
+     "max_stage": 2,
+     "length": 70.0,
+     "diameter": 3.65,
+     "maiden_flight": "2018-05-11",
+     "launch_mass": 549.0,
+     "leo_capacity": 22800.0,
+     "gto_capacity": 8300.0,
+     "sso_capacity": null,
+     "to_thrust": 7607.0,
+     "total_launch_count": 644,
+     "consecutive_successful_launches": 346,
+     "successful_launches": 643,
+     "failed_launches": 1,
+     "pending_launches": 118,
+     "attempted_landings": 634,
+     "successful_landings": 629,
+     "failed_landings": 5,
+     "consecutive_successful_landings": 329
+    }
+   },
+   "mission": {
+    "id": 7884,
+    "name": "USSF-432",
+    "type": "Government/Top Secret",
+    "orbit": {
+     "id": 8,
+     "name": "Low Earth Orbit",
+     "abbrev": "LEO"
+    },
+    "info_urls": [],
+    "vid_urls": [],
+    "description": "A classified mission for the United States Space Force. It is possibly a batch of classified LEO satellites based on SpaceX’s Starshield satellite bus, based on locations of rocket stage drop zones being exact fits with previous Starlink Group 15 launches."
+   },
+   "pad": {
+    "id": 16,
+    "name": "Space Launch Complex 4E",
+    "latitude": 34.632,
+    "longitude": -120.611,
+    "country": {
+     "id": 2,
+     "name": "United States of America",
+     "alpha_2_code": "US"
+    },
+    "total_launch_count": 306,
+    "orbital_launch_attempt_count": 306,
+    "location": {
+     "id": 11,
+     "name": "Vandenberg SFB, CA, USA",
+     "country": {
+      "id": 2,
+      "name": "United States of America",
+      "alpha_2_code": "US"
+     },
+     "longitude": -120.52023,
+     "latitude": 34.75133,
+     "timezone_name": "America/Los_Angeles",
+     "total_launch_count": 922,
+     "total_landing_count": 37
+    }
+   },
+   "orbital_launch_attempt_count": 7430,
+   "location_launch_attempt_count": 923,
+   "pad_launch_attempt_count": 307,
+   "agency_launch_attempt_count": 744,
+   "orbital_launch_attempt_count_year": 257,
+   "location_launch_attempt_count_year": 71,
+   "pad_launch_attempt_count_year": 69,
+   "agency_launch_attempt_count_year": 125,
+   "info_urls": [
+    {
+     "priority": 10,
+     "url": "https://www.spacex.com/launches/ussf432",
+     "type": {
+      "id": 1,
+      "name": "Official Page"
+     }
+    }
+   ],
+   "vid_urls": [
+    {
+     "priority": 8,
+     "url": "https://www.youtube.com/watch?v=cANr44iNjd8",
+     "type": {
+      "id": 4,
+      "name": "Unofficial Re-stream"
+     }
+    },
+    {
+     "priority": 10,
+     "url": "https://x.com/i/broadcasts/1kKzDPYrZNdJv",
+     "type": {
+      "id": 1,
+      "name": "Official Webcast"
+     }
+    }
+   ]
+  }
+ ]
+}
