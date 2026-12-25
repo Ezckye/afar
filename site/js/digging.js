@@ -1,5 +1,7 @@
 // The sums for digging into the ground of the Moon: from a picture of words to trenches with sloping walls, and from the packed files to the heights of real
 // ground. They take a moment, so a worker does them. See digging.worker.js.
+import { gunzip } from './gunzip.js';
+
 const MOON_R = 1737.4; // the same as in astro.js, which is large, and a worker needs nothing else of it
 
 /** Loose ground slides where it is steeper than this. So the wider a letter is drawn, the deeper it goes, down to a flat floor at the most. In km. */
@@ -211,7 +213,6 @@ export function dug({ rgba, w, h, dot }) {
 }
 /** A piece of real ground, from its file. */
 export async function unpacked(file) {
-  const bytes = await new Response(new Blob([file]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),
-    { w, h, data, top, low } = unpackHeights(new Uint8Array(bytes));
+  const { w, h, data, top, low } = unpackHeights(await gunzip(file));
   return { levels: smaller({ w, h, data }), top, low };
 }

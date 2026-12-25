@@ -1,5 +1,6 @@
 // Reads the spacecraft that tools/make-models.mjs packed: what is in the file, its shape, and the pictures painted on it. All of it can be
 // used while the rest is still on its way.
+import { gunzip } from './gunzip.js';
 
 /** How many bytes each corner takes on the graphics card. */
 export const STRIDE = 16;
@@ -105,8 +106,7 @@ export async function openModel(file) {
  * of the sky it sees, two for the way it faces, and two shorts for its spot on the picture.
  */
 export async function shapeOf({ n, triangles }, packed) {
-  const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip')),
-    plain = new Uint8Array(await new Response(stream).arrayBuffer()),
+  const plain = await gunzip(packed),
     corners = new ArrayBuffer(n * STRIDE),
     shorts = new Int16Array(corners),
     bytes = new Int8Array(corners);

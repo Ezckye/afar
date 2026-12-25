@@ -169,7 +169,7 @@ body[data-bar=echo] { --bar: 82px; } [data-bar=echo] #tour { padding: 0; align-i
 #card h3 { font-weight: 680; font-stretch: 88%; font-size: 15px; margin: 22px -22px 6px; padding: 15px 22px 0; border-top: 1px solid var(--rule); }
 #card p { text-wrap: pretty; } #card p + p { margin-top: 9px; } #card .soft { color: var(--soft); } #card dl + p, #card [data-live] + .soft, #card .act + .soft, #card form + .soft, #card .act + .checks { margin-top: 12px; }
 #card a, #card .link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; font-weight: 560; } #card a:hover, #card .link:hover { text-decoration-thickness: 2px; } :is(#card, #tour) a.act { text-decoration: none; font-weight: 660; }
-#card .links { display: flex; flex-wrap: wrap; gap: 4px 13px; }
+#card .links { display: flex; flex-wrap: wrap; gap: 4px 13px; } #card .tied { white-space: nowrap; } #card .tied .link { white-space: normal; }
 @media (pointer: coarse) { #card .links { gap: 0 16px; margin-block: -6px; } #card .links .link { padding: 10px 0 9px; min-width: 26px; } #board .kinds label { padding-block: 9px; } }
 :is(#card, #board) .back { color: var(--soft); font-weight: 560; margin: -7px 0 9px; padding: 7px 0; } :is(#card, #board) .back::before { content: ''; display: inline-block; width: 7px; height: 7px; border: solid; border-width: 0 0 1.6px 1.6px; transform: rotate(45deg); margin: 0 7px 1px 2px; } :is(#card, #board) .back:hover { color: #fff; }
 #card dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin-top: 14px; } #card [data-live] dl { grid-template-columns: fit-content(52%) 1fr; } #card dt { color: var(--soft); } #card dd { font-weight: 580; text-align: right; font-variant-numeric: tabular-nums; text-wrap: balance; }

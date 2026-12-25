@@ -15,6 +15,8 @@ export const story = (...texts) =>
     .map(t => `<p>${esc(t).replaceAll(' °C', '&nbsp;°C')}</p>`)
     .join('');
 export const link = (text, what) => `<button class="link" data-do="${what}">${text}</button>`;
+/** Keeps the comma or the full stop behind a link in its line. Safari would begin the next one with it. */
+export const tied = html => html.replace(/(<button class="link"[^>]*>[^<]*<\/button>)([,.;:?!]+)/g, '<span class="tied">$1$2</span>');
 export const button = (text, what, second = false, more = '') =>
   `<button class="act${second ? ' second' : ''}" data-do="${what}"${more}>${text}</button>`;
 export const back = (text = 'Back') => `<button class="back" data-do="back">${text}</button>`;

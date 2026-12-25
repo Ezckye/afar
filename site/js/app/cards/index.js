@@ -7,6 +7,7 @@ import { count, esc, lasting, num, stop, compassWord } from '../../words.js';
 import { auroraTonight, darkHours, wanderers } from '../tonight.js';
 import { webbAt, spotOf, subjectOf } from '../webb.js';
 import { morph } from './morph.js';
+import { tied } from './parts.js';
 import * as views from './views.js';
 import * as things from './things.js';
 import { sayEclipse } from './eclipse.js';
@@ -70,7 +71,7 @@ function refresh(fresh) {
   const kind = state.pick && Object.keys(state.pick)[0],
     guide = touring() ? tourCard() : reading() ? newsCard() : null,
     [title, own] = guide ?? (things[kind] ?? views[state.view])(state.pick ?? {}),
-    html = guide ? own : (outOfMine(state.pick) ? own.replace(/(<button class="back" data-do="back">)[^<]*/, '$1Your photo') : own) + inTheNews(),
+    html = tied(guide ? own : (outOfMine(state.pick) ? own.replace(/(<button class="back" data-do="back">)[^<]*/, '$1Your photo') : own) + inTheNews()),
     before = page;
   page = reading() ? `${state.news.from}/${state.news.story?.id}` : '';
   if (page && page === before) fresh = false; // it is only the picture that has changed

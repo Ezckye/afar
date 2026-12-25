@@ -209,6 +209,7 @@ test('older iPhones are not left out', async () => {
   // Each of these came with iOS 16.4 or later, and there are ways to do without. New ones like them belong on this list.
   const LATE = /new OffscreenCanvas|AbortSignal\.any\b|\.groupBy\(|\.withResolvers\(|\.to(?:Sorted|Reversed|Spliced)\(/;
   for (const path of scripts) assert.doesNotMatch(read(path), LATE, path);
+  for (const path of scripts) if (path !== 'js/gunzip.js') assert.doesNotMatch(read(path), /new DecompressionStream/, path);
   // And this one with iOS 16. Without it, nothing at all was fetched.
   for (const path of scripts) if (path !== 'js/arrivals.js') assert.doesNotMatch(read(path), /AbortSignal\.timeout/, path);
   const { within } = await import('../site/js/arrivals.js'),
