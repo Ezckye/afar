@@ -36,7 +36,7 @@ export function burstLayer(studio) {
     },
     /** The point of light. */
     draw(f, here) {
-      const { dir, mag, red, name, act, marks, day: sunny } = f.burst;
+      const { dir, mag, red, name, over, act, marks, day: sunny } = f.burst;
       if (marks) return void ring(f, marks);
       if (f.behindHills(dir)) return;
       const high = dot(dir, here.up),
@@ -53,7 +53,9 @@ export function burstLayer(studio) {
       });
       const on = f.screen(dir),
         seenAt = fade * smooth(6.4, 5.8, seen + 3 * sunny) * smooth(0.02, 0.2, there); // as long as an eye could find it
-      if (on && name) f.label({ id: 'burst', ...on, y: on.y + lerp(8, 20, smooth(-2, -10, seen)), text: name, kind: 'world', rank: 18, fade: seenAt, act });
+      if (!on || !name) return;
+      const gap = lerp(8, 20, smooth(-2, -10, seen));
+      f.label({ id: 'burst', ...on, y: over ? on.y - gap - 18 : on.y + gap, text: name, kind: 'world', rank: 18, fade: seenAt, act });
     },
     /** The veil and the needles. They are in the eye, so they go over the land as well. */
     drawGlare(f, here) {

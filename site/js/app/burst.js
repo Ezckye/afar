@@ -80,7 +80,8 @@ export function showBurst(what) {
   const when = seen ? { ms: seen.ms } : momentFor(place, b.dir, Date.now(), b.rest),
     w = (state.burst = { what, key, b, place, never, seen: !!seen, base: when.ms, when, star: star?.i, film: null, arrived: moment() });
   setZone(place.tz);
-  scene.burst.show = { dir: b.dir, name: seen ? 'The new star' : b.name, skip: seen ? -1 : starAt(b.dir), mag: 9, red: 0, hurry: false, act: null };
+  // The names of planets stand below them. In 1604 there were three right next to it, so its own stands above.
+  scene.burst.show = { dir: b.dir, name: seen ? 'The new star' : b.name, over: !!seen, skip: seen ? -1 : starAt(b.dir), mag: 9, red: 0, hurry: false, act: null };
   if (seen) {
     goTo(w, day === null ? seen.ms : hourOn(w, day), 3);
     if (film && !scene.calm) w.film = { kind: 'notes', runs: true, over: false };
