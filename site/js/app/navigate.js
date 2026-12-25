@@ -44,6 +44,7 @@ import { leaveThrough, showThrough } from './through.js';
 import { leaveLife, showLife } from './life.js';
 import { backToRings, isOutside, leaveRings, showRings } from './rings.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
+import { leaveReplay } from './replay.js';
 import { BESIDE, closePart, leaveRide, readRide, showRide } from './ride.js';
 import { store } from './state.js';
 import { LY } from '../stars.js';
@@ -165,6 +166,7 @@ export function setView(view) {
   markTab();
   if (view !== 'ground') state.pass = scene.land.pass = null;
   if (view !== 'out') {
+    leaveReplay();
     if (time.rate > 3600) time.rate = 3600;
     if (Math.abs(time.ms - Date.now()) > 9 * DAY) goLive();
   }

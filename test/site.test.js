@@ -205,6 +205,25 @@ test('every script can be read', async () => {
   for (const path of scripts) assert.doesNotMatch(read(path), /\(\?<[=!]/, path);
 });
 
+test('older iPhones are not left out', async () => {
+  // Each of these came with iOS 16.4 or later, and there are ways to do without. New ones like them belong on this list.
+  const LATE = /new OffscreenCanvas|AbortSignal\.any\b|\.groupBy\(|\.withResolvers\(|\.to(?:Sorted|Reversed|Spliced)\(/;
+  for (const path of scripts) assert.doesNotMatch(read(path), LATE, path);
+  // And this one with iOS 16. Without it, nothing at all was fetched.
+  for (const path of scripts) if (path !== 'js/arrivals.js') assert.doesNotMatch(read(path), /AbortSignal\.timeout/, path);
+  const { within } = await import('../site/js/arrivals.js'),
+    own = Object.getOwnPropertyDescriptor(AbortSignal, 'timeout');
+  delete AbortSignal.timeout;
+  try {
+    const signal = within(20);
+    assert.ok(!signal.aborted);
+    await new Promise(done => signal.addEventListener('abort', done));
+    assert.equal(signal.reason.name, 'TimeoutError');
+  } finally {
+    Object.defineProperty(AbortSignal, 'timeout', own);
+  }
+});
+
 test('the opening knows how big its files are, so its progress is honest', async () => {
   const { SIZES, NEXT } = await import('../site/js/arrivals.js');
   for (const path of NEXT) assert.ok(!SIZES[path] && existsSync(join(site, path)), path);

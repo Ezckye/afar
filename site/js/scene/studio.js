@@ -1,5 +1,6 @@
 // Pictures and drawing tools that every layer shares.
-import { texture, fill, picture } from '../gl/core.js';
+import { texture, fill, picture, sheetOf } from '../gl/core.js';
+import { within } from '../arrivals.js';
 import { backdrop } from '../gl/backdrop.js';
 import { globes } from '../gl/globe.js';
 import { veils } from '../gl/veil.js';
@@ -154,7 +155,7 @@ export async function makeStudio(gl) {
   function gapsAround({ lat, lon }, image) {
     const n = 16,
       side = image.width / 30,
-      x = new OffscreenCanvas(n, n).getContext('2d');
+      x = sheetOf(n, n).getContext('2d');
     x.drawImage(image, ((lon + 180) / 360) * image.width - side / 2, ((90 - lat) / 180) * image.height - side / 2, side, side, 0, 0, n, n);
     const { data } = x.getImageData(0, 0, n, n);
     let black = 0;
@@ -235,7 +236,7 @@ export async function makeStudio(gl) {
     },
     /** The clouds of some other day, to be shown with `showDays` and let go with `dropDay`. `gaps` says how much is missing around a place. */
     async dayOf(photo, url, place) {
-      const image = await picture(url, { signal: AbortSignal.timeout(20e3) });
+      const image = await picture(url, { signal: within(20e3) });
       return { photo, wide: image.width, gaps: gapsAround(place, image), map: texture(gl, image, WRAP) };
     },
     dropDay(day) {
@@ -258,7 +259,7 @@ export async function makeStudio(gl) {
       const [images] = await Promise.all([Promise.all([picture(hotUrl), picture(coolUrl)]), sunReady]);
       images.forEach((image, i) => {
         const w = Math.min(image.width, 1280),
-          c = new OffscreenCanvas(w, w),
+          c = sheetOf(w, w),
           x = c.getContext('2d');
         x.drawImage(image, 0, 0, w, w);
         x.fillRect(0, w * 0.957, w, w);

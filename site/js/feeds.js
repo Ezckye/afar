@@ -1,6 +1,6 @@
 // Everything the page reads from the outside world. If a live source fails, the page keeps the last good answer and says how old it is.
 import { FEED, parseDsn } from './dsn.js';
-import { fetched } from './arrivals.js';
+import { fetched, within } from './arrivals.js';
 import { trim } from './eruption.js';
 import { packOrbits } from './orbits.js';
 import { catalogue, photoFrom } from './photos.js';
@@ -13,7 +13,7 @@ const NOAA = 'https://services.swpc.noaa.gov',
   USGS = 'https://earthquake.usgs.gov',
   DONKI = 'https://ccmc.gsfc.nasa.gov/DONKI/WS/get'; // NASA's record of eruptions
 export const json = async (url, ms = 25e3) => {
-  const r = await fetched(url, { signal: AbortSignal.timeout(ms) });
+  const r = await fetched(url, { signal: within(ms) });
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   return r.json();
 };
@@ -149,7 +149,7 @@ export const live = {
   /** All it knows about one of them, with the links to its webcasts. */
   liftoff: id => json(`${LAUNCHES}${encodeURIComponent(id)}/`),
   antennas: async () => {
-    const r = await fetch(`${FEED}?r=${Math.floor(Date.now() / 5000)}`, { signal: AbortSignal.timeout(15e3) });
+    const r = await fetch(`${FEED}?r=${Math.floor(Date.now() / 5000)}`, { signal: within(15e3) });
     if (!r.ok) throw new Error(r.status);
     return parseDsn(await r.text());
   },
@@ -207,7 +207,7 @@ export const live = {
   /** Today's orbits straight from CelesTrak, for when the copy that came with the page is old. */
   async orbits() {
     const r = await fetch('https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=csv', {
-      signal: AbortSignal.timeout(60e3),
+      signal: within(60e3),
     });
     if (!r.ok) throw new Error(`${r.status} from CelesTrak`);
     const d = packOrbits(await r.text());
@@ -225,11 +225,12 @@ export const live = {
   photos: async tel => (await json(catalogue(tel))).Collections.map(c => photoFrom(c, tel)),
   /** Look a name up in the astronomers' own directory. Null if there is no such thing. */
   async find(name) {
-    const answered = new AbortController();
+    const over = new AbortController(), // one of them has answered, or all have had their time
+      late = setTimeout(() => over.abort(), 10.5e3);
     const ask = async (server, wait) => {
       await new Promise(done => setTimeout(done, wait));
       const r = await fetch(`https://${server}/nph-sesame/-oI/S?${encodeURIComponent(name)}`, {
-        signal: AbortSignal.any([answered.signal, AbortSignal.timeout(9e3)]),
+        signal: over.signal,
       });
       if (!r.ok) throw new Error(r.status);
       return parseSesame(await r.text(), name);
@@ -237,7 +238,8 @@ export const live = {
     try {
       return await Promise.any(DIRECTORIES.map((server, i) => ask(server, i * 1500)));
     } finally {
-      answered.abort();
+      clearTimeout(late);
+      over.abort();
     }
   },
 };

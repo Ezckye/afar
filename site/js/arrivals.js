@@ -21,6 +21,14 @@ export const NEXT = ['art/worlds-small.webp', 'art/sun304.webp', 'art/sun195.web
 const early = new Map(), // downloads nobody has collected yet
   arrived = new Map(); // how much of each is here, 0 to 1
 
+/** A signal that gives up after so many ms. iPhones have AbortSignal.timeout since iOS 16. */
+export function within(ms) {
+  if (AbortSignal.timeout) return AbortSignal.timeout(ms);
+  const over = new AbortController();
+  setTimeout(() => over.abort(new DOMException('It took too long.', 'TimeoutError')), ms);
+  return over.signal;
+}
+
 async function counted(url, options) {
   const r = await fetch(url, options);
   if (!SIZES[url] || !r.ok || !r.body) return r;

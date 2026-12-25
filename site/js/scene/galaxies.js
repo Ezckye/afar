@@ -8,7 +8,7 @@ import { add, clamp, cross, dot, fromSky, len, lerp, mul, smooth, spin, sub, uni
 import { num } from '../words.js';
 import { OUT, goOn, portraitOf } from '../portraits.js';
 import { photoUrl } from '../photos.js';
-import { picture, texture } from '../gl/core.js';
+import { picture, sheetOf, texture } from '../gl/core.js';
 import { crowd } from '../gl/crowd.js';
 import { REACH, milkyway } from '../gl/milkyway.js';
 import { portraits } from '../gl/portrait.js';
@@ -358,7 +358,7 @@ export function galaxyLayer(studio) {
       const [w, h] = [image.width, image.height],
         // A small copy is enough to read what is in it.
         less = 360 / Math.max(w, h),
-        small = new OffscreenCanvas(Math.round(w * less), Math.round(h * less)),
+        small = sheetOf(Math.round(w * less), Math.round(h * less)),
         x = small.getContext('2d', { willReadFrequently: true });
       x.drawImage(image, 0, 0, small.width, small.height);
       const { data } = x.getImageData(0, 0, small.width, small.height),

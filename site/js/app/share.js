@@ -6,7 +6,7 @@ import { choose, go, lookUp, openCard, findInSky } from './navigate.js';
 import { spotAt } from './spots.js';
 import { findLandmark, nameGround, pathTo } from './landmarks.js';
 import { nextTotal, standAt } from './eclipse.js';
-import { startReplay } from './replay.js';
+import { startReplay, endReplay } from './replay.js';
 import { setAside, startTour } from './tour.js';
 import { openNews } from './news.js';
 import { canFlyUp, upClose } from './beside.js';
@@ -222,6 +222,8 @@ function clipOnceThere(address, tries = 150) {
     else openClip();
   }, 200);
 }
+/** What lies over the picture, or sees to the picture by itself. All else has the picture to itself, and ends the storm film of May 2024. */
+const LIES_OVER = ['tour', 'news', 'explore', 'about', 'settings', 'feedback', 'clip'];
 /** Open whatever an address asks for: that of the page, or another one. Returns false if it asks for nothing we know. */
 export function openAddress(address = location.hash.slice(1)) {
   const [kind, a, b, c, d] = address
@@ -484,6 +486,7 @@ export function openAddress(address = location.hash.slice(1)) {
       return fleet.byKey.has(a) && at > 1.7e12 && at < Date.now() + DAY && startHello(a, at, clean(c ?? ''));
     },
   }[kind];
+  if (open && !LIES_OVER.includes(kind)) endReplay();
   return !!open && open() !== false;
 }
 addEventListener('hashchange', () => {

@@ -1,6 +1,7 @@
 // Counts this visit. The numbers are only shown on the page about Afar, and only asked for once somebody opens it.
 import { openPage, $ } from './state.js';
 import { ACCOUNT, countIn, countUrl, sayVisits, totalUrls } from '../visits.js';
+import { within } from '../arrivals.js';
 import { num } from '../words.js';
 
 const HOME = 'afar.ezcky.dev', // a copy of the page on somebody's computer doesn't count
@@ -43,7 +44,7 @@ async function showVisits() {
   asked = Date.now();
   const numbers = await Promise.all(
     totalUrls().map(url =>
-      fetch(url, { ...quietly, signal: AbortSignal.timeout(15e3) })
+      fetch(url, { ...quietly, signal: within(15e3) })
         .then(r => (r.ok ? r.json() : null))
         .then(countIn, () => null),
     ),

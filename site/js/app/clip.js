@@ -33,7 +33,8 @@ let choice = null, // { shape, move, long, words, title, place }
   asking = false, // for another city
   setup = null, // how this browser writes a clip, or null if it can't
   trouble = '',
-  clip = null; // the finished one: { file, url }
+  clip = null, // the finished one: { file, url }
+  unseen = false; // this browser can write a clip, but can't play it from memory
 
 /* ---------- What there is to choose ---------- */
 
@@ -105,8 +106,8 @@ function show() {
   wishes.inert = phase === 'make';
   morph(send, sendNow());
   dialog.dataset.phase = phase;
-  screen.hidden = phase !== 'done';
-  sheet.hidden = phase === 'done';
+  screen.hidden = phase !== 'done' || unseen;
+  sheet.hidden = !screen.hidden; // the last picture is still on it
   rest.hidden = phase !== 'look';
   const does = resting ? 'Play the preview' : 'Pause the preview';
   rest.setAttribute('aria-label', does);
@@ -181,7 +182,14 @@ function forget() {
   screen.load();
   if (clip) URL.revokeObjectURL(clip.url);
   clip = null;
+  unseen = false;
 }
+// The browsers of Linux that share Safari's engine write a clip and then can't play it. The file is good all the same.
+screen.addEventListener('error', () => {
+  if (phase !== 'done') return;
+  unseen = true;
+  show();
+});
 async function start() {
   const mine = ++round,
     now = wanted(),

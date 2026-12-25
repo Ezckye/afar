@@ -1,6 +1,7 @@
 // The real sky. Astronomers share all-sky photographs as a pyramid of tiles cut along the HEALPix grid. This finds, loads and draws the ones in view,
 // and pins Webb and Hubble pictures to the exact place they were taken.
 import { program } from './core.js';
+import { within } from '../arrivals.js';
 import { RAD, dot, sub, unit, cross, add, mul, clamp, fromSky } from '../math.js';
 import { planUrl, sizesFrom, squareUrl, squarePart } from '../photos.js';
 
@@ -215,7 +216,7 @@ export function skyTiles(gl, store) {
     const key = p.tel + p.id;
     if (!plans.has(key)) {
       plans.set(key, null);
-      fetch(planUrl(p), { signal: AbortSignal.timeout(9e3) })
+      fetch(planUrl(p), { signal: within(9e3) })
         .then(async r => {
           plans.set(key, r.ok ? sizesFrom(await r.text(), p) : null); // some have none
           store.changed();

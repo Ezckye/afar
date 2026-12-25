@@ -5,6 +5,7 @@ import { clock } from './time.js';
 import { addressNow } from './share.js';
 import { morph } from './cards/morph.js';
 import { link, soft, story } from './cards/parts.js';
+import { within } from '../arrivals.js';
 import { local } from '../feeds.js';
 import { thingAt } from '../explore.js';
 import { BECAME, KINDS, MOST, allUrl, inOrder, pageOf, postsFrom, postsUrl, repliesFrom, repliesUrl, titleOf, writeUrl } from '../board.js';
@@ -29,7 +30,7 @@ const replies = new Map(); // to each post that was opened: a list, or null if t
 
 /** GitHub answers anyone, but only 60 times an hour. `again` goes past the copy that the browser keeps for a minute. */
 async function ask(url, again) {
-  const r = await fetch(url, { cache: again ? 'no-store' : 'default', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(12e3) });
+  const r = await fetch(url, { cache: again ? 'no-store' : 'default', credentials: 'omit', referrerPolicy: 'no-referrer', signal: within(12e3) });
   if (!r.ok) throw new Error(`${r.status} from GitHub`);
   return r.json();
 }

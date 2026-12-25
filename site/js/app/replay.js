@@ -32,10 +32,15 @@ export async function startReplay() {
   changed(true);
   updateAddress();
 }
-/** Back to today's Sun. */
-export function endReplay() {
+/** Whoever goes to another view leaves May 2024 behind. What time it is there, that view knows best. */
+export function leaveReplay() {
   if (!state.replay) return;
   state.replay = null;
   showStorms();
+}
+/** Back to today's Sun. */
+export function endReplay() {
+  if (!state.replay) return;
+  leaveReplay();
   goLive();
 }

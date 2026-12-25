@@ -1,7 +1,7 @@
 // Sharper maps for when we are close. NASA serves photographs of whole worlds cut into tiles. This finds the tiles in view, each as fine
 // as the screen can show, and lays them out on a sheet the size of the screen. Whatever draws the ball then reads its ground from that
 // sheet, pixel by pixel, so light, air and shadow are worked out the same way near and far.
-import { program } from './core.js';
+import { program, sheetOf } from './core.js';
 import { LENS } from './shared.js';
 import { RAD, add, sub, mul, dot, len, unit, apply, transpose, angle, clamp } from '../math.js';
 import { tileOf } from '../days.js';
@@ -222,7 +222,7 @@ export function closeUps(gl, store) {
     if (known) return known;
     const map = gl.createTexture(),
       n = 64,
-      paper = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true }),
+      paper = sheetOf(n, n).getContext('2d', { willReadFrequently: true }),
       gray = (image, ...from) => {
         paper.drawImage(image, ...from, 0, 0, n, n);
         const { data } = paper.getImageData(0, 0, n, n);

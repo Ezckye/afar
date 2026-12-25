@@ -127,6 +127,9 @@ export function fill(gl, t, source, { wrap = false, mip = true, gray = false, fo
   if (gl.slant) gl.texParameterf(gl.TEXTURE_2D, gl.slant.TEXTURE_MAX_ANISOTROPY_EXT, gl.mostSlant);
 }
 
+/** A sheet to draw on that nobody sees. Not an OffscreenCanvas, which iPhones only have since iOS 16.4. */
+export const sheetOf = (width, height) => Object.assign(document.createElement('canvas'), { width, height });
+
 let onWay = 0;
 /** How many pictures are on their way right now. */
 export const coming = () => onWay;

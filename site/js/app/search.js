@@ -608,3 +608,10 @@ list.addEventListener('click', e => {
   const b = e.target.closest('[data-found]');
   if (b) open(+b.dataset.found);
 });
+/** The mouse chooses by moving. A list that changes under a mouse at rest keeps its first row, or two of them would look chosen. */
+list.addEventListener('pointermove', e => {
+  const b = e.target.closest('[data-found]');
+  if (!b || !(e.movementX || e.movementY) || +b.dataset.found === chosen) return;
+  chosen = +b.dataset.found;
+  for (const row of list.querySelectorAll('[data-found]')) row.setAttribute('aria-selected', row === b);
+});
