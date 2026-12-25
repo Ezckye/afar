@@ -78,7 +78,7 @@ export function ringLayer(studio) {
           air = 1 / Math.max(0.03, Math.sin((Math.max(high, 0) + 1.5) * RAD));
         paint.sun(f, { ...both, uSunny: at, uTint: [0.012, 0.045, 0.11].map(k => Math.exp(-k * (air - 1))), uWide: radius, uTrue: radius < wide * 1.05 ? 1 : 0, uLeft: light.left, uStop: stop, uFade: fade * f.ground });
       }
-      name(f, x, y, f.sky * f.ground, dir => dot(dir, here.up) > 0.1);
+      name(f, x, y, f.sky * f.ground, dir => dot(dir, here.up) > 0.1 && !f.behindHouses(dir));
     },
     /** From space, right after the Earth. */
     drawOutside(f) {

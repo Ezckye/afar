@@ -185,7 +185,7 @@ export function followSuns(dt, fingers) {
     changed();
   }
   if (w.play && !w.play.over && !w.play.paused && !fingers && !stars.star?.was && (w.play.left -= dt) < 0) goOn(w);
-  if (!w.followed || camera.flying || state.holding || camera.view.mode !== 'ground') return;
+  if (!w.followed || camera.flying || state.holding || state.street?.pose || camera.view.mode !== 'ground') return;
   const { az, alt, fov } = camera.view;
   if (fingers === 1) {
     if (w.last && Math.hypot(((az - w.last[0] + 540) % 360) - 180, alt - w.last[1]) > fov * 0.015) w.followed = false;

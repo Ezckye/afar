@@ -78,6 +78,13 @@ function fieldAt([x, y, z], model) {
   return [flat * cl - east * sl, flat * sl + east * cl, out * c - south * s];
 }
 
+/** How far a compass points to the east of true north at a place, in degrees. */
+export function turnedAt({ lat, lon }, ms = Date.now()) {
+  const { east, north } = compass(lat, lon),
+    here = fieldAt(ground(lat, lon), modelAt(ms));
+  return Math.atan2(dot(here, east), dot(here, north)) * DEG;
+}
+
 /** How far out a line is followed, in radii of the Earth. Farther than that, the wind from the Sun has more to say than the Earth. */
 const FARTHEST = 12;
 /** Latitude and longitude of a point in axes that turn with the Earth, and how high it is, in km. */

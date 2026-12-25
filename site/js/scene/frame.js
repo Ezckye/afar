@@ -81,9 +81,13 @@ export function makeFrame(cam, { ms, seconds, px, calm, quality, grain, cover })
       }
       return false;
     },
+    /** Behind the houses in a picture of a real place, which stands where the land is otherwise drawn? */
+    behindHouses(dir) {
+      return this.ground > 0.5 && !!this.street?.hides?.(dir);
+    },
     /** Lost behind the hills, for someone on the ground? */
     behindHills(dir) {
-      return this.ground > 0.5 && dot(dir, this.zenith) < 0.08;
+      return this.ground > 0.5 && (dot(dir, this.zenith) < 0.08 || this.behindHouses(dir));
     },
     label(l) {
       if (l.kind !== 'part' && l.kind !== 'lump') l.fade *= 1 - this.by;

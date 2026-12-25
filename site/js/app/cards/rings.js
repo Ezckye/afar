@@ -9,6 +9,7 @@ import { EARTH_R } from '../../astro.js';
 import { RAD, TAU } from '../../math.js';
 import { num } from '../../words.js';
 import { button, doors, esc, facts, key, link, placeForm, rows, soft, story, toExplore } from './parts.js';
+import { streetDoor } from './street.js';
 
 const about = kind => known.about?.rings?.RINGS[kind] ?? { text: [], more: [], how: [], from: [] };
 /** "939", "48", "0.26", "less than 0.01" */
@@ -144,7 +145,7 @@ export function rings() {
     `${toExplore}<h2>${esc(title)}</h2>
     ${soft(`${clock.long(shownAt(w))}, ${clock.time(shownAt(w))}`)}
     ${one ? story(...text, standing(w)) : story(standing(w), ...(seasons ?? []))}
-    ${filmsOf(film).map(([what, name], i) => button(name, `rings:do:${what}`, i > 0)).join('')}
+    ${filmsOf(film).map(([what, name], i) => button(name, `rings:do:${what}`, i > 0)).join('')}${streetDoor()}
     ${!year.seen ? '' : `<h3>A year over ${esc(place.name)}</h3>${chart(w)}`}
     ${facts([
       year.seen && ['How high', Math.abs(place.lat) < 7 ? 'Straight up' : low > 0 ? `${low} to ${high} degrees` : `Up to ${high} degrees`],

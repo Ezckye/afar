@@ -101,11 +101,12 @@ export function lightsLayer(studio) {
     marks.forEach(({ key, el }, i) => {
       const from = i % 2 ? -4 : 2; // on two sides, because some of them are close together
       batch.path([0, 1, 2].map(k => mul(toward(from + k, el), 50)), [1, 1, 1, 0.8 * fade], { width: 1.4 });
-      const on = f.screen(toward(i % 2 ? from : from + 2, el));
+      const end = toward(i % 2 ? from : from + 2, el),
+        on = !f.behindHouses(end) && f.screen(end);
       if (on) f.label({ id: 'lights:' + key, ...on, text: key, kind: 'reach', rank: 14 - i * 0.1, fade, sides: [i % 2 ? ' flip' : ''], act: { lights: key } });
     });
     draw.drawLines(f, batch.list);
-    const meet = el > 60 && f.screen(toward(180, Math.abs(field.dip)));
+    const meet = el > 60 && !f.behindHouses(toward(180, Math.abs(field.dip))) && f.screen(toward(180, Math.abs(field.dip)));
     if (meet) f.label({ id: 'lights:meet', ...meet, text: 'The rays meet here', kind: 'reach', rank: 13, fade });
   }
   return layer;

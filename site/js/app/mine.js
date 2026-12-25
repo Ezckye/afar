@@ -13,7 +13,9 @@ import { local } from '../feeds.js';
 import { earth, sighted } from '../astro.js';
 import { standing } from '../camera.js';
 import { CRAFT, GALAXY, HOLE, LOOK, NOTHING, QUASAR, WORLD } from '../gl/print.js';
-import { FILM, cameraAt, clockSaid, notesOf, roomOf, setsOut, takenAt, yearsBefore } from '../mine.js';
+import { streetPhoto } from './street.js';
+import { FILM, cameraAt, roomOf, setsOut, yearsBefore } from '../mine.js';
+import { clockSaid, notesOf, takenAt } from '../exif.js';
 import { landing, lookingAt } from '../plate.js';
 import { DEG, RAD, add, angle, clamp, dot, fromSky, mul, smooth, sub, toSky, unit } from '../math.js';
 import { clockIn, num } from '../words.js';
@@ -157,7 +159,7 @@ function helper() {
 }
 
 /** The pixels of a picture file. It gets smaller by no more than half at a time, or faint stars would fall between the pixels. */
-async function pixelsOf(file) {
+export async function pixelsOf(file) {
   const image = new Image(),
     address = URL.createObjectURL(file);
   try {
@@ -703,12 +705,12 @@ addEventListener('drop', e => {
   if (busy() || !e.dataTransfer.files.length) return;
   e.preventDefault(); // else the browser would leave Afar and open the file
   const file = [...e.dataTransfer.files].find(isPicture);
-  if (file) openPhoto(file);
+  if (file) state.street ? streetPhoto(file) : openPhoto(file);
   else toast('That file isn’t a picture.');
 });
 addEventListener('paste', e => {
-  const file = state.mine && !e.target.matches?.('input, textarea') && [...(e.clipboardData?.files ?? [])].find(isPicture);
-  if (file) openPhoto(file);
+  const file = (state.mine || state.street) && !e.target.matches?.('input, textarea') && [...(e.clipboardData?.files ?? [])].find(isPicture);
+  if (file) state.street ? streetPhoto(file) : openPhoto(file);
 });
 /** What it is that is under the mouse, in a word or two. */
 export const calledHere = m => m.name ?? m.system?.name ?? m.photo?.title ?? m.called ?? nameOf(m.act.galaxy) ?? 'A galaxy without a name';

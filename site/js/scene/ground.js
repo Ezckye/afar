@@ -37,12 +37,20 @@ export function groundLayer(studio) {
       });
     },
     draw(f, here) {
-      const { east, north, up, sun, seed } = here;
-      land(f, { uEast: east, uNorth: north, uZenith: [...up, 1], uSun: sun, uSeed: seed, uFade: f.ground, uGlass: f.through, ...f.air });
+      const { east, north, up, sun, seed } = here,
+        { street } = f,
+        [over, eclipsed] = f.air.uLit;
+      // A picture of a real place takes the place of the hills, and a photo leaves them standing at its sides.
+      if (!street || street.far < 1 || street.show.pose)
+        land(f, {
+          ...{ uEast: east, uNorth: north, uZenith: [...up, 1], uSun: sun, uSeed: seed, uFade: f.ground, uGlass: f.through, ...f.air },
+          ...{ uLit: [over, eclipsed, f.lens], uHole: street?.far ?? 0, ...(street && { uTurn: street.turn, uWide: street.wide }) },
+        });
       layer.drawWinds(f, here);
     },
     /** The names of the winds, along the horizon. */
     drawWinds(f, here) {
+      if (f.street?.show.pose?.known === false) return; // nobody knows which way that photo looks
       WINDS.forEach((text, i) => {
         const on = f.screen(here.toward(i * 45, -3.2));
         if (on)

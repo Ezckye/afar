@@ -312,6 +312,13 @@ From CosmoScout VR, https://github.com/cosmoscout/cosmoscout-vr, all CC0:
 The Milky Way: Deep Star Maps 2020, NASA SVS, https://svs.gsfc.nasa.gov/4851, public domain, made with data from ESA/Gaia/DPAC.
 
 
+=== The street in Shanghai (site/art/street) ===
+"Shanghai Bund" by Greg Zaal, https://polyhaven.com/a/shanghai_bund, from Poly Haven, under CC0 1.0, https://polyhaven.com/license. Its stars and
+its Moon have been taken out, and what of it is sky has been marked, by tools/make-bund.py.
+
+The twelve small pictures in test/skies.png are cut out of panoramas from Poly Haven as well, also under CC0 1.0.
+
+
 === Paths of the moons of other planets (site/js/moonwaves.js) ===
 Boiled down by tools/make-moons.py to the largest waves of these theories:
 

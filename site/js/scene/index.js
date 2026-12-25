@@ -42,6 +42,9 @@ import { ringLayer } from './rings.js';
 import { lightsLayer } from './lights.js';
 import { burstLayer } from './burst.js';
 import { isUmbra, umbraLayer } from './umbra.js';
+import { streetLayer } from './street.js';
+import { litAt } from '../street.js';
+import { daylightAt } from '../rings.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 import { dayByNight, luxAt, skyUnder } from '../swap.js';
 import { DAYLIGHT, TODAY, nightOf } from '../suns.js';
@@ -93,7 +96,8 @@ export async function createScene(canvas) {
     rings = ringLayer(studio),
     lights = lightsLayer(studio),
     burst = burstLayer(studio),
-    umbra = umbraLayer(studio);
+    umbra = umbraLayer(studio),
+    street = streetLayer(studio);
   worlds.ringed = rings.around;
   sky.over = mine.draw;
   sky.cornersOf = i => among.shapeOf(i).rays;
@@ -168,6 +172,7 @@ export async function createScene(canvas) {
     lights.prepare(f);
     burst.prepare(f);
     umbra.prepare(f, camera.view);
+    street.prepare(f);
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -185,6 +190,7 @@ export async function createScene(canvas) {
     f.exposure = scene.exposure;
     f.zenith = [0, 0, 1];
     const here = f.ground > 0 && place ? land.look(f, place) : null;
+    if (f.street) here ? street.stand(f, here) : (f.street = null);
     f.air = { uLit: [1, 0, 1], uNorthward: [0, 0, 1], uAround: ALL, uMoon: [0, 0, 1, 0], uTowns: 1, uInstead: [0, 0], ...OURS };
     f.moonlight = 0;
     f.star = here ? stars.now(f, here.up) : null;
@@ -245,6 +251,7 @@ export async function createScene(canvas) {
       if (f.watch && ascent.ride.watch.near) land.drawWinds(f, here); // it has drawn a ground of its own
       else {
         through.drawEarth(f, here);
+        if (f.street) street.draw(f, here);
         land.draw(f, here);
         through.draw(f, here);
       }
@@ -278,6 +285,7 @@ export async function createScene(canvas) {
     f.moonlit = f.moonlight ** 2; // the same as an amount of light: 1 with a full Moon high up
     let shaded = null,
       bright = 0,
+      given = 0, // by whatever else is up there, in lux
       lamp = toMoon; // what lights up the night
     if (star) {
       // The Moon and the planets only pass its light on. And with a second sun up there, there is hardly a night.
@@ -286,6 +294,7 @@ export async function createScene(canvas) {
         second = star.pair ? by(DAYLIGHT * star.pair.light * star.pair.fade, star.pair.dir) : 0,
         lux = Math.max(moonlit, second),
         night = nightOf(lux);
+      given = lux;
       if (second > moonlit) lamp = star.pair.dir;
       f.moonlight = Math.min(1, Math.sqrt(lux / 0.25));
       ({ bright } = night);
@@ -298,6 +307,7 @@ export async function createScene(canvas) {
         power = key => Math.log(Math.max(luxAt(key, f.ms), 1e-3)),
         lux = Math.exp(lerp(power(instead.was ?? instead.key), power(instead.key), worlds.change(f).s)) * smooth(-size, size + 0.02, up) * (0.12 + 0.88 * Math.max(0, up));
       f.moonlight = Math.min(1, Math.sqrt(lux / 0.25));
+      given = lux;
       bright = dayByNight(lux);
       f.daylight = Math.max(f.daylight * (1 - under.deep), f.ground * Math.min(0.82, 2.3 * bright));
       here.instead = [...under.toMoon, Math.sin(size)];
@@ -306,6 +316,7 @@ export async function createScene(canvas) {
     if (f.away) {
       // The light of all the stars there. It comes from everywhere at once.
       const lux = 0.25 * (f.away.moons + f.moonlit);
+      given = lux;
       if (f.away.moons > f.moonlit) lamp = [0, 0, 0];
       f.moonlight = Math.min(1, Math.sqrt(lux / 0.25));
       bright = dayByNight(lux);
@@ -314,6 +325,7 @@ export async function createScene(canvas) {
     if (f.rings) {
       // By night they give light, more than any Moon. By day they may stand before the Sun, and then all of the air up there is in their shade as well.
       const { lux, seems, out, all } = rings.over(f, place);
+      given = lux;
       if (f.rings.hurry) f.moonlight = f.moonlit = 0;
       if (lux > 0.25 * f.moonlit) lamp = [0, 0, 0];
       f.moonlight = Math.max(f.moonlight, Math.min(1, Math.sqrt(lux / 0.25)));
@@ -324,6 +336,7 @@ export async function createScene(canvas) {
     if (f.lights) {
       // It comes from half of the sky or more, so nothing throws a shadow.
       const { lux } = f.lights;
+      given = lux;
       if (lux > 0.25 * f.moonlit) lamp = [0, 0, 0];
       f.moonlight = Math.max(f.moonlight, Math.min(1, Math.sqrt(lux / 0.25)));
     }
@@ -331,6 +344,7 @@ export async function createScene(canvas) {
       // One star, as bright as a Moon. In its film years rush by, and then the real Moon stays away.
       const lux = burst.lux(f, here.up),
         night = nightOf(lux);
+      given = lux;
       f.burst.day = f.daylight;
       if (f.burst.hurry) f.moonlight = f.moonlit = 0;
       if (lux > 0.25 * f.moonlit) lamp = f.burst.dir;
@@ -340,6 +354,15 @@ export async function createScene(canvas) {
     }
     f.air = { uLit: [eclipsed?.overhead ?? 1, eclipsed ? 1 : 0, lens], uNorthward: here.north, uAround: eclipsed?.around ?? ALL, uMoon: [...lamp, f.moonlight], uTowns: f.watch && ascent.ride.watch.near ? 0.1 : 1, uInstead: [bright, under?.deep ?? 0], ...OURS, ...shaded };
     if (star) Object.assign(f.air, { uHues: star.hues, uDisc: star.dir, uBlaze: [star.seems, Math.max(star.half, 1e-5), star.out] });
+    f.lens = lens;
+    if (f.street) {
+      // A picture of a real place is lit by the same light as everything else, and brings its own sky with it for as long as that fits.
+      const day = daylightAt(high) * (star?.light ?? 1) * (f.rings?.light?.left ?? 1) * (eclipsed?.overhead ?? 1) * (1 - (under?.deep ?? 0));
+      f.street.light = litAt(f.street.show.was, { high, day, night: Math.max(given, 0.25 * f.moonlit), white: star?.white, strange: !!star, lit: f.street.show.lit });
+      f.street.far *= f.street.light.fits;
+      f.air.uLit[2] *= 1 - f.street.light.own * f.street.far;
+      if (f.street.show.was === null) f.air.uTowns *= 1 - f.street.far; // the shine of its own town is in it
+    }
     f.daystar = { ...sight, ...(under && { toMoon: unit(cross(under.toSun, here.north)), size: 0 }), stop, high }; // what stands in for the Moon is drawn in front of the Sun like any other ball
   }
 
@@ -474,6 +497,7 @@ export async function createScene(canvas) {
     lights,
     burst,
     umbra,
+    street,
     satellites,
     weather,
     signals,
@@ -505,7 +529,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || rings.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy || ripples.busy || toss.busy || elsewhere.busy || through.busy || umbra.busy;
+      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || rings.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy || ripples.busy || toss.busy || elsewhere.busy || through.busy || umbra.busy || street.busy;
     },
     render,
     touch: studio.touch,

@@ -51,6 +51,7 @@ import { yearLine } from './cards/rings.js';
 import { ON_LIGHTS, pressLights } from './lights.js';
 import { ON_BURST, pressBurst } from './burst.js';
 import { ON_UMBRA, pressUmbra } from './umbra.js';
+import { ON_STREET, dragStreet, tellStreet } from './street.js';
 import { ON_MINE, calledHere, pressMine } from './mine.js';
 import { ON_WORDS, doneTyping, typeWords } from './words.js';
 import { ON_SWAP } from './swap.js';
@@ -277,6 +278,8 @@ const DO = {
   lights: (what = '', how) => (what === 'do' ? ON_LIGHTS[how]() : choose({ lights: what })),
   burst: (what = '', how) => (what === 'do' ? ON_BURST[how]() : choose({ burst: what })),
   umbra: (what = '', how) => (what === 'do' ? ON_UMBRA[how]() : choose({ umbra: what })),
+  /** A real street below the sky: "sky:rings", and what else its buttons do. */
+  street: (what = 'open', ...more) => ON_STREET[what](...more),
   /** The constellation of somebody's days: "view:side", "idea:Wedding", and what else the buttons there do. */
   life: (what = 'mine', ...more) => ON_LIFE[what](...more),
   leap: (what, ...more) => ON_JUMP[what](...more),
@@ -496,7 +499,7 @@ view.addEventListener('pointermove', e => {
     if (slinging === e.pointerId) pullSling(e.offsetX, e.offsetY);
     else if (state.holding) nudge((-dx * scene.camera.view.fov) / view.clientHeight);
     else if (!(leaning && scene.camera.lean(dx, dy)))
-      scene.camera.drag(dx, dy, view.clientHeight, fromMiddle(e));
+      scene.camera.drag(dragStreet(dx, view.clientHeight) ? 0 : dx, dy, view.clientHeight, fromMiddle(e));
   } else {
     // Two fingers: apart or together to zoom, around each other to turn, and up or down side by side to see the horizon.
     const [a, b] = [...fingers.values()],
@@ -524,7 +527,7 @@ function lift(e) {
   fingers.delete(e.pointerId);
   spread = 0;
   if (!fingers.size) view.classList.remove('held');
-  if (!tapped || seated()) return;
+  if (!tapped || seated() || tellStreet(e.offsetX, e.offsetY)) return;
   const found = scene.pick(e.offsetX, e.offsetY, e.pointerType === 'mouse' ? 12 : 22);
   pressLabel(found);
 }

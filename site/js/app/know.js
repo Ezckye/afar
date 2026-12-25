@@ -69,6 +69,7 @@ const TEXTS = {
   rings: () => import('../about/rings.js'),
   lights: () => import('../about/lights.js'),
   burst: () => import('../about/burst.js'),
+  street: () => import('../about/street.js'),
   umbra: () => import('../about/umbra.js'),
   wake: () => import('../about/wake.js'),
   tour: () => import('../about/tour.js'),

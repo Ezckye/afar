@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FILM, cameraAt, cleaned, clockSaid, notesOf, painted, roomOf, setsOut, takenAt, yearsBefore } from '../site/js/mine.js';
+import { FILM, cameraAt, cleaned, painted, roomOf, setsOut, yearsBefore } from '../site/js/mine.js';
+import { clockSaid, notesOf, takenAt } from '../site/js/exif.js';
 import { atlasOf, dotsIn, filmOf, grayOf, landing, lookingAt } from '../site/js/plate.js';
 import { DEG, RAD, angle, cross, dot, fromSky, unit } from '../site/js/math.js';
 import * as TEXTS from '../site/js/about/mine.js';

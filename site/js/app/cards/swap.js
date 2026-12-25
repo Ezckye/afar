@@ -8,6 +8,7 @@ import { BODIES } from '../../astro.js';
 import { DEG } from '../../math.js';
 import { num, plural, upper } from '../../words.js';
 import { button, doors, esc, facts, rows, soft, story, toExplore } from './parts.js';
+import { streetDoor } from './street.js';
 
 /** What it is called in a sentence, and on a button. */
 const NAMES = { moon: 'the Moon', earth: 'a second Earth', hole: 'a black hole' };
@@ -70,7 +71,7 @@ export function swap() {
     `${toExplore}<h2>${title}</h2>${soft(when)}${story(...(WORLDS?.[key].text ?? []), key === 'earth' && scene.today() && 'Its clouds are from the latest satellite photos.')}
     ${play && !play.over ? button(play.paused ? 'Go on' : 'Pause', 'swaps:pause') : button('One after the other', 'swap:all')}
     ${key !== 'moon' && !['outside', 'sun'].includes(how) ? button(beside ? 'Hide the small Moon' : 'Show the Moon next to it', 'swaps:beside', true) : ''}
-    ${phone ? button(state.holding ? 'Stop following the phone' : 'Hold your phone up to it', 'swaps:hold', true) : ''}
+    ${phone ? button(state.holding ? 'Stop following the phone' : 'Hold your phone up to it', 'swaps:hold', true) : ''}${how === 'outside' ? '' : streetDoor(how === 'sun')}
     ${inNumbers(key)}
     <h3>When to look</h3>${moments(key)}
     ${state.surprise && !state.surprise.aside ? `<h3>Another one</h3>${picks(key, wayOn(how))}` : ''}

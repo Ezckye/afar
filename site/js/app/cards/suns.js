@@ -7,6 +7,7 @@ import { DAYLIGHT, KEYS, SUNS, farOf, halfOf, likeOf, lightOf, skyOf, swallows, 
 import { DEG } from '../../math.js';
 import { num, plural, upper } from '../../words.js';
 import { button, doors, esc, facts, rows, soft, story, toExplore } from './parts.js';
+import { streetDoor } from './street.js';
 
 const PLAIN = { sun: 'Sun', hole: 'Black hole', old: 'Old Sun', dwarf: 'Sirius B', trappist: 'TRAPPIST-1', eridani: 'Epsilon Eridani', alpha: 'Alpha Centauri', proxima: 'Proxima Centauri' };
 /** Until its texts are here. */
@@ -89,7 +90,7 @@ export function suns() {
     title,
     `${toExplore}<h2>${title}</h2>${soft(when)}${story(...its.text, ...[(warm ? its.there : its.here) ?? []].flat())}
     ${play && !play.over ? button(play.paused ? 'Go on' : 'Pause', 'sunlit:pause') : button('One after the other', 'suns:all')}
-    ${more ? button(its.star ? 'The star itself' : its.exo ? 'Its planets' : 'The Sun today', `open:${more}`, true) : ''}
+    ${more ? button(its.star ? 'The star itself' : its.exo ? 'Its planets' : 'The Sun today', `open:${more}`, true) : ''}${key === 'hole' ? '' : streetDoor(true)}
     ${!moves(key) ? '' : `<h3>Where should it stand?</h3>${either('Where it stands', [[`suns:${wayOf(key, false, wayOn(how))}`, 'Where the Sun is', !warm], [`suns:${wayOf(key, true, wayOn(how))}`, farOf(key, true) < 1 ? 'Closer, and warm' : 'Farther, and livable', warm]])}`}
     ${inNumbers(key, warm)}
     ${key === 'hole' || key === 'sun' ? '' : `<h3>What your eyes do</h3>${EYES ? story(EYES) : ''}${either('Eyes', [['sunlit:eyes:first', 'At first glance', fresh, skyTint(key, 0)], ['sunlit:eyes:used', 'After a while', !fresh, skyTint(key, 1)]])}`}

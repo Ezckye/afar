@@ -20,6 +20,7 @@ import { lifeBar } from './life.js';
 import { ringsBar } from './rings.js';
 import { lightsBar } from './lights.js';
 import { burstBar } from './burst.js';
+import { streetBar } from './street.js';
 import { umbraBar } from './umbra.js';
 import { asideBar, newsBar } from './news.js';
 import { playGone } from '../news.js';
@@ -76,6 +77,7 @@ function bar() {
   if (state.news) return asideBar();
   if (tour) return ['aside', `${button('Back to the tour', 'tour:back')}${button('End it', 'tour:end', true)}`];
   if (surprise && !state.echo) return ['surprise', `${button('Surprise me again', 'surprise')}${button('Enough', 'tour:end', true)}`];
+  if (state.street) return streetBar();
   if (state.swap && pick?.swap) return swapBar();
   if (state.suns && pick?.suns) return sunsBar();
   if (state.crash && pick?.crash) return crashBar();

@@ -6,6 +6,7 @@ import { begin, end, filmLength, goOn, goalHere, halt, make, movesHere, nameNow,
 import { morph } from './cards/morph.js';
 import { FPS, LENGTHS, SHAPES, bitsFor, fileName, frameOf, sizeOf } from '../film.js';
 import * as places from '../place.js';
+import { keepThis } from './street.js';
 import { store } from '../store.js';
 import { esc, lasting } from '../words.js';
 
@@ -303,6 +304,7 @@ async function check() {
 export async function openClip() {
   for (let tries = 30; tries && pending() && !dialog.open; tries--) await new Promise(done => setTimeout(done, 100));
   if (dialog.open || choice || !state.view) return;
+  await keepThis(); // a camera shows what is there now, and a clip takes its time
   try {
     await prepare();
   } catch (e) {

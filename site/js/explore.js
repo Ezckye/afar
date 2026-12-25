@@ -26,6 +26,9 @@ export const THINGS = [
   { key: 'upward', group: 'overhead', to: 'straight-up/ride', at: /^straight-up.*ride/, name: 'Ride up to the sunrise', line: 'Straight up from your city, through the whole night.', since: '2026-12-25T17:55' },
   { key: 'years', group: 'overhead', to: 'years', at: /^years/, name: 'The sky fills up', line: 'Every satellite, on the day it was launched.', since: '2026-12-23T14:37' },
 
+  { key: 'street', group: 'you', to: 'my-street', at: /^my-street(\/(?!rings|aurora).*)?$/, name: 'Your street, another sky', line: 'Through your camera, or over any photo that you have.', since: '2026-12-25T20:30' },
+  { key: 'roofs', group: 'you', to: 'my-street/rings', at: /^my-street\/rings/, name: 'Rings behind the towers', line: 'As the Earth’s own would stand over a real street.', since: '2026-12-25T20:30' },
+  { key: 'lane', group: 'you', to: 'my-street/aurora', at: /^my-street\/aurora/, name: 'An aurora over your street', line: 'The light of a great storm, above real roofs and trees.', since: '2026-12-25T20:30' },
   { key: 'clip', group: 'you', to: 'clip/world/saturn', at: /^clip/, name: 'From your city to Saturn', line: 'Film the real way there, in a clip that you can post.', since: '2026-12-25T11:00' },
   { key: 'life', group: 'you', to: 'my-stars', at: /^my-stars(?!\/space-age)/, name: 'Your own constellation', line: 'A star for each day that matters to you.', since: '2026-12-25T09:01' },
   { key: 'through', group: 'you', to: 'through', at: /^through(\/(?!sun).*)?$/, name: 'What goes through you', line: 'Right now, from the Sun, the stars, the Earth and yourself.', since: '2026-12-25T08:00' },

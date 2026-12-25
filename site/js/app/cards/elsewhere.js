@@ -6,6 +6,7 @@ import { PLACES, lightYears, wayTo } from '../elsewhere.js';
 import { inbound } from '../../elsewhere.js';
 import { compassWord, num, plural } from '../../words.js';
 import { button, doors, facts, rows, soft, story, toExplore } from './parts.js';
+import { streetDoor } from './street.js';
 
 /** Until its texts are here. */
 const PLAIN = { home: 'Home', cluster: 'Star cluster', outside: 'Outside', center: 'The center', void: 'The void' };
@@ -89,7 +90,7 @@ export function elsewhere() {
     `${toExplore}<h2>${title}</h2>
     ${soft(`${place.name}, ${clock.long(time.ms)}, ${clock.time(time.ms)}, looking ${compassWord(view.az ?? 180)}`)}
     ${story(...text.slice(0, 2))}
-    ${other ? button(other, `elsewhere:${to}`) : ''}
+    ${other ? button(other, `elsewhere:${to}`) : ''}${streetDoor()}
     ${counted(w)}
     ${story(...text.slice(2))}
     <h3>${key === 'home' ? 'Where to go' : 'Other places'}</h3>

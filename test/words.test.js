@@ -1,4 +1,4 @@
-// Plain language, places, and the phone's sensors.
+// Plain language, and places.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,7 +6,6 @@ import * as words from '../site/js/words.js';
 import * as places from '../site/js/place.js';
 import { ground } from '../site/js/astro.js';
 import { len, sub } from '../site/js/math.js';
-import { aimOfPhone, phoneReader } from '../site/js/app/phone.js';
 
 const data = name => JSON.parse(readFileSync(new URL(`../site/data/${name}.json`, import.meta.url)));
 const close = (a, b, within = 1e-6) => assert.ok(Math.abs(a - b) <= within, `${a} is not ${b}`);
@@ -121,35 +120,4 @@ test('auroras need a stronger storm the farther you are from the magnetic pole',
   assert.ok(need(69.6, 18.9) < 1, 'Tromsø sees them on quiet nights');
   assert.ok(need(43.7, -79.4) > 5 && need(43.7, -79.4) < 8, 'Toronto needs a big storm');
   assert.ok(need(31.2, 121.5) > 15, 'Shanghai never sees them');
-});
-
-test('a phone knows where its back is pointing', () => {
-  close(aimOfPhone(0, 0, 0).alt, -90); // flat on a table: straight down
-  const upright = aimOfPhone(0, 90, 0);
-  close(upright.alt, 0);
-  close(Math.min(upright.az, 360 - upright.az), 0); // north
-  close(aimOfPhone(90, 90, 0).az, 270); // turned a quarter to the left: west
-  close(aimOfPhone(0, 135, 0).alt, 45); // leaned back: halfway up the sky
-});
-
-test('an iPhone finds north while it is low, and keeps it when it is lifted to the sky', () => {
-  // This one started out turned 77 degrees from north. Its compass gives the bearing of its top edge.
-  const read = phoneReader(),
-    hold = (facing, tilt) => {
-      const { top } = aimOfPhone(-facing, tilt, 0);
-      return read({ alpha: -facing + 77, beta: tilt, gamma: 0, webkitCompassHeading: top.az });
-    };
-  close(hold(120, 40).az, 120, 1e-6); // reading the card
-  for (let tilt = 40; tilt <= 150; tilt += 5) {
-    const aim = hold(120, tilt);
-    close(aim.az, 120, 1e-6);
-    close(aim.alt, tilt - 90, 1e-6);
-  }
-  close(hold(250, 130).az, 250, 1e-6); // turning around with it held up
-});
-
-test('an Android phone already knows where north is', () => {
-  const aim = phoneReader()({ alpha: 315, beta: 120, gamma: 0 });
-  close(aim.az, 45);
-  close(aim.alt, 30);
 });

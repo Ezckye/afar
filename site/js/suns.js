@@ -177,6 +177,8 @@ export function skyOf(star, used = 1) {
     });
   return { hues, hue: plain(seen(from.own)) };
 }
+/** What white paper looks like in the light of a star, next to how it looks in that of the Sun, to eyes that are used to that light. The strongest color is 1. */
+export const paperIn = (star, used = 1) => plain(lightFrom(star).direct.rgb.map((v, c) => (Math.max(v, 0) / SUN.direct.rgb[c]) ** (1 - USED * used)));
 /** The colors in the light of the Sun: exactly those that Afar has always had. */
 export const TODAY = WAYS.map(way => way.today);
 

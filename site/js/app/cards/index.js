@@ -45,6 +45,7 @@ import { sayRings } from './rings.js';
 import { sayLights } from './lights.js';
 import { sayBurst } from './burst.js';
 import { sayUmbra } from './umbra.js';
+import { STREET, withStreet } from './street.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
@@ -73,13 +74,15 @@ function refresh(fresh) {
   if (!scene || !state.place) return;
   const kind = state.pick && Object.keys(state.pick)[0],
     guide = touring() ? tourCard() : reading() ? newsCard() : null,
-    [title, own] = guide ?? (things[kind] ?? views[state.view])(state.pick ?? {}),
+    [name, plain] = guide ?? (things[kind] ?? views[state.view])(state.pick ?? {}),
+    [title, own] = guide || !state.street ? [name, plain] : [STREET, withStreet(plain)],
     html = tied(guide ? own : (outOfMine(state.pick) ? own.replace(/(<button class="back" data-do="back">)[^<]*/, '$1Your photo') : own) + inTheNews()),
     before = page;
   page = reading() ? `${state.news.from}/${state.news.story?.id}` : '';
   if (page && page === before) fresh = false; // it is only the picture that has changed
   shownAt = moment();
   if (grip.textContent !== title) grip.textContent = title;
+  grip.dataset.page = name; // what is over the street, if there is one
   nameTab();
   speak();
   if (html === shown) return;

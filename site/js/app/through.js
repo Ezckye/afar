@@ -202,7 +202,7 @@ export function followThrough(dt, fingers) {
 /** The camera goes with the Sun, until somebody takes hold of it. */
 function follow(w, fingers) {
   const { camera } = scene;
-  if (w.key !== 'sun' || !w.followed || camera.flying || state.holding || camera.view.mode !== 'ground' || (state.pick && !state.pick.through)) return;
+  if (w.key !== 'sun' || !w.followed || camera.flying || state.holding || state.street?.pose || camera.view.mode !== 'ground' || (state.pick && !state.pick.through)) return;
   const { az, alt, fov } = camera.view;
   if (fingers === 1) {
     if (w.last && Math.hypot(((az - w.last[0] + 540) % 360) - 180, alt - w.last[1]) > fov * 0.015) w.followed = false;

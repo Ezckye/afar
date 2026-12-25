@@ -93,6 +93,7 @@ const THERE = {
   aurora: (...rest) => !!readLights(rest.join('/')),
   supernova: (...rest) => !!readBurst(rest.join('/')),
   'straight-up': (...rest) => !!readUmbra(rest.join('/')),
+  'my-street': (kind, ...rest) => !kind || (['swap', 'rings', 'aurora', 'supernova', 'elsewhere', 'daylight'].includes(kind) && leads([kind, ...rest].join('/')) && !rest.some(part => ['outside', 'space', 'there'].includes(part))),
   rings: (...rest) => !!readRings(rest.join('/')),
   through: (a, how) => !a || (THROUGH.includes(a) && (!how || (a === 'sun' && how === 'midnight'))),
   'my-stars': (...rest) => !!readLife(rest.join('/')),

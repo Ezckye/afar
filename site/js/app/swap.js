@@ -4,6 +4,7 @@ import { state, scene, changed, narrow, toast, $ } from './state.js';
 import { time, clock, setTime, goLive, MIN, HOUR, DAY } from './time.js';
 import { choose, fly, openCard, sideView } from './navigate.js';
 import { togglePhone } from './phone.js';
+import { overRoofs, riseBehind } from './street.js';
 import { RINGS, STANDINS, fullOver, hidesSun, newMoons, riseOf, seenFrom, sizeOf, standsAt, wideAt } from '../swap.js';
 import { UPS } from '../camera.js';
 import { earth, lookToward, moon } from '../astro.js';
@@ -33,6 +34,8 @@ function lookOn(key, place, m) {
   m.sun = dark === undefined ? false : hidesSun(key, place, dark, m.from);
   return m.sun !== null;
 }
+/** Over the picture of a real street it has to wait for the light that the picture is from. */
+const lightOver = () => (state.street ? [state.street.kind, !!(state.street.night || state.street.dark)].join() : '');
 /**
  * When to watch it from the visitor's place: { night, rise, full, sun }. `sun` is when it covers the Sun there. That takes a while to find, so it is null
  * until it is known, and false if there is nothing to see within a year.
@@ -40,10 +43,11 @@ function lookOn(key, place, m) {
 export function momentsOf(key) {
   const { place } = state,
     from = Math.floor(Date.now() / (HOUR / 2)) * (HOUR / 2),
-    id = [key, place.lat, place.lon, from].join();
+    id = [key, place.lat, place.lon, from, lightOver(), state.street?.pose?.az, state.street?.pose?.alt].join();
   if (found.has(id)) return found.get(id);
   if (ahead.from < from - DAY) Object.assign(ahead, { from, list: newMoons(from) });
-  const m = { from, night: seenFrom(place, Date.now()), rise: riseOf(key, place, Date.now()), full: fullOver(place, from), sun: null, left: [...ahead.list] };
+  const half = halfOf(key),
+    m = { from, night: overRoofs(half) ?? seenFrom(place, Date.now()), rise: riseBehind(ms => riseOf(key, place, ms)), full: fullOver(place, from), sun: null, left: [...ahead.list] };
   found.set(id, m);
   if (key === 'hole') m.sun = false;
   const next = () => {
@@ -63,7 +67,7 @@ export const upNow = () => standsAt(state.place, Date.now()).el > 0;
 
 // --- How to stand ------------------------------------------------------------------------------------------------------------------------
 /** From its middle to its edge as wide as it looks, with rings, in degrees. */
-const halfOf = key => {
+export const halfOf = key => {
   const half = wideAt(sizeOf(key)) / 2;
   return key === 'saturn' ? Math.asin(Math.sin(half * RAD) * RINGS) * DEG * 0.92 : half;
 };
@@ -147,8 +151,9 @@ export function showSwap(what) {
     { place } = state,
     was = state.swap,
     there = was && scene.camera.view.mode === (how === 'outside' ? 'world' : 'ground'),
-    same = there && was.how === how && was.place === place && !FILMS[how], // from another city it may be below the horizon now
-    w = (state.swap = { what, key, how, place, beside: was?.beside ?? true, base: was?.base ?? Date.now(), followed: true, chosen: null, film: null, play: how === 'all' ? { left: stays() + (there ? 0 : 3), over: false } : null });
+    over = lightOver(),
+    same = there && was.how === how && was.place === place && was.over === over && !FILMS[how], // from another city it may be below the horizon now
+    w = (state.swap = { what, key, how, place, over, beside: was?.beside ?? true, base: was?.base ?? Date.now(), followed: true, chosen: null, film: null, play: how === 'all' ? { left: stays() + (there ? 0 : 3), over: false } : null });
   if (how === 'outside') {
     if (!was) goLive();
     else if (was.film) setTime(time.ms, 1, null, 'swap');
@@ -199,7 +204,7 @@ export function followSwap(dt, fingers) {
     changed();
   }
   if (w.play && !w.play.over && !w.play.paused && !fingers && !busy && (w.play.left -= dt) < 0) goOn(w);
-  if (!w.followed || w.how === 'outside' || camera.flying || state.holding || camera.view.mode !== 'ground') return;
+  if (!w.followed || w.how === 'outside' || camera.flying || state.holding || state.street?.pose || camera.view.mode !== 'ground') return;
   const { az, alt, fov } = camera.view;
   if (fingers === 1) {
     if (w.last && Math.hypot(((az - w.last[0] + 540) % 360) - 180, alt - w.last[1]) > fov * 0.015) w.followed = false;

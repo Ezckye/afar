@@ -169,6 +169,14 @@ const LIGHTS = {
   '1859/there': ['Santiago, September 1859', 'The night of the strongest storm that anybody has measured', 'Aurora of 1859', 'Carrington event', 'Carrington storm', 'Solar superstorm'],
   '1770/there': ['Kyoto, September 1770', 'Red light in the Milky Way, over a town without lamps', 'Aurora of 1770'],
 };
+/** Real streets under other skies, by their address. */
+const STREETS = {
+  'my-street': ['Your street, another sky', 'Through your camera, or over any photo that you have', 'My street', 'My own street', 'Over my street', 'Over my house', 'Camera', 'Through my camera', 'Augmented reality', 'Replace the sky', 'Another sky', 'Real street'],
+  'my-street/swap/saturn/rise': ['Saturn over the Bund', 'In place of the Moon, behind the towers of Shanghai', 'The Bund', 'Waitan', 'Oriental Pearl Tower', 'Lujiazui', 'Shanghai skyline', 'Shanghai Tower'],
+  'my-street/rings': ['Rings behind the towers', 'As the Earth’s own would stand over a real street', 'Rings over my street', 'Rings over the Bund'],
+  'my-street/aurora': ['An aurora over your street', 'The light of a great storm, above real roofs and trees', 'Aurora over my street', 'Aurora over my house', 'Aurora over the Bund'],
+  'my-street/tonight': ['Tonight’s sky over your street', 'What is really up there, with names, through your camera', 'Stars through my camera', 'Which star is that', 'Point at a star', 'Star finder'],
+};
 /** The shadow of the Earth over the visitor's city, and the way up through it. */
 const UMBRAS = {
   '': ['How high your night is', 'The Earth’s shadow over your city, seen from the side', 'Shadow of the Earth', 'Earth’s shadow', 'Umbra', 'Night from the side', 'How high is the night', 'Day and night'],
@@ -449,6 +457,7 @@ export function search(text) {
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(ELSEWHERE)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.6, name, more, { elsewhere: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(LIFE)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { life: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(BURSTS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { burst: what });
+  if (typed.length > 2) for (const [to, [name, more, ...ways]] of Object.entries(STREETS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { to });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(UMBRAS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { umbra: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(LIGHTS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { lights: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(RINGS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { rings: what });
@@ -536,7 +545,7 @@ export function search(text) {
     for (const p of (state.data.photos?.photos ?? []).filter(p => p.dir && fit(p.title, typed)).slice(0, 12))
       add(fit(p.title, typed), -0.5, p.title, p.tel === 'w' ? 'Webb photo' : 'Hubble photo', { photo: p });
   // Whatever is in Explore can be found by the name that it has there.
-  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to || (o.pick.jump === 'all' && to === 'jump') || (o.pick.mine === 'yours' && to === 'my-photo') || (o.pick.words === '' ? 'words' : `words/${o.pick.words}`) === to || (o.pick.ripples === 'all' && to === 'waves') || (o.pick.toss === 'free' && to === 'throw') || (o.pick.elsewhere && to.startsWith(`elsewhere/${o.pick.elsewhere}`)) || (o.pick.life && to === (o.pick.life === 'mine' ? 'my-stars' : `my-stars/${o.pick.life}`)) || (o.pick.lights !== undefined && to === `aurora/${o.pick.lights}`.replace(/\/$/, '')) || (o.pick.burst !== undefined && to === `supernova/${o.pick.burst}`.replace(/\/$/, '')) || (o.pick.umbra !== undefined && to === `straight-up/${o.pick.umbra}`.replace(/\/$/, '')) || (o.pick.rings && to === `rings/${o.pick.rings}`.replace(/\/ice(?=\/|$)/, '')) || (o.pick.through && to === (o.pick.through === 'all' ? 'through' : `through/${o.pick.through}`)))) add(fit(name, typed), 2.6, name, line, { to });
+  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || o.pick.to === to || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to || (o.pick.jump === 'all' && to === 'jump') || (o.pick.mine === 'yours' && to === 'my-photo') || (o.pick.words === '' ? 'words' : `words/${o.pick.words}`) === to || (o.pick.ripples === 'all' && to === 'waves') || (o.pick.toss === 'free' && to === 'throw') || (o.pick.elsewhere && to.startsWith(`elsewhere/${o.pick.elsewhere}`)) || (o.pick.life && to === (o.pick.life === 'mine' ? 'my-stars' : `my-stars/${o.pick.life}`)) || (o.pick.lights !== undefined && to === `aurora/${o.pick.lights}`.replace(/\/$/, '')) || (o.pick.burst !== undefined && to === `supernova/${o.pick.burst}`.replace(/\/$/, '')) || (o.pick.umbra !== undefined && to === `straight-up/${o.pick.umbra}`.replace(/\/$/, '')) || (o.pick.rings && to === `rings/${o.pick.rings}`.replace(/\/ice(?=\/|$)/, '')) || (o.pick.through && to === (o.pick.through === 'all' ? 'through' : `through/${o.pick.through}`)))) add(fit(name, typed), 2.6, name, line, { to });
   // Headlines that have all of these words in them, the newest first, after everything that goes by that name.
   if (typed.length > 3) {
     const words = typed.split(' ').filter(Boolean),

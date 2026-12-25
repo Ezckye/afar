@@ -122,7 +122,7 @@ const BLANK = {
   },
   sky: { mode: 'sky', ra: 0, dec: 0, fov: 60, aside: 1, roll: 0, held: null },
   /** `place` is where to stand, if that is not where the visitor is. `high` is how far our eyes are above the ground, in km, if that matters. */
-  ground: { mode: 'ground', place: null, high: null, az: 180, alt: 24, fov: 62, aside: 1 },
+  ground: { mode: 'ground', place: null, high: null, az: 180, alt: 24, fov: 62, roll: 0, aside: 1 },
 };
 const ease = t => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 /** Without the rush in the middle, for long ways. */
@@ -268,7 +268,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
         sky: 1,
         ground: 1,
         aside: v.aside,
-        roll: 0,
+        roll: v.roll,
         turn: 0,
         r: 0,
       };
@@ -387,7 +387,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
         start = same ? from : camera.pose(ms, now),
         home = same ? from.home : !from && view, // the world we leave goes on moving
         mode = next.mode ?? view.mode;
-      view = mode === view.mode ? { ...view, turn: 0, tilt: 0, skim: false, inside: false, along: false, see: null, ...(mode === 'sky' && { roll: 0, held: null }), ...next } : { ...BLANK[mode], ...next };
+      view = mode === view.mode ? { ...view, turn: 0, tilt: 0, skim: false, inside: false, along: false, see: null, ...(mode === 'sky' && { roll: 0, held: null }), ...(mode === 'ground' && { roll: 0 }), ...next } : { ...BLANK[mode], ...next };
       glide = [0, 0];
       from = seconds > 0 ? { ...start, home } : null;
       began = now;

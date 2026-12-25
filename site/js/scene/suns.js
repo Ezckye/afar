@@ -1,7 +1,7 @@
 // Another star in the Sun's place, as seen from the ground. What is known about each is in ../suns.js. This works out what it is like at any
 // moment, for the sky as well, and draws the star itself.
 import { blazes } from '../gl/blaze.js';
-import { SUNS, COMPANION, TODAY, companionAt, dazzles, farOf, halfOf, lampAt, lightOf, outshines, seemsOf, skyOf, wayTo } from '../suns.js';
+import { SUNS, COMPANION, TODAY, companionAt, dazzles, farOf, halfOf, lampAt, lightOf, outshines, paperIn, seemsOf, skyOf, wayTo } from '../suns.js';
 import { AU, SUN_R, earth } from '../astro.js';
 import { RAD, clamp, cross, dot, fromSky, len, lerp, mix, mul, rotZ, smooth, sub, times, unit } from '../math.js';
 import { lookOf } from './among.js';
@@ -72,6 +72,7 @@ export function starLayer(studio) {
         seems,
         out: outshines(light) * (1 - none),
         hues: a.hues.flatMap((c, i) => mix(c, b.hues[i], s)),
+        white: mix(...[from, to].map(w => (w.key === 'hole' ? [1, 1, 1] : paperIn(SUNS[w.key], usedTo(w)))), s),
         discs: [
           { key: from.key, fade: s < 1 && from.key !== to.key ? 1 : 0, hue: own(from) },
           { key: to.key, fade: from.key === 'hole' || from.key === to.key ? 1 : s, hue: own(to) },
@@ -106,7 +107,7 @@ export function starLayer(studio) {
       const { dir, half, key, pair } = f.star,
         { star } = layer;
       [[dir, half, star.name], pair && [pair.dir, pair.half, star.second]].forEach((one, i) => {
-        const on = one && f.screen(one[0]);
+        const on = one && !f.behindHouses(one[0]) && f.screen(one[0]);
         if (!on || dot(one[0], f.zenith) < (i ? 0 : -Math.sin(half))) return;
         const size = f.pixels(Math.sin(one[1]), 1);
         things.unshift({ key: 'instead', ...on, size });

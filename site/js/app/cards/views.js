@@ -10,6 +10,7 @@ import { num, count, lasting, stop, tidyTarget } from '../../words.js';
 import { auroraTonight, cloudsAt, darkHours, describePass, describeWanderer, wanderers } from '../tonight.js';
 import { webbAt, webbNext, spotOf, subjectOf, inStars } from '../webb.js';
 import { esc, soft, link, button, rows, placeForm, thumbs, surveys } from './parts.js';
+import { streetDoor } from './street.js';
 import { eclipseAhead } from './eclipse.js';
 import { showerAhead, shootingStars } from './showers.js';
 import { lately } from './restless.js';
@@ -103,7 +104,7 @@ export function ground() {
     `<button class="back" data-do="space">From space</button><h2>Tonight over ${esc(state.place.name)}</h2>
     <p>${stop(dark)} Drag to look around.</p>
     ${pass ? `<p style="margin-top:10px"><b>${pass.name}.</b> ${describePass(pass)}</p>${button('Play it again', 'again')}` : ''}
-    ${matchMedia('(pointer: coarse)').matches ? button(state.holding ? 'Stop following the phone' : 'Hold up your phone', 'phone', !!pass) : ''}
+    ${matchMedia('(pointer: coarse)').matches ? button(state.holding ? 'Stop following the phone' : 'Hold up your phone', 'phone', !!pass) : ''}${streetDoor()}
     <h3>${pass ? 'More' : 'Satellites'} to see with your own eyes</h3>${passList()}
     ${seen.length ? `<h3>Planets and the Moon</h3>${rows(seen.map(w => [`wanderer:${w.key}`, w.name + (w.key === 'moon' ? `, ${Math.round(w.lit * 100)}% lit` : ''), clock.time(w.best.ms), describeWanderer(w, night)]))}` : ''}
     ${shootingStars()}

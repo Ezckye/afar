@@ -7,6 +7,7 @@ import { BY_DAY, FAINTEST, MOON, NOTES, SEEN, SIRIUS, STARS, VENUS, YEARS, ageAt
 import { fromSky } from '../../math.js';
 import { num, upper } from '../../words.js';
 import { button, doors, esc, facts, link, placeForm, rows, soft, story, toExplore } from './parts.js';
+import { streetDoor } from './street.js';
 
 const about = () => known.about?.burst,
   texts = () => about()?.BURST ?? { text: [], how: [], all: [], from: [], danger: [], kinds: {}, names: {} };
@@ -178,7 +179,7 @@ function future(w) {
     `${toExplore}<h2>${esc(title)}</h2>${soft(`Over ${esc(place.name)}, ${clock.long(w.when.ms)}, ${clock.time(w.when.ms)}`)}
     ${w.never ? story(`From ${state.place.name} this star is never to be seen. So here it is over ${place.name}.`) : ''}
     ${own ? story(...own.text) : fate ? story((fate.fate === 'yes' ? yes : perhaps)?.replaceAll('{name}', b.name).replace('{power}', num(round(fate.power, fate.power > 1e4 ? 1000 : 100)))) : ''}
-    ${buttonsOf(w)}
+    ${buttonsOf(w)}${streetDoor()}
     <h3>How bright, for how long</h3>${chart(w)}
     ${facts([
       ['At its best', upper(likeWhat(b.best) ?? '')],

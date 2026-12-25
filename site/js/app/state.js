@@ -50,6 +50,8 @@ export const state = {
   rings: null,
   /** A star that explodes over a city, one that people really saw, or all that will do it one day: { what, key, b, place, base, film, … }. See burst.js. */
   burst: null,
+  /** The picture of a real street that stands where the land is otherwise drawn: { kind, home, place, … }. See street.js. */
+  street: null,
   /** How high the night is over the visitor's city: { what, which, place, night, high, year, film, ride, … }. See umbra.js. */
   umbra: null,
   /** An aurora over a city, or a night on which there really was one: { what, key, view, camera, there, place, field, light, night, film, base, … }. See lights.js. */
@@ -130,6 +132,13 @@ let frame = null; // how large the picture is while a clip is being made
 export const frameIs = size => (frame = size);
 export const narrow = () => (frame?.w ?? innerWidth) <= 760; // as in style.css
 export const inClip = () => !!frame;
+/** How wide the picture is, as a share of its height. */
+export const aspect = () => (frame ? frame.w / frame.h : innerWidth / innerHeight);
+/** How much of the picture the bars along its foot take, for a photo that stands on them: a share of its height. */
+export function barsBelow() {
+  const h = $('#view').clientHeight;
+  return 1 - ($('#tour').getBoundingClientRect().top || h) / h;
+}
 /** Are there names on the picture? Not in the window seat, and in a clip only if they are wanted. */
 export const named = () => (frame ? frame.names : !document.body.classList.contains('seated'));
 

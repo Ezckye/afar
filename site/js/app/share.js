@@ -39,6 +39,7 @@ import { burstWhat, readBurst } from '../burst.js';
 import { burstHere } from './burst.js';
 import { readUmbra, umbraWhat } from '../umbra.js';
 import { umbraHere } from './umbra.js';
+import { SKIES, leaveStreet, openStreet, settleStreet } from './street.js';
 import { hasPage, liftoffsHere } from './liftoffs.js';
 import { BESIDE, HOME, NEAR, readRide } from './ride.js';
 import { openExplore } from './explore.js';
@@ -175,7 +176,8 @@ export function addressNow() {
     story = reading() && (news.story?.id ?? (news.waiting && news.id));
   if (tour && !tour.aside) return `tour/${tour.stop.key}`;
   if (reading()) return `news${story ? `/${encodeURIComponent(story)}` : ''}`;
-  return ADDRESS[kind]?.(value) ?? (state.replay ? 'out/may-2024' : VIEW[state.view]) ?? '';
+  const page = ADDRESS[kind]?.(value) ?? (state.replay ? 'out/may-2024' : VIEW[state.view]) ?? '';
+  return state.street ? `my-street/${page}` : page;
 }
 /** The way of this visit through the pages, for the browser's back button. */
 const trail = makeTrail(history, location.hash.slice(1), address => (address ? `#${address}` : location.pathname + location.search));
@@ -232,8 +234,8 @@ function clipOnceThere(address, tries = 150) {
 }
 /** What lies over the picture, or sees to the picture by itself. All else has the picture to itself, and ends the storm film of May 2024. */
 const LIES_OVER = ['tour', 'news', 'explore', 'about', 'settings', 'feedback', 'clip'];
-/** Open whatever an address asks for: that of the page, or another one. Returns false if it asks for nothing we know. */
-export function openAddress(address = location.hash.slice(1)) {
+/** Open whatever an address asks for: that of the page, or another one. Returns false if it asks for nothing we know. `within` is for one that is only a part of another. */
+export function openAddress(address = location.hash.slice(1), within = false) {
   const [kind, a, b, c, d] = address
     .split('/')
     .map(part => {
@@ -255,6 +257,13 @@ export function openAddress(address = location.hash.slice(1)) {
     about: () => over(openAbout),
     settings: () => over(ON_SETTINGS.open),
     feedback: () => over(() => openBoard(/^\d+$/.test(a) ? +a : 0)),
+    /** Any of the pages that look up from the ground, with a real street below its sky. */
+    'my-street'() {
+      const what = address.slice(10);
+      openStreet();
+      if (!what || /^my-street/.test(what) || openAddress(what, true) === false) openAddress(SKIES[0][0], true);
+      settleStreet();
+    },
     clip() {
       const what = address.slice(5);
       if (!what || !openAddress(what)) choose({ world: 'saturn' });
@@ -506,7 +515,10 @@ export function openAddress(address = location.hash.slice(1)) {
       return fleet.byKey.has(a) && at > 1.7e12 && at < Date.now() + DAY && startHello(a, at, clean(c ?? ''));
     },
   }[kind];
-  if (open && !LIES_OVER.includes(kind)) endReplay();
+  if (open && !LIES_OVER.includes(kind)) {
+    endReplay();
+    if (!within && kind !== 'my-street') leaveStreet(); // it asks for the sky over the drawn land
+  }
   return !!open && open() !== false;
 }
 addEventListener('hashchange', () => {

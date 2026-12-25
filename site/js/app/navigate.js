@@ -46,6 +46,7 @@ import { backToRings, isOutside, leaveRings, showRings } from './rings.js';
 import { backToLights, leaveLights, moveLights, showLights } from './lights.js';
 import { backToBurst, leaveBurst, moveBurst, showBurst } from './burst.js';
 import { leaveUmbra, moveUmbra, reachOfUmbra, showUmbra } from './umbra.js';
+import { goesOverStreet, leaveStreet, overStreet, reachOfStreet } from './street.js';
 import { isUmbra } from '../scene/umbra.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
 import { leaveReplay } from './replay.js';
@@ -58,8 +59,9 @@ import { tidyTarget } from '../words.js';
 
 const seconds = s => (scene.calm ? 0 : s);
 /** In a clip, a view from the ground shows no more land than what lies behind the words. If it is about something `see` degrees high, that doesn't end up at the upper edge. */
-export function lifted(view) {
-  const { bottom } = scene.cover;
+export function lifted(asked) {
+  const { bottom } = scene.cover,
+    view = overStreet(asked);
   if (view.mode !== 'ground' || view.alt === undefined || !bottom || !inClip()) return view;
   const had = view.fov ?? scene.camera.view.fov,
     fov = view.see ? wideFor(view.see, had, bottom) : had;
@@ -175,6 +177,7 @@ function markTab() {
 onChange(markTab);
 /** Change view without moving the camera or closing the card. */
 export function setView(view) {
+  if (view !== 'ground') leaveStreet(); // it stands on the ground
   state.view = view;
   document.body.dataset.view = view;
   markTab();
@@ -333,6 +336,7 @@ const placeOf = s => lookToward(whereWeStand(), s.dir, time.ms);
 /** Open something, and go and look at it. `null` closes the card. */
 export function choose(pick, { move = true, quiet = false } = {}) {
   const [kind, value] = pick ? Object.entries(pick)[0] : [];
+  if (!goesOverStreet(kind, value)) leaveStreet();
   leaveEclipse();
   leaveYears();
   leaveShower(kind === 'spot' && state.view === 'ground');
@@ -745,7 +749,7 @@ export function flyCloser() {
 
 // --- Your place ---------------------------------------------------------------------------------------------------------
 
-export function setPlace(place, { save = true } = {}) {
+export function setPlace(place, { save = true, quiet = false } = {}) {
   state.place = scene.place = place;
   state.editingPlace = false;
   state.passes = null;
@@ -753,6 +757,7 @@ export function setPlace(place, { save = true } = {}) {
   state.pass = scene.land.pass = null;
   setZone(place.tz);
   if (save) store.set('place', place);
+  if (quiet) return planPasses(); // another page is about to open
   changed(true);
   if (state.askedClouds) askClouds();
   planPasses();
@@ -797,6 +802,7 @@ export function limits() {
   if (/^hole:/.test(view.focus)) return { fov: [20, 100], dist: scene.holes.reach(), haste: 1.3 };
   if (isBall(view.focus)) return { fov, dist: [500, 4e10] };
   if (state.jump) return { fov: [view.fov, view.fov], dist: [view.dist, view.dist] }; // the camera stays where it is
+  if (state.street) return { fov: reachOfStreet(fov) };
   if (isUmbra(view.focus)) return reachOfUmbra(view, fov);
   if (view.focus === 'deep:pair') return { fov, dist: reachOfCrash(), haste: 1.3 };
   if (/^deep:/.test(view.focus)) return { fov, dist: reachOfGalaxies(), haste: 1.5 };

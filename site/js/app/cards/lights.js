@@ -8,6 +8,7 @@ import { FARTHEST, FIELD, MOONLIGHT, NEVER, SINCE, STORMS, TOPS, YEARS, lightsWh
 import { sunHeight } from '../../place.js';
 import { clockIn, num } from '../../words.js';
 import { button, doors, esc, facts, link, placeForm, rows, soft, story, toExplore } from './parts.js';
+import { streetDoor } from './street.js';
 import { lux } from './rings.js';
 
 const about = () => known.about?.lights?.LIGHTS ?? { text: [], more: [], how: [], from: [] },
@@ -187,7 +188,7 @@ export function lights() {
     title,
     `${toExplore}${top}
     ${told ? story(`${upTo(light) < 3 ? `Over ${place.name}, its light would have stayed below the horizon` : `Over ${place.name}, its light would have stood ${highIn(light, field)}`}.`, ...told.text) : story(whyOf(w), light.kind === 'enough' && oftenOf(light.nt), ...text)}
-    ${told ? button(`${there ? '' : 'From '}${esc(STORMS[key].there.name)}, that very night`, `lights:${lightsWhat({ key, view: 'there', camera: w.camera })}`) : ''}${buttonsOf(w)}
+    ${told ? button(`${there ? '' : 'From '}${esc(STORMS[key].there.name)}, that very night`, `lights:${lightsWhat({ key, view: 'there', camera: w.camera })}`) : ''}${buttonsOf(w)}${there ? '' : streetDoor()}
     ${facts([
       told ? ['Strength of the storm', strength(light.nt)] : light.kind === 'enough' && ['Storm it takes', `${num(Math.round(least / 10) * 10)} to ${num(Math.round(most / 10) * 10)} nT`],
       told && lightFor(place, 'enough').nt && ['Right overhead takes', `${num(roughly(lightFor(place, 'enough').nt))} nT`],
