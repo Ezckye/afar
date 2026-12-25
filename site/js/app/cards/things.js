@@ -485,5 +485,6 @@ export { hole } from './holes.js';
 export { galaxy } from './galaxies.js';
 export { crash } from './collide.js';
 export { jump } from './jump.js';
+export { mine } from './mine.js';
 export { liftoff } from './liftoffs.js';
 export { ride } from './ride.js';

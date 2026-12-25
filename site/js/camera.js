@@ -16,6 +16,7 @@ import {
   smooth,
   slerp,
   fromSky,
+  toSky,
   apply,
   transpose,
   spin,
@@ -95,7 +96,8 @@ export function standing(place, ms) {
  * `roll` leans the camera, in degrees, so that horizons and orbits cut across the picture.
  * `turn` is the way we face, in degrees clockwise from north, and `tilt` how much more we look toward the horizon than usual. `skim` is for
  * a flight low over the hills of a small world: whatever comes, its horizon stays at the same height in the picture. `inside` is for looking around from
- * where we are, instead of at something from outside: then the picture follows the finger, and coming closer narrows the view.
+ * where we are, instead of at something from outside: then the picture follows the finger, and coming closer narrows the view. `held` is what is up in the
+ * sky as long as somebody holds the picture some other way than with north at the top: the top of a photo, say.
  */
 const BLANK = {
   world: {
@@ -114,7 +116,7 @@ const BLANK = {
     skim: false,
     inside: false,
   },
-  sky: { mode: 'sky', ra: 0, dec: 0, fov: 60, aside: 1, roll: 0 },
+  sky: { mode: 'sky', ra: 0, dec: 0, fov: 60, aside: 1, roll: 0, held: null },
   /** `place` is where to stand, if that is not where the visitor is. `high` is how far our eyes are above the ground, in km, if that matters. */
   ground: { mode: 'ground', place: null, high: null, az: 180, alt: 24, fov: 62, aside: 1 },
 };
@@ -133,6 +135,15 @@ const untwist = (x, y, roll) => {
     s = Math.sin(roll * RAD);
   return [x * c - y * s, y * c + x * s];
 };
+/** Look elsewhere in the sky, by so many degrees to the left on the picture, and up. */
+function lookOn(v, left, up) {
+  if (v.held) {
+    const { lon, lat } = anglesOf(v.held, fromSky(v.ra, v.dec));
+    return { ...v, ...toSky(around(v.held, lon + left / Math.max(0.02, Math.cos(lat * RAD)), clamp(lat + up, -89.9, 89.9))) };
+  }
+  const [x, y] = untwist(left, up, skyRoll(v));
+  return { ...v, ra: (v.ra + x / Math.max(0.02, Math.cos(v.dec * RAD)) + 360) % 360, dec: clamp(v.dec + y, -89.9, 89.9) };
+}
 
 /**
  * From far away we look straight at a world. On the last part of the way down the camera leans, until the horizon comes into view.
@@ -227,13 +238,13 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
         back: mul(fwd, 24000),
         dist: 24000,
         fwd,
-        up: UPS.earth,
+        up: v.held ?? UPS.earth,
         fov: v.fov,
         k: 1,
         sky: 1,
         ground: 0,
         aside: v.aside,
-        roll: skyRoll(v),
+        roll: v.held ? 0 : skyRoll(v),
         turn: 0,
         r: 0,
       };
@@ -368,7 +379,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
         start = same ? from : camera.pose(ms, now),
         home = same ? from.home : !from && view, // the world we leave goes on moving
         mode = next.mode ?? view.mode;
-      view = mode === view.mode ? { ...view, turn: 0, tilt: 0, skim: false, inside: false, ...(mode === 'sky' && { roll: 0 }), ...next } : { ...BLANK[mode], ...next };
+      view = mode === view.mode ? { ...view, turn: 0, tilt: 0, skim: false, inside: false, ...(mode === 'sky' && { roll: 0, held: null }), ...next } : { ...BLANK[mode], ...next };
       glide = [0, 0];
       from = seconds > 0 ? { ...start, home } : null;
       began = now;
@@ -449,15 +460,8 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
     drag(dx, dy, h, at) {
       if (from) return;
       const s = view.fov / h;
-      if (view.mode === 'sky') {
-        const c = Math.max(0.02, Math.cos(view.dec * RAD)),
-          [x, y] = untwist(dx, dy, skyRoll(view));
-        view = {
-          ...view,
-          ra: (view.ra + (x * s) / c + 360) % 360,
-          dec: clamp(view.dec + y * s, -89.9, 89.9),
-        };
-      } else if (view.mode === 'ground') {
+      if (view.mode === 'sky') view = lookOn(view, dx * s, dy * s);
+      else if (view.mode === 'ground') {
         const c = Math.max(0.15, Math.cos(view.alt * RAD));
         view = { ...view, az: (view.az - (dx * s) / c + 360) % 360, alt: clamp(view.alt + dy * s, -12, 89) };
       } else if (view.inside) {
@@ -499,7 +503,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
       if (from) return;
       const along = view.fov * 0.006 * dt;
       if (view.mode === 'world') moveTo(view.lon + 0.4 * dt * Math.min(1, height() * 3), view.lat);
-      else if (view.mode === 'sky') view = { ...view, ra: (view.ra + along / Math.max(0.1, Math.cos(view.dec * RAD))) % 360 };
+      else if (view.mode === 'sky') view = view.held ? lookOn(view, along, 0) : { ...view, ra: (view.ra + along / Math.max(0.1, Math.cos(view.dec * RAD))) % 360 };
       else view = { ...view, az: (view.az + along) % 360 };
     },
     /** Close to the ground: turn around, or look up toward the horizon. In pixels too. Says whether it did. */
@@ -522,14 +526,8 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
       }
       const fov = clamp(view.fov * factor, limits.fov[0], limits.fov[1]);
       if (at && view.mode === 'sky') {
-        const s = (view.fov - fov) / at.h,
-          c = Math.max(0.02, Math.cos(view.dec * RAD)),
-          [x, y] = untwist(at.x, at.y, skyRoll(view));
-        view = {
-          ...view,
-          ra: (view.ra - (x * s) / c + 360) % 360,
-          dec: clamp(view.dec - y * s, -89.9, 89.9),
-        };
+        const s = (view.fov - fov) / at.h;
+        view = lookOn(view, -at.x * s, -at.y * s);
       }
       view = { ...view, fov };
     },

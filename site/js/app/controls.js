@@ -39,6 +39,7 @@ import { ON_HOLES, openHolePart, pressHoles } from './holes.js';
 import { ON_GALAXIES, pressGalaxies } from './galaxies.js';
 import { ON_CRASH, pressCrash } from './collide.js';
 import { ON_JUMP, pressJump } from './jump.js';
+import { ON_MINE, calledHere, pressMine } from './mine.js';
 import { ON_SWAP } from './swap.js';
 import { ON_SUNS } from './suns.js';
 import { ON_ECHO } from './echo.js';
@@ -179,7 +180,7 @@ const DO = {
   happening: (topic = 'all') => choose({ now: topic }),
   cyclone: id => choose({ cyclone: [...known.storms, ...(state.nature?.storms ?? [])].find(c => c.id === id) }),
   days: replayDays,
-  playdays: () => (state.ride ? pressRide() : state.hole ? pressHoles() : state.galaxies ? pressGalaxies() : state.crash ? pressCrash() : state.jump ? pressJump() : state.small ? pressSmall() : state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : ['light', 'way'].includes(state.pick?.born) ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
+  playdays: () => (state.ride ? pressRide() : state.hole ? pressHoles() : state.galaxies ? pressGalaxies() : state.crash ? pressCrash() : state.jump ? pressJump() : state.mine ? pressMine() : state.small ? pressSmall() : state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : ['light', 'way'].includes(state.pick?.born) ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
   daybefore: () => stepDays(-1),
   dayafter: () => stepDays(1),
   berg: id => choose({ berg: state.nature.ice.find(b => b.id === id) }),
@@ -239,6 +240,8 @@ const DO = {
   crashes: (what, ...more) => ON_CRASH[what](...more),
   /** Jumping on six worlds at once, or on one of them by its name, and what the buttons there do. */
   jump: (what = 'all') => ON_JUMP.open(what),
+  /** The visitor's own photo of the night sky. */
+  mine: (what, ...more) => ON_MINE[what](...more),
   leap: (what, ...more) => ON_JUMP[what](...more),
   /** Another world in place of the Moon, and how it is watched: "saturn/rise". Or one after the other: "all". */
   swap: (what = 'jupiter') => choose({ swap: what }),
@@ -390,6 +393,7 @@ export function pressLabel(act) {
   else if (act.stagepart) openPart(act.stagepart);
   else if (act.holepart) openHolePart(act.holepart);
   else if (act.ground) lookUp();
+  else if (act.hid) choose(act.hid.act); // something that a photo doesn't show
   else if (act.aim) lookWithWebb();
   else if (act.hello) {
     state.pick = { hello: true };
@@ -550,6 +554,7 @@ const NAME = {
   cyclone: c => c.name,
   berg: b => b.name,
   liftoff: what => portAt(what.slice(5)).name,
+  hid: calledHere,
   stagepart: key => state.ride.parts[key].name,
   rock: n => (whoIsNow(n) ? calledBy(whoIsNow(n)) : '…'),
   flyby: des => passing.byDes.get(des)?.pass.name || passing.byDes.get(des)?.pass.first,
@@ -589,7 +594,7 @@ view.addEventListener('keydown', e => {
   else if (e.key === ' ' && reading() && state.news.play) ON_NEWS.pause();
   else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
   else if (e.key === '-') scene.camera.zoom(1.25, limits());
-  else if (e.key === ' ' && (state.ride || state.hole || state.galaxies || state.crash || state.jump || state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
+  else if (e.key === ' ' && (state.ride || state.hole || state.galaxies || state.crash || state.jump || state.mine || state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
   else if (e.key === ' ') {
     time.live = false;
     time.rate = time.rate ? 0 : 1;

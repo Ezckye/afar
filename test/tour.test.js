@@ -78,6 +78,7 @@ const THERE = {
   hole: (a, how) => HOLES.some(h => h.key === a) && ['fall', undefined].includes(how),
   echo: a => !a || CALLED.includes(a),
   jump: a => !a || WORLDS.some(w => w.key === a),
+  'my-photo': a => !a || a === 'painted',
   swap: (a, how) => (a === 'all' && !how) || (Object.hasOwn(STANDINS, a) && ['rise', 'full', 'sun', 'outside', undefined].includes(how)),
   daylight: (a, ...how) => (a === 'all' && !how.length) || (Object.hasOwn(SUNS, a) && (how[0] === 'warm' ? how.slice(1) : how).every((h, i) => !i && ['rise', 'noon', 'whole', 'night'].includes(h))),
   collisions: a => !a,
@@ -88,7 +89,7 @@ const THERE = {
   photo: (tel, id) => photos.has(`${tel}/${id}`),
   now: a => Object.hasOwn(TOPICS, a),
   shower: (a, year) => (year ? Object.hasOwn(STORMS, `${a}/${year}`) : Object.hasOwn(SHOWERS, a)),
-  born: (a, ...rest) => (a === 'way' || (Date.parse(a) < Date.now() && [undefined, 'way'].includes(rest.shift()))) && [undefined, 'galaxy', 'sun'].includes(rest.shift()) && !rest.length,
+  born: (a, ...rest) => (['way', 'night'].includes(a) || (Date.parse(a) < Date.now() && [undefined, 'way'].includes(rest.shift()))) && [undefined, 'galaxy', 'sun'].includes(rest.shift()) && !rest.length,
   craft: a => craft.has(a),
   satellite: a => satellites.has(+a),
   rocket: a => ROCKETS.some(r => r.key === a),
@@ -125,7 +126,7 @@ test('so is every place that nobody asked for, and none comes twice', () => {
 });
 
 test('so is everything in Explore, each with a picture and a line of its own', () => {
-  const opens = new Set([...share.slice(share.indexOf('const open = {')).matchAll(/^ {4}(?:async )?(\w+)(?:\(\) \{|: )/gm)].map(m => m[1])),
+  const opens = new Set([...share.slice(share.indexOf('const open = {')).matchAll(/^ {4}(?:async )?'?([\w-]+)'?(?:\(\) \{|: )/gm)].map(m => m[1])),
     next = ['shower/next', 'eclipse/next'];
   assert.ok(opens.size > 25);
   for (const [i, { key, to, group, name, line, since }] of THINGS.entries()) {
@@ -144,10 +145,10 @@ test('so is everything in Explore, each with a picture and a line of its own', (
     assert.ok(picture.length < 6e4, `${key} takes ${picture.length} bytes`);
   }
   assert.equal(GROUPS.reduce((sum, g) => sum + inGroup(g.key).length, 0), THINGS.length);
-  // The deep sky and you have a row of four. All others fill rows of three.
+  // The deep sky has a row of four. All others fill rows of three.
   for (const g of GROUPS) {
     const many = inGroup(g.key).length;
-    assert.ok(['sky', 'you'].includes(g.key) ? many === 4 : many && many % 3 === 0, `${g.key} has ${many}`);
+    assert.ok(g.key === 'sky' ? many === 4 : many && many % 3 === 0, `${g.key} has ${many}`);
   }
 });
 

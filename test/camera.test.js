@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crossing, makeCamera, UPS } from '../site/js/camera.js';
 import { EARTH_R, bodyTurn, compass, earth } from '../site/js/astro.js';
-import { DEG, add, angle, apply, dot, len, mul, sub, transpose, unit } from '../site/js/math.js';
+import { DEG, add, angle, apply, cross, dot, len, mul, sub, toSky, transpose, unit } from '../site/js/math.js';
 
 const R = 6378,
   H = 900,
@@ -203,4 +203,39 @@ test('someone who watches a rocket stands on the ground, and not where the last 
   camera.go({ mode: 'ground', az: 90, alt: 5 }, { seconds: 0, ms });
   assert.equal(camera.view.high, null);
   assert.equal(camera.view.place, null);
+});
+
+test('a photo that hangs in the sky stays upright, however somebody moves around it', () => {
+  const { pose, view, ...camera } = makeCamera(
+      () => ORIGIN,
+      () => null,
+      () => R,
+    ),
+    ahead = unit([0.4, -0.5, 0.75]),
+    held = unit(cross(cross(ahead, unit([0.3, 0.9, 0.1])), ahead)), // the top of the photo, far from north
+    level = why => {
+      const p = pose(0);
+      assert.ok(Math.abs(dot(p.right, held)) < 1e-6, `it leans after ${why}`);
+      assert.ok(dot(p.up, held) > 0, `it is upside down after ${why}`);
+    };
+  camera.go({ mode: 'sky', ...toSky(ahead), fov: 60, held }, { seconds: 0, ms: 0 });
+  level('hanging it up');
+  assert.ok(angle(pose(0).fwd, ahead) < 1e-6);
+  for (const [dx, dy] of [[200, 0], [0, -300], [-500, 240]]) {
+    camera.drag(dx, dy, H);
+    level(`pulling it by ${dx}, ${dy}`);
+  }
+  // What is under the mouse stays there while it comes closer.
+  const at = { x: 260, y: -180, h: H },
+    ray = p => {
+      const s = (2 * Math.tan((p.fov / 2) * (p.fov > 4 ? 1 / DEG : 1))) / H;
+      return unit(add(p.fwd, add(mul(p.right, at.x * s), mul(p.up, -at.y * s))));
+    },
+    before = ray(pose(0));
+  for (let i = 0; i < 10; i++) camera.zoom(0.93, LIMITS, at);
+  level('coming closer');
+  assert.ok(angle(ray(pose(0)), before) * DEG < 2.5, `it slipped by ${angle(ray(pose(0)), before) * DEG} degrees`);
+  // And the next page in the sky has north at the top again.
+  camera.go({ mode: 'sky', ra: 30, dec: 10, fov: 60 }, { seconds: 0, ms: 0 });
+  assert.ok(Math.abs(pose(0).right[2]) < 1e-6);
 });

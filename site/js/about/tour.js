@@ -299,6 +299,8 @@ export const SURPRISES = [
   ['jump/enceladus'],
   ['jump/67p'],
   ['jump/bennu'],
+  // The page says itself what the painted photo doesn't show.
+  ['my-photo/painted'],
   // Another world in place of the Moon. So do these.
   ['echo'],
   ['echo/mars'],

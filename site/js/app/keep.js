@@ -4,18 +4,28 @@ import { time, clock } from './time.js';
 import { titleOf } from './galaxies.js';
 import { crashClock } from './collide.js';
 import { shortly } from './jump.js';
+import { flownNow, kept, mineClock, takenOn, yearsLeft, yearsNow } from './mine.js';
 import { highOf } from './cards/jump.js';
 import { own, roomy } from '../settings.js';
 
-/** What it shows, and when. A telescope's photo belongs to the people who made it, so it names them instead, and so does a galaxy made from one. Two that collide have a time of their own, and so has whoever jumps. */
+/** What it shows, and when. A telescope's photo belongs to the people who made it, so it names them instead, and so does a galaxy made from one. Two that collide have a time of their own, and so has whoever jumps. A photo of the visitor's may have no time at all. */
 function caption() {
   const { photo } = state.pick ?? {},
-    { galaxies: c, crash, jump } = state,
+    { galaxies: c, crash, jump, mine } = state,
     title = $('#card .grip').textContent;
   if (crash && !crash.waiting) return [title, scene.pairs.pictured && scene.pairs.show ? `Photo: ${crash.photo.credit}` : crash.p.own ? 'Put together and worked out with Afar' : `${crashClock().text}, worked out by Afar`];
   if (jump) return [title, `${jump.t ? `${shortly(jump.t)} after a jump` : 'Before a jump'} that gets ${highOf(jump.home)} high at home`];
+  if (mine && !photo) return [title, ofMine(mine)];
   if (c && scene.galaxies.pictured(c.i)) return [titleOf(c), `Made from a photo by ${scene.galaxies.photos.get(c.i).p.credit}`];
   return [title, photo ? `Credit: ${photo.credit}` : `${clock.long(time.ms)}, ${clock.time(time.ms)}`];
+}
+/** A photo of somebody's own says when it was taken. If its stars are shown at another time, or from another place, that counts more. */
+function ofMine({ way, s }) {
+  const said = mineClock()?.text;
+  if (way === 'later' && yearsNow() > 50) return `Its stars ${said.toLowerCase()}`;
+  if (way === 'light' && yearsLeft(s)) return `${said} it was ${kept.painted ? 'painted' : 'taken'}`;
+  if (way === 'fly' && flownNow() > 1) return `${said}to the photo`; // light-years in, to the photo
+  return kept?.painted ? `The sky over ${kept.place}, painted by Afar` : kept?.taken ? `${takenOn('long')}, ${takenOn('time')}` : 'Laid over the real sky';
 }
 /** Cut a text short where it no longer fits. */
 function fit(ctx, text, wide) {
@@ -50,6 +60,7 @@ function write(shot, [title, below]) {
   face(800, 27);
   ctx.letterSpacing = `${-1.1 * u}px`;
   ctx.fillText('Afar', w - edge, h - edge - 25 * u);
+  const roomAbove = w - edge * 3 - ctx.measureText('Afar').width;
   ctx.letterSpacing = '0px';
   face(500, 15);
   const address = 'afar.ezcky.dev';
@@ -58,8 +69,8 @@ function write(shot, [title, below]) {
   ctx.textAlign = 'left';
   ctx.fillText(fit(ctx, below, room), edge, h - edge);
   face(660, 27);
-  face(660, Math.min(27, Math.max(17, (27 * room) / ctx.measureText(title).width))); // a long title is set smaller
-  ctx.fillText(fit(ctx, title, room), edge, h - edge - 25 * u);
+  face(660, Math.min(27, Math.max(17, (27 * roomAbove) / ctx.measureText(title).width))); // a long title is set smaller
+  ctx.fillText(fit(ctx, title, roomAbove), edge, h - edge - 25 * u);
 }
 
 let busy = false;

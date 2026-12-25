@@ -59,6 +59,7 @@ const TEXTS = {
   suns: () => import('../about/suns.js'),
   echo: () => import('../about/echo.js'),
   jump: () => import('../about/jump.js'),
+  mine: () => import('../about/mine.js'),
   wake: () => import('../about/wake.js'),
   tour: () => import('../about/tour.js'),
   liftoffs: () => import('../about/liftoffs.js'),

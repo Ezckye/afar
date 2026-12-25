@@ -4,7 +4,7 @@
 /** The parts of the page, from where you stand to the farthest. The first word of each is that of the button that leads there. */
 export const GROUPS = [
   { key: 'overhead', name: 'Overhead', far: 'Your own sky, and a little above it' },
-  { key: 'you', name: 'You', far: 'Your legs, your voice, and the day you were born' },
+  { key: 'you', name: 'You', far: 'Your photos, your voice, and the day you were born' },
   { key: 'if', name: 'What if', far: 'The same sky, with something else in it' },
   { key: 'earth', name: 'The Earth', far: 'From space, and down to the ground' },
   { key: 'out', name: 'Out there', far: 'Around the Sun, minutes to hours away at the speed of light' },
@@ -24,10 +24,12 @@ export const THINGS = [
   { key: 'station', group: 'overhead', to: 'close/25544', at: /^close\/\d/, name: 'The Space Station', line: 'Go in close, and stay for one of its sixteen sunrises a day.', since: '2026-12-23T14:29' },
   { key: 'years', group: 'overhead', to: 'years', at: /^years/, name: 'The sky fills up', line: 'Every satellite, on the day it was launched.', since: '2026-12-23T14:37' },
 
+  { key: 'mine', group: 'you', to: 'my-photo', at: /^my-photo/, name: 'Your photo of the stars', line: 'See what it doesn’t show: planets, black holes, galaxies.', since: '2026-12-25T01:20' },
   { key: 'echo', group: 'you', to: 'echo', at: /^echo/, name: 'Call the Moon', line: 'Say something, and hear it come back at the speed of light.', since: '2026-12-24T18:58' },
   { key: 'jump', group: 'you', to: 'jump', at: /^jump/, name: 'Jump on other worlds', line: 'Your own jump, on six worlds at the same moment.', since: '2026-12-24T23:55' },
   { key: 'way', group: 'you', to: 'born/way', at: /^born\/(.+\/)?way/, name: 'Where you were born', line: 'That place in space is empty now. Fly back there.', since: '2026-12-24T19:50' },
-  { key: 'born', group: 'you', to: 'born', at: /^born(?!\/(.+\/)?way)/, name: 'Your birthday star', line: 'Its light set out when you were born.', since: '2026-12-23T20:05' },
+  { key: 'born', group: 'you', to: 'born', at: /^born(?!\/(.+\/)?(way|night))/, name: 'Your birthday star', line: 'Its light set out when you were born.', since: '2026-12-23T20:05' },
+  { key: 'night', group: 'you', to: 'born/night', at: /^born\/(.+\/)?night/, name: 'The night you were born', line: 'The stars and planets over you, as they were then.', since: '2026-12-23T20:04' },
 
   { key: 'daylight', group: 'if', to: 'daylight/arcturus', at: /^daylight(\/(?!old|proxima|trappist).+)?$/, name: 'A giant for a Sun', line: 'Put Arcturus, Rigel or another star over your own city.', since: '2026-12-24T20:52' },
   { key: 'oldsun', group: 'if', to: 'daylight/old/rise', at: /^daylight\/old/, name: 'The last sunrises', line: 'In 7.7 billion years, the Sun will fill half of the sky.', since: '2026-12-24T20:51' },

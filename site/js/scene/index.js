@@ -31,6 +31,7 @@ import { echoLayer } from './echo.js';
 import { wakeLayer } from './wake.js';
 import { starLayer } from './suns.js';
 import { LEAP, leapLayer } from './jump.js';
+import { mineLayer } from './mine.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 import { dayByNight, luxAt, skyUnder } from '../swap.js';
 import { DAYLIGHT, TODAY, nightOf } from '../suns.js';
@@ -70,7 +71,10 @@ export async function createScene(canvas) {
     echo = echoLayer(studio),
     wake = wakeLayer(studio, worlds),
     stars = starLayer(studio),
-    leaps = leapLayer(studio, small);
+    leaps = leapLayer(studio, small),
+    mine = mineLayer(studio, sky);
+  sky.over = mine.draw;
+  sky.cornersOf = i => among.shapeOf(i).rays;
   const px = { w: 1, h: 1, ratio: 1 };
   let last = null,
     waiting = 0, // pictures that are still on their way
@@ -127,6 +131,7 @@ export async function createScene(canvas) {
     f.among *= 1 - f.hole; // it bends the light of all of them
     galaxies.prepare(f, camera.flying);
     f.film = galaxies.film;
+    mine.prepare(f);
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -173,7 +178,7 @@ export async function createScene(canvas) {
     if (f.hole > 0) holes.draw(f);
     if (f.sky > 0.02 && !here && chosen?.eclipse?.kind === 'moon') eclipse.drawInSky(f, chosen.eclipse, f.sky);
     if (f.star) stars.draw(f);
-    if (f.sky > 0.02)
+    if (f.sky > 0.02 && !(f.mine && (!mine.dated || f.blank > 0.02)))
       worlds.drawInSky(f, observer, chosen?.inSky, (key, ball, seenAt) => names.draw(f, key, ball, { fade: f.sky, chosen: chosen?.landmark, ms: seenAt }));
     if (f.star) stars.name(f, worlds.inSky);
     if (f.leap > 0) leaps.draw(f);
@@ -360,6 +365,7 @@ export async function createScene(canvas) {
     wake,
     stars,
     leaps,
+    mine,
     satellites,
     weather,
     signals,
@@ -385,7 +391,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || echo.busy || wake.busy || stars.busy || leaps.busy;
+      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy;
     },
     render,
     touch: studio.touch,
@@ -438,6 +444,11 @@ export async function createScene(canvas) {
     /** What is under a finger or the mouse, in CSS pixels. */
     pick(x, y, reach) {
       if (!last || camera.flying || last.past || last.leap) return null;
+      if (last.mine) {
+        if (last.blank || mine.ahead || mine.years) return null; // its stars are not where we see them
+        const hid = mine.pick(last, x, y, reach);
+        if (hid) return hid;
+      }
       if (last.by > 0.5) return last.rise ? ascent.pick(x, y, reach) : last.small ? small.pick(x, y, reach) : beside.pick(x, y, reach);
       if (last.deep > 0.5) return galaxies.pick(last, x, y, reach);
       if (last.among > 0.5) return exo.pick(last, x, y, reach, camera.view.focus) ?? among.pick(last, x, y, reach);
@@ -478,6 +489,7 @@ export async function createScene(canvas) {
     spotOf(picked) {
       const { sat, world, inSky, landmark, part, quake, cyclone, berg, plate, liftoff } = picked;
       if (!last || camera.flying) return null;
+      if (picked.hid) return last.mine ? mine.spotOf(last, picked) : null;
       if (picked.exo) return exo.spotOf(last, picked);
       if (picked.rock !== undefined) return last.rocks > 0.5 ? rocks.spotOf(last, picked.rock) : null;
       if (picked.flyby) return flybys.spotOf(last, picked.flyby);

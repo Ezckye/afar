@@ -79,6 +79,10 @@ export function skyLayer(studio) {
     aim: null,
     /** How many years from now it is, as far as the stars are concerned. */
     years: 0,
+    /** What goes over the stars and under their names. See mine.js. */
+    over: null,
+    /** The lines of a constellation, with the number of the star at each corner. See among.js. */
+    cornersOf: null,
     /** Eight bytes a star: right ascension, declination, brightness, color. */
     setStars(buffer) {
       const v = new DataView(buffer);
@@ -186,7 +190,8 @@ export function skyLayer(studio) {
           ...f.starry,
         });
       }
-      if (sky > 0.3) nameThings(f, lean, chosen?.spot);
+      layer.over?.(f);
+      if (sky > 0.3 && !(f.blank > 0.98)) nameThings(f, lean, chosen?.spot);
     },
     /** Only the stars, for a layer that shows the sky in its own way. */
     drawStars(f, u) {
@@ -231,9 +236,15 @@ export function skyLayer(studio) {
   /** How wide a thing looks, in CSS pixels. */
   const widthOn = (f, t) => ((t.size / 60 / f.fov) * f.px.h) / f.px.ratio;
 
+  /** Which way a star is by then: in other years, it has moved. */
+  const wayTo = (i, dir) => {
+    const p = layer.years && i >= 0 && layer.at(i);
+    return p ? unit(p) : dir;
+  };
   /** `spot` is what is open in the card. */
   function nameThings(f, lean, spot) {
-    const { sky, fov } = f,
+    const { fov } = f,
+      sky = f.sky * (1 - (f.blank ?? 0)),
       clear = (1 - smooth(0.3, 0.75, f.daylight)) * smooth(0.6, 1, f.exposure);
     if (layer.constellations && layer.lines && fov > 6 && clear > 0 && !f.quiet) {
       const strength = sky * smooth(6, 18, fov) * clear * f.hush,
@@ -243,7 +254,7 @@ export function skyLayer(studio) {
       for (const [i, c] of layer.constellations.entries()) {
         if (dot(c.dir, f.fwd) < reach) continue;
         const on = c.id === chosen; // the Serpent is in two pieces
-        for (const ray of c.rays) lines.path(ray, [0.8, 0.88, 1, (on ? 0.8 : 0.26) * strength], { width: on ? 1.5 : 1 });
+        for (const ray of layer.years ? layer.cornersOf(i).map(ray => ray.map(p => wayTo(p.i, p.dir))) : c.rays) lines.path(ray, [0.8, 0.88, 1, (on ? 0.8 : 0.26) * strength], { width: on ? 1.5 : 1 });
         const at = f.screen(c.dir);
         if (at && fov < 100 && !f.behindHills(c.dir) && !f.hidden(c.dir, true))
           f.label({
@@ -267,13 +278,13 @@ export function skyLayer(studio) {
     const nameStar = ([i, text], faintest, rank) => {
       const star = layer.stars[i];
       if (star?.mag < faintest && i !== spot?.star)
-        place(star.dir, { id: 'star' + i, text, kind: 'star', rank: rank - star.mag * 0.2, act: { star: i } });
+        place(wayTo(i, star.dir), { id: 'star' + i, text, kind: 'star', rank: rank - star.mag * 0.2, act: { star: i } });
     };
     if (layer.names && layer.stars && fov > 3 && clear > 0) {
-      for (const name of layer.names) nameStar(name, f.quiet ? 1.5 : 1.3 + lean * 1.1, 3);
+      for (const name of layer.names) nameStar(name, f.quiet ? 1.5 : (f.named ?? 1.3) + lean * 1.1, 3);
       if (fov < 16 && !f.quiet) for (const letter of layer.letters) nameStar(letter, 2 + lean * 1.1, 2);
     }
-    if (clear > 0 && !f.quiet)
+    if (clear > 0 && !f.quiet && !layer.years)
       for (const t of layer.things ?? []) {
         const wide = widthOn(f, t);
         if (fov > CLOSER[t.level] || (f.ground && (t.level || t.mag > 4.6)) || wide > 260 || t.i === spot?.thing) continue;

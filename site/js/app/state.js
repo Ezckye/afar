@@ -32,6 +32,8 @@ export const state = {
   suns: null,
   /** Whoever jumps on other worlds: { what, all, lanes, s, phase, … }. See jump.js. */
   jump: null,
+  /** The visitor's own photo of the night sky: { what, phase, way, s, … }. See mine.js. */
+  mine: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */
   echo: null,
   /** The eclipse being watched: { e, stand, … }. See eclipse.js. */

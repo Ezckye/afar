@@ -10,6 +10,7 @@ import { sunsBar } from './suns.js';
 import { crashBar } from './collide.js';
 import { echoBar, echoSoonBar } from './echo.js';
 import { jumpBar } from './jump.js';
+import { mineBar } from './mine.js';
 import { asideBar, newsBar } from './news.js';
 import { playGone } from '../news.js';
 
@@ -69,6 +70,7 @@ function bar() {
   if (state.crash && pick?.crash) return crashBar();
   if (state.echo) return echoBar();
   if (state.jump && pick?.jump) return jumpBar();
+  if (state.mine) return mineBar();
   if (view === 'overhead' && !pick) return ['invite', liftoffSoonBar() || echoSoonBar() || `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
   return [];
 }

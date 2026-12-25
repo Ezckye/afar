@@ -76,6 +76,7 @@ const ADDRESS = {
   suns: what => `daylight/${what}`,
   echo: key => (key === 'moon' ? 'echo' : `echo/${key}`),
   jump: what => (what === 'all' ? 'jump' : `jump/${what}`),
+  mine: what => (what === 'painted' ? 'my-photo/painted' : 'my-photo'),
   liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
   ride(what) {
     const { slug, seat, light } = readRide(what);
@@ -311,6 +312,7 @@ export function openAddress(address = location.hash.slice(1)) {
     collision: () => choose({ crash: a ? [a, b].filter(Boolean).join('/') : 'all' }), // if there is no such thing, it shows all of them
     echo: () => (!a || isEcho(a)) && choose({ echo: a || 'moon' }),
     jump: () => choose({ jump: a || 'all' }), // if there is no such world, it shows six of them
+    'my-photo': () => choose({ mine: a === 'painted' ? a : 'yours' }),
     daylight: () => (!a || isSuns(a, b, c)) && choose({ suns: [a ?? 'arcturus', b, c].filter(Boolean).join('/') }),
     swap: () => (!a || isSwap(a, b)) && choose({ swap: !a ? 'jupiter' : b ? `${a}/${b}` : a }),
     hole: () => choose({ hole: !a ? 'all' : b === 'fall' ? `${a}/fall` : a }), // if there is no such thing, it shows all of them

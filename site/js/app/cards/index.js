@@ -32,6 +32,8 @@ import { saySwap } from './swap.js';
 import { saySuns } from './suns.js';
 import { sayEcho } from './echo.js';
 import { sayJump } from './jump.js';
+import { sayMine } from './mine.js';
+import { outOfMine } from '../mine.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
@@ -60,7 +62,7 @@ function refresh(fresh) {
   const kind = state.pick && Object.keys(state.pick)[0],
     guide = touring() ? tourCard() : reading() ? newsCard() : null,
     [title, own] = guide ?? (things[kind] ?? views[state.view])(state.pick ?? {}),
-    html = guide ? own : own + inTheNews(),
+    html = guide ? own : (outOfMine(state.pick) ? own.replace(/(<button class="back" data-do="back">)[^<]*/, '$1Your photo') : own) + inTheNews(),
     before = page;
   page = reading() ? `${state.news.from}/${state.news.story?.id}` : '';
   if (page && page === before) fresh = false; // it is only the picture that has changed
@@ -173,6 +175,7 @@ const SAY_OF = {
   suns: saySuns,
   echo: sayEcho,
   jump: sayJump,
+  mine: sayMine,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),
@@ -201,7 +204,7 @@ export function speak() {
     text = by ? `${line}\n${by}` : line,
     before = says.dataset.text ?? '';
   if (before === text) return;
-  const counting = state.pick?.born === 'way' || !by && ((state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text)));
+  const counting = state.pick?.born === 'way' || !by && ((state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text))) || state.mine?.runs || !!state.mine?.sweep;
   says.ariaLive = counting ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {
