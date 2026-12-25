@@ -6,11 +6,11 @@ const HAPI = 'https://cdaweb.gsfc.nasa.gov/hapi';
 const HOUR = 36e5,
   iso = t => new Date(t).toISOString().slice(0, 19) + 'Z';
 
-async function rows(id, parameters, start, now) {
-  const info = await get(`${HAPI}/info?id=${id}`, { as: 'json', maxAge: 12 });
+async function rows(id, parameters, start, now, how) {
+  const info = await get(`${HAPI}/info?id=${id}`, { as: 'json', maxAge: 12, ...how });
   const csv = await get(
     `${HAPI}/data?id=${id}&parameters=${parameters}&time.min=${iso(start)}&time.max=${iso(Math.min(now, Date.parse(info.stopDate)))}&format=csv`,
-    { maxAge: 12 },
+    { maxAge: 12, ...how },
   );
   if (!/^\d{4}-/.test(csv)) throw new Error(`${id}: ${csv.slice(0, 160)}`);
   return csv
@@ -41,20 +41,21 @@ export async function wind(now = Date.now()) {
   const t0 = Math.floor((now - 34 * 864e5) / HOUR) * HOUR,
     n = 34 * 24 + 1;
   const sources = [
-    ['OMNI', () => rows('OMNI2_H0_MRG1HR', 'N1800,V1800', t0, now).then(r => r.map(([t, d, v]) => [t, v, d]))],
-    ['ACE', () => rows('AC_K1_SWE', 'Np,Vp', t0, now).then(r => r.map(([t, d, v]) => [t, v, d]))],
+    ['OMNI', how => rows('OMNI2_H0_MRG1HR', 'N1800,V1800', t0, now, how).then(r => r.map(([t, d, v]) => [t, v, d]))],
+    ['ACE', how => rows('AC_K1_SWE', 'Np,Vp', t0, now, how).then(r => r.map(([t, d, v]) => [t, v, d]))],
     [
       'Wind',
-      () =>
-        rows('WI_K0_SWE', 'V_GSE_p,Np', now - 14 * 864e5, now).then(r => r.map(([t, v, , , d]) => [t, v, d])),
+      how =>
+        rows('WI_K0_SWE', 'V_GSE_p,Np', now - 14 * 864e5, now, how).then(r => r.map(([t, v, , , d]) => [t, v, d])),
     ],
   ];
   const v = Array(n).fill(null),
     d = Array(n).fill(null),
     used = {};
+  let how = { tries: 2, timeout: 45e3 };
   for (const [name, load] of sources) {
     try {
-      hourly(await load(), t0, n).forEach(([hv, hd], i) => {
+      hourly(await load(how), t0, n).forEach(([hv, hd], i) => {
         if (v[i] === null && hv) {
           v[i] = Math.round(hv);
           used[name] = (used[name] ?? 0) + 1;
@@ -63,6 +64,7 @@ export async function wind(now = Date.now()) {
       });
     } catch (e) {
       console.warn(`  solar wind, ${name}: ${e.message}`);
+      if (e.name === 'TimeoutError') how = { tries: 1, timeout: 15e3 }; // all three are on the same server, and it is down
     }
   }
   const missing = v.filter(x => x === null).length;

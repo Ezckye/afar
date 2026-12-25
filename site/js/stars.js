@@ -1,6 +1,6 @@
 // The stars in space: how bright one looks from another, and when it passes us. Places are in light-years from the Sun, along the axes of
 // astro.js.
-import { add, dot, len, mul } from './math.js';
+import { add, clamp, dot, len, mix, mul } from './math.js';
 
 /** A light-year, in km. */
 export const LY = 9.4607304725808e12;
@@ -9,6 +9,15 @@ const STANDARD = 32.6156,
   SUN = 4.83;
 /** Speeds in starmoves.bin are in fiftieths of a km a second. This makes them light-years a year. */
 export const STEP = 1 / 50 / 299792.458;
+
+/** A star's color, from blue-white to orange. */
+export function starColor(blueToRed) {
+  const t = clamp((blueToRed + 0.3) / 1.9),
+    cold = [0.72, 0.84, 1],
+    white = [1, 0.97, 0.88],
+    warm = [1, 0.74, 0.42];
+  return t < 0.35 ? mix(cold, white, t / 0.35) : mix(white, warm, (t - 0.35) / 0.65);
+}
 
 /** How bright something looks from `away` light-years, if it looks like `mag` from `ly` light-years. The scale is that of stars, so less is more. */
 export const seenFrom = (mag, ly, away) => mag + 5 * Math.log10(Math.max(away, 1e-7) / ly);

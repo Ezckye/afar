@@ -37,6 +37,7 @@ import { outOfMine } from '../mine.js';
 import { sayWords } from './words.js';
 import { sayRipples } from './ripples.js';
 import { sayToss } from './toss.js';
+import { sayElsewhere } from './elsewhere.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
@@ -94,7 +95,7 @@ export const forget = () => {
 };
 /** Numbers in the card go stale. Look again now and then, sooner when time is racing. */
 export function keepFresh(now) {
-  const quick = state.pick?.sat !== undefined || state.pick?.beside || state.pick?.years || state.pick?.hello || time.rate > 1;
+  const quick = state.pick?.sat !== undefined || state.pick?.beside || state.pick?.years || state.pick?.hello || state.elsewhere?.phase === 'way' || time.rate > 1;
   if (now - shownAt > (quick ? 700 : 5000)) refresh(false);
 }
 
@@ -182,6 +183,7 @@ const SAY_OF = {
   words: sayWords,
   ripples: sayRipples,
   toss: sayToss,
+  elsewhere: sayElsewhere,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),
@@ -210,7 +212,7 @@ export function speak() {
     text = by ? `${line}\n${by}` : line,
     before = says.dataset.text ?? '';
   if (before === text) return;
-  const counting = state.pick?.born === 'way' || !by && ((state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text))) || state.mine?.runs || !!state.mine?.sweep || state.toss?.phase === 'fly' || !!state.toss?.pull;
+  const counting = state.pick?.born === 'way' || !by && ((state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text))) || state.mine?.runs || !!state.mine?.sweep || state.toss?.phase === 'fly' || ['way', 'fade'].includes(state.elsewhere?.phase) || !!state.toss?.pull;
   says.ariaLive = counting ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {

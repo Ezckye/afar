@@ -40,6 +40,8 @@ export const state = {
   ripples: null,
   /** The snowball that is being aimed or on its way: { what, phase, thrown, path, film, … }. See toss.js. */
   toss: null,
+  /** Where the Earth is instead, to see the night sky from there: { key, phase, camera, day, counted, … }. See elsewhere.js. */
+  elsewhere: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */
   echo: null,
   /** The eclipse being watched: { e, stand, … }. See eclipse.js. */

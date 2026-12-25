@@ -34,6 +34,9 @@ export const THINGS = [
   { key: 'born', group: 'you', to: 'born', at: /^born(?!\/(.+\/)?(way|night))/, name: 'Your birthday star', line: 'Its light set out when you were born.', since: '2026-12-23T20:05' },
   { key: 'night', group: 'you', to: 'born/night', at: /^born\/(.+\/)?night/, name: 'The night you were born', line: 'The stars and planets over you, as they were then.', since: '2026-12-23T20:04' },
 
+  { key: 'cluster', group: 'if', to: 'elsewhere/cluster', at: /^elsewhere(\/(?!outside|center).*)?$/, name: 'Inside a star cluster', line: 'Your own city under 37,000 stars, some of them by day.', since: '2026-12-25T07:00' },
+  { key: 'outside', group: 'if', to: 'elsewhere/outside', at: /^elsewhere\/outside/, name: 'The whole Milky Way', line: 'Over your own city, and hardly a star beside it.', since: '2026-12-25T06:59' },
+  { key: 'center', group: 'if', to: 'elsewhere/center/day', at: /^elsewhere\/center/, name: 'Thousands of stars by day', line: 'So close to the black hole in the middle of our Galaxy.', since: '2026-12-25T06:58' },
   { key: 'daylight', group: 'if', to: 'daylight/arcturus', at: /^daylight(\/(?!old|proxima|trappist).+)?$/, name: 'A giant for a Sun', line: 'Put Arcturus, Rigel or another star over your own city.', since: '2026-12-24T20:52' },
   { key: 'oldsun', group: 'if', to: 'daylight/old/rise', at: /^daylight\/old/, name: 'The last sunrises', line: 'In 7.7 billion years, the Sun will fill half of the sky.', since: '2026-12-24T20:51' },
   { key: 'dwarfsky', group: 'if', to: 'daylight/proxima/warm', at: /^daylight\/(proxima|trappist)/, name: 'The sky of a red dwarf', line: 'It would not be red, but gray with a hint of green.', since: '2026-12-24T20:50' },

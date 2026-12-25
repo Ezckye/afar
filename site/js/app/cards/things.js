@@ -489,5 +489,6 @@ export { mine } from './mine.js';
 export { words } from './words.js';
 export { ripples } from './ripples.js';
 export { toss } from './toss.js';
+export { elsewhere } from './elsewhere.js';
 export { liftoff } from './liftoffs.js';
 export { ride } from './ride.js';

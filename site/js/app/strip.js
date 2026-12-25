@@ -35,6 +35,8 @@ import { standsAt, upBetween as sunnyHours } from '../suns.js';
 import { FROM, TAKES, filmAt, filmTo } from '../holes.js';
 import { LAST_ORBIT, LIGHT_RING, falling, paceAt } from '../holes.js';
 import { fromSun, heightAt } from '../toss.js';
+import { starsAlong, wayTo } from './elsewhere.js';
+import { farAt, shareAt } from '../elsewhere.js';
 import { WAYS, comingAt, crossingTime, crossings, dimmed, share, wobbleOf } from '../exo.js';
 import { num } from '../words.js';
 import { LY } from '../stars.js';
@@ -49,6 +51,13 @@ const NIGHT = 'rgb(255 255 255 / .2)',
   ICE = '#a4deff',
   FAINT = 'rgb(255 255 255 / .28)',
   PLAIN = 'rgb(255 255 255 / .6)';
+/** On the way to where the Earth is instead: so many light-years from there, or from home. */
+const MILESTONES = {
+  cluster: [[300, '300 light-years'], [100, '100'], [30, '30'], [10, '10'], [3, '3'], [0, 'The middle', true]],
+  center: [[5, '5 light-years'], [4, '4'], [3, '3'], [2, '2'], [1, '1 light-year', true]],
+  outside: [[0, 'Home', true], [10, '10 light-years'], [100, '100'], [1000, '1,000'], [1e4, '10,000'], [6e4, '60,000']],
+  void: [[0, 'Home', true], [1000, '1,000 light-years'], [1e5, '100,000'], [1e7, '10 million'], [5e7, '50 million']],
+};
 const WEBB = { Calibration: FAINT, Galaxy: BLUE, 'Solar System': RED };
 
 const SHOW = {
@@ -110,6 +119,24 @@ const SHOW = {
       ...(later ? { fixed: [from, to] } : { span }),
       bands: [...upBetween(key, place, from, to).map(b => ({ ...b, color: AMBER, h: 3 })), ...nightBands(from, to).map(b => ({ ...b, color: NIGHT, h: 14 }))],
     };
+  },
+  /** The way to where the Earth is instead, with how many stars there are to be seen along it. By day it is the time again. */
+  elsewhere(now) {
+    const { key, speeds, film, base, place } = state.elsewhere;
+    if (speeds) {
+      const along = starsAlong();
+      return {
+        fixed: [0, 1],
+        clock: { full: share => wayTo(key, farAt(key, share)) },
+        ticks: MILESTONES[key].map(([far, text, strong]) => [shareAt(key, far), text, strong]),
+        light: along && { at: share => 0.03 + 0.93 * along(share), color: PLAIN },
+      };
+    }
+    if (film) return { fixed: [film.from, film.to], ticks: ticksOf(film.from, film.to), light: { ...sampled(film.from, film.to, t => clamp(0.5 + standsAt(place, t).el / 90), 300), color: AMBER } };
+    const span = [-6 * HOUR, 18 * HOUR],
+      later = Math.abs(base - now) > 17 * HOUR,
+      [from, to] = span.map(t => t + (later ? base : now));
+    return { ...(later ? { fixed: [from, to] } : { span }), bands: nightBands(from, to).map(b => ({ ...b, color: NIGHT, h: 14 })) };
   },
   /** When it is day, and in the night when the Moon is up, or the second sun of Alpha Centauri. In a film, how high it stands. */
   suns(now) {
@@ -449,9 +476,9 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ripples, toss, ride, swap, suns } = state,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ripples, toss, ride, swap, suns, elsewhere } = state,
     turning = small?.world && lightNow(),
-    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : ripples && !ripples.waiting ? 'ripples' : toss ? 'toss' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : ripples && !ripples.waiting ? 'ripples' : toss ? 'toss' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : elsewhere && elsewhere.key !== 'home' && view === 'ground' ? 'elsewhere' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -488,6 +515,7 @@ export function update() {
       toss && [toss.path.ms, toss.path.speed, toss.path.az, toss.path.el].join('/'),
       swap && [swap.key, swap.how, swap.base, swap.film?.from].join('/'),
       suns && [suns.key, suns.warm, suns.base, suns.film?.from].join('/'),
+      elsewhere && [elsewhere.key, !!elsewhere.speeds, !!elsewhere.field, elsewhere.base, elsewhere.film?.from].join('/'),
       ride && ride.slug + ride.at,
       live.kp?.length,
       scene.weather.storms.length,

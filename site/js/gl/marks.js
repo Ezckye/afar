@@ -5,7 +5,7 @@ import { SHOWN } from '../holes.js';
 
 const STAR_V = `${LENS}${BEHIND}
 layout(location=0) in vec3 aDir; layout(location=1) in vec4 aLook; layout(location=2) in float aFar; layout(location=3) in vec3 aWay;
-uniform float uPx, uZoom, uFade, uTwinkle, uTime, uYears; uniform vec3 uEye; uniform vec2 uFaint, uLight; uniform vec4 uSkip; out vec3 vC; out float vCore;
+uniform float uPx, uZoom, uFade, uTwinkle, uTime, uYears; uniform vec3 uEye; uniform vec2 uFaint, uLight; uniform vec4 uSkip; uniform float uLeast; out vec3 vC; out float vCore;
 // The way to the middle of a black hole, and which picture of each star to draw: 0 if there is no hole, 1 for the star itself, and 2 for the one whose light went
 // around the far side. uBent is what starsThrough has found, and uFall the energy and the speed of whoever looks. See holes.js.
 uniform vec4 uHole, uMate; uniform sampler2D uBent; uniform vec2 uFall; ${BLUER}
@@ -25,6 +25,7 @@ void main() {
   }
   float past = uLight.x - aFar, reached = uLight.y > 0. && aFar > 0. ? step(0., past) : 1., fresh = uLight.y > 0. ? reached * exp(-max(past, 0.) / uLight.y) : 0.;
   if (uLight.y > 0.) seen += mix(.8, -1.6, reached) - fresh * 2.4;
+  hue *= 1. - smoothstep(uLeast - .3, uLeast + .3, seen); // fainter ones are left out, whatever lens there is
   // Every step of brightness is two and a half times the light. Faint stars get dimmer, bright ones get bigger.
   float mag = max(seen - uZoom, -2.2), light = pow(10., -.4 * (mag - 4.5)), core = clamp(.70 * pow(light, .19), .80, 3.), reach = clamp(2.5 * pow(light, .47), core * 1.7 + .5, 30.);
   float shimmer = 1. - uTwinkle * .35 * (.5 + .5 * sin(uTime * (5. + 6. * fract(aDir.x * 71.)) + aDir.y * 900.));
@@ -35,6 +36,7 @@ void main() {
 const WIDE = 11,
   MOST = 160, // that drawMoving can take at once
   NOBODY = [-1, -1, -1, -1],
+  ALL = 1e3, // however faint
   NO_LIGHT = [0, 0],
   NO_HOLE = [0, 0, 1, 0];
 const STAR_F = `in vec3 vC; in float vCore; out vec4 color;
@@ -131,13 +133,13 @@ export function marks(gl) {
       moving ??= buffer(new Float32Array(7 * MOST), [3, 4]);
       gl.bindBuffer(gl.ARRAY_BUFFER, moving.b);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(data));
-      star.use({ ...view, uSkip: NOBODY, uLight: NO_LIGHT, uHole: NO_HOLE, ...u });
+      star.use({ ...view, uSkip: NOBODY, uLight: NO_LIGHT, uHole: NO_HOLE, uLeast: ALL, ...u });
       gl.bindVertexArray(moving.vao);
       gl.drawArrays(gl.POINTS, 0, data.length / 7);
     },
-    /** `uEye` is where we are, in light-years from the Sun, and `uSkip` up to four stars to leave out. For `uLight` see the shader. */
+    /** `uEye` is where we are, in light-years from the Sun, and `uSkip` up to four stars to leave out. Those fainter than `uLeast` go out. For `uLight` see the shader. */
     drawStars(view, o, u) {
-      star.use({ ...view, uSkip: NOBODY, uLight: NO_LIGHT, uHole: NO_HOLE, ...u });
+      star.use({ ...view, uSkip: NOBODY, uLight: NO_LIGHT, uHole: NO_HOLE, uLeast: ALL, ...u });
       gl.bindVertexArray(o.vao);
       gl.drawArrays(gl.POINTS, 0, o.n);
     },

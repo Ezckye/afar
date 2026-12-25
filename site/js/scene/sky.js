@@ -1,18 +1,9 @@
 // The sky beyond: the Milky Way, the stars and the constellations and, when you lean in, the photographs astronomers took.
 import { skyTiles, photoCentre, inPhoto } from '../gl/tiles.js';
-import { RAD, DEG, add, mul, dot, cross, unit, clamp, lerp, smooth, mix, fromSky, angle } from '../math.js';
+import { RAD, DEG, add, mul, dot, cross, unit, clamp, lerp, smooth, fromSky, angle } from '../math.js';
 import { lineBatch } from './frame.js';
 import { photoUrl } from '../photos.js';
-import { LY, STEP } from '../stars.js';
-
-/** A star's color, from blue-white to orange. */
-function starColor(blueToRed) {
-  const t = clamp((blueToRed + 0.3) / 1.9),
-    cold = [0.72, 0.84, 1],
-    white = [1, 0.97, 0.88],
-    warm = [1, 0.74, 0.42];
-  return t < 0.35 ? mix(cold, white, t / 0.35) : mix(white, warm, (t - 0.35) / 0.65);
-}
+import { LY, STEP, starColor } from '../stars.js';
 
 /** What people look for first gets its name at any zoom, the next lot once we lean in a little, and the rest closer still. */
 const FIRST =
