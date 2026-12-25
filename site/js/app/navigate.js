@@ -46,6 +46,7 @@ import { backToRings, isOutside, leaveRings, showRings } from './rings.js';
 import { backToLights, leaveLights, moveLights, showLights } from './lights.js';
 import { backToBurst, leaveBurst, moveBurst, showBurst } from './burst.js';
 import { leaveUmbra, moveUmbra, reachOfUmbra, showUmbra } from './umbra.js';
+import { leaveBoost, moveBoost, reachOfBoost, showBoost } from './boost.js';
 import { goesOverStreet, leaveStreet, overStreet, reachOfStreet } from './street.js';
 import { isUmbra } from '../scene/umbra.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
@@ -249,6 +250,7 @@ const BELONGS = {
   lights: what => (/(^|\/)space/.test(what) ? ['overhead'] : ['ground']),
   burst: () => ['ground'],
   umbra: () => ['overhead'],
+  boost: () => ['sky'],
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
   /** The day can be asked for over whatever is on the picture. */
@@ -301,6 +303,7 @@ const ARRIVE = {
   lights: showLights,
   burst: showBurst,
   umbra: showUmbra,
+  boost: showBoost,
   liftoff: showLiftoffs,
   ride: showRide,
   born: showBorn,
@@ -365,10 +368,11 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveLights(kind);
   leaveBurst(kind);
   leaveUmbra(kind);
+  leaveBoost(kind);
   leaveLiftoffs(kind);
   leaveRide(kind);
   turnTo(kind, value);
-  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns || state.elsewhere || state.through || state.life || state.rings || state.lights || state.burst) && kind === 'spot') && !((state.through || state.rings || state.lights || state.burst) && kind === 'sat') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
+  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns || state.elsewhere || state.through || state.life || state.rings || state.lights || state.burst) && kind === 'spot') && !((state.through || state.rings || state.lights || state.burst) && kind === 'sat') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
     setView(BELONGS[kind](value)[0]);
@@ -390,7 +394,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -439,6 +443,7 @@ export function back() {
   if (state.lights) return backToLights();
   if (was?.burst !== undefined) return was.burst ? choose({ burst: '' }) : lookUp();
   if (state.burst) return backToBurst();
+  if (was?.boost && state.boost.to !== 'up') return choose({ boost: '' });
   if (was?.umbra) return choose({ umbra: state.umbra?.ride ? umbraWhat({ which: state.umbra.which }) : '' });
   if (state.suns) return choose({ suns: state.suns.what }); // from a star that was up with it
   if (state.elsewhere) return choose({ elsewhere: state.elsewhere.what });
@@ -773,6 +778,7 @@ export function setPlace(place, { save = true, quiet = false } = {}) {
   else if (state.lights) moveLights();
   else if (state.burst) moveBurst();
   else if (state.umbra) moveUmbra();
+  else if (state.boost) moveBoost();
   else if (state.echo) showEcho(state.echo.key);
   else if (state.words) moveWords();
   else if (state.ripples) moveRipples();
@@ -804,6 +810,7 @@ export function limits() {
   if (state.jump) return { fov: [view.fov, view.fov], dist: [view.dist, view.dist] }; // the camera stays where it is
   if (state.street) return { fov: reachOfStreet(fov) };
   if (isUmbra(view.focus)) return reachOfUmbra(view, fov);
+  if (state.boost) return reachOfBoost();
   if (view.focus === 'deep:pair') return { fov, dist: reachOfCrash(), haste: 1.3 };
   if (/^deep:/.test(view.focus)) return { fov, dist: reachOfGalaxies(), haste: 1.5 };
   if (view.focus === 'wake:') return { fov, dist: [1.35e4, 3.6e9], haste: 1.4 };

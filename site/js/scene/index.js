@@ -43,6 +43,7 @@ import { lightsLayer } from './lights.js';
 import { burstLayer } from './burst.js';
 import { isUmbra, umbraLayer } from './umbra.js';
 import { streetLayer } from './street.js';
+import { boostLayer } from './boost.js';
 import { litAt } from '../street.js';
 import { daylightAt } from '../rings.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
@@ -97,7 +98,8 @@ export async function createScene(canvas) {
     lights = lightsLayer(studio),
     burst = burstLayer(studio),
     umbra = umbraLayer(studio),
-    street = streetLayer(studio);
+    street = streetLayer(studio),
+    boost = boostLayer(studio, sky);
   worlds.ringed = rings.around;
   sky.over = mine.draw;
   sky.cornersOf = i => among.shapeOf(i).rays;
@@ -173,6 +175,7 @@ export async function createScene(canvas) {
     burst.prepare(f);
     umbra.prepare(f, camera.view);
     street.prepare(f);
+    boost.prepare(f, camera.flying);
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -208,6 +211,7 @@ export async function createScene(canvas) {
 
     const { view } = camera,
       to = camera.flying && view.mode === 'sky' ? { dir: fromSky(view.ra, view.dec), fov: view.fov } : null;
+    if (f.boost?.on === 1) return void (boost.draw(f), (waiting = studio.pieces.pump()), (last = f)); // there is nothing else to see through that window
     if (f.away) elsewhere.draw(f);
     else if (f.hole < 1) sky.draw(f, chosen, to);
     if (f.space > 0) drawSpace(f, world, chosen);
@@ -258,6 +262,7 @@ export async function createScene(canvas) {
       if (f.burst) burst.drawGlare(f, here);
       atHome = lately ? { at: here.centre } : null;
     }
+    if (f.boost) boost.draw(f);
     waiting = studio.pieces.pump();
     last = f;
   }
@@ -498,6 +503,7 @@ export async function createScene(canvas) {
     burst,
     umbra,
     street,
+    boost,
     satellites,
     weather,
     signals,
@@ -529,7 +535,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || rings.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy || ripples.busy || toss.busy || elsewhere.busy || through.busy || umbra.busy || street.busy;
+      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || rings.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy || ripples.busy || toss.busy || elsewhere.busy || through.busy || umbra.busy || street.busy || boost.busy;
     },
     render,
     touch: studio.touch,
@@ -581,7 +587,7 @@ export async function createScene(canvas) {
     },
     /** What is under a finger or the mouse, in CSS pixels. */
     pick(x, y, reach) {
-      if (!last || camera.flying || last.past || last.leap) return null;
+      if (!last || camera.flying || last.past || last.leap || last.boost) return null;
       if (last.mine) {
         if (last.blank || mine.ahead || mine.years) return null; // its stars are not where we see them
         const hid = mine.pick(last, x, y, reach);
@@ -626,7 +632,7 @@ export async function createScene(canvas) {
     /** Where something that was picked is on the screen now, with its radius if it is a ball. Null if it can't be seen. */
     spotOf(picked) {
       const { sat, world, inSky, landmark, part, quake, cyclone, berg, plate, liftoff } = picked;
-      if (!last || camera.flying) return null;
+      if (!last || camera.flying || last.boost) return null;
       if (picked.hid) return last.mine ? mine.spotOf(last, picked) : null;
       if (picked.exo) return exo.spotOf(last, picked);
       if (picked.rock !== undefined) return last.rocks > 0.5 ? rocks.spotOf(last, picked.rock) : null;

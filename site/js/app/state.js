@@ -54,6 +54,8 @@ export const state = {
   street: null,
   /** How high the night is over the visitor's city: { what, which, place, night, high, year, film, ride, … }. See umbra.js. */
   umbra: null,
+  /** The flight that never stops speeding up: { what, to, place, ms, dir, age, years, runs, over, glide, bare, … }. See boost.js. */
+  boost: null,
   /** An aurora over a city, or a night on which there really was one: { what, key, view, camera, there, place, field, light, night, film, base, … }. See lights.js. */
   lights: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */

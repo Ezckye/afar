@@ -22,6 +22,7 @@ import { lightsBar } from './lights.js';
 import { burstBar } from './burst.js';
 import { streetBar } from './street.js';
 import { umbraBar } from './umbra.js';
+import { boostBar } from './boost.js';
 import { asideBar, newsBar } from './news.js';
 import { playGone } from '../news.js';
 
@@ -94,6 +95,7 @@ function bar() {
   if (state.lights && pick?.lights !== undefined) return lightsBar();
   if (state.burst && pick?.burst !== undefined) return burstBar();
   if (state.umbra && pick?.umbra !== undefined) return umbraBar();
+  if (state.boost && pick?.boost !== undefined) return boostBar();
   if (view === 'overhead' && !pick) return ['invite', liftoffSoonBar() || echoSoonBar() || `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
   return [];
 }

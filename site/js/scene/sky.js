@@ -81,7 +81,8 @@ export function skyLayer(studio) {
         const o = i * 8,
           ra = (v.getUint16(o, true) / 65535) * 360,
           dec = (v.getInt16(o + 2, true) / 32767) * 90;
-        return { ra, dec, mag: v.getInt16(o + 4, true) / 1000, dir: fromSky(ra, dec), color: starColor(v.getInt16(o + 6, true) / 1000) };
+        const red = v.getInt16(o + 6, true) / 1000;
+        return { ra, dec, mag: v.getInt16(o + 4, true) / 1000, dir: fromSky(ra, dec), red, color: starColor(red) };
       });
       shine();
     },
@@ -92,7 +93,7 @@ export function skyLayer(studio) {
     setDepth(far, near, moves) {
       const { stars } = layer;
       stars.forEach((s, i) => (s.ly = far(i)));
-      for (const [, ra, dec, ly, mag, blueToRed] of near) stars.push({ ra, dec, mag, dir: fromSky(ra, dec), color: starColor(blueToRed), ly });
+      for (const [, ra, dec, ly, mag, red] of near) stars.push({ ra, dec, mag, dir: fromSky(ra, dec), red, color: starColor(red), ly });
       stars.forEach((s, i) => (s.way = moves ? [0, 1, 2].map(k => moves[i * 3 + k] * STEP) : STILL));
       pairUp(stars);
       shine();

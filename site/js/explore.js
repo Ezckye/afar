@@ -84,6 +84,8 @@ export const THINGS = [
   { key: 'guest', group: 'stars', to: 'supernova/1006', at: /^supernova\/(1006|1054|1181|1572|1987)/, name: 'Brightest star on record', line: 'Cairo, May 1006. And four more that people saw.', since: '2026-12-25T16:06' },
   { key: 'age', group: 'stars', to: 'my-stars/space-age/years', at: /^my-stars\/space-age/, name: 'The space age in stars', line: 'Eight days from Sputnik to Webb, and a star for each.', since: '2026-12-25T09:00' },
 
+  { key: 'boost', group: 'sky', to: 'never-stop', at: /^never-stop(?!\/out)/, name: 'Never stop speeding up', line: 'How far one life takes you, and what you see ahead.', since: '2026-12-25T22:30' },
+  { key: 'bigbang', group: 'sky', to: 'never-stop/out', at: /^never-stop\/out/, name: 'Ring around the Big Bang', line: 'The dust of the Milky Way, from a ship nearly as fast as light.', since: '2026-12-25T22:30' },
   { key: 'holes', group: 'sky', to: 'holes', at: /^(holes|hole\/[^/]+)$/, name: 'Black holes up close', line: 'Go around them, and watch the sky bend.', since: '2026-12-24T11:30' },
   { key: 'fall', group: 'sky', to: 'hole/sagittarius-a/fall', at: /^hole\/[^/]+\/fall/, name: 'Fall into a black hole', line: 'Past the horizon, and all the way to the middle.', since: '2026-12-24T11:31' },
   { key: 'webb', group: 'sky', to: 'sky', at: /^sky/, name: 'What Webb is looking at', line: 'This minute, and where in the sky that is.', since: '2026-12-23T14:43' },

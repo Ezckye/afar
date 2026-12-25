@@ -16,6 +16,7 @@ import { readLife } from '../site/js/life.js';
 import { readLights } from '../site/js/lights.js';
 import { readBurst } from '../site/js/burst.js';
 import { readUmbra } from '../site/js/umbra.js';
+import { readBoost } from '../site/js/boost.js';
 import { readRings } from '../site/js/rings.js';
 import { PLACES as AMONG } from '../site/js/about/galaxies.js';
 import { slugOf } from '../site/js/galaxies.js';
@@ -93,6 +94,7 @@ const THERE = {
   aurora: (...rest) => !!readLights(rest.join('/')),
   supernova: (...rest) => !!readBurst(rest.join('/')),
   'straight-up': (...rest) => !!readUmbra(rest.join('/')),
+  'never-stop': (...rest) => !!readBoost(rest.join('/')),
   'my-street': (kind, ...rest) => !kind || (['swap', 'rings', 'aurora', 'supernova', 'elsewhere', 'daylight'].includes(kind) && leads([kind, ...rest].join('/')) && !rest.some(part => ['outside', 'space', 'there'].includes(part))),
   rings: (...rest) => !!readRings(rest.join('/')),
   through: (a, how) => !a || (THROUGH.includes(a) && (!how || (a === 'sun' && how === 'midnight'))),

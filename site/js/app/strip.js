@@ -1,7 +1,7 @@
 // What is drawn on the strip of time along the bottom: passes and darkness, storms and their strength, Webb's plans, or a race of earthquake waves.
 import { state, scene, narrow, onChange } from './state.js';
 import { clock, HOUR, DAY } from './time.js';
-import { clamp, len } from '../math.js';
+import { clamp, len, lerp } from '../math.js';
 import { AU } from '../astro.js';
 import { stateOf } from '../comets.js';
 import { LUNAR, placeAt, spanOf } from '../flybys.js';
@@ -43,6 +43,7 @@ import { stageOf } from './lights.js';
 import { dateOf, msOf } from './burst.js';
 import { FAINTEST, NOTES, ageFor, magAt as burstMag, shareOf } from '../burst.js';
 import { heightAt as nightHeight, heightOf, shareOf as upShare, tall } from '../umbra.js';
+import { END as TEN } from '../boost.js';
 import { stripOfLife, wellAt } from './life.js';
 import { WAYS, comingAt, crossingTime, crossings, dimmed, share, wobbleOf } from '../exo.js';
 import { num } from '../words.js';
@@ -193,6 +194,28 @@ const SHOW = {
     const [from, to] = [night.from - HOUR, night.to + HOUR],
       most = Math.log(Math.max(night.high, 10) * 1.2);
     return { fixed: [from, to], ticks: ticksOf(from, to), light: { ...sampled(from, to, t => clamp(Math.log(Math.max(1, nightHeight(place, t))) / most), 300), color: AMBER } };
+  },
+  /** Years on board, with the visitor's birthdays if we know them, and how bright it is ahead. */
+  boost() {
+    const { age } = state.boost,
+      list = scene.boost.curve(),
+      first = age === null ? 1 : Math.floor(age) + 1,
+      birthdays = Array.from({ length: TEN }, (_, i) => [first + i - (age ?? 0), String(first + i)]).filter(([at]) => at <= TEN && at > 0.4), // before that there is no room for it
+      level = lux => clamp((Math.log10(Math.max(lux, 1e-9)) + 3) / 7.2, 0.015, 1),
+      levels = list?.map(({ all }) => level(all));
+    return {
+      fixed: [0, TEN * (narrow() ? 1.03 : 1.02)],
+      clock: { full: years => (age === null ? `${years.toFixed(1)} years on board` : `At ${Math.floor(age + years)}`) },
+      ticks: birthdays.map(([at, n], i) => [at, i ? n : age === null ? 'Year 1' : `Age ${n}`]),
+      light: list && {
+        at(years) {
+          const at = clamp(years / TEN) * (levels.length - 1),
+            i = Math.min(levels.length - 2, Math.floor(at));
+          return lerp(levels[i], levels[i + 1], at - i);
+        },
+        color: AMBER,
+      },
+    };
   },
   /** The light of a star that explodes, from its first day until it is gone, with the first weeks drawn as wide as later years. The sticks are what people wrote down at the time. */
   burst(now) {
@@ -556,9 +579,9 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ripples, toss, ride, swap, suns, elsewhere, through, life, rings, lights, burst, umbra } = state,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ripples, toss, ride, swap, suns, elsewhere, through, life, rings, lights, burst, umbra, boost } = state,
     turning = small?.world && lightNow(),
-    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : ripples && !ripples.waiting ? 'ripples' : toss ? 'toss' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : elsewhere && elsewhere.key !== 'home' && view === 'ground' ? 'elsewhere' : through && view === 'ground' ? 'through' : life?.lay && (life.view === 'tonight' ? view === 'ground' && life.base : view === 'stars' && pick?.life !== undefined) ? 'life' : rings && pick?.rings ? 'rings' : lights && pick?.lights !== undefined ? 'lights' : burst && !burst.waiting && pick?.burst !== undefined ? 'burst' : umbra && pick?.umbra !== undefined ? 'umbra' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : ripples && !ripples.waiting ? 'ripples' : toss ? 'toss' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : elsewhere && elsewhere.key !== 'home' && view === 'ground' ? 'elsewhere' : through && view === 'ground' ? 'through' : life?.lay && (life.view === 'tonight' ? view === 'ground' && life.base : view === 'stars' && pick?.life !== undefined) ? 'life' : rings && pick?.rings ? 'rings' : lights && pick?.lights !== undefined ? 'lights' : burst && !burst.waiting && pick?.burst !== undefined ? 'burst' : umbra && pick?.umbra !== undefined ? 'umbra' : boost && pick?.boost !== undefined ? 'boost' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -602,6 +625,7 @@ export function update() {
       lights && [lights.place.name, lights.base, lights.film?.from].join('/'),
       burst && [burst.key, burst.place?.name, burst.base, !!burst.waiting].join('/'),
       umbra && [umbra.place.name, umbra.night.mid, umbra.ride?.high].join('/'),
+      boost && [boost.dir, boost.age, scene.boost.ready].join('/'),
       ride && ride.slug + ride.at,
       live.kp?.length,
       scene.weather.storms.length,

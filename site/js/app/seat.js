@@ -81,7 +81,7 @@ export const setMoving = on => {
 for (const kind of ['pointermove', 'pointerdown', 'wheel', 'keydown']) addEventListener(kind, () => seated() && wake(), { capture: true, passive: true });
 
 /** Whether something else decides where we look. */
-export const busy = () => state.ride || state.galaxies || state.crash || state.jump || state.mine || state.words || state.ripples || state.toss || state.hole?.view === 'fall' || state.eclipse || state.shower || state.swap || state.suns || state.elsewhere || state.through || state.life || state.rings?.film || (state.street && state.street.kind !== 'bund') || state.lights?.film || state.burst || state.umbra || state.echo || state.pass || state.born?.there || state.pick?.born === 'way' || (state.tour && !state.tour.aside);
+export const busy = () => state.ride || state.galaxies || state.crash || state.jump || state.mine || state.words || state.ripples || state.toss || state.hole?.view === 'fall' || state.eclipse || state.shower || state.swap || state.suns || state.elsewhere || state.through || state.life || state.rings?.film || (state.street && state.street.kind !== 'bund') || state.lights?.film || state.burst || state.umbra || state.boost || state.echo || state.pass || state.born?.there || state.pick?.born === 'way' || (state.tour && !state.tour.aside);
 /** Let the view go by for `dt` seconds. `there` says for how long we have been here. */
 export function passBy(dt, there) {
   const { camera } = scene;

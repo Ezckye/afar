@@ -319,6 +319,38 @@ its Moon have been taken out, and what of it is sky has been marked, by tools/ma
 The twelve small pictures in test/skies.png are cut out of panoramas from Poly Haven as well, also under CC0 1.0.
 
 
+=== The dust between the stars (site/art/boost and site/data/dust.json) ===
+The map: D. J. Schlegel, D. P. Finkbeiner and M. Davis, "Maps of Dust Infrared Emission for Use in Estimation of Reddening and Cosmic Microwave
+Background Radiation Foregrounds", ApJ 500, 525 (1998), https://arxiv.org/abs/astro-ph/9710327, from what the satellites IRAS and COBE measured.
+The files are those in https://github.com/kbarbary/sfddata, turned, reduced and packed by tools/make-dust.py. They come without a license. In their
+paper, the authors offer the maps "for general use".
+
+How strongly dust shines at each wavelength: the model of B. T. Draine and A. Li, "Infrared Emission from Interstellar Dust. IV.", ApJ 657, 810 (2007),
+as it comes with FSPS, https://github.com/cconroy20/fsps:
+
+The MIT License (MIT)
+
+Copyright (c) 2009-2021 Charlie Conroy & contributors.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
 === Paths of the moons of other planets (site/js/moonwaves.js) ===
 Boiled down by tools/make-moons.py to the largest waves of these theories:
 

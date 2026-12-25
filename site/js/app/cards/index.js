@@ -45,6 +45,7 @@ import { sayRings } from './rings.js';
 import { sayLights } from './lights.js';
 import { sayBurst } from './burst.js';
 import { sayUmbra } from './umbra.js';
+import { sayBoost } from './boost.js';
 import { STREET, withStreet } from './street.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
@@ -106,7 +107,7 @@ export const forget = () => {
 };
 /** Numbers in the card go stale. Look again now and then, sooner when time is racing. */
 export function keepFresh(now) {
-  const quick = state.pick?.sat !== undefined || state.pick?.beside || state.pick?.years || state.pick?.hello || state.elsewhere?.phase === 'way' || state.through?.key === 'rays' || time.rate > 1;
+  const quick = state.pick?.sat !== undefined || state.pick?.beside || state.pick?.years || state.pick?.hello || state.elsewhere?.phase === 'way' || state.through?.key === 'rays' || state.boost?.runs || time.rate > 1;
   if (now - shownAt > (quick ? 700 : 5000)) refresh(false);
 }
 
@@ -201,6 +202,7 @@ const SAY_OF = {
   lights: sayLights,
   burst: sayBurst,
   umbra: sayUmbra,
+  boost: sayBoost,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),
@@ -229,7 +231,7 @@ export function speak() {
     text = by ? `${line}\n${by}` : line,
     before = says.dataset.text ?? '';
   if (before === text) return;
-  const counting = state.pick?.born === 'way' || state.life?.playing || state.rings?.film?.runs || state.lights?.film?.runs || state.burst?.film?.runs || (state.umbra && (time.rate > 0 || state.umbra.ride?.runs)) || !by && ((state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text))) || state.mine?.runs || !!state.mine?.sweep || state.toss?.phase === 'fly' || ['way', 'fade'].includes(state.elsewhere?.phase) || !!state.toss?.pull;
+  const counting = state.pick?.born === 'way' || state.life?.playing || state.rings?.film?.runs || state.lights?.film?.runs || state.burst?.film?.runs || (state.umbra && (time.rate > 0 || state.umbra.ride?.runs)) || state.boost?.runs || !by && ((state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text))) || state.mine?.runs || !!state.mine?.sweep || state.toss?.phase === 'fly' || ['way', 'fade'].includes(state.elsewhere?.phase) || !!state.toss?.pull;
   says.ariaLive = counting ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {

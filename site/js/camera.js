@@ -507,6 +507,10 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
     circle(by, dist = view.dist, rise = 0, fov = view.fov) {
       if (!from && view.mode === 'world') view = { ...view, lon: view.lon + by, lat: rise ? clamp(view.lat + rise, -88, 88) : view.lat, dist, fov };
     },
+    /** Look a bit more closely, or a bit elsewhere in the sky. Whatever a finger is doing goes on. */
+    look(ra, dec, fov) {
+      if (!from && view.mode === 'sky') view = { ...view, ra, dec, fov };
+    },
     /** The way things go by at a window: around a world, the slower the lower we are, or along the sky. `dt` is in seconds. */
     drift(dt) {
       if (from) return;
