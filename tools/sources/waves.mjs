@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DATA, get, lastCopy, save } from '../lib.mjs';
-import { FIELDS, objectOf, utcOf } from '../../site/js/ripples.js';
+import { FIELDS, objectOf } from '../../site/js/ripples.js';
 
 /** All catalogs in one list, with the newest numbers for each wave. */
 const CATALOG = 'https://gwosc.org/eventapi/json/GWTC/',
@@ -65,15 +65,17 @@ export function fromAlerts(list, events) {
 
 export const rowOf = e => trim(FIELDS.map(key => e[key] ?? null));
 
+/** Does this page of alerts reach back to that moment? Only if the newest come first, as we ask for. */
+export const reaches = (page, gps) => page.length > 0 && page.at(-1).t_0 < gps && page.at(-1).t_0 < page[0].t_0;
+
 async function alertsSince(gps) {
-  const day = new Date(utcOf(gps)).toISOString().slice(0, 10),
-    out = [];
-  // Less than once a month by chance: whatever they send out as an alert is rarer than that.
-  let url = `${ALERTS}?${new URLSearchParams({ query: `created: ${day} .. now far < 4e-7`, count: 100 })}`;
-  for (let i = 0; url && i < 30; i++) {
+  const out = [];
+  // Those that people have looked at. Asked for a start date as well, the server answers with an error, so read from the newest back.
+  let url = `${ALERTS}?${new URLSearchParams({ query: 'category: Production label: SIGNIF_LOCKED', orderby: '-created', count: 100 })}`;
+  for (let i = 0; url && i < 12; i++) {
     const { superevents, links } = await get(url, { as: 'json', maxAge: 1, tries: 3, timeout: 60e3 });
     out.push(...superevents);
-    url = links?.next;
+    url = !reaches(superevents, gps) && links?.next;
   }
   return out;
 }

@@ -5,7 +5,7 @@ import { readFileSync, statSync } from 'node:fs';
 import * as R from '../site/js/ripples.js';
 import { C, EARTH_R, bodyTurn, earth, ground } from '../site/js/astro.js';
 import { DEG, RAD, angle, apply, cross, dot, fromSky, len, mul, sub, toSky, unit } from '../site/js/math.js';
-import { fromAlerts, fromCatalog, joined, rowOf } from '../tools/sources/waves.mjs';
+import { fromAlerts, fromCatalog, joined, reaches, rowOf } from '../tools/sources/waves.mjs';
 import * as TEXTS from '../site/js/about/ripples.js';
 
 const FILE = new URL('../site/data/waves.json', import.meta.url),
@@ -282,4 +282,12 @@ test('alerts count when people stand by them and no catalog has them', () => {
   const [last] = R.listOf({ events: data.events, alerts: [['S270120ab', 1484000000, 0.01]] }).slice(-1);
   assert.deepEqual([last.name, last.alert, last.m1, R.kindOf(last), last.odds], ['S270120ab', true, null, 'unknown', 0.01]);
   assert.ok(R.waveOf(last).peak > 0); // it can be shown all the same
+});
+
+test('alerts are read from the newest back to the last wave of the catalog', () => {
+  const page = (...times) => times.map(t_0 => ({ t_0 }));
+  assert.ok(reaches(page(50, 40, 30), 35));
+  assert.ok(!reaches(page(50, 40, 36), 35)); // there may be more on the next page
+  assert.ok(!reaches(page(10, 20, 30), 35)); // the oldest first, against what we asked for: the new ones come later
+  assert.ok(!reaches([], 35));
 });
