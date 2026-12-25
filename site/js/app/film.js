@@ -141,8 +141,8 @@ function run(dt) {
 /* ---------- One picture ---------- */
 
 /** The pages with a film of their own keep here what it has come to. */
-const FILMS = ['ride', 'hole', 'galaxies', 'crash', 'swap', 'suns', 'jump', 'mine', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'echo', 'eclipse', 'shower', 'days', 'shake', 'born', 'exo', 'rocks', 'flybys', 'comets', 'small', 'tour', 'news', 'replay', 'pass'],
-  LAYERS = ['toss', 'pairs', 'elsewhere', 'holes', 'galaxies', 'ripples', 'words', 'worlds', 'suns', 'through', 'life', 'leaps', 'mine', 'echo', 'ascent', 'wake'];
+const FILMS = ['ride', 'hole', 'galaxies', 'crash', 'swap', 'suns', 'jump', 'mine', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'echo', 'eclipse', 'shower', 'days', 'shake', 'born', 'exo', 'rocks', 'flybys', 'comets', 'small', 'tour', 'news', 'replay', 'pass'],
+  LAYERS = ['toss', 'pairs', 'elsewhere', 'holes', 'galaxies', 'ripples', 'words', 'worlds', 'suns', 'through', 'life', 'rings', 'leaps', 'mine', 'echo', 'ascent', 'wake'];
 /** Whether the page is still getting something ready: what an address has asked for, or its film. */
 export const pending = () => FILMS.some(key => state[key]?.waiting === true || state[key]?.ready === false);
 /** Remember where the page stands, before a clip of what runs there. Gives a way back to it. */

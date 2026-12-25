@@ -45,6 +45,9 @@ import { ON_TOSS, dropSling, hardAt, holdSling, pressToss, pullSling } from './t
 import { ON_ELSEWHERE, pressElsewhere } from './elsewhere.js';
 import { ON_THROUGH } from './through.js';
 import { ON_LIFE, pressLife } from './life.js';
+import { ON_RINGS, pickMoment, pointAt, pressRings, shownAt } from './rings.js';
+import { momentAt } from '../rings.js';
+import { yearLine } from './cards/rings.js';
 import { ON_MINE, calledHere, pressMine } from './mine.js';
 import { ON_WORDS, doneTyping, typeWords } from './words.js';
 import { ON_SWAP } from './swap.js';
@@ -126,6 +129,7 @@ const DO = {
     if (state.suns) return ON_SUNS.now();
     if (state.elsewhere) return ON_ELSEWHERE.now();
     if (state.through) return ON_THROUGH.now();
+    if (state.rings) return ON_RINGS.now();
     if (state.life?.view === 'tonight' && state.view === 'ground') return ON_LIFE.now();
     if (state.pick?.born === 'way') return ON_BORN.way('now');
     if (state.view === 'stars') return setYears(0);
@@ -192,7 +196,7 @@ const DO = {
   happening: (topic = 'all') => choose({ now: topic }),
   cyclone: id => choose({ cyclone: [...known.storms, ...(state.nature?.storms ?? [])].find(c => c.id === id) }),
   days: replayDays,
-  playdays: () => (state.ride ? pressRide() : state.hole ? pressHoles() : state.galaxies ? pressGalaxies() : state.crash ? pressCrash() : state.jump ? pressJump() : state.ripples ? pressRipples() : state.toss ? pressToss() : state.elsewhere ? pressElsewhere() : state.mine ? pressMine() : state.small ? pressSmall() : state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : ['light', 'way'].includes(state.pick?.born) ? pressBorn() : state.pick?.life !== undefined ? pressLife() : state.view === 'stars' ? pressAges() : pressDays()),
+  playdays: () => (state.ride ? pressRide() : state.hole ? pressHoles() : state.galaxies ? pressGalaxies() : state.crash ? pressCrash() : state.jump ? pressJump() : state.ripples ? pressRipples() : state.toss ? pressToss() : state.elsewhere ? pressElsewhere() : state.mine ? pressMine() : state.small ? pressSmall() : state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : ['light', 'way'].includes(state.pick?.born) ? pressBorn() : state.pick?.life !== undefined ? pressLife() : state.rings?.film ? pressRings() : state.view === 'stars' ? pressAges() : pressDays()),
   daybefore: () => stepDays(-1),
   dayafter: () => stepDays(1),
   berg: id => choose({ berg: state.nature.ice.find(b => b.id === id) }),
@@ -264,6 +268,8 @@ const DO = {
   elsewhere: (what = 'cluster') => choose({ elsewhere: what }),
   /** What goes through the visitor, by its address, "sun/midnight", and what the buttons there do: "do:pose". */
   through: (what = 'all', how) => (what === 'do' ? ON_THROUGH[how]() : choose({ through: what })),
+  /** Rings around the Earth, by their address, "ice/noon", and what the buttons there do: "do:film:year". */
+  rings: (what = 'ice', how, more) => (what === 'do' ? ON_RINGS[how](more) : choose({ rings: what })),
   /** The constellation of somebody's days: "view:side", "idea:Wedding", and what else the buttons there do. */
   life: (what = 'mine', ...more) => ON_LIFE[what](...more),
   leap: (what, ...more) => ON_JUMP[what](...more),
@@ -351,6 +357,18 @@ document.addEventListener('submit', e => {
 });
 /** Chinese and Japanese are typed as sounds first. Those are nothing to write on the Moon yet. */
 document.addEventListener('compositionend', e => e.target.id === 'carved' && typeWords(e.target.value));
+/** The picture of a year under the rings: point at it to read it, and press to go there. */
+function onAnnual(e, then) {
+  const box = e.target.closest?.('[data-annual]')?.getBoundingClientRect();
+  if (state.rings && (box || state.rings.points)) then(box && momentAt(state.rings.year, (e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height));
+}
+const readAnnual = ms => {
+  pointAt(ms);
+  const line = $('.reads');
+  if (line) line.innerHTML = yearLine(ms || shownAt(state.rings));
+};
+document.addEventListener('pointermove', e => e.pointerType === 'mouse' && onAnnual(e, readAnnual), { passive: true });
+document.addEventListener('click', e => onAnnual(e, ms => ms && pickMoment(ms)));
 document.addEventListener('change', e => 'lifeName' in e.target.dataset && ON_LIFE.name(e.target.value));
 document.addEventListener('input', e => {
   const { dataset, id, value, checked } = e.target;
@@ -638,7 +656,7 @@ view.addEventListener('keydown', e => {
   else if (e.key === ' ' && reading() && state.news.play) ON_NEWS.pause();
   else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
   else if (e.key === '-') scene.camera.zoom(1.25, limits());
-  else if (e.key === ' ' && (state.ride || state.hole || state.galaxies || state.crash || state.jump || state.ripples || state.toss || state.elsewhere?.speeds || state.mine || state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
+  else if (e.key === ' ' && (state.ride || state.hole || state.galaxies || state.crash || state.jump || state.ripples || state.toss || state.rings?.film || state.elsewhere?.speeds || state.mine || state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
   else if (e.key === ' ') {
     time.live = false;
     time.rate = time.rate ? 0 : 1;

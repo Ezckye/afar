@@ -46,6 +46,8 @@ export const state = {
   through: null,
   /** The constellation of somebody's days: { whose, own, example, name, days, view, lay, far, whole, ago, playing, … }. See life.js. */
   life: null,
+  /** Rings around the Earth: { what, kind, view, outside, place, year, film, base, points, … }. See rings.js. */
+  rings: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */
   echo: null,
   /** The eclipse being watched: { e, stand, … }. See eclipse.js. */

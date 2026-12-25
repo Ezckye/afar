@@ -5,9 +5,11 @@
 import { program } from './core.js';
 import { BALL, BALL_V, ballSetUp } from './ball.js';
 import { LENS, NOISE_MAP } from './shared.js';
+import { THICKNESS } from './rings.js';
 import { mul, smooth, sub } from '../math.js';
 
-const EARTH = `${BALL}${NOISE_MAP}${LENS}
+const EARTH = `${BALL}${NOISE_MAP}${LENS}${THICKNESS}
+uniform float uRinged; uniform sampler2D uRingGlow; // whether it has rings, from 0 to 1, and how much light they throw on its night side: see scene/rings.js
 uniform sampler2D uMap, uClouds, uAfter, uNight, uSea; uniform float uCloudy, uShare, uAir, uWithin, uHigh, uLow; uniform vec3 uMoon;
 /** Finer maps of what is in view, as big as the screen, and which of them there are. (See closeup.js.) */
 uniform sampler2D uLandSheet, uCloudSheet, uNightSheet; uniform vec3 uSheets;
@@ -80,6 +82,11 @@ float waves(vec3 b, float fine) {
 float left;
 float moonPast(vec3 b) { return sunlit(uTurn * (b * vec3(1., 1., .99330562)) / sqrt(1. - .00669438 * b.z * b.z)); }
 
+/** What rings over the equator leave of the Sun there. \`out_\` is how far out the way to the Sun crosses their plane, if it does. */
+float ringsPast(vec3 b, vec3 sunny, float out_, float soft) {
+  vec3 white; return b.z * sunny.z < 0. && out_ < 4. ? mix(1., exp(-ringThick(out_, soft + .006, white) / max(abs(sunny.z), .004)), uRinged) : 1.;
+}
+
 vec3 surface(vec3 up, vec3 b) {
   vec4 finer = onSheet(uLandSheet, uSheets.x); vec3 broad = read(uMap).rgb, land = broad * (1. - finer.a) + finer.rgb, sunny = transpose(uTurn) * uSun; float sun = dot(up, uSun), seen = max(dot(up, toEye), .02);
   float water = read(uSea).r, sea = mix(water * (1. - smoothstep(.20, .45, land.g)), smoothstep(.08, .55, water) * (1. - smoothstep(.07, .14, land.g - land.b * .3)), finer.a), noon = 1.5708 - abs(asin(clamp(b.z, -1., 1.)) - asin(clamp(sunny.z, -1., 1.)));
@@ -107,6 +114,10 @@ vec3 surface(vec3 up, vec3 b) {
   if (uLow > 0.) city *= mix(1., .3 * pow((dot(land, vec3(.33)) + .04) / (dot(broad, vec3(.33)) + .04), 2.), uLow);
   vec3 late = (vec3(1., .60, .24) * city * 1.8 + linear(night) * vec3(.26, .36, .60) * .45) * (1. - cloud.x * .8);
   late += mix(ground * vec3(1.0, 1.3, 2.0), vec3(.60, .74, 1.), cloud.x) * max(0., dot(up, uMoon)) * .07;                     // moonlight
+  if (uRinged > 0.) {
+    float shine = texture(uRingGlow, vec2(atan(b.y * sunny.x - b.x * sunny.y, dot(b.xy, sunny.xy)) / (2. * PI) + .5, asin(clamp(b.z, -1., 1.)) / PI + .5)).r; // their light on it
+    late += mix(ground * vec3(1.2, 1.15, 1.), vec3(.80, .78, .70), cloud.x) * pow(shine, 2.4) * .30 * uRinged;
+  }
   return c * SUNLIGHT + late * dark;
 }
 
@@ -120,6 +131,7 @@ void main() {
   meet(1.); if (uWithin > 0. && dot(uFrom, toEye) > 0.) edge = 0.; // the ground is behind us
   vec3 up = upward(), b = transpose(uTurn) * up; findOnMap(b); if (past - 1. > uAir * 8. && past > 1.022) discard;
   left = uShade[0].w > 0. ? moonPast(b) : 1.;
+  if (uRinged > 0.) { vec3 sunny = transpose(uTurn) * uSun; float out_ = length(b.xy - sunny.xy * (b.z / sunny.z)); left *= ringsPast(b, sunny, out_, fwidth(out_)); }
   float gain = uLow > 0. ? mix(1., used(), uLow) : 1.; vec3 c = edge > 0. ? film(surface(up, b) * gain) * edge : vec3(0.);
   if (edge < 1.) {
     float glow = 0.; // close up, on the night side: a thin layer of air 95 km high glows faintly by itself
@@ -132,8 +144,8 @@ void main() {
 
 export function earthDrawer(gl) {
   const earth = program(gl, BALL_V, EARTH);
-  /** `after` are the clouds of the next day, if that is coming in, as far as `share` says. `moon` points at the Moon, and is as long as its light is strong. `near` has sheets of finer ground, clouds and town lights. */
-  return (f, ball, { map, clouds, after, share = 0, night, sea, relief, moon, near = {} }) => {
+  /** `after` are the clouds of the next day, if that is coming in, as far as `share` says. `moon` points at the Moon, and is as long as its light is strong. `near` has sheets of finer ground, clouds and town lights, and `rings` those around it, if it has any. */
+  return (f, ball, { map, clouds, after, share = 0, night, sea, relief, moon, near = {}, rings = null }) => {
     // Seen from far away the air would be thinner than a pixel. Never draw it quite that thin.
     const pixels = f.pixels(ball.radius / f.scale, Math.hypot(...ball.at) / f.scale) * f.px.ratio,
       air = Math.min(0.012, Math.max(0.00125, 1.4 / pixels)),
@@ -162,6 +174,10 @@ export function earthDrawer(gl) {
       uCloudSheet: near.clouds ?? map,
       uNightSheet: near.night ?? map,
       uSheets: [near.land, near.clouds, near.night].map(sheet => (sheet ? 1 : 0)),
+      uRinged: rings?.grown ?? 0,
+      uRock: rings?.rock ?? 0,
+      uRingMap: rings?.map ?? map,
+      uRingGlow: rings?.glow ?? map,
     });
     gl.bindVertexArray(gl.empty);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

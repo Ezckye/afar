@@ -37,6 +37,9 @@ export const THINGS = [
   { key: 'born', group: 'you', to: 'born', at: /^born(?!\/(.+\/)?(way|night))/, name: 'Your birthday star', line: 'Its light set out when you were born.', since: '2026-12-23T20:05' },
   { key: 'night', group: 'you', to: 'born/night', at: /^born\/(.+\/)?night/, name: 'The night you were born', line: 'The stars and planets over you, as they were then.', since: '2026-12-23T20:04' },
 
+  { key: 'rings', group: 'if', to: 'rings', at: /^rings(\/(?!rock|(.*\/)?(noon|year)).*)?$/, name: 'Rings over your city', line: 'The rings of Saturn, and how light your nights would be.', since: '2026-12-25T12:12' },
+  { key: 'shade', group: 'if', to: 'rings/noon/year', at: /^rings\/(?!rock)(.*\/)?(noon|year)/, name: 'A year under the rings', line: 'When the Sun goes behind them, over your own city.', since: '2026-12-25T12:11' },
+  { key: 'ownring', group: 'if', to: 'rings/rock/space', at: /^rings\/rock/, name: 'The Earth’s own ring', line: 'It may have had one, 466 million years ago.', since: '2026-12-25T12:10' },
   { key: 'cluster', group: 'if', to: 'elsewhere/cluster', at: /^elsewhere(\/(?!outside|center).*)?$/, name: 'Inside a star cluster', line: 'Your own city under 37,000 stars, some of them by day.', since: '2026-12-25T07:00' },
   { key: 'outside', group: 'if', to: 'elsewhere/outside', at: /^elsewhere\/outside/, name: 'The whole Milky Way', line: 'Over your own city, and hardly a star beside it.', since: '2026-12-25T06:59' },
   { key: 'center', group: 'if', to: 'elsewhere/center/day', at: /^elsewhere\/center/, name: 'Thousands of stars by day', line: 'So close to the black hole in the middle of our Galaxy.', since: '2026-12-25T06:58' },

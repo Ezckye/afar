@@ -11,10 +11,11 @@ export function groundLayer(studio) {
   const layer = {
     /** A pass to show: { i, path: [[ms, bearing, height, seen]…], marks: [{ az, alt, text }] }, where i is the satellite. */
     pass: null,
-    /** What the horizon needs to know about this place and moment. */
+    /** What the horizon needs to know about this place and moment. A place that moves may keep the hills of another one. */
     look(f, place) {
       const s = standing(place, f.ms),
-        seed = (Math.abs(place.lat * 7.31 + place.lon * 3.17) % 40) + 1;
+        { lat, lon } = place.hills ?? place,
+        seed = (Math.abs(lat * 7.31 + lon * 3.17) % 40) + 1;
       return { ...s, sun: unit(mul(earth(f.ms), -1)), centre: mul(sub(earth(f.ms), f.eye), f.scale), seed };
     },
     drawPass(f, here) {

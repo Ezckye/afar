@@ -13,6 +13,7 @@ import { UP_CLOSE } from '../site/js/about/beside.js';
 import { HOLES } from '../site/js/about/holes.js';
 import { KINDS as THROUGH } from '../site/js/through.js';
 import { readLife } from '../site/js/life.js';
+import { readRings } from '../site/js/rings.js';
 import { PLACES as AMONG } from '../site/js/about/galaxies.js';
 import { slugOf } from '../site/js/galaxies.js';
 import { GREAT as QUAKES } from '../site/js/about/quakes.js';
@@ -86,6 +87,7 @@ const THERE = {
   'my-photo': a => !a || a === 'painted',
   throw: a => !a || ['around', 'home', 'moon', 'sun', 'out'].includes(a),
   elsewhere: (a, how) => ['cluster', 'outside', 'center', 'void'].includes(a) && (!how || (how === 'day' && ['cluster', 'center'].includes(a))),
+  rings: (...rest) => !!readRings(rest.join('/')),
   through: (a, how) => !a || (THROUGH.includes(a) && (!how || (a === 'sun' && how === 'midnight'))),
   'my-stars': (...rest) => !!readLife(rest.join('/')),
   waves: a => !a || a === 'birthday' || a === 'latest',

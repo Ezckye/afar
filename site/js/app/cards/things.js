@@ -492,5 +492,6 @@ export { toss } from './toss.js';
 export { elsewhere } from './elsewhere.js';
 export { through } from './through.js';
 export { life } from './life.js';
+export { rings } from './rings.js';
 export { liftoff } from './liftoffs.js';
 export { ride } from './ride.js';

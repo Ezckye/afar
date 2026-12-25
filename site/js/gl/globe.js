@@ -6,11 +6,12 @@ import { daystar } from './daystar.js';
 import { shakes } from './shake.js';
 import { AIR, LENS, NOISE_MAP } from './shared.js';
 import { dot, unit, mul, clamp } from '../math.js';
+import { MAP } from '../rings.js';
 
-/** A cut through Saturn's rings, from 1.24 to 2.27 times its radius. `soft` is how much of that one pixel covers. */
+/** A cut through Saturn's rings, which reach from 1.24 to 2.27 times its radius. The picture of them has some room on both sides. `soft` is how much of that one pixel covers. */
 const RINGS = `
 uniform sampler2D uRingMap;
-vec4 ringAt(float r, float soft) { return textureLod(uRingMap, vec2((r - 1.24) / 1.03, .5), log2(max(soft / 1.03 * float(textureSize(uRingMap, 0).x), 1.))); }`;
+vec4 ringAt(float r, float soft) { return textureLod(uRingMap, vec2((r - ${MAP[0]}) / ${MAP[1] - MAP[0]}, .5), log2(max(soft / ${MAP[1] - MAP[0]} * float(textureSize(uRingMap, 0).x), 1.))); }`;
 
 const PLANET = `${BALL}${RINGS}
 uniform sampler2D uMap, uSheet; uniform float uVivid, uGrazing, uRinged, uGlow, uCloudy, uGrit; uniform vec3 uGain, uHaze, uFalloff, uShine; uniform vec4 uShineFrom, uVeil; uniform float uAired;

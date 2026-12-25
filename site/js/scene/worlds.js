@@ -98,7 +98,7 @@ export function worldLayer(studio) {
       const maps = studio.earthMaps();
       if (!maps) return;
       if (f.gap) globe.shake.inside(f, { ...turned, gap: f.gap }, f.gap.wave);
-      globe.earth(f, { ...turned, shade: own?.shade ?? shadeOn(key, ms), gap: own ? null : f.gap }, { ...maps, ...(own?.bare && { clouds: null }), moon: own ? [0, 0, 0] : moonlight(ms), near: own ? {} : studio.near(key) });
+      globe.earth(f, { ...turned, shade: own?.shade ?? shadeOn(key, ms), gap: own ? null : f.gap }, { ...maps, ...(own?.bare && { clouds: null }), moon: own ? [0, 0, 0] : moonlight(ms), near: own ? {} : studio.near(key), rings: own ? null : layer.ringed?.(f) });
     } else {
       const look = LOOK[key],
         size = f.pixels(ball.radius, len(ball.at)),
@@ -372,7 +372,7 @@ export function worldLayer(studio) {
       const points = [],
         { instead } = layer,
         { star } = f, // stands in for the Sun, and is not drawn here
-        all = WORLDS.filter(key => key !== 'earth' && (key !== instead?.key || key === 'moon') && !(star && (key === 'sun' || (key !== 'moon' && !star.planets)))).map(key => ({ ...seen(f, key, observer), fade: 1 })); // what stands in for the Moon is gone from its own place
+        all = WORLDS.filter(key => key !== 'earth' && (key !== instead?.key || key === 'moon') && !(f.rings?.hurry && key !== 'sun') && !(star && (key === 'sun' || (key !== 'moon' && !star.planets)))).map(key => ({ ...seen(f, key, observer), fade: 1 })); // what stands in for the Moon is gone from its own place
       // Zoom in on a planet, and its moons come into view.
       for (const home of [...all])
         for (const key of FAMILY[home.key]) {
@@ -401,7 +401,8 @@ export function worldLayer(studio) {
           const radius = f.radiusFor(size, 1),
             ball = { at, radius, sun, fade: f.sky * f.exposure * fade * (star?.moonlight ?? 1) };
           if (key === 'sun' && f.daystar) {
-            drawDaystar(f, ball);
+            if (f.rings) f.rings.sun = { ...ball }; // it goes on after them, see rings.js
+            else drawDaystar(f, ball);
             ball.fade *= 1 - f.ground;
           }
           if (ball.fade > 0) {

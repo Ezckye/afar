@@ -5,6 +5,7 @@ import { program } from './core.js';
 import { BALL_V, facing } from './ball.js';
 import { AIR } from './shared.js';
 import { mul } from '../math.js';
+import { MAP } from '../rings.js';
 
 const F = `${AIR}
 in vec2 vQ; out vec4 color; uniform vec3 uFrom, uX, uY, uPole; uniform vec4 uDark; uniform vec2 uRing; uniform float uFlat, uFade, uClear, uDay; uniform bool uDim; uniform sampler2D uRingMap;
@@ -14,7 +15,7 @@ float ringThere(vec3 ray, float edge) { // how much of the sky behind them the r
   if (uRing.y == 0.) return 0.;
   float t = dot(uFrom, uPole) / dot(ray, uPole); vec3 p = ray * t - uFrom; float r = length(p), soft = max(fwidth(r), 1e-5);
   if (t <= 0. || (edge > 0. && t > length(uFrom))) return 0.;
-  float thick = -log(1. - min(textureLod(uRingMap, vec2((r - uRing.x) / (uRing.y - uRing.x), .5), log2(max(soft / (uRing.y - uRing.x) * float(textureSize(uRingMap, 0).x), 1.))).a, .992));
+  float thick = -log(1. - min(textureLod(uRingMap, vec2((r - ${MAP[0]}) / ${MAP[1] - MAP[0]}, .5), log2(max(soft / ${MAP[1] - MAP[0]} * float(textureSize(uRingMap, 0).x), 1.))).a, .992));
   return (1. - exp(-thick / max(abs(dot(ray, uPole)), .03))) * smoothstep(uRing.x - soft, uRing.x + soft, r) * (1. - smoothstep(uRing.y - soft, uRing.y + soft, r));
 }
 void main() {
