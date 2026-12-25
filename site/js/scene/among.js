@@ -1,6 +1,6 @@
 // Among the stars. Far enough out the Sun is one of them, each has its own distance, and the constellations come apart.
 import { UPS } from '../camera.js';
-import { LY, seenFrom, sunFrom } from '../stars.js';
+import { LY, ONLY_LISTED, seenFrom, sunFrom } from '../stars.js';
 import { add, sub, mul, dot, cross, unit, len, clamp, lerp, smooth, spin } from '../math.js';
 import { num } from '../words.js';
 import { lineBatch, DASHED } from './frame.js';
@@ -150,7 +150,7 @@ export function amongLayer(studio, sky) {
         const lines = lineBatch(f.px.ratio);
         if (layer.light) drawLight(f, lines, eye, open);
         else if (!f.life) drawRings(f, lines, eye, open * (chosen?.shape === undefined ? 1 : 0.4));
-        if (!f.life) drawNeighbors(f, lines, chosen?.shape === undefined ? open * smooth(110, 40, wide) : 0, layer.light ? 0 : smooth(80, 34, wide) * smooth(6, 14, wide));
+        if (!f.life) drawNeighbors(f, lines, chosen?.shape === undefined ? open * smooth(110, 40, wide) : 0, layer.light ? 0 : smooth(80, 34, wide) * smooth(6, 14, wide) * (1 - f.voyage)); // one way is enough
         drawShapes(f, lines, eye, open, chosen?.shape);
         draw.drawLines(f, lines.list);
       }
@@ -305,7 +305,7 @@ export function amongLayer(studio, sky) {
       found = [];
     for (const [i, text] of layer.names) {
       const s = sky.stars[i];
-      if (!s?.ly || i === here) continue;
+      if (!s?.ly || i === here || (f.voyage && (f.passing.has(i) || ONLY_LISTED.test(text)))) continue;
       const p = sky.at(i),
         to = sub(p, eye);
       if (dot(to, f.fwd) <= 0) continue;
@@ -316,7 +316,7 @@ export function amongLayer(studio, sky) {
       if (score > 0) found.push({ i, text, to, score });
     }
     found.sort((a, b) => b.score - a.score);
-    for (const { i, text, to, score } of found.slice(0, 60)) {
+    for (const { i, text, to, score } of found.slice(0, f.voyage ? 6 : 60)) {
       const on = !f.hidden(to, true) && f.screen(to);
       if (on) f.label({ id: 'star' + i, ...on, text, kind: 'star', rank: 3 + score, fade: fade * lerp(0.55, 1, clamp(score / 2)), act: { star: i } });
     }

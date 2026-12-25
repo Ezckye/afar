@@ -43,10 +43,11 @@ import { stageOf } from './lights.js';
 import { dateOf, msOf } from './burst.js';
 import { FAINTEST, NOTES, ageFor, magAt as burstMag, shareOf } from '../burst.js';
 import { heightAt as nightHeight, heightOf, shareOf as upShare, tall } from '../umbra.js';
-import { END as TEN } from '../boost.js';
+import { END as TEN, shareAt as wayShare, yearsAt } from '../boost.js';
+import { birthdays } from './voyage.js';
 import { stripOfLife, wellAt } from './life.js';
 import { WAYS, comingAt, crossingTime, crossings, dimmed, share, wobbleOf } from '../exo.js';
-import { num } from '../words.js';
+import { lasting, num } from '../words.js';
 import { LY } from '../stars.js';
 
 let strip = null,
@@ -195,18 +196,26 @@ const SHOW = {
       most = Math.log(Math.max(night.high, 10) * 1.2);
     return { fixed: [from, to], ticks: ticksOf(from, to), light: { ...sampled(from, to, t => clamp(Math.log(Math.max(1, nightHeight(place, t))) / most), 300), color: AMBER } };
   },
-  /** Years on board, with the visitor's birthdays if we know them, and how bright it is ahead. */
+  /** Years on board, with the visitor's birthdays if we know them, and how bright it is ahead. From outside it is the whole way, on which ten times as far is always equally wide. */
   boost() {
-    const { age } = state.boost,
-      list = scene.boost.curve(),
-      first = age === null ? 1 : Math.floor(age) + 1,
-      birthdays = Array.from({ length: TEN }, (_, i) => [first + i - (age ?? 0), String(first + i)]).filter(([at]) => at <= TEN && at > 0.4), // before that there is no room for it
+    const { age, out } = state.boost;
+    if (out) {
+      const told = years => (years < 0.2 ? `${lasting(years * 365.25 * 86400)} on board` : age === null ? `${years.toFixed(1)} years on board` : `At ${Math.floor(age + years)}`),
+        early = [[1 / 8766, 'An hour'], [1 / 365.25, 'A day'], [7 / 365.25, 'A week'], [1 / 12, 'A month']];
+      return {
+        fixed: [0, narrow() ? 1.04 : 1.02],
+        clock: { full: share => told(yearsAt(clamp(share))) },
+        ticks: [...early.map(([at, text]) => [wayShare(at), text]), ...birthdays(state.boost).map(([at, n], i) => [wayShare(at), i ? (n % 5 ? '' : String(n)) : age === null ? 'Year 1' : `Age ${n}`, !(n % 5)])],
+      };
+    }
+    const list = scene.boost.curve(),
+      steps = birthdays(state.boost).filter(([at]) => at <= TEN && at > 0.4), // before that there is no room for it
       level = lux => clamp((Math.log10(Math.max(lux, 1e-9)) + 3) / 7.2, 0.015, 1),
       levels = list?.map(({ all }) => level(all));
     return {
       fixed: [0, TEN * (narrow() ? 1.03 : 1.02)],
       clock: { full: years => (age === null ? `${years.toFixed(1)} years on board` : `At ${Math.floor(age + years)}`) },
-      ticks: birthdays.map(([at, n], i) => [at, i ? n : age === null ? 'Year 1' : `Age ${n}`]),
+      ticks: steps.map(([at, n], i) => [at, i ? String(n) : age === null ? 'Year 1' : `Age ${n}`]),
       light: list && {
         at(years) {
           const at = clamp(years / TEN) * (levels.length - 1),
@@ -625,7 +634,7 @@ export function update() {
       lights && [lights.place.name, lights.base, lights.film?.from].join('/'),
       burst && [burst.key, burst.place?.name, burst.base, !!burst.waiting].join('/'),
       umbra && [umbra.place.name, umbra.night.mid, umbra.ride?.high].join('/'),
-      boost && [boost.dir, boost.age, scene.boost.ready].join('/'),
+      boost && [boost.dir, boost.age, boost.out, scene.boost.ready].join('/'),
       ride && ride.slug + ride.at,
       live.kp?.length,
       scene.weather.storms.length,

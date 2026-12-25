@@ -3,11 +3,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  AFTERGLOW, END, GOALS, LAST_CALL, PUSH, SEERS, SIGHTS, STAGES, WAYS, aboard, andBack, angleOf, boostWhat, brightIn, crowded, discStars, dustIn, dustLeft, dustLight, enlarged, fieldOf, glowing,
-  homeSeen, inGalaxy, lastWord, lightAhead, missing, reach, readBoost, ringAt, seen, seesAt, spread, squeezeAt, stageAt, tableOf, travel, whenFar, whenSight, yearly,
+  AFTERGLOW, END, GOALS, LAST, LAST_CALL, PASSED, PUSH, SEERS, SIGHTS, STAGES, WAYS, aboard, andBack, angleOf, boostWhat, brightIn, crowded, discStars, dustIn, dustLeft, dustLight, enlarged, fieldOf,
+  filmOn, glowing, homeSeen, inGalaxy, inReach, lastWord, lightAhead, missing, passedAt, reach, readBoost, ringAt, seen, seesAt, shareAt, spread, squeezeAt, stageAt, tableOf, travel, whenFar, whenSight,
+  yearly, yearsAt,
 } from '../site/js/boost.js'; // prettier-ignore
-import { BOOST, LIFE, SAY, SEE, WHERE } from '../site/js/about/boost.js';
-import { DEG, RAD, fromSky } from '../site/js/math.js';
+import { BOOST, LIFE, OUTSIDE, PAST, SAY, SEE, WHERE } from '../site/js/about/boost.js';
+import { AU, EARTH_R, earth } from '../site/js/astro.js';
+import { standing } from '../site/js/camera.js';
+import { EDGE } from '../site/js/galaxies.js';
+import { passing, sideOf } from '../site/js/scene/voyage.js';
+import { LY } from '../site/js/stars.js';
+import { DEG, RAD, angle, dot, fromSky, len, mul, unit } from '../site/js/math.js';
 
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what ?? ''} ${a} is not ${b} ± ${by}`),
   file = name => readFileSync(new URL(`../${name}`, import.meta.url)),
@@ -250,13 +256,105 @@ test('there is something to say about everything there is to see', () => {
     assert.ok(LIFE[sight.key] && years > before && years < 40, `${sight.key} after ${years} years`);
     before = years;
   }
-  near(aboard(whenSight(SIGHTS.find(s => s.key === 'sun'))).gone / 1e9, 7.6, 0.02);
+  near(aboard(whenSight(SIGHTS.find(s => s.key === 'burnt'))).gone / 1e9, 7.6, 0.02);
+  // The same from outside
+  const fill = text => text.replace(/\{(gone|years|grown)\}/g, '7');
+  for (const { key, from } of PASSED) {
+    good(PAST[key].line), good(fill(PAST[key].why));
+    assert.equal(passedAt(from).key, key);
+    assert.equal(passedAt(readBoost(boostWhat({ out: true, at: from })).at).key, key, 'an address rounds, and still gets there');
+  }
+  for (const key of Object.keys(PAST)) {
+    const [stage, way] = key.split('/');
+    assert.ok(PASSED.some(s => s.key === stage) && (!way || Object.hasOwn(WAYS, way)), key);
+    assert.ok(PAST[key].line.length <= 62, PAST[key].line);
+  }
+  OUTSIDE.text.forEach(good);
+  for (const key of ['past', 'reach', 'map', 'before']) good(OUTSIDE[key]);
+  for (const [url, name, more] of OUTSIDE.from) assert.ok(/^https:\/\//.test(url) && name && more);
+});
+
+test('from outside: on the strip of the whole way, all birthdays are equally far apart', () => {
+  near(shareAt(0), 0, 1e-9);
+  near(shareAt(LAST), 1, 1e-9);
+  for (const years of [1e-5, 1e-3, 0.1, 1, 5, 15, 27]) near(yearsAt(shareAt(years)), years, 1e-9 * years + 1e-12);
+  const step = years => shareAt(years + 1) - shareAt(years);
+  for (let years = 3; years < LAST - 1; years++) near(step(years) / step(20), 1, 0.06, `year ${years}`);
+  // The film goes on, never backward, and every birthday gets the same time in it
+  let years = 0,
+    seconds = 0;
+  while (years < LAST) {
+    const next = filmOn(years, 0.05);
+    assert.ok(next > years);
+    [years, seconds] = [next, seconds + 0.05];
+  }
+  near(seconds, 61, 1);
+  near(filmOn(10, 1.6), 11, 1e-9);
+});
+
+test('from outside: the camera stays at a right angle to the way, and turns without a jump', () => {
+  const ms = Date.UTC(2026, 11, 26),
+    ups = [[121.47, 31.23], [-74, 40.7], [151.2, -33.9], [10.7, 59.9], [36.8, -1.3], [0, 89]].flatMap(([lon, lat]) => [0, 6, 12, 18].map(h => standing({ lat, lon }, ms + h * 36e5).up)); // prettier-ignore
+  for (const dir of [...ups, ...Object.values(WAYS).filter(Boolean).map(way => fromSky(...way))]) {
+    let before = null;
+    for (let log = Math.log10(EARTH_R); log < 23.3; log += 0.05) {
+      const from = sideOf({ dir, ms }, 10 ** log);
+      near(len(from), 1, 1e-6);
+      near(dot(from, dir), 0, 1e-6);
+      if (before) assert.ok(angle(before, from) * DEG < 5, `${angle(before, from) * DEG} degrees at 10^${log.toFixed(2)} km`);
+      before = from;
+    }
+    // At first one looks at the day side of the Earth, unless the Sun is ahead or behind
+    const toSun = unit(mul(earth(ms), -1));
+    if (Math.abs(dot(toSun, dir)) < 0.9) assert.ok(dot(sideOf({ dir, ms }, 7000), toSun) > 0.4);
+  }
+});
+
+test('what one passes: the closest compared to how far out they are, and none next to another', () => {
+  const things = [[10, 0.5, 0], [11, 0.1, 0], [100, 0, 20], [100, 5, 0], [-50, 1, 0], [1, 0, 0], [1e7, 4e5, 0], [1e7, 8e5, 0]].map((at, i) => ({ at, text: String(i), act: { star: i } }));
+  assert.deepEqual(passing([1, 0, 0], things).map(({ text, along, off }) => [text, along, off]), [['1', 11, 0.1], ['3', 100, 5], ['6', 1e7, 4e5]]); // prettier-ignore
+});
+
+test('the numbers in the texts from outside', () => {
+  const days = key => whenSight(SIGHTS.find(s => s.key === key)) * 365.25;
+  near(9.80665 * 3.6, 35, 0.5); // "Every second you get 35 kilometers an hour faster."
+  near(days('moon') * 24, 2.5, 0.1);
+  near(days('sun'), 2, 0.1);
+  near(days('neptune'), 11, 0.1);
+  near(SIGHTS.find(s => s.key === 'neptune').far * (LY / AU), 30, 0.1);
+  near(PASSED.find(s => s.key === 'half').from, 0.5, 0.05);
+  near(Math.tanh(PUSH * PASSED.find(s => s.key === 'half').from), 0.5, 1e-9);
+  // "You are faster now than any spacecraft has ever been." The record is 430,000 miles an hour, by Parker Solar Probe
+  assert.ok((Math.tanh((PUSH * days('sun')) / 365.25) * C) / 1000 > 5 * ((430000 * 1.609344) / 3600));
+  // "After the first few, every birthday on board takes you 2.8 times as far as the one before. … Only the last ones hardly take you any farther"
+  for (let years = 4; years < 18; years++) near(aboard(years + 1).far / aboard(years).far, 2.8, 0.1, `${years}`);
+  assert.ok(aboard(27).far / aboard(26).far < 1.06);
+  // "Only one in 20 of all the galaxies that we can see is within reach." Toby Ord, 2021: 16.5 billion light-years, and less than 5 percent
+  near(1 / inReach(EDGE * 1e6), 20, 1);
+  assert.ok(inReach(EDGE * 1e6) > 0.045 && inReach(EDGE * 1e6) < 0.05);
+  near(reach() / 1e9, 16.5, 0.1);
+  // "Nine out of ten that eyes can see are closer to home than you are."
+  const list = file('site/data/stars.bin'),
+    facts = file('site/data/starfacts.bin');
+  let all = 0,
+    close = 0;
+  for (let i = 0; i < list.length / 8; i++) {
+    const ly = 2 ** (facts.readUInt16LE(i * 8) / 4000);
+    if (list.readInt16LE(i * 8 + 4) / 1000 > 6 || ly <= 1) continue;
+    all++;
+    if (ly < SIGHTS.find(s => s.key === 'night').far) close++;
+  }
+  assert.ok(all > 4000 && close / all > 0.9 && close / all < 0.96, `${close} of ${all}`);
 });
 
 test('addresses', () => {
   for (const what of ['', '5.3', 'heart', 'out/6.5', 'andromeda/0.8', '10']) assert.equal(boostWhat(readBoost(what)), what);
-  assert.deepEqual(readBoost(), { to: 'up', at: null });
-  assert.deepEqual(readBoost('up/3'), { to: 'up', at: 3 });
+  assert.deepEqual(readBoost(), { to: 'up', at: null, out: false });
+  assert.deepEqual(readBoost('up/3'), { to: 'up', at: 3, out: false });
   assert.equal(readBoost('heart/99').at, END);
+  // From outside it goes on for longer, and the first weeks are told in days
+  for (const what of ['outside', 'outside/15', 'outside/heart', 'outside/out/2.02d', 'outside/0.1d']) assert.equal(boostWhat(readBoost(what)), what);
+  assert.equal(readBoost('outside/99').at, LAST);
+  near(readBoost('outside/2.02d').at * 365.25, 2.02, 1e-9);
   for (const wrong of ['down', 'heart/there', '-3', '1e5', '100', 'toString', 'constructor', '5.3km']) assert.equal(readBoost(wrong), null, wrong);
 });

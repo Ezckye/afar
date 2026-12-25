@@ -44,6 +44,7 @@ import { burstLayer } from './burst.js';
 import { isUmbra, umbraLayer } from './umbra.js';
 import { streetLayer } from './street.js';
 import { boostLayer } from './boost.js';
+import { isVoyage, voyageLayer } from './voyage.js';
 import { litAt } from '../street.js';
 import { daylightAt } from '../rings.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
@@ -99,7 +100,8 @@ export async function createScene(canvas) {
     burst = burstLayer(studio),
     umbra = umbraLayer(studio),
     street = streetLayer(studio),
-    boost = boostLayer(studio, sky);
+    boost = boostLayer(studio, sky),
+    voyage = voyageLayer(studio);
   worlds.ringed = rings.around;
   sky.over = mine.draw;
   sky.cornersOf = i => among.shapeOf(i).rays;
@@ -128,6 +130,7 @@ export async function createScene(canvas) {
     if (key === LEAP) return leaps.where(key);
     if (isBall(key)) return toss.where(key, ms);
     if (isUmbra(key)) return umbra.where(key, ms);
+    if (isVoyage(key)) return voyage.where(key);
     if (key.startsWith('half:')) return mix(earth(ms), where(key.slice(5), ms, k) ?? moon(ms), 0.5);
     const c = signals.fleet?.byKey.get(key),
       p = c && signals.at(c, ms);
@@ -142,7 +145,7 @@ export async function createScene(canvas) {
     () => scene.place,
     sizeOf,
     bodyTurn,
-    (name, ms) => restless.axes(name, ms) ?? beside.axes(name, ms) ?? exo.axes(name) ?? holes.axes(name) ?? small.axes(name, ms) ?? ascent.axes(name, ms) ?? wake.axes(name) ?? toss.axes(name, ms) ?? galaxies.axes(name) ?? life.axes(name) ?? umbra.axes(name, ms),
+    (name, ms) => restless.axes(name, ms) ?? beside.axes(name, ms) ?? exo.axes(name) ?? holes.axes(name) ?? small.axes(name, ms) ?? ascent.axes(name, ms) ?? wake.axes(name) ?? toss.axes(name, ms) ?? galaxies.axes(name) ?? life.axes(name) ?? umbra.axes(name, ms) ?? voyage.axes(name),
     (...of) => small.horizonOf(...of),
     (...of) => holes.nearOf(...of),
   );
@@ -176,6 +179,7 @@ export async function createScene(canvas) {
     umbra.prepare(f, camera.view);
     street.prepare(f);
     boost.prepare(f, camera.flying);
+    voyage.prepare(f, camera.view);
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -262,6 +266,7 @@ export async function createScene(canvas) {
       if (f.burst) burst.drawGlare(f, here);
       atHome = lately ? { at: here.centre } : null;
     }
+    if (f.voyage) voyage.draw(f);
     if (f.boost) boost.draw(f);
     waiting = studio.pieces.pump();
     last = f;
@@ -396,7 +401,7 @@ export async function createScene(canvas) {
     const far = f.space * smooth(4e6, 6e7, f.dist), // far enough out to see the solar system
       around = f.space * smooth(2e5, 6e5, f.dist) * (1 - smooth(9e6, 3e7, f.dist)), // close enough to see the Moon's path
       then = f.past ?? f, // the worlds may be shown as they were on some day long ago, and where they were then. See wake.js
-      plain = far * (1 - f.rocks) * (1 - f.flybys) * (1 - f.comets) * (1 - 0.75 * f.calls) * (1 - f.wake) * (1 - f.toss); // among the asteroids and comets there is enough to see without the wind and the storms, and a voice should stand out from them
+      plain = far * (1 - f.rocks) * (1 - f.flybys) * (1 - f.comets) * (1 - 0.75 * f.calls) * (1 - f.wake) * (1 - f.toss) * (1 - f.voyage); // among the asteroids and comets there is enough to see without the wind and the storms, and a voice should stand out from them
     if (far > 0) {
       weather.drawWind(f, plain * smooth(2e7, 2e8, f.dist)); // next to a planet it would only be stray lines
       rocks.draw(f);
@@ -454,7 +459,7 @@ export async function createScene(canvas) {
     if (near <= 0) return;
     restless.pointed = names.pointed;
     if (radius && !f.rings && !f.lights && !f.umbra && !f.lift) restless.draw(f, { at, radius }, { chosen, fade: near }); // or its signs would shine through the rings
-    const plenty = (1 - restless.fade) * (1 - f.toss) * (f.rings || f.lights ? 0 : 1) * umbra.crowd(f), // when the Earth itself is what we look at, the satellites make way
+    const plenty = (1 - restless.fade) * (1 - f.toss) * (f.rings || f.lights ? 0 : 1 - f.voyage) * umbra.crowd(f), // when the Earth itself is what we look at, the satellites make way
       pin = (place, label) => {
         const lift = 1 + Math.min(0.004, (f.dist / EARTH_R - 1) * 0.002), // just clear of the ground
           p = add(at, mul(apply(turn, ground(place.lat, place.lon)), f.scale * lift)),
@@ -504,6 +509,7 @@ export async function createScene(canvas) {
     umbra,
     street,
     boost,
+    voyage,
     satellites,
     weather,
     signals,

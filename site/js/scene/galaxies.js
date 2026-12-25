@@ -69,7 +69,7 @@ export function galaxyLayer(studio) {
   const { gl, draw, bubble } = studio;
   let paint = null, // the painters, made when they are first needed
     maps = null, // the pictures of our own Galaxy, and the drawings of others
-    asked = false,
+    loading = null, // a promise, once somebody has asked for them
     near = null, // see openNear in galaxies.js
     own = null, // the dots of those
     was = 0,
@@ -84,17 +84,16 @@ export function galaxyLayer(studio) {
     lies = new Map(), // how those that we have been close to lie in space
     standing = new Map(); // and the axes that the camera goes around them with
 
-  /** The pictures are only fetched by those who come out here. */
-  async function load() {
-    if (asked) return;
-    asked = true;
+  /** The pictures are only fetched by those who come out here. Whoever waits for them goes on when they are here, or can't be had. */
+  const load = () => (loading ??= fetchThem());
+  async function fetchThem() {
     const get = async (name, options) => texture(gl, await picture(`art/${name}.webp`), options);
     try {
       const [young, old, dust, sheet] = await Promise.all([get('milkyway-young'), get('milkyway-old', { gray: true }), get('milkyway-dust', { gray: true }), get('galaxies')]);
       maps = { young, old, dust, sheet };
       studio.touch();
     } catch {
-      setTimeout(() => (asked = false), 5000);
+      setTimeout(() => (loading = null), 5000);
     }
   }
   const painters = () => (paint ??= { way: milkyway(gl), dots: crowd(gl), disks: spirals(gl), faces: portraits(gl) });

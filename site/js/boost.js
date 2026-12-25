@@ -6,6 +6,8 @@
 // many times as short, and light from straight ahead swings e ** push times as fast. That is about 2.8 times more with every year on board.
 //
 // From about 15 years on, one has to count in that the universe grows on the way. Then everything is added up in small steps (Heyl 2005, https://arxiv.org/abs/astro-ph/0509268).
+import { AU, EARTH_R } from './astro.js';
+import { LY } from './stars.js';
 import { RAD, apply, clamp, dot, lerp, smooth } from './math.js';
 
 const C = 299792458, // the speed of light, in m/s
@@ -368,21 +370,26 @@ export function lightAhead({ table, dust, disc }, { push, far }, dir) {
 // --- The page about it -----------------------------------------------------------------------------------------------------------------------------
 /** The film ends after so many years on board. From then on, the picture hardly changes any more. */
 export const END = 10;
+/** Seen from outside, it goes on until all that anybody can ever reach is less than a hundredth away. */
+export const LAST = 28;
+export const lastOf = ({ out }) => (out ? LAST : END);
 /** Where to go, by right ascension and declination: straight up from the visitor's city, to the middle of the Milky Way, right out of its disk, or to the Andromeda Galaxy. */
 export const WAYS = { up: null, heart: [266.41684, -29.00781], out: [192.85948, 27.12825], andromeda: [10.68471, 41.26875] };
 /** How far it is to where two of them lead, in light-years. */
 export const GOALS = { heart: 27e3, andromeda: 2.5e6 };
-/** Reads an address: "", "5.3", "heart" or "heart/5.3". Null if it is none. */
+/** Reads an address: "", "5.3", "heart/5.3", or for the view from outside "outside", "outside/2.02d" (days) or "outside/heart/15". Null if it is none. */
 export function readBoost(text = '') {
-  const out = { to: 'up', at: null };
+  const page = { to: 'up', at: null, out: false };
   for (const part of text.split('/').filter(Boolean)) {
-    if (Object.hasOwn(WAYS, part)) out.to = part;
-    else if (/^\d{1,2}(\.\d+)?$/.test(part)) out.at = Math.min(+part, END);
+    if (part === 'outside') page.out = true;
+    else if (Object.hasOwn(WAYS, part)) page.to = part;
+    else if (/^\d{1,2}(\.\d+)?d?$/.test(part)) page.at = part.endsWith('d') ? parseFloat(part) / 365.25 : +part;
     else return null;
   }
-  return out;
+  if (page.at !== null) page.at = Math.min(page.at, lastOf(page));
+  return page;
 }
-export const boostWhat = ({ to = 'up', at = null }) => [to !== 'up' && to, at !== null && String(+at.toFixed(2))].filter(Boolean).join('/');
+export const boostWhat = ({ to = 'up', at = null, out = false }) => [out && 'outside', to !== 'up' && to, at !== null && (out && at < 0.2 ? `${+(at * 365.25).toFixed(2)}d` : String(+at.toFixed(2)))].filter(Boolean).join('/');
 
 /** What there is to see ahead, and from which year on. `best` is a good moment to stop and look. */
 export const STAGES = [
@@ -412,15 +419,19 @@ export const ringAt = (micro, push) => {
 };
 /** How far one gets in a life: how many light-years away these things are on a map of today, or what happens at home by then. */
 export const SIGHTS = [
+  { key: 'moon', far: 384400 / LY },
+  { key: 'sun', far: AU / LY },
+  { key: 'neptune', far: (30 * AU) / LY },
   { key: 'star', far: 4.2465 },
+  { key: 'night', far: 1200 },
   { key: 'heart', far: GOALS.heart },
   { key: 'wide', far: 1e5 },
   { key: 'andromeda', far: GOALS.andromeda },
   { key: 'virgo', far: 54e6 },
   { key: 'billion', far: 1e9 },
-  { key: 'sun', gone: 7.6e9 },
+  { key: 'burnt', gone: 7.6e9 },
   { key: 'word' },
-  { key: 'edge', years: 28 },
+  { key: 'edge', years: LAST },
 ];
 /** And after how many years on board that is. */
 export function whenSight({ far, gone, years }) {
@@ -435,6 +446,31 @@ export function whenSight({ far, gone, years }) {
   }
   return high;
 }
+
+// --- The same flight from outside ----------------------------------------------------------------------------------------------------------------
+const HOME = EARTH_R / LY;
+/** How far one would be in a universe that doesn't grow, counted in powers of ten from the ground up. After the first year, every year adds as much to it as any other. */
+const tens = years => Math.log10(1 + (2 * Math.sinh((PUSH * years) / 2) ** 2) / PUSH / HOME),
+  ALL = tens(LAST);
+/** Where a moment stands on the strip of the whole way, from 0 to 1. On it, all birthdays are equally far apart. */
+export const shareAt = years => tens(years) / ALL;
+/** And back. */
+export const yearsAt = share => (2 / PUSH) * Math.asinh(Math.sqrt((Math.expm1(share * ALL * Math.LN10) * HOME * PUSH) / 2));
+/** The film: which moment it shows `dt` seconds after another. In the first year, two seconds take it ten times as far. After that, every birthday gets the same time. */
+export const filmOn = (years, dt) => (years < 1 ? yearsAt(shareAt(years) + dt / 2 / ALL) : years + dt / 1.6);
+/** What it is about, and from which year on. `sight` is what one has come to by then. */
+export const PASSED = [
+  { key: 'home', from: 0 },
+  ...['moon', 'sun', 'neptune'].map(key => ({ key, sight: key })),
+  { key: 'half', from: Math.atanh(0.5) / PUSH },
+  ...['star', 'night', 'wide', 'andromeda', 'virgo', 'billion', 'burnt'].map(key => ({ key, sight: key })),
+  { key: 'word', from: 24.6 }, // a little later than it happens, so that one can read the one before
+  { key: 'edge', from: 26.4 },
+].map(s => ({ ...s, from: s.from ?? whenSight(SIGHTS.find(({ key }) => key === s.sight)) }));
+export const passedAt = years => PASSED.findLast(s => s.from <= years + (years < 0.2 ? 0.005 / 365.25 : 0.005) + 1e-9); // as exact as an address, which rounds
+/** Which of the galaxies that we can see anybody could still get to, as a share of them. `edge` is how far we see, in light-years. */
+export const inReach = edge => (reach() / edge) ** 3;
+
 /** How many times as large everything is in a picture that is `fov` degrees high, compared to one of WIDE, which is about what eyes take in. */
 export const enlarged = fov => Math.tan((WIDE / 2) * RAD) / Math.tan((fov / 2) * RAD);
 export { WIDE };

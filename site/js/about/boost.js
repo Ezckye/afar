@@ -67,6 +67,53 @@ export const SAY = {
   small: { line: 'Without a telescope, all of it is a single dot.', why: 'Half of the sky is {wide} now.' },
 };
 
+/** The same flight from outside, for the card. */
+export const OUTSIDE = {
+  text: [
+    'The same flight, seen from outside. The picture backs off as fast as you get away. So your way always looks equally long, and everything that you pass shrinks to a dot behind you.',
+    'After the first few, every birthday on board takes you 2.8 times as far as the one before. So on the strip they are all equally far apart. Only the last ones hardly take you any farther, because space itself grows.',
+  ],
+  past: 'These are the ones with a name that you come closest to, compared to how far out they are.',
+  reach: 'The blue ball is as far as anybody can ever get who sets out today. The farthest galaxies on the map are outside of it. We see their old light, but we can never go there.',
+  map: 'Planets, stars and galaxies are where they are today, and so are all distances. In truth they move on while you fly, and space between the galaxies grows.',
+  before: 'Pictures that back off like this go back to Powers of Ten, a film of 1977. Others have put such flights on a map of stars, for example the Interstellar Map by Overview Effekt. None that we found counts them in your own birthdays, or goes on to the last galaxy that one can get to.',
+  from: [
+    ['https://math.ucr.edu/home/baez/physics/Relativity/SR/Rocket/rocket.html', 'How far such a rocket gets', 'Physics FAQ'],
+    ['https://arxiv.org/abs/astro-ph/0509268', 'The same while the universe grows', 'Study, 2005'],
+    ['https://arxiv.org/pdf/2104.01191', 'As far as anybody can ever get', 'Study, 2021'],
+    ['https://www.overvieweffekt.com/tools/interstellar-map', 'A map of stars to travel on', 'Overview Effekt'],
+    ['https://en.wikipedia.org/wiki/Powers_of_Ten_(film)', 'Powers of Ten', 'Wikipedia'],
+    ['https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/', 'How long Apollo 11 took', 'NASA'],
+    ['https://science.nasa.gov/mission/voyager/fact-sheet', 'When Voyager 2 got to Neptune', 'NASA'],
+    ['https://science.nasa.gov/blogs/parker-solar-probe/2026/09/10/after-latest-swing-past-sun-nasas-parker-solar-probe-checks-in/', 'The fastest spacecraft', 'NASA'],
+    ['https://science.nasa.gov/asset/hubble/dss-annotated-image-of-the-virgo-cluster', 'The Virgo Cluster', 'NASA'],
+    ['https://arxiv.org/abs/0801.4031', 'When the Sun burns out', 'Study, 2008'],
+    ['https://newscenter.lbl.gov/2025/03/19/new-desi-results-strengthen-hints-that-dark-energy-may-evolve/', 'Dark energy may get weaker', 'Berkeley Lab'],
+  ],
+};
+/**
+ * What the ship has come to, as seen from outside, by the keys of PASSED in ../boost.js. A key like "wide/heart" is for one of the ways only. {gone}, {years} and {grown} go on: how much time has gone
+ * by at home, how much on board, and by how many percent all galaxies have moved apart. The rest has to stay true until the next one comes.
+ */
+export const PAST = {
+  home: { line: 'The Earth stays behind.', why: 'Every second you get 35 kilometers an hour faster. That is all it takes.' },
+  moon: { line: 'As far as the Moon, after two and a half hours.', why: 'Apollo 11 took three days.' },
+  sun: { line: 'As far as the Sun, after two days.', why: 'You are faster now than any spacecraft has ever been.' },
+  neptune: { line: 'Past all the planets, after eleven days.', why: 'Voyager 2 took twelve years to get that far.' },
+  half: { line: 'Half as fast as light, after half a year.', why: 'All the planets are one dot behind you. Between them and the next star there is almost nothing.' },
+  star: { line: 'As far as the next star.', why: 'Your clocks go slower now. At home, {gone} years have gone by, for you {years}.' },
+  night: { line: 'The stars of the night sky are behind you.', why: 'Nine out of ten that eyes can see are closer to home than you are.' },
+  wide: { line: 'Out of the Milky Way.', why: 'More than a hundred billion suns, and all of them are behind you.' },
+  'wide/heart': { line: 'Right through the Milky Way, and out of it again.', why: 'More than a hundred billion suns, and all of them are behind you.' },
+  andromeda: { line: 'As far as Andromeda.', why: 'It is the next large galaxy. At home, {gone} years have gone by.' },
+  'andromeda/andromeda': { line: 'Past Andromeda.', why: 'It is the next large galaxy. At home, {gone} years have gone by.' },
+  virgo: { line: 'As far as the Virgo Cluster.', why: 'More than a thousand galaxies, held together by their own weight. At home, {gone} years have gone by.' },
+  billion: { line: 'A billion light-years from home.', why: 'Since you left, all the galaxies out here have moved apart by {grown} percent.' },
+  burnt: { line: 'At home, the Sun has burned out.', why: '{gone} years have gone by there.' },
+  word: { line: 'Your messages no longer get home.', why: 'The space between you grows faster than they can cross it.' },
+  edge: { line: 'This is as far as anybody can ever get.', why: 'Space grows too fast. Only one in 20 of all the galaxies that we can see is within reach.' },
+};
+
 /** The same for the list in the card. */
 export const SEE = {
   crowd: ['Stars crowd together', 'You fly into their light as you run into rain, so more of it comes from ahead. After a year, half of all stars are within 39 degrees of straight ahead.'],
@@ -87,13 +134,17 @@ export const WHERE = {
 };
 /** How far one gets, by the keys of SIGHTS. */
 export const LIFE = {
+  moon: 'The Moon',
+  sun: 'As far as the Sun',
+  neptune: 'Past all planets',
   star: 'The nearest star',
+  night: 'The night’s stars',
   heart: 'Milky Way’s heart',
   wide: 'Out of the Milky Way',
   andromeda: 'Andromeda',
   virgo: 'The Virgo Cluster',
   billion: 'A billion light-years',
-  sun: 'The Sun burns out',
+  burnt: 'The Sun burns out',
   word: 'Your last word home',
   edge: 'As far as it goes',
 };

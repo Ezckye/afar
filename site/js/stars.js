@@ -4,6 +4,8 @@ import { add, clamp, dot, len, mix, mul } from './math.js';
 
 /** A light-year, in km. */
 export const LY = 9.4607304725808e12;
+/** Whether a star has no name of its own, only a number in a catalog, such as GJ 3849. */
+export const ONLY_LISTED = /^[A-Z]{2,} ?\d/;
 /** Astronomers compare stars by how bright they would look from so many light-years away. The Sun would look like the second number. */
 const STANDARD = 32.6156,
   SUN = 4.83;

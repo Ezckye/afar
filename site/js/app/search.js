@@ -175,6 +175,8 @@ const BOOSTS = {
   heart: ['To the heart of the Milky Way', 'Ten and a half years on board, 27,000 at home', 'Fly to the middle of the Milky Way', 'Fly to the galactic center'],
   out: ['Ring around the Big Bang', 'The dust of the Milky Way, from a ship nearly as fast as light', 'Leave the Milky Way', 'Out of the Milky Way', 'Afterglow of the Big Bang', 'Cosmic microwave background', 'Big Bang'],
   andromeda: ['A flight to Andromeda', '15 years on board, 2.5 million at home', 'Fly to Andromeda', 'To another galaxy', 'Intergalactic travel'],
+  outside: ['How far a life takes you', 'The Moon after hours, Andromeda after 15 years, seen from outside', 'How long to the next star', 'How long to Andromeda', 'Travel times', 'How far you get in your life', 'Every birthday 2.8 times as far'],
+  'outside/26.4': ['As far as anybody can ever get', 'One in 20 of all the galaxies that we can see', 'Reachable universe', 'Affectable universe', 'Cosmic event horizon', 'The farthest place that one can get to'],
 };
 /** Real streets under other skies, by their address. */
 const STREETS = {

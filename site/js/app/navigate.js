@@ -443,7 +443,7 @@ export function back() {
   if (state.lights) return backToLights();
   if (was?.burst !== undefined) return was.burst ? choose({ burst: '' }) : lookUp();
   if (state.burst) return backToBurst();
-  if (was?.boost && state.boost.to !== 'up') return choose({ boost: '' });
+  if (was?.boost && (state.boost.out || state.boost.to !== 'up')) return choose({ boost: state.boost.out && state.boost.to !== 'up' ? 'outside' : '' });
   if (was?.umbra) return choose({ umbra: state.umbra?.ride ? umbraWhat({ which: state.umbra.which }) : '' });
   if (state.suns) return choose({ suns: state.suns.what }); // from a star that was up with it
   if (state.elsewhere) return choose({ elsewhere: state.elsewhere.what });

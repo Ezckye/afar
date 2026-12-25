@@ -400,7 +400,7 @@ export function openAddress(address = location.hash.slice(1), within = false) {
       return page && choose({ umbra: umbraWhat(page) });
     },
     'never-stop'() {
-      const page = readBoost([a, b].filter(Boolean).join('/'));
+      const page = readBoost([a, b, c].filter(Boolean).join('/'));
       return page && choose({ boost: boostWhat(page) });
     },
     elsewhere: () => (!a || isElsewhere(a, b, c)) && choose({ elsewhere: [a ?? 'cluster', b].filter(Boolean).join('/') }),
