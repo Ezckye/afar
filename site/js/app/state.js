@@ -34,6 +34,8 @@ export const state = {
   jump: null,
   /** The visitor's own photo of the night sky: { what, phase, way, s, … }. See mine.js. */
   mine: null,
+  /** What the visitor writes on the Moon: { key, text, how, fit, film, … }. See words.js. */
+  words: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */
   echo: null,
   /** The eclipse being watched: { e, stand, … }. See eclipse.js. */

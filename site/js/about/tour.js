@@ -301,6 +301,10 @@ export const SURPRISES = [
   ['jump/bennu'],
   // The page says itself what the painted photo doesn't show.
   ['my-photo/painted'],
+  ['words'],
+  ['words/face'],
+  ['words/crises'],
+  ['words/moscow'],
   // Another world in place of the Moon. So do these.
   ['echo'],
   ['echo/mars'],

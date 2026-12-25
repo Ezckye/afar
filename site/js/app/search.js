@@ -135,6 +135,12 @@ const PHOTOS = {
   yours: ['Your own photo of the stars', 'Which stars are in it, and what it doesn’t show', 'My photo', 'Own photo', 'Upload a photo', 'Open a photo', 'Which stars are these', 'Which star is this', 'Which constellation is this', 'What star is that', 'Identify stars', 'Recognize stars', 'Star recognition', 'Plate solve', 'Plate solver', 'Star finder', 'Picture of the night sky', 'Photo of the night sky', 'Astrophotography', 'Night mode'],
   painted: ['A photo of tonight’s sky', 'Painted, for those who have none at hand', 'Paint the night sky'],
 };
+/** What the visitor writes on the Moon. */
+const CARVED = {
+  '': ['Write on the Moon', 'Your own words, dug into its real ground', 'Your name on the Moon', 'My name on the Moon', 'Name on the Moon', 'Words on the Moon', 'Letters on the Moon', 'Message on the Moon', 'Text on the Moon', 'Moon message', 'Carve the Moon', 'Dig on the Moon', 'Graffiti on the Moon', 'Write something', 'Sunrise over your words'],
+  face: ['A word across the Moon', 'From edge to edge, over your own city', 'Across the full Moon', 'Write on the full Moon', 'Letters for bare eyes', 'Largest letters'],
+  moscow: ['Write on the far side of the Moon', 'Where nobody on the Earth can ever read it', 'Secret message', 'A secret on the Moon', 'Words on the far side'],
+};
 /** Galaxies that collide. The real pairs are also found by their own names. */
 const CRASHES = {
   all: ['Galaxies that collide', 'Ten real pairs, and how they came together', 'Colliding galaxies', 'Galaxy collision', 'Galaxy crash', 'Interacting galaxies', 'Merging galaxies', 'Galaxy merger', 'Cosmic collision', 'When galaxies collide'],
@@ -349,6 +355,7 @@ export function search(text) {
     for (const [what, [name, more, ...ways]] of Object.entries(LEAPS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.8 : 2.7, name, more, { jump: what });
     for (const { key, name } of WORLDS) if (!LEAPS[key] && [`Jump on ${name}`, `Jump ${name}`].some(way => fold(way).startsWith(typed))) add(3, 1.9, `Jump on ${name === 'Earth' ? 'the Earth' : name}`, known.about?.jump.WORLDS[key].line ?? 'In its own gravity', { jump: key });
   }
+  if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(CARVED)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what ? 2.5 : 2.7, name, more, { words: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(PHOTOS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'yours' ? 2.7 : 2.4, name, more, { mine: what });
   if (typed.length > 2) {
     for (const [what, [name, more, ...ways]] of Object.entries(CRASHES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.8 : 2.7, name, more, { crash: what });
@@ -431,7 +438,7 @@ export function search(text) {
     for (const p of (state.data.photos?.photos ?? []).filter(p => p.dir && fit(p.title, typed)).slice(0, 12))
       add(fit(p.title, typed), -0.5, p.title, p.tel === 'w' ? 'Webb photo' : 'Hubble photo', { photo: p });
   // Whatever is in Explore can be found by the name that it has there.
-  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to || (o.pick.jump === 'all' && to === 'jump') || (o.pick.mine === 'yours' && to === 'my-photo'))) add(fit(name, typed), 2.6, name, line, { to });
+  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to || (o.pick.jump === 'all' && to === 'jump') || (o.pick.mine === 'yours' && to === 'my-photo') || (o.pick.words === '' ? 'words' : `words/${o.pick.words}`) === to)) add(fit(name, typed), 2.6, name, line, { to });
   // Headlines that have all of these words in them, the newest first, after everything that goes by that name.
   if (typed.length > 3) {
     const words = typed.split(' ').filter(Boolean),

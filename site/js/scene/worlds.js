@@ -115,7 +115,7 @@ export function worldLayer(studio) {
         open = aperture(f, turned) * longer,
         dress = { ...look, ...worn },
         near = own ? own.near : MOONS[key] && shineOn(key, ms);
-      globe.planet(f, turned, {
+      (key === 'moon' && !own && layer.dug ? layer.dug : globe.planet)(f, turned, {
         ...dress,
         ringMap,
         gain: mul(dress.gain, open),
@@ -269,6 +269,8 @@ export function worldLayer(studio) {
     ghost: (f, ball, ms) => drawWorld(f, 'earth', ball, ms, { turn: bodyTurn('earth', ms), shade: shadeOn('earth', ms), bare: true }),
     /** What stands where the Moon is, if anything does: { key, was, since, beside }. `was` is what stood there before, and gives way from second `since` on. `beside` shows the Moon next to it. */
     instead: null,
+    /** Draws the Moon with words in its ground instead, while there are any. See words.js. */
+    dug: null,
     change,
     dressed,
     /** Whether one is still giving way to another. */
@@ -293,9 +295,9 @@ export function worldLayer(studio) {
     },
     /** Get finer ground ready for whatever we are close to. This comes before any drawing. `observer` is where the sky is seen from. */
     leanIn(f, world, observer) {
-      if (f.space > 0) for (const { key, size, at, radius } of world) if (key !== 'moon' || !layer.instead) lean(f, key, size, { at, radius, sun: sunFrom(f, key) });
+      if (f.space > 0) for (const { key, size, at, radius } of world) if (key !== 'moon' || !(layer.instead || layer.dug)) lean(f, key, size, { at, radius, sun: sunFrom(f, key) });
       if (f.sky > 0.02 && f.fov < 8 && !layer.instead)
-        for (const key of ['moon', 'mars', 'mercury']) {
+        for (const key of layer.dug ? ['mars', 'mercury'] : ['moon', 'mars', 'mercury']) {
           const { d, ms, at, sun } = seen(f, key, observer),
             size = f.pixels(radiusOf(key), d);
           lean(f, key, size, { at, radius: f.radiusFor(size, 1), sun }, ms);

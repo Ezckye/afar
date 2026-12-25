@@ -27,6 +27,7 @@ import { pathOf as pathOfGalaxy } from './galaxies.js';
 import { isSwap } from './swap.js';
 import { isSuns } from './suns.js';
 import { isEcho } from './echo.js';
+import { isPlace, pathOf as pathOfWords } from './words.js';
 import { hasPage, liftoffsHere } from './liftoffs.js';
 import { BESIDE, HOME, NEAR, readRide } from './ride.js';
 import { openExplore } from './explore.js';
@@ -77,6 +78,7 @@ const ADDRESS = {
   echo: key => (key === 'moon' ? 'echo' : `echo/${key}`),
   jump: what => (what === 'all' ? 'jump' : `jump/${what}`),
   mine: what => (what === 'painted' ? 'my-photo/painted' : 'my-photo'),
+  words: () => `words/${pathOfWords()}`,
   liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
   ride(what) {
     const { slug, seat, light } = readRide(what);
@@ -158,6 +160,11 @@ const trail = makeTrail(history, location.hash.slice(1), address => (address ? `
 /** `closed` says that something which lay over the picture may just have gone. */
 export function updateAddress(closed = false) {
   trail.show($('dialog[open][data-address]')?.dataset.address ?? addressNow(), closed);
+}
+/** The same while somebody is typing, when a new address is no step of its own. */
+export function updateQuietly() {
+  trail.settle();
+  updateAddress();
 }
 /** The page is open. From here on, whatever the visitor opens is a step that the back button can undo. */
 export function followVisitor() {
@@ -313,6 +320,7 @@ export function openAddress(address = location.hash.slice(1)) {
     echo: () => (!a || isEcho(a)) && choose({ echo: a || 'moon' }),
     jump: () => choose({ jump: a || 'all' }), // if there is no such world, it shows six of them
     'my-photo': () => choose({ mine: a === 'painted' ? a : 'yours' }),
+    words: () => (!a || isPlace(a)) && choose({ words: b ? `${a}/${b}` : (a ?? '') }),
     daylight: () => (!a || isSuns(a, b, c)) && choose({ suns: [a ?? 'arcturus', b, c].filter(Boolean).join('/') }),
     swap: () => (!a || isSwap(a, b)) && choose({ swap: !a ? 'jupiter' : b ? `${a}/${b}` : a }),
     hole: () => choose({ hole: !a ? 'all' : b === 'fall' ? `${a}/fall` : a }), // if there is no such thing, it shows all of them

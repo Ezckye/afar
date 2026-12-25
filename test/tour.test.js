@@ -28,6 +28,7 @@ import { fold } from '../site/js/place.js';
 import { STANDINS } from '../site/js/swap.js';
 import { CALLED } from '../site/js/echo.js';
 import { WORLDS } from '../site/js/jump.js';
+import { PLACES, textOf } from '../site/js/carve.js';
 import { SUNS } from '../site/js/suns.js';
 import { ownPair } from '../site/js/collide.js';
 import { OURS, PAIRS } from '../site/js/about/collide.js';
@@ -79,6 +80,7 @@ const THERE = {
   echo: a => !a || CALLED.includes(a),
   jump: a => !a || WORLDS.some(w => w.key === a),
   'my-photo': a => !a || a === 'painted',
+  words: (a, code) => (!a || Object.hasOwn(PLACES, a)) && (!code || !!textOf(code)),
   swap: (a, how) => (a === 'all' && !how) || (Object.hasOwn(STANDINS, a) && ['rise', 'full', 'sun', 'outside', undefined].includes(how)),
   daylight: (a, ...how) => (a === 'all' && !how.length) || (Object.hasOwn(SUNS, a) && (how[0] === 'warm' ? how.slice(1) : how).every((h, i) => !i && ['rise', 'noon', 'whole', 'night'].includes(h))),
   collisions: a => !a,
@@ -145,10 +147,10 @@ test('so is everything in Explore, each with a picture and a line of its own', (
     assert.ok(picture.length < 6e4, `${key} takes ${picture.length} bytes`);
   }
   assert.equal(GROUPS.reduce((sum, g) => sum + inGroup(g.key).length, 0), THINGS.length);
-  // The deep sky has a row of four. All others fill rows of three.
+  // Some have rows of four. All others fill rows of three.
   for (const g of GROUPS) {
     const many = inGroup(g.key).length;
-    assert.ok(g.key === 'sky' ? many === 4 : many && many % 3 === 0, `${g.key} has ${many}`);
+    assert.ok([4, 8].includes(many) || (many && many % 3 === 0), `${g.key} has ${many}`);
   }
 });
 

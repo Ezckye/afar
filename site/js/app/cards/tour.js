@@ -11,6 +11,7 @@ import { crashBar } from './collide.js';
 import { echoBar, echoSoonBar } from './echo.js';
 import { jumpBar } from './jump.js';
 import { mineBar } from './mine.js';
+import { wordsBar } from './words.js';
 import { asideBar, newsBar } from './news.js';
 import { playGone } from '../news.js';
 
@@ -71,6 +72,7 @@ function bar() {
   if (state.echo) return echoBar();
   if (state.jump && pick?.jump) return jumpBar();
   if (state.mine) return mineBar();
+  if (state.words) return wordsBar();
   if (view === 'overhead' && !pick) return ['invite', liftoffSoonBar() || echoSoonBar() || `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
   return [];
 }
@@ -79,6 +81,8 @@ onChange(() => {
   if (kind) document.body.dataset.bar = kind;
   else delete document.body.dataset.bar;
   morph(box, html);
+  const field = $('#carved', box);
+  if (field && field !== document.activeElement && field.value !== state.words.text) field.value = state.words.text; // it keeps what was typed into it, whatever the page says
   const on = (kind === 'swap' || kind === 'echo') && $('.picks [aria-pressed=true]', box);
   if (on && (on !== picked || on.parentElement.clientWidth !== wide)) {
     // The one that is chosen, in the middle of the row. scrollIntoView would push the whole page aside at either end of it.

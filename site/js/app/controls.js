@@ -40,6 +40,7 @@ import { ON_GALAXIES, pressGalaxies } from './galaxies.js';
 import { ON_CRASH, pressCrash } from './collide.js';
 import { ON_JUMP, pressJump } from './jump.js';
 import { ON_MINE, calledHere, pressMine } from './mine.js';
+import { ON_WORDS, doneTyping, typeWords } from './words.js';
 import { ON_SWAP } from './swap.js';
 import { ON_SUNS } from './suns.js';
 import { ON_ECHO } from './echo.js';
@@ -242,6 +243,8 @@ const DO = {
   jump: (what = 'all') => ON_JUMP.open(what),
   /** The visitor's own photo of the night sky. */
   mine: (what, ...more) => ON_MINE[what](...more),
+  /** The visitor's own words on the Moon. */
+  words: (what, ...more) => ON_WORDS[what](...more),
   leap: (what, ...more) => ON_JUMP[what](...more),
   /** Another world in place of the Moon, and how it is watched: "saturn/rise". Or one after the other: "all". */
   swap: (what = 'jupiter') => choose({ swap: what }),
@@ -318,13 +321,17 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('submit', e => {
   const { target } = e;
-  if (!target.matches('[data-hello], [data-born]')) return;
+  if (!target.matches('[data-hello], [data-born], [data-words]')) return;
   e.preventDefault();
+  if (target.matches('[data-words]')) return doneTyping();
   if (target.matches('[data-born]')) tellDay($('input', target).value);
   else sendHello();
 });
+/** Chinese and Japanese are typed as sounds first. Those are nothing to write on the Moon yet. */
+document.addEventListener('compositionend', e => e.target.id === 'carved' && typeWords(e.target.value));
 document.addEventListener('input', e => {
   const { dataset, id, value, checked } = e.target;
+  if (id === 'carved') return void (e.isComposing || typeWords(value));
   if (id === 'where' || id === 'birthplace') {
     const { places: all } = state.data;
     $('.choices').innerHTML = places

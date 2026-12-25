@@ -32,6 +32,7 @@ import { wakeLayer } from './wake.js';
 import { starLayer } from './suns.js';
 import { LEAP, leapLayer } from './jump.js';
 import { mineLayer } from './mine.js';
+import { wordLayer } from './words.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 import { dayByNight, luxAt, skyUnder } from '../swap.js';
 import { DAYLIGHT, TODAY, nightOf } from '../suns.js';
@@ -41,7 +42,8 @@ const ALL = new Array(8).fill(1),
   /** The air in the light of the Sun. */
   OURS = { uHues: TODAY.flat(), uDisc: [0, 0, 1], uBlaze: [1, 0, 1] };
 const siteOf = (place, ms) => standing(place, ms).site,
-  isCity = m => m.kind === 'city';
+  isCity = m => m.kind === 'city',
+  isLanding = m => m.kind === 'landing';
 
 export async function createScene(canvas) {
   const gl = openGL(canvas);
@@ -72,7 +74,8 @@ export async function createScene(canvas) {
     wake = wakeLayer(studio, worlds),
     stars = starLayer(studio),
     leaps = leapLayer(studio, small),
-    mine = mineLayer(studio, sky);
+    mine = mineLayer(studio, sky),
+    words = wordLayer(studio, worlds);
   sky.over = mine.draw;
   sky.cornersOf = i => among.shapeOf(i).rays;
   const px = { w: 1, h: 1, ratio: 1 };
@@ -132,6 +135,7 @@ export async function createScene(canvas) {
     galaxies.prepare(f, camera.flying);
     f.film = galaxies.film;
     mine.prepare(f);
+    words.prepare(f);
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -179,7 +183,10 @@ export async function createScene(canvas) {
     if (f.sky > 0.02 && !here && chosen?.eclipse?.kind === 'moon') eclipse.drawInSky(f, chosen.eclipse, f.sky);
     if (f.star) stars.draw(f);
     if (f.sky > 0.02 && !(f.mine && (!mine.dated || f.blank > 0.02)))
-      worlds.drawInSky(f, observer, chosen?.inSky, (key, ball, seenAt) => names.draw(f, key, ball, { fade: f.sky, chosen: chosen?.landmark, ms: seenAt }));
+      worlds.drawInSky(f, observer, chosen?.inSky, (key, ball, seenAt) => {
+        names.only = key === 'moon' && worlds.dug ? isLanding : null;
+        names.draw(f, key, ball, { fade: f.sky, chosen: chosen?.landmark, ms: seenAt });
+      });
     if (f.star) stars.name(f, worlds.inSky);
     if (f.leap > 0) leaps.draw(f);
     if (here) {
@@ -302,7 +309,7 @@ export async function createScene(canvas) {
         const there = worlds.draw(then, t, far);
         if (f.past) continue;
         worlds.drawPaths(f, t);
-        names.only = t.key === 'earth' && restless.on ? isCity : null;
+        names.only = t.key === 'earth' && restless.on ? isCity : t.key === 'moon' && worlds.dug ? isLanding : null;
         if (there && !f.wake && t.size > 200 && named(t)) names.draw(f, t.key, t, { fade: f.space * (t.key === 'earth' ? 1 - restless.open : 1), chosen: chosen?.landmark });
         if (there && t.key === 'earth' && t.size > 60) drawAroundEarth(f, t, chosen);
       }
@@ -366,6 +373,7 @@ export async function createScene(canvas) {
     stars,
     leaps,
     mine,
+    words,
     satellites,
     weather,
     signals,

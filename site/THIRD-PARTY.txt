@@ -265,6 +265,7 @@ Made by tools/make-worlds.py, those of Earth by tools/make-static.py and those o
 and converted them to WebP.
 
 The Moon: color from LROC and heights from LOLA, NASA SVS CGI Moon Kit, https://svs.gsfc.nasa.gov/4720, public domain.
+Its ground under your words (site/art/ground): LOLA global digital elevation model LDEM_64, NASA/GSFC/MIT, https://imbrium.mit.edu/, public domain.
 Pluto: New Horizons, NASA PIA11707, public domain.
 Mars: Solar System Scope, CC BY 4.0, below, in the colors of Celestia's map.
 Venus, Uranus, Neptune, Saturn's rings, Earth's relief and where Earth has water: Solar System Scope, https://www.solarsystemscope.com/textures,

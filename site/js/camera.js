@@ -97,7 +97,8 @@ export function standing(place, ms) {
  * `turn` is the way we face, in degrees clockwise from north, and `tilt` how much more we look toward the horizon than usual. `skim` is for
  * a flight low over the hills of a small world: whatever comes, its horizon stays at the same height in the picture. `inside` is for looking around from
  * where we are, instead of at something from outside: then the picture follows the finger, and coming closer narrows the view. `held` is what is up in the
- * sky as long as somebody holds the picture some other way than with north at the top: the top of a photo, say.
+ * sky as long as somebody holds the picture some other way than with north at the top: the top of a photo, say. `along` keeps a camera over the same ground
+ * from any height, while the world turns.
  */
 const BLANK = {
   world: {
@@ -115,6 +116,7 @@ const BLANK = {
     tilt: 0,
     skim: false,
     inside: false,
+    along: false,
   },
   sky: { mode: 'sky', ra: 0, dec: 0, fov: 60, aside: 1, roll: 0, held: null },
   /** `place` is where to stand, if that is not where the visitor is. `high` is how far our eyes are above the ground, in km, if that matters. */
@@ -154,11 +156,12 @@ const leanAt = high => LEAN * smooth(Math.log(0.8), Math.log(0.06), Math.log(Mat
 const highOver = (r, dist) => Math.max(dist / r - 1, 1e-3);
 /** The same with the `tilt` that a view adds. */
 const leanOf = (tilt, high) => clamp(leanAt(high) + tilt * smooth(1.6, 0.8, high), 0, 1.12);
+/** How far a camera looks up from straight down, in radians, from so many radii above a ball. */
+export const pitchOver = (tilt, high) => leanOf(tilt, high) * Math.asin(1 / (1 + high));
 /** How far to look up from straight down, in radians, for a pose around a ball of radius r, or over hills that we have looked at already. */
 function pitchOf({ r, tilt, ahead }, dist) {
   if (!r) return ahead ?? 0;
-  const high = highOver(r, dist);
-  return ahead ?? leanOf(tilt, high) * Math.asin(1 / (1 + high));
+  return ahead ?? pitchOver(tilt, highOver(r, dist));
 }
 
 /**
@@ -336,9 +339,9 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
     }
   }
 
-  /** Close to a world we turn with its ground, so that it stays below us while day and night sweep over it. Farther out it turns under us. */
+  /** Close to a world we turn with its ground, so that it stays below us while day and night sweep over it. Farther out it turns under us, unless we are to stay `along`. */
   function carry(ms) {
-    const near = turnOf && UPS[view.focus] && smooth(1.6, 0.7, height()),
+    const near = turnOf && UPS[view.focus] && (view.along ? 1 : smooth(1.6, 0.7, height())),
       was = moment;
     moment = ms;
     if (!near || was === ms) return;
@@ -379,7 +382,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
         start = same ? from : camera.pose(ms, now),
         home = same ? from.home : !from && view, // the world we leave goes on moving
         mode = next.mode ?? view.mode;
-      view = mode === view.mode ? { ...view, turn: 0, tilt: 0, skim: false, inside: false, ...(mode === 'sky' && { roll: 0, held: null }), ...next } : { ...BLANK[mode], ...next };
+      view = mode === view.mode ? { ...view, turn: 0, tilt: 0, skim: false, inside: false, along: false, ...(mode === 'sky' && { roll: 0, held: null }), ...next } : { ...BLANK[mode], ...next };
       glide = [0, 0];
       from = seconds > 0 ? { ...start, home } : null;
       began = now;

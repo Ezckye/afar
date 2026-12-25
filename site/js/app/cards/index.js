@@ -34,6 +34,7 @@ import { sayEcho } from './echo.js';
 import { sayJump } from './jump.js';
 import { sayMine } from './mine.js';
 import { outOfMine } from '../mine.js';
+import { sayWords } from './words.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
@@ -176,6 +177,7 @@ const SAY_OF = {
   echo: sayEcho,
   jump: sayJump,
   mine: sayMine,
+  words: sayWords,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),

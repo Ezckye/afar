@@ -168,9 +168,11 @@ export function seenFrom(place, from, high = 14) {
 }
 
 const phase = (which, ms) => SearchMoonPhase(which, MakeTime(new Date(ms)), 40).date.getTime();
+/** When it is next full. */
+export const fullMoon = from => phase(180, from);
 /** The night of the next full Moon, when it stands at a height where the land is in the picture too. */
 export function fullOver(place, from, high = 30) {
-  const full = phase(180, from - DAY / 2),
+  const full = fullMoon(from - DAY / 2),
     hours = Array.from({ length: 145 }, (_, i) => full + (i - 72) * 10 * MIN).filter(t => t > from),
     off = t => Math.abs(heightAt(place, t) - high) + (sunUp(place, t) < -6 ? 0 : 60) + Math.abs(t - full) / (60 * MIN);
   return hours.reduce((best, t) => (off(t) < off(best) ? t : best), hours[0]);

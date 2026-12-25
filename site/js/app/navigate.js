@@ -35,6 +35,7 @@ import { leaveSuns, showSuns } from './suns.js';
 import { leaveEcho, showEcho } from './echo.js';
 import { leaveJump, showJump } from './jump.js';
 import { backToMine, leaveMine, outOfMine, showMine } from './mine.js';
+import { ON_WORDS, leaveWords, moveWords, showWords } from './words.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
 import { BESIDE, closePart, leaveRide, readRide, showRide } from './ride.js';
 import { store } from './state.js';
@@ -212,6 +213,7 @@ const BELONGS = {
   echo: key => [key === 'moon' ? 'overhead' : 'out'],
   jump: () => ['out'],
   mine: () => ['sky'],
+  words: () => ['overhead', 'ground'],
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
   /** The day can be asked for over whatever is on the picture. */
@@ -254,6 +256,7 @@ const ARRIVE = {
   echo: showEcho,
   jump: showJump,
   mine: showMine,
+  words: showWords,
   liftoff: showLiftoffs,
   ride: showRide,
   born: showBorn,
@@ -307,10 +310,11 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveEcho(kind);
   leaveJump(kind);
   leaveMine(kind, value);
+  leaveWords(kind);
   leaveLiftoffs(kind);
   leaveRide(kind);
   turnTo(kind, value);
-  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns) && kind === 'spot') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
+  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns) && kind === 'spot') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'words', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
     setView(BELONGS[kind](value)[0]);
@@ -332,7 +336,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -374,6 +378,7 @@ export function back() {
   if (was?.galaxy && was.galaxy !== 'all') return choose({ galaxy: state.galaxies?.via ?? 'all' });
   if (was?.shower || was?.suns || (was?.swap && state.swap.how !== 'outside')) return lookUp();
   if (state.suns) return choose({ suns: state.suns.what }); // from a star that was up with it
+  if (state.words?.how === 'far') return ON_WORDS.near();
   if (state.swap) return choose({ swap: state.swap.key }); // from outside, or from a star that was up with it
   if (state.shake) return choose({ quake: was.quake });
   if (state.days && !was.cyclone.great) return choose({ cyclone: was.cyclone });
@@ -694,6 +699,7 @@ export function setPlace(place, { save = true } = {}) {
   else if (state.swap) showSwap(state.swap.what);
   else if (state.suns) showSuns(state.suns.what);
   else if (state.echo) showEcho(state.echo.key);
+  else if (state.words) moveWords();
   else if (state.small?.view === 'here') showSmall(state.small.what);
   else if (state.view === 'overhead' || state.view === 'ground') fly(HOME[state.view](), 2);
   scene.touch();
@@ -710,7 +716,7 @@ export function limits() {
   const climbing = scene.ascent.reach(view.focus);
   if (climbing) return { fov: [0.004, 85], dist: climbing, haste: 1.3 };
   const r = scene.sizeOf(view.focus) || 2e4,
-    fov = view.mode === 'ground' ? [state.ride ? 0.15 : state.eclipse || state.swap || state.suns ? 1.3 : 9, 100] : [0.004, state.mine ? 125 : 85]; // a photo and what is around it need some room
+    fov = view.mode === 'ground' ? [state.ride || state.words ? 0.15 : state.eclipse || state.swap || state.suns ? 1.3 : 9, 100] : [0.004, state.mine ? 125 : 85]; // a photo and what is around it need some room
   if (view.focus === 'earth' && state.view === 'overhead') return { fov, dist: [r * closest('earth'), 1.4e6] };
   if (state.rocks) return { fov, dist: [3e7, 3e11] }; // as far as the farthest of them go
   if (state.flybys) return { fov, dist: [r * closest('earth'), 4e7] };
