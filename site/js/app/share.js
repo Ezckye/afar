@@ -29,6 +29,7 @@ import { isSuns } from './suns.js';
 import { isEcho } from './echo.js';
 import { isPlace, pathOf as pathOfWords } from './words.js';
 import { isRipple } from './ripples.js';
+import { isThrow } from './toss.js';
 import { hasPage, liftoffsHere } from './liftoffs.js';
 import { BESIDE, HOME, NEAR, readRide } from './ride.js';
 import { openExplore } from './explore.js';
@@ -81,6 +82,7 @@ const ADDRESS = {
   mine: what => (what === 'painted' ? 'my-photo/painted' : 'my-photo'),
   words: () => `words/${pathOfWords()}`,
   ripples: what => (what === 'all' ? 'waves' : /^[a-z]/.test(what) ? `waves/${what}` : `wave/${what}`),
+  toss: what => (what === 'free' ? 'throw' : `throw/${what}`),
   liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
   ride(what) {
     const { slug, seat, light } = readRide(what);
@@ -325,6 +327,10 @@ export function openAddress(address = location.hash.slice(1)) {
     words: () => (!a || isPlace(a)) && choose({ words: b ? `${a}/${b}` : (a ?? '') }),
     waves: () => (!a || isRipple(a)) && choose({ ripples: a || 'all' }),
     wave: () => (!a || isRipple(a)) && choose({ ripples: a || 'all' }),
+    throw() {
+      const what = [a, b, c].filter(Boolean).join('/') || 'free';
+      choose({ toss: isThrow(what) ? what : 'free' });
+    },
     daylight: () => (!a || isSuns(a, b, c)) && choose({ suns: [a ?? 'arcturus', b, c].filter(Boolean).join('/') }),
     swap: () => (!a || isSwap(a, b)) && choose({ swap: !a ? 'jupiter' : b ? `${a}/${b}` : a }),
     hole: () => choose({ hole: !a ? 'all' : b === 'fall' ? `${a}/fall` : a }), // if there is no such thing, it shows all of them

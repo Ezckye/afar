@@ -34,6 +34,7 @@ import { sunLeft, upBetween } from '../swap.js';
 import { standsAt, upBetween as sunnyHours } from '../suns.js';
 import { FROM, TAKES, filmAt, filmTo } from '../holes.js';
 import { LAST_ORBIT, LIGHT_RING, falling, paceAt } from '../holes.js';
+import { fromSun, heightAt } from '../toss.js';
 import { WAYS, comingAt, crossingTime, crossings, dimmed, share, wobbleOf } from '../exo.js';
 import { num } from '../words.js';
 import { LY } from '../stars.js';
@@ -384,6 +385,13 @@ const SHOW = {
     for (let n = Math.ceil((from - through.ms) / every); n * every < to - through.ms; n++) if (n) ticks.push([through.ms + n * every, `${n < 0 ? '−' : '+'}${(Math.abs(n) * every) / 1000} s`]);
     return { fixed: [from, to], clock: { full: () => rippleClock()?.text ?? '' }, ticks, light: { at: ms => 0.5 + 0.5 * felt[clamp(Math.round(((ms - from) / (to - from)) * (felt.length - 1)), 0, felt.length - 1)], color: AMBER } };
   },
+  /** How high the snowball is, from the throw to where it ends, or how far from the Sun once the Earth has let go of it. */
+  toss() {
+    const { path } = state.toss,
+      [from, to] = [path.ms, path.ms + path.seconds * 1000],
+      most = path.sun ? Math.min(path.highest, 45 * AU) : path.top;
+    return { fixed: [from, to], ticks: ticksOf(from, to), light: { ...sampled(from, to, ms => clamp(path.sun ? len(fromSun(path, (ms - from) / 1000)) / most : heightAt(path, (ms - from) / 1000) / most), 300), color: PLAIN } };
+  },
   slice: () => ({ fixed: stripOf(), clock: { full: at => `${Math.round(at)}` }, ticks: [[-500, '500 million light-years south'], [0, 'Us'], [500, '500'], [1000, '1,000'], [1500, '1,500'], [2000, '2,000 million north']] }),
   sky: () => ({
     span: [-2 * DAY, 5 * DAY],
@@ -441,9 +449,9 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ripples, ride, swap, suns } = state,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ripples, toss, ride, swap, suns } = state,
     turning = small?.world && lightNow(),
-    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : ripples && !ripples.waiting ? 'ripples' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : ripples && !ripples.waiting ? 'ripples' : toss ? 'toss' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -477,6 +485,7 @@ export function update() {
       mine && [mine.phase, mine.way, mine.n].join('/'),
       words && [words.key, words.how, words.base, words.film?.from].join('/'),
       ripples?.e?.name,
+      toss && [toss.path.ms, toss.path.speed, toss.path.az, toss.path.el].join('/'),
       swap && [swap.key, swap.how, swap.base, swap.film?.from].join('/'),
       suns && [suns.key, suns.warm, suns.base, suns.film?.from].join('/'),
       ride && ride.slug + ride.at,

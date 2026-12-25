@@ -40,6 +40,7 @@ import { ON_GALAXIES, pressGalaxies } from './galaxies.js';
 import { ON_CRASH, pressCrash } from './collide.js';
 import { ON_JUMP, pressJump } from './jump.js';
 import { ON_RIPPLES, pressRipples } from './ripples.js';
+import { ON_TOSS, dropSling, hardAt, holdSling, pressToss, pullSling } from './toss.js';
 import { ON_MINE, calledHere, pressMine } from './mine.js';
 import { ON_WORDS, doneTyping, typeWords } from './words.js';
 import { ON_SWAP } from './swap.js';
@@ -108,7 +109,7 @@ const DO = {
   grip: () => openCard(!$('#card').classList.contains('open')),
   back,
   // time
-  rate: r => (state.ride ? ON_RIDE.speed(r) : state.ripples ? ON_RIPPLES.speed(+r) : setRate(+r)),
+  rate: r => (state.ride ? ON_RIDE.speed(r) : state.ripples ? ON_RIPPLES.speed(+r) : state.toss ? ON_TOSS.speed(r) : setRate(+r)),
   now() {
     if (state.exo) return worldsNow();
     if (state.rocks) return rocksNow();
@@ -182,7 +183,7 @@ const DO = {
   happening: (topic = 'all') => choose({ now: topic }),
   cyclone: id => choose({ cyclone: [...known.storms, ...(state.nature?.storms ?? [])].find(c => c.id === id) }),
   days: replayDays,
-  playdays: () => (state.ride ? pressRide() : state.hole ? pressHoles() : state.galaxies ? pressGalaxies() : state.crash ? pressCrash() : state.jump ? pressJump() : state.ripples ? pressRipples() : state.mine ? pressMine() : state.small ? pressSmall() : state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : ['light', 'way'].includes(state.pick?.born) ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
+  playdays: () => (state.ride ? pressRide() : state.hole ? pressHoles() : state.galaxies ? pressGalaxies() : state.crash ? pressCrash() : state.jump ? pressJump() : state.ripples ? pressRipples() : state.toss ? pressToss() : state.mine ? pressMine() : state.small ? pressSmall() : state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : ['light', 'way'].includes(state.pick?.born) ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
   daybefore: () => stepDays(-1),
   dayafter: () => stepDays(1),
   berg: id => choose({ berg: state.nature.ice.find(b => b.id === id) }),
@@ -248,6 +249,8 @@ const DO = {
   words: (what, ...more) => ON_WORDS[what](...more),
   /** Gravitational waves that have gone through the visitor: "open:GW170817", and what the buttons there do. */
   ripples: (what = 'open', ...more) => ON_RIPPLES[what](...more),
+  /** Throwing a snowball: "open:moon", and what the buttons there do. */
+  toss: (what = 'open', ...more) => ON_TOSS[what](...more),
   leap: (what, ...more) => ON_JUMP[what](...more),
   /** Another world in place of the Moon, and how it is watched: "saturn/rise". Or one after the other: "all". */
   swap: (what = 'jupiter') => choose({ swap: what }),
@@ -348,6 +351,7 @@ document.addEventListener('input', e => {
   }
   if (id === 'rockname') return void suggestRocks(value);
   if ('year' in dataset) return goToYear(+value);
+  if (dataset.toss) return ON_TOSS.turn(dataset.toss, dataset.toss === 'speed' ? hardAt(+value) : +value);
   if ('moving' in dataset) return setMoving(checked);
   if (dataset.kind) scene.satellites.shown[dataset.kind] = checked ? 1 : 0;
   else if (dataset.survey) {
@@ -415,7 +419,13 @@ export function pressLabel(act) {
 const fingers = new Map();
 let spread = 0, // between two fingers
   leaning = false, // the right button, or Shift, turns the camera instead of moving it
+  slinging = null, // the finger that holds a snowball. See toss.js
   travelled = 0;
+/** A second finger on the picture, and the snowball is put down. */
+const putDown = () => {
+  dropSling(true);
+  return null;
+};
 export const held = () => fingers.size;
 /** Set by the opening, which any touch cuts short. */
 export const onFirstTouch = { run() {} };
@@ -428,6 +438,7 @@ view.addEventListener('pointerdown', e => {
   scene.camera.still();
   view.classList.add('held');
   onFirstTouch.run();
+  if (state.toss) slinging = fingers.size === 1 && !leaning && holdSling(e.offsetX, e.offsetY) ? e.pointerId : putDown();
 });
 view.addEventListener('pointermove', e => {
   const f = fingers.get(e.pointerId);
@@ -440,7 +451,8 @@ view.addEventListener('pointermove', e => {
   fingers.set(e.pointerId, [e.clientX, e.clientY]);
   travelled += Math.abs(dx) + Math.abs(dy);
   if (fingers.size === 1) {
-    if (state.holding) nudge((-dx * scene.camera.view.fov) / view.clientHeight);
+    if (slinging === e.pointerId) pullSling(e.offsetX, e.offsetY);
+    else if (state.holding) nudge((-dx * scene.camera.view.fov) / view.clientHeight);
     else if (!(leaning && scene.camera.lean(dx, dy)))
       scene.camera.drag(dx, dy, view.clientHeight, fromMiddle(e));
   } else {
@@ -461,6 +473,11 @@ view.addEventListener('pointermove', e => {
   scene.touch();
 });
 function lift(e) {
+  if (slinging === e.pointerId) {
+    slinging = null;
+    dropSling(e.type !== 'pointerup');
+    travelled = Infinity; // that was no tap
+  }
   const tapped = e.type === 'pointerup' && e.button !== 2 && fingers.size === 1 && travelled < 7;
   fingers.delete(e.pointerId);
   spread = 0;
@@ -604,7 +621,7 @@ view.addEventListener('keydown', e => {
   else if (e.key === ' ' && reading() && state.news.play) ON_NEWS.pause();
   else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
   else if (e.key === '-') scene.camera.zoom(1.25, limits());
-  else if (e.key === ' ' && (state.ride || state.hole || state.galaxies || state.crash || state.jump || state.ripples || state.mine || state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
+  else if (e.key === ' ' && (state.ride || state.hole || state.galaxies || state.crash || state.jump || state.ripples || state.toss || state.mine || state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
   else if (e.key === ' ') {
     time.live = false;
     time.rate = time.rate ? 0 : 1;

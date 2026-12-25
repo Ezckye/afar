@@ -9,6 +9,7 @@ import { anglesOf, standing, UPS } from '../camera.js';
 import { photoRoll } from '../gl/tiles.js';
 import { radiusOf } from '../scene/worlds.js';
 import { beside as focusOf } from '../scene/beside.js';
+import { isBall } from '../scene/toss.js';
 import { daylight, dayOf, sunOver } from '../daylight.js';
 import { webbAt, spotOf, subjectOf } from './webb.js';
 import { planPasses, passesOf, askClouds, darkHours, isDark, wanderers } from './tonight.js';
@@ -37,6 +38,7 @@ import { leaveJump, showJump } from './jump.js';
 import { backToMine, leaveMine, outOfMine, showMine } from './mine.js';
 import { ON_WORDS, leaveWords, moveWords, showWords } from './words.js';
 import { leaveRipples, moveRipples, showRipples } from './ripples.js';
+import { leaveToss, moveToss, showToss } from './toss.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
 import { BESIDE, closePart, leaveRide, readRide, showRide } from './ride.js';
 import { store } from './state.js';
@@ -216,6 +218,7 @@ const BELONGS = {
   mine: () => ['sky'],
   words: () => ['overhead', 'ground'],
   ripples: () => ['overhead'],
+  toss: () => ['overhead'],
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
   /** The day can be asked for over whatever is on the picture. */
@@ -260,6 +263,7 @@ const ARRIVE = {
   mine: showMine,
   words: showWords,
   ripples: showRipples,
+  toss: showToss,
   liftoff: showLiftoffs,
   ride: showRide,
   born: showBorn,
@@ -315,10 +319,11 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveMine(kind, value);
   leaveWords(kind);
   leaveRipples(kind);
+  leaveToss(kind);
   leaveLiftoffs(kind);
   leaveRide(kind);
   turnTo(kind, value);
-  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns) && kind === 'spot') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'words', 'ripples', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
+  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns) && kind === 'spot') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'words', 'ripples', 'toss', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
     setView(BELONGS[kind](value)[0]);
@@ -340,7 +345,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -380,6 +385,7 @@ export function back() {
   if (was?.crash && was.crash !== 'all') return choose({ crash: 'all' });
   if (was?.jump && was.jump !== 'all') return choose({ jump: 'all' });
   if (was?.ripples && was.ripples !== 'all') return choose({ ripples: 'all' });
+  if (was?.toss && was.toss !== 'free') return choose({ toss: 'free' });
   if (was?.galaxy && was.galaxy !== 'all') return choose({ galaxy: state.galaxies?.via ?? 'all' });
   if (was?.shower || was?.suns || (was?.swap && state.swap.how !== 'outside')) return lookUp();
   if (state.suns) return choose({ suns: state.suns.what }); // from a star that was up with it
@@ -706,6 +712,7 @@ export function setPlace(place, { save = true } = {}) {
   else if (state.echo) showEcho(state.echo.key);
   else if (state.words) moveWords();
   else if (state.ripples) moveRipples();
+  else if (state.toss) moveToss();
   else if (state.small?.view === 'here') showSmall(state.small.what);
   else if (state.view === 'overhead' || state.view === 'ground') fly(HOME[state.view](), 2);
   scene.touch();
@@ -729,6 +736,7 @@ export function limits() {
   if (state.comets) return { fov, dist: view.focus === 'sun' ? [r * closest('sun'), 3e11] : [4e6, 3e9] };
   if (/^(small|row|guest):/.test(view.focus) && state.small && !state.small.waiting) return { fov, dist: scene.small.reach(view.focus), haste: view.focus === 'row:' ? 1.5 : 1 };
   if (/^hole:/.test(view.focus)) return { fov: [20, 100], dist: scene.holes.reach(), haste: 1.3 };
+  if (isBall(view.focus)) return { fov, dist: [500, 4e10] };
   if (state.jump) return { fov: [view.fov, view.fov], dist: [view.dist, view.dist] }; // the camera stays where it is
   if (view.focus === 'deep:pair') return { fov, dist: reachOfCrash(), haste: 1.3 };
   if (/^deep:/.test(view.focus)) return { fov, dist: reachOfGalaxies(), haste: 1.5 };

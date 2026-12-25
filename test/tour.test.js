@@ -81,6 +81,7 @@ const THERE = {
   echo: a => !a || CALLED.includes(a),
   jump: a => !a || WORLDS.some(w => w.key === a),
   'my-photo': a => !a || a === 'painted',
+  throw: a => !a || ['around', 'home', 'moon', 'sun', 'out'].includes(a),
   waves: a => !a || a === 'birthday' || a === 'latest',
   wave: a => waves.some(([name]) => name === a),
   words: (a, code) => (!a || Object.hasOwn(PLACES, a)) && (!code || !!textOf(code)),

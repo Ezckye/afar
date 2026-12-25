@@ -23,6 +23,7 @@ import { moveLanes } from './app/lanes.js';
 import { followMine, mineClock, movePull, turnMine, underWords } from './app/mine.js';
 import { followWords, lowFor, turnWords } from './app/words.js';
 import { followRipples, rippleClock, turnRipples } from './app/ripples.js';
+import { followToss, turnToss } from './app/toss.js';
 import { followSwap } from './app/swap.js';
 import { followSuns } from './app/suns.js';
 import { followEcho } from './app/echo.js';
@@ -139,6 +140,7 @@ function beat(now) {
   if (followMine(dt)) speak();
   if (followWords(dt, held())) speak();
   if (followRipples(dt)) speak();
+  if (followToss(dt)) speak();
   if (followRide(dt)) {
     speak();
     moveGauges();
@@ -181,7 +183,7 @@ function beat(now) {
   keepFresh(now);
 }
 /** What is low in the picture must not lie behind the sentence: two worlds on a phone while the card is closed, and two galaxies, a photo or words on the Moon everywhere. */
-const besideWords = small => (state.crash ? (small ? 0.24 : 0.18) : state.mine ? underWords() : state.words ? lowFor() : state.ripples ? (small ? 0.24 : 0.1) : !small ? 0 : state.swap?.how === 'outside' ? 0.25 : state.echo ? 0.28 : 0);
+const besideWords = small => (state.crash ? (small ? 0.24 : 0.18) : state.mine ? underWords() : state.words ? lowFor() : state.ripples ? (small ? 0.24 : 0.1) : !small ? 0 : state.swap?.how === 'outside' ? 0.25 : state.echo ? 0.28 : state.toss ? 0.16 : 0);
 /** Tell the picture how much of it the card hides, so it can slide its subject into the open. */
 function makeRoom(dt) {
   const { cover, calm } = scene,
@@ -236,7 +238,7 @@ async function start() {
   window.afar = { scene, state, time, begin, hang, looking, coming }; // for the curious, in the browser's console, and for the app
   labels = makeLabels($('#labels'), pressLabel);
   strip = makeRibbon($('.ribbon'), {
-    onMove: at => (state.ride ? turnRide(at) : state.hole ? turnHoles(at) : state.galaxies ? turnGalaxies(at) : state.crash ? turnCrash(at) : state.jump ? turnJump(at) : state.mine?.phase === 'found' ? turnMine(at) : state.words ? turnWords(at) : state.ripples ? turnRipples(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : ['light', 'way'].includes(state.pick?.born) ? goToAge(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
+    onMove: at => (state.ride ? turnRide(at) : state.hole ? turnHoles(at) : state.galaxies ? turnGalaxies(at) : state.crash ? turnCrash(at) : state.jump ? turnJump(at) : state.mine?.phase === 'found' ? turnMine(at) : state.words ? turnWords(at) : state.ripples ? turnRipples(at) : state.toss ? turnToss(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : ['light', 'way'].includes(state.pick?.born) ? goToAge(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
   });
   useStrip(strip);
   document.fonts.ready.then(() => {

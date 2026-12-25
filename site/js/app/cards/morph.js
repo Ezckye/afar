@@ -25,4 +25,5 @@ function attributes(a, b) {
   for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
   for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
   if (a.type === 'checkbox' || a.type === 'radio') a.checked = b.checked; // what is ticked can drift from what the page says
+  if (a.type === 'range' && a !== document.activeElement) a.value = b.value; // and so can a slider
 }

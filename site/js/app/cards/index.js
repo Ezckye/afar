@@ -36,6 +36,7 @@ import { sayMine } from './mine.js';
 import { outOfMine } from '../mine.js';
 import { sayWords } from './words.js';
 import { sayRipples } from './ripples.js';
+import { sayToss } from './toss.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
@@ -180,6 +181,7 @@ const SAY_OF = {
   mine: sayMine,
   words: sayWords,
   ripples: sayRipples,
+  toss: sayToss,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),
@@ -208,7 +210,7 @@ export function speak() {
     text = by ? `${line}\n${by}` : line,
     before = says.dataset.text ?? '';
   if (before === text) return;
-  const counting = state.pick?.born === 'way' || !by && ((state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text))) || state.mine?.runs || !!state.mine?.sweep;
+  const counting = state.pick?.born === 'way' || !by && ((state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text))) || state.mine?.runs || !!state.mine?.sweep || state.toss?.phase === 'fly' || !!state.toss?.pull;
   says.ariaLive = counting ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {
@@ -216,8 +218,9 @@ export function speak() {
     says.innerHTML = `${esc(line)}${by ? `<small>${esc(by)}</small>` : ''}`;
     says.dataset.size = line.length > 100 ? 'tiny' : line.length > 66 ? 'small' : line.length > 46 ? 'medium' : 'large';
   };
-  if (wording(before) === wording(text)) {
+  if (wording(before) === wording(text) || state.toss?.pull) {
     // Only a number has moved on, which is no reason to make the whole sentence blink. If it is just changing, this is what will be there.
+    // And whoever pulls a snowball back wants to see where it goes without waiting.
     if (!says.classList.contains('changing')) write();
     return;
   }

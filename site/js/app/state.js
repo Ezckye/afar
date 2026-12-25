@@ -38,6 +38,8 @@ export const state = {
   words: null,
   /** The gravitational wave that goes through the visitor: { what, e, wave, plan, through, round, … }. See ripples.js. */
   ripples: null,
+  /** The snowball that is being aimed or on its way: { what, phase, thrown, path, film, … }. See toss.js. */
+  toss: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */
   echo: null,
   /** The eclipse being watched: { e, stand, … }. See eclipse.js. */

@@ -142,6 +142,15 @@ const CARVED = {
   face: ['A word across the Moon', 'From edge to edge, over your own city', 'Across the full Moon', 'Write on the full Moon', 'Letters for bare eyes', 'Largest letters'],
   moscow: ['Write on the far side of the Moon', 'Where nobody on the Earth can ever read it', 'Secret message', 'A secret on the Moon', 'Words on the far side'],
 };
+/** Throwing a snowball from one's own city. */
+const THROWS = {
+  free: ['Throw a snowball', 'From your own city, as hard as you like', 'Snowball', 'Snow ball', 'Sling', 'Slingshot', 'Catapult', 'Throw something into space', 'Newton’s cannon', 'Newton’s cannonball', 'Cannonball', 'Isaac Newton', 'Why doesn’t the Moon fall down', 'Suborbital flight'],
+  around: ['Throw a snowball around the Earth', 'Back after 93 minutes', 'Around the Earth', 'Throw into orbit', 'Orbital speed', 'What is an orbit'],
+  home: ['Throw a snowball onto your own roof', 'Up, and down again after 40 minutes', 'Throw straight up', 'What goes up must come down', 'Coriolis'],
+  moon: ['Throw a snowball at the Moon', 'Aim at where it will be in some days', 'Hit the Moon', 'Shoot the Moon', 'Luna 2'],
+  sun: ['Throw a snowball into the Sun', 'It is much harder than leaving the Solar System', 'Hit the Sun', 'Fall into the Sun', 'Fly into the Sun'],
+  out: ['Throw a snowball out of the Solar System', 'As hard as it takes to never come back', 'Escape velocity', 'Escape speed', 'Leave the Solar System', 'Never come back'],
+};
 /** Gravitational waves that have gone through the visitor. Each is also found by its name. */
 const RIPPLES = {
   all: ['Waves that went through you', 'Two black holes meet, and space itself shakes', 'Gravitational waves', 'Gravity waves', 'Ripples in space', 'Ripples in spacetime', 'Spacetime', 'LIGO', 'Virgo detector', 'KAGRA', 'Chirp', 'GW150914', 'Black holes collide', 'Black hole collision', 'Black hole merger', 'Einstein'],
@@ -365,6 +374,7 @@ export function search(text) {
   }
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(CARVED)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what ? 2.5 : 2.7, name, more, { words: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(RIPPLES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.8 : 2.6, name, more, { ripples: what });
+  if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(THROWS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'free' ? 2.7 : 2.6, name, more, { toss: what });
   if (/^gw ?\d{4,6}/.test(typed)) for (const e of (waves.list ?? []).filter(({ name }) => fold(name).startsWith(typed.replace(' ', ''))).slice(0, 6)) add(3, 2.5, e.name.replace('_', '\u200b_'), 'A gravitational wave that went through you', { ripples: e.name });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(PHOTOS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'yours' ? 2.7 : 2.4, name, more, { mine: what });
   if (typed.length > 2) {
@@ -448,7 +458,7 @@ export function search(text) {
     for (const p of (state.data.photos?.photos ?? []).filter(p => p.dir && fit(p.title, typed)).slice(0, 12))
       add(fit(p.title, typed), -0.5, p.title, p.tel === 'w' ? 'Webb photo' : 'Hubble photo', { photo: p });
   // Whatever is in Explore can be found by the name that it has there.
-  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to || (o.pick.jump === 'all' && to === 'jump') || (o.pick.mine === 'yours' && to === 'my-photo') || (o.pick.words === '' ? 'words' : `words/${o.pick.words}`) === to || (o.pick.ripples === 'all' && to === 'waves'))) add(fit(name, typed), 2.6, name, line, { to });
+  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to || (o.pick.jump === 'all' && to === 'jump') || (o.pick.mine === 'yours' && to === 'my-photo') || (o.pick.words === '' ? 'words' : `words/${o.pick.words}`) === to || (o.pick.ripples === 'all' && to === 'waves') || (o.pick.toss === 'free' && to === 'throw'))) add(fit(name, typed), 2.6, name, line, { to });
   // Headlines that have all of these words in them, the newest first, after everything that goes by that name.
   if (typed.length > 3) {
     const words = typed.split(' ').filter(Boolean),

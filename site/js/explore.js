@@ -24,9 +24,9 @@ export const THINGS = [
   { key: 'station', group: 'overhead', to: 'close/25544', at: /^close\/\d/, name: 'The Space Station', line: 'Go in close, and stay for one of its sixteen sunrises a day.', since: '2026-12-23T14:29' },
   { key: 'years', group: 'overhead', to: 'years', at: /^years/, name: 'The sky fills up', line: 'Every satellite, on the day it was launched.', since: '2026-12-23T14:37' },
 
+  { key: 'throw', group: 'you', to: 'throw', at: /^throw(\/|$)/, name: 'Throw a snowball', line: 'From your own city, around the Earth or at the Moon.', since: '2026-12-25T05:40' },
   { key: 'waves', group: 'you', to: 'waves', at: /^waves?(\/|$)/, name: 'Waves through you', line: 'Space itself shook, and so did you. See when, and hear it.', since: '2026-12-25T04:25' },
-  { key: 'words', group: 'you', to: 'words', at: /^words(\/(?!face).+)?$/, name: 'Write on the Moon', line: 'Your own words, dug into its real ground.', since: '2026-12-25T02:45' },
-  { key: 'face', group: 'you', to: 'words/face', at: /^words\/face/, name: 'A word across the Moon', line: 'From edge to edge of the full Moon, over your own city.', since: '2026-12-25T02:44' },
+  { key: 'words', group: 'you', to: 'words', at: /^words(\/|$)/, name: 'Write on the Moon', line: 'Your own words, dug into its real ground.', since: '2026-12-25T02:45' },
   { key: 'mine', group: 'you', to: 'my-photo', at: /^my-photo/, name: 'Your photo of the stars', line: 'See what it doesn’t show: planets, black holes, galaxies.', since: '2026-12-25T01:20' },
   { key: 'echo', group: 'you', to: 'echo', at: /^echo/, name: 'Call the Moon', line: 'Say something, and hear it come back at the speed of light.', since: '2026-12-24T18:58' },
   { key: 'jump', group: 'you', to: 'jump', at: /^jump/, name: 'Jump on other worlds', line: 'Your own jump, on six worlds at the same moment.', since: '2026-12-24T23:55' },

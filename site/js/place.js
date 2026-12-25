@@ -35,7 +35,7 @@ export function nearest(places, lat, lon) {
   let best = places[0],
     d0 = 1e9;
   for (const p of places) {
-    const x = (p[4] - lon) * Math.cos(lat / DEG),
+    const x = (((p[4] - lon + 540) % 360) - 180) * Math.cos(lat / DEG), // the shorter way around
       d = x * x + (p[3] - lat) ** 2;
     if (d < d0) {
       d0 = d;
