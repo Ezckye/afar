@@ -504,8 +504,8 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
       glide = [0, 0];
     },
     /** Go around what we look at, by so many degrees, up over it, and closer or farther if need be. Whatever a finger is doing goes on. */
-    circle(by, dist = view.dist, rise = 0) {
-      if (!from && view.mode === 'world') view = { ...view, lon: view.lon + by, lat: rise ? clamp(view.lat + rise, -88, 88) : view.lat, dist };
+    circle(by, dist = view.dist, rise = 0, fov = view.fov) {
+      if (!from && view.mode === 'world') view = { ...view, lon: view.lon + by, lat: rise ? clamp(view.lat + rise, -88, 88) : view.lat, dist, fov };
     },
     /** The way things go by at a window: around a world, the slower the lower we are, or along the sky. `dt` is in seconds. */
     drift(dt) {

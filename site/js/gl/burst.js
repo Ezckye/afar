@@ -32,13 +32,13 @@ export function glares(gl) {
   const p = program(gl, V, F);
   /**
    * `to` is the way to the point, `power` ten times its light at the eye, in lux, over the brightness of the sky around it, `needle` how long the needles get, in degrees, and `seconds`
-   * lets them quiver.
+   * lets them quiver. `up` is away from the ground, for the air that the light comes through.
    */
-  return (f, { to, power, needle, hue, fade, seconds }) => {
+  return (f, { to, power, needle, hue, fade, seconds, up = f.zenith }) => {
     const { uX, uY } = facing(to, f.right),
       reach = Math.min(REACH, Math.sqrt(power / 0.2));
     if (reach < 0.2 || fade <= 0) return;
-    p.use({ ...f.view, uTo: to, uX, uY, uWide: Math.tan(reach * RAD), uReach: reach, uPower: power, uDip: Math.max(needle, 0.01), uHue: hue, uUpward: f.zenith, uFade: fade, uTime: seconds });
+    p.use({ ...f.view, uTo: to, uX, uY, uWide: Math.tan(reach * RAD), uReach: reach, uPower: power, uDip: Math.max(needle, 0.01), uHue: hue, uUpward: up, uFade: fade, uTime: seconds });
     gl.bindVertexArray(gl.empty);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };

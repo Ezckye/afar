@@ -35,17 +35,17 @@ const SPEEDS = [
 /** An eclipse is over in a few hours, and so is a night. */
 const SHORT = [SPEEDS[0], SPEEDS[1], [600, '10 minutes a second']];
 export function showSpeeds() {
-  const list = state.words ? SPEEDS : state.eclipse || state.shower || state.swap || state.suns || state.elsewhere || state.through || state.rings || state.lights || state.burst || state.shake || state.pick?.beside || state.pick?.born === 'night' ? SHORT : state.view === 'out' ? SPEEDS : SPEEDS.slice(0, state.view === 'ground' ? 2 : 3);
+  const list = state.words ? SPEEDS : state.eclipse || state.shower || state.swap || state.suns || state.elsewhere || state.through || state.rings || state.lights || state.burst || state.umbra || state.shake || state.pick?.beside || state.pick?.born === 'night' ? SHORT : state.view === 'out' ? SPEEDS : SPEEDS.slice(0, state.view === 'ground' ? 2 : 3);
   const own = state.exo?.speeds ?? state.rocks?.speeds ?? state.flybys?.speeds ?? state.comets?.speeds ?? state.small?.speeds ?? state.hole?.speeds ?? state.galaxies?.speeds ?? state.crash?.speeds ?? state.jump?.speeds ?? state.ripples?.speeds ?? state.toss?.speeds ?? state.elsewhere?.speeds ?? state.mine?.speeds ?? state.ride?.speeds, // other systems have a pace of their own, and planets there go by the clock
     ages = state.view === 'stars' && !own, // the clock doesn't matter there. See among.js
     way = state.pick?.born === 'way' && state.born.way; // and here it always shows how late it is. See wake.js
-  $('.speeds').hidden = !!state.days || ages || !!way || (!!state.burst && !state.burst.all); // a storm goes by whole days
+  $('.speeds').hidden = !!state.days || ages || !!way || (!!state.burst && !state.burst.all) || !!state.umbra?.ride; // a storm goes by whole days
   $('.speeds').innerHTML = (own ?? list)
     .map(
       ([rate, text]) => `<button data-do="rate:${rate}" aria-pressed="${rate === 'film' ? !!time.pace : !time.pace && (state.ripples?.fast ?? time.rate) === rate}">${text}</button>`,
     )
     .join('');
-  $('.now').hidden = way ? way.at === null || way.there : ages ? !state.years && !(state.exo && scene.exo.year < 3000) : time.live || !!state.ride || !!state.mine || !!state.ripples || !!state.toss || !!state.elsewhere?.speeds || !!state.burst;
+  $('.now').hidden = way ? way.at === null || way.there : ages ? !state.years && !(state.exo && scene.exo.year < 3000) : time.live || !!state.ride || !!state.mine || !!state.ripples || !!state.toss || !!state.elsewhere?.speeds || !!state.burst || !!state.umbra?.ride;
 }
 
 /** Whoever sets out from the present means to go on, also if the last picture is a moment old. So less than two seconds away doesn't count. */

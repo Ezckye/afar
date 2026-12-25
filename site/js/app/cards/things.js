@@ -505,5 +505,6 @@ export { life } from './life.js';
 export { rings } from './rings.js';
 export { lights } from './lights.js';
 export { burst } from './burst.js';
+export { umbra } from './umbra.js';
 export { liftoff } from './liftoffs.js';
 export { ride } from './ride.js';

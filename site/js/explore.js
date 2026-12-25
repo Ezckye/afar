@@ -22,6 +22,8 @@ export const THINGS = [
   { key: 'showers', group: 'overhead', to: 'shower/next', at: /^shower/, name: 'Shooting stars', line: 'The next good night for your city, and four great storms.', since: '2026-12-23T15:20' },
   { key: 'eclipses', group: 'overhead', to: 'eclipse/next', at: /^eclipse/, name: 'Eclipses', line: 'Race along with the Moon’s shadow, or stand under it.', since: '2026-12-23T13:11' },
   { key: 'station', group: 'overhead', to: 'close/25544', at: /^close\/\d/, name: 'The Space Station', line: 'Go in close, and stay for one of its sixteen sunrises a day.', since: '2026-12-23T14:29' },
+  { key: 'umbra', group: 'overhead', to: 'straight-up', at: /^straight-up(?!.*ride)/, name: 'How high your night is', line: 'The Earth’s shadow over your city, seen from the side.', since: '2026-12-25T17:55' },
+  { key: 'upward', group: 'overhead', to: 'straight-up/ride', at: /^straight-up.*ride/, name: 'Ride up to the sunrise', line: 'Straight up from your city, through the whole night.', since: '2026-12-25T17:55' },
   { key: 'years', group: 'overhead', to: 'years', at: /^years/, name: 'The sky fills up', line: 'Every satellite, on the day it was launched.', since: '2026-12-23T14:37' },
 
   { key: 'clip', group: 'you', to: 'clip/world/saturn', at: /^clip/, name: 'From your city to Saturn', line: 'Film the real way there, in a clip that you can post.', since: '2026-12-25T11:00' },

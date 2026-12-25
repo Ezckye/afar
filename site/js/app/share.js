@@ -37,6 +37,8 @@ import { readRings, whatOf as ringsOf } from '../rings.js';
 import { lightsWhat, readLights } from '../lights.js';
 import { burstWhat, readBurst } from '../burst.js';
 import { burstHere } from './burst.js';
+import { readUmbra, umbraWhat } from '../umbra.js';
+import { umbraHere } from './umbra.js';
 import { hasPage, liftoffsHere } from './liftoffs.js';
 import { BESIDE, HOME, NEAR, readRide } from './ride.js';
 import { openExplore } from './explore.js';
@@ -97,6 +99,7 @@ const ADDRESS = {
   rings: what => `rings/${what}`.replace(/\/ice(?=\/|$)/, ''),
   lights: what => `aurora/${what}`.replace(/\/$/, ''),
   burst: what => `supernova/${burstHere(what)}`.replace(/\/$/, ''),
+  umbra: what => `straight-up/${umbraHere(what)}`.replace(/\/$/, ''),
   life: what => `my-stars/${what}`.replace(/\/mine(?=\/|$)/, ''),
   liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
   ride(what) {
@@ -379,6 +382,10 @@ export function openAddress(address = location.hash.slice(1)) {
     supernova() {
       const page = readBurst([a, b, c].filter(Boolean).join('/'));
       return page && choose({ burst: burstWhat(page) });
+    },
+    'straight-up'() {
+      const page = readUmbra([a, b, c].filter(Boolean).join('/'));
+      return page && choose({ umbra: umbraWhat(page) });
     },
     elsewhere: () => (!a || isElsewhere(a, b, c)) && choose({ elsewhere: [a ?? 'cluster', b].filter(Boolean).join('/') }),
     daylight: () => (!a || isSuns(a, b, c)) && choose({ suns: [a ?? 'arcturus', b, c].filter(Boolean).join('/') }),

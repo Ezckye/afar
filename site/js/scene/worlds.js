@@ -334,7 +334,7 @@ export function worldLayer(studio) {
         spot = f.screen(at),
         fade = f.space * w.fade * (key === 'moon' ? smooth(3e9, 3e6, f.dist) : 1);
       if (w.d < w.shown * (key === 'earth' ? 1.000002 : 1.0005) || fade <= 0 || !(spot || size > 40)) return false;
-      if (key === 'sun' && f.by > 0.5) return false; // next to a spacecraft it is a blinding light, see gl/model.js
+      if (key === 'sun' && (f.by > 0.5 || f.lift > 0.5)) return false; // next to a spacecraft it is a blinding light, see gl/model.js, and over a dark city it comes up through the air, see umbra.js
       if (key === 'moon' && layer.instead) return drawOutside(f, w, fade);
       if (f.shapes?.has(key)) return false; // it is drawn in its real shape, see small.js
       if (f.by && size < 1) return (drawAsStar(f, w, fade * f.by), false);
@@ -346,6 +346,7 @@ export function worldLayer(studio) {
           size < 190 &&
           (key !== 'moon' || f.dist < 4e6 || f.flybys > 0.5) &&
           (key !== 'earth' || f.dist > 3e5) &&
+          (!(f.umbra || f.lift) || key === 'moon') &&
           !(key === 'pluto' && sunView < 0.5 && f.dist > 1e8);
       if (spot && named && clear)
         f.label({

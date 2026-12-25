@@ -189,9 +189,9 @@ export function satelliteLayer(studio) {
 
     /**
      * Draw them all. `centre` is Earth's, in drawing units. `passing` is the one being watched from the ground. `alone` is how far those that
-     * are picked out have faded in.
+     * are picked out have faded in. `dark` is how much of one is left to see in the shadow of the Earth: on a map more than there really is.
      */
-    draw(f, { centre, sun, fade, chosen, passing, alone = 0 }) {
+    draw(f, { centre, sun, fade, chosen, passing, alone = 0, dark = 0.42 }) {
       if (!swarm || !now) return;
       const day = dayTurn(f.ms),
         along = (f.ms - now.a) / (now.b - now.a),
@@ -207,6 +207,7 @@ export function satelliteLayer(studio) {
               uStep: (now.b - now.a) / 1000,
               uPx: f.px.ratio * clamp(f.px.h / f.px.ratio / 900, 0.75, 1.4),
               uSize: 1.5,
+              uDark: dark,
               uBall: f.hide,
               ...look,
             });

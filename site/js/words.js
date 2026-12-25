@@ -109,6 +109,8 @@ export function clockIn(tz) {
     h = t => parseInt(hour.format(t), 10);
   return {
     time: t => time.format(t),
+    /** 0 to 23 */
+    hour: h,
     full: t => (distant(t) ? fullThen : full).format(t),
     date: dated,
     long: t => long.format(t),
