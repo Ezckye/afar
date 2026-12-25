@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  FIRST_STAR, MANY, SPACE_AGE, acrossOf, aimFor, arcsTo, besideFor, codeOf, crossingsOf, dayFrom, fanOf, figures, fitOf, layOf, leftOf, lifeOf, matches, momentOf, nightFor, readLife, seenWith, standing, varied, whatOf,
+  FIRST_STAR, MANY, SPACE_AGE, acrossOf, aimFor, arcsTo, besideFor, codeOf, crossingsOf, dayFrom, fanOf, figures, fitOf, inRows, layOf, lifeOf, matches, momentOf, nightFor, readLife, saidOf, seenWith, sidesOf, standing, varied, whatOf,
 } from '../site/js/life.js'; // prettier-ignore
 import { YEAR, starOf } from '../site/js/born.js';
+import { makePlacer } from '../site/js/labels.js';
 import { standsAt as sunAt } from '../site/js/suns.js';
 import { lookToward } from '../site/js/astro.js';
 import { DEG, RAD, angle, cross, dot, fromSky, len, mul, unit } from '../site/js/math.js';
@@ -243,18 +244,58 @@ test('from the side, the Earth and all stars are in the picture, clear of the se
     }
 });
 
-test('names stand on the side where no line goes through them', () => {
-  const wide = [100, 50],
-    edges = [0, 1000];
-  assert.deepEqual(leftOf([[[300, 300], [500, 300]]], [wide, wide], edges), [true, false], 'away from each other');
-  assert.deepEqual(leftOf([[[300, 300], [310, 500]]], [wide, wide], edges), [false, false], 'on the right if both sides are free');
-  assert.deepEqual(leftOf([[[300, 300]]], [wide], edges), [false]);
-  assert.deepEqual(leftOf([[[950, 300]]], [wide], edges), [true], 'not over the edge');
-  // Two that are close together don't write over each other.
-  const close = leftOf([[[300, 300], [320, 318], [310, 700]]], [wide, wide, wide], edges);
-  assert.deepEqual(close.slice(0, 2), [true, false]);
+test('names stand where no line goes through them', () => {
+  const [one, room] = [[100, 1], { edges: [0, 1000] }],
+    best = (ways, sizes, where = room) => sidesOf(ways, sizes, where).map(([side]) => side);
+  assert.deepEqual(best([[[300, 300], [500, 300]]], [one, one]), [' flip', ''], 'away from each other');
+  assert.deepEqual(best([[[300, 300], [310, 500]]], [one, one]), ['', ''], 'on the right if all sides are free');
+  assert.deepEqual(best([[[950, 300]]], [one]), [' flip'], 'not over the edge');
+  assert.deepEqual(best([[[500, 300]]], [one], { edges: [420, 580] }), [' over'], 'over it, if there is no room beside it');
+  assert.deepEqual(best([[[500, 300]]], [one], { edges: [420, 580], clear: [[400, 200, 600, 290]] }), [' under']);
   // The line counts in all the ways it may lie.
-  assert.deepEqual(leftOf([[[300, 300], [310, 500]], [[300, 300], [420, 305]]], [wide, wide], edges)[0], true);
+  assert.deepEqual(best([[[300, 300], [310, 500]], [[300, 300], [420, 305]]], [one, one])[0], ' flip');
+  for (const sides of sidesOf([[[300, 300], [500, 300]]], [one, one], room)) assert.equal(new Set(sides).size, 4, 'the others follow');
+});
+
+test('hardly any day loses its name, on a wide screen or a phone', () => {
+  // As many names as in the lives of sixty people, put up by the same rules as on the page. Every day keeps its mark in any case.
+  const names = ['Born', 'First day of school', 'Moved', 'Met my best friend', 'First job', 'Met my partner', 'Wedding', 'First child', 'Got a pet', 'Graduation', 'Moved to the sea'],
+    long = text => Math.max(...text.split('\n').map(row => row.length)) * 7.3,
+    lost = ROOMS.map((room, screen) => {
+      const small = screen === 2;
+      let [all, gone] = [0, 0];
+      for (let n = 0; n < 60; n++) {
+        const set = figures(stars, someLife(n), { lat: 31.2 })[0].stars,
+          days = set.map(i => stars[i]),
+          lay = layOf(days.map(d => d.dir)),
+          clear = [[0, room.words[1], room.words[0], room.h]],
+          ways = n % 2 ? besideFor(days, lay, Math.max(...days.map(d => d.ly)), room, 42, 9).spots : [aimFor(days.map(d => d.dir), lay.out, small ? lay.along : lay.over, room, [44, small ? 138 : 118]).spots],
+          said = days.map((_, k) => saidOf({ text: names[k % names.length], year: '1999', i: 0 }, small)),
+          sides = sidesOf(ways, said.map(text => [long(text), text.split('\n').length]), { ...room, clear }),
+          placer = makePlacer(long),
+          list = ways[0].map(([x, y], k) => ({ id: k, x, y, sides: sides[k], sure: true, text: said[k], kind: 'life', rank: 18 - k * 0.1 }));
+        for (let now = 0; now < 1200; now += 60) placer.step(list, { avoid: clear, width: room.edges[1], now, dt: 60 });
+        for (const k of set.keys()) {
+          if (set.indexOf(set[k]) !== k) continue; // it shares its star with an older day, and then both are written there
+          const { up, worded } = placer.known.get(k);
+          assert.ok(up, 'its mark is up');
+          all++;
+          gone += !worded;
+        }
+      }
+      return gone / all;
+    });
+  assert.ok(lost[0] < 0.03 && lost[1] < 0.05 && lost[2] < 0.12, `${lost.map(l => (l * 100).toFixed(1) + ' %').join(', ')} of the names have no room`);
+});
+
+test('a long name gets two rows on a small screen', () => {
+  assert.equal(inRows('Wedding'), 'Wedding');
+  assert.equal(inRows('First day of school'), 'First day\nof school');
+  assert.equal(inRows('Weltraumteleskop'), 'Weltraumteleskop');
+  assert.equal(saidOf({ text: 'Voyager 1 sets out', year: '1977', i: 4 }, false), 'Voyager 1 sets out, 1977');
+  assert.equal(saidOf({ text: 'Voyager 1 sets out', year: '1977', i: 4 }, false, false), 'Voyager 1 sets out');
+  assert.equal(saidOf({ text: 'Voyager 1 sets out', year: '1977', i: 4 }, true), 'Voyager 1\nsets out');
+  assert.equal(saidOf({ text: 'Ann', year: '2025', i: null }, false), 'Ann, on its way');
 });
 
 test('few figures have lines that cross', () => {

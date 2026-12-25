@@ -6,9 +6,10 @@ import { choose, fly, openCard } from './navigate.js';
 import { called, ownDay } from './born.js';
 import { known } from './know.js';
 import { updateQuietly } from './share.js';
-import { LONGEST, MANY, SPACE_AGE, aimFor, besideFor, codeOf, dayFrom, figures, layOf, leftOf, lifeOf, momentOf, nightFor, readLife, seenWith, standing, varied, whatOf } from '../life.js';
+import { LONGEST, MANY, SPACE_AGE, aimFor, besideFor, codeOf, dayFrom, figures, layOf, lifeOf, momentOf, nightFor, readLife, saidOf, seenWith, sidesOf, standing, varied, whatOf } from '../life.js';
 import { YEAR, starOf } from '../born.js';
 import { anglesOf } from '../camera.js';
+import { widthOf } from '../labels.js';
 import { compass, earthTurn, lookToward } from '../astro.js';
 import { LY } from '../stars.js';
 import { add, apply, clamp, mul } from '../math.js';
@@ -159,12 +160,11 @@ function roomFor(view) {
     words: [small ? right : 28 + 11 * letters, line],
     foot: foot - 52,
     edges: [0, right],
+    clear: [[0, line, small ? right : 28 + 11 * letters, h], small && [right - 52, 96, right, 264]].filter(Boolean), // the sentence, and on a phone the buttons
   };
 }
-/** So many pixels a letter of a name is wide, more or less. */
-const LETTER = 7.3,
-  /** No more of the sky than this from top to foot, in degrees. A phone hides most of that behind its bars and the sentence. */
-  widest = () => (narrow() ? 138 : 118);
+/** No more of the sky than this from top to foot, in degrees. A phone hides most of that behind its bars and the sentence. */
+const widest = () => (narrow() ? 138 : 118);
 function look(l, seconds) {
   if (l.view === 'tonight') return lookUp(l, seconds);
   const { lay, far, n } = l,
@@ -188,15 +188,15 @@ function look(l, seconds) {
     spots = [best.spots];
     pose = { focus: scene.life.lookAt(mul(best.aim, far / 2)), dist: (far / 2) * LY, ...anglesOf(upOf(way), mul(best.aim, -1)), fov: best.fov };
   }
-  nameSides(l, way, side ? l.days : corners, spots, room.edges);
+  nameSides(l, way, side ? l.days : corners, spots, room);
   fly({ mode: 'world', up: `life-${way}:${n}`, k: state.trueDistances ? 1 : 0.42, aside: 1, roll: 0, ...pose }, seconds);
 }
 const cornersOf = l => l.days.filter(d => d.i !== null);
-/** On which side of its star each day has its name, where no line goes through it. */
-function nameSides(l, way, days, spots, edges) {
-  const widths = days.map(d => [(d.name.length + 6) * LETTER, d.i === null ? 0 : called(d.i).length * LETTER]),
-    left = leftOf(spots, widths, edges);
-  Object.assign(scene.life.show, { way, left: new Set(days.filter((_, k) => left[k]).map(d => l.days.indexOf(d))) });
+/** On which side of its star each day has its name, so that as many of them as possible are up. */
+function nameSides(l, way, days, spots, room) {
+  const said = days.map(d => saidOf({ text: d.name, year: d.when.slice(0, 4), i: d.i }, narrow())),
+    sides = sidesOf(spots, said.map(text => [widthOf(text), text.split('\n').length]), room); // prettier-ignore
+  Object.assign(scene.life.show, { way, sides: new Map(days.map((d, k) => [l.days.indexOf(d), sides[k]])) });
 }
 /** Over the city: turn to where most of it is. */
 function lookUp(l, seconds) {
@@ -211,7 +211,7 @@ function lookUp(l, seconds) {
     room = roomFor('tonight'),
     { aim, fov, spots } = aimFor(dirs, layOf(dirs).out, apply(earthTurn(time.ms), compass(place.lat, place.lon).up), room, [56, widest()]),
     { az, el } = lookToward(place, aim, time.ms);
-  if (seen.length) nameSides(l, 'tonight', seen, [spots], room.edges);
+  if (seen.length) nameSides(l, 'tonight', seen, [spots], room);
   fly({ mode: 'ground', place: null, az, alt: clamp(el, 6, 82), fov }, seconds);
 }
 

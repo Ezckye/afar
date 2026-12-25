@@ -1,7 +1,7 @@
 // Names on the picture must not blink while the view moves, and must not cover each other once it stops.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makePlacer } from '../site/js/labels.js';
+import { makePlacer, wordsOf } from '../site/js/labels.js';
 
 const WIDTH = 1000,
   FRAME = 1000 / 60,
@@ -142,4 +142,28 @@ test('a name that had better stand on the left does so, if there is room', () =>
   assert.equal(side([mark]), '');
   assert.equal(side([{ ...mark, left: true }]), ' flip');
   assert.equal(side([{ ...mark, left: true }, { id: 'sun', x: 430, y: 300, text: 'The Sun', kind: 'world', rank: 20, fade: 1 }]), '');
+});
+
+test('the marks of what is sure are always up, and no name covers them', () => {
+  const placer = makePlacer(widthOf),
+    all = { kind: 'life', fade: 1, sure: true, sides: ['', ' flip', ' over', ' under'] },
+    list = [
+      { ...all, id: 'a', x: 500, y: 300, text: 'A long name of a day', rank: 18 },
+      { ...all, id: 'b', x: 560, y: 304, text: 'Another one', rank: 17 },
+      { ...all, id: 'c', x: 508, y: 300, text: 'Me', rank: 16 },
+      { id: 'd', x: 400, y: 300, text: 'A star', kind: 'star', rank: 3, fade: 1 },
+    ];
+  for (let now = 0; now < 900; now += FRAME) placer.step(list, { width: WIDTH, now, dt: FRAME });
+  const [a, b, c, d] = ['a', 'b', 'c', 'd'].map(id => placer.known.get(id));
+  for (const o of [a, b, c]) assert.ok(o.up && o.alpha > 0.9);
+  assert.equal(a.side, ' flip', 'the right would cover the next mark');
+  assert.ok(a.worded && b.worded && c.worded, 'there is room for the words of all three');
+  assert.ok(!d.worded, 'but not for the name of a star as well');
+});
+
+test('a name in two rows takes twice the room', () => {
+  const [one, two] = [1, 2].map(rows => wordsOf({ x: 500, y: 300 }, 80, rows));
+  for (const side of ['', ' flip', ' over', ' under']) assert.equal(two[side][3] - two[side][1] - (one[side][3] - one[side][1]), 16, side);
+  assert.equal(one[' over'][3], two[' over'][3], 'over it, it grows upward');
+  assert.equal(one[' under'][1], two[' under'][1], 'and below it, downward');
 });

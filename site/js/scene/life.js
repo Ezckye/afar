@@ -2,7 +2,7 @@
 // stars those are, and how the figure lies, is in ../life.js.
 import { LY } from '../stars.js';
 import { YEAR } from '../born.js';
-import { arcsTo, fanOf } from '../life.js';
+import { arcsTo, fanOf, saidOf } from '../life.js';
 import { RAD, add, cross, dot, len, lerp, mul, smooth, unit } from '../math.js';
 import { DASHED, lineBatch } from './frame.js';
 
@@ -144,7 +144,7 @@ export function lifeLayer({ draw }) {
   }
   /** Each star says whose day it is, and on its other side what it is called. */
   function nameThem(f, begun, fade) {
-    const { ago, days: all, way, left } = layer.show,
+    const { ago, days: all, way, sides, n: figure } = layer.show,
       now = Math.abs(ago) < 0.02,
       small = f.px.w / f.px.ratio < 760, // no room for the year
       shared = new Map(); // two days may have to share a star
@@ -158,13 +158,15 @@ export function lifeLayer({ draw }) {
       const dir = unit(at),
         [day] = days,
         n = all.indexOf(day),
-        flip = !!left?.has(n),
+        where = sides?.get(n) ?? ['', ' flip'],
+        aside = where[0] === ' flip' ? 18 : -18, // what the star is called stands on the other side
         on = !f.behindHills(dir) && !f.hidden(dir, true) && f.screen(at);
       if (!on) continue;
       if (day.i === null && !f.life.out) continue;
-      const name = days.map(d => d.text).join(' and ');
-      f.label({ id: `life-${way}${n}`, ...on, left: flip, text: day.i === null ? (now ? `${name}, on its way` : name) : now && !small ? `${name}, ${day.year}` : name, kind: `life${day.i === null ? ' coming' : day.faint ? ' faint' : ''}`, rank: 18 - n * 0.1, fade: fade * (day.i === null ? f.life.out : 1), act: day.i === null ? null : { star: day.i } });
-      if (now && day.i !== null) f.label({ id: `corner-${way}${n}`, x: on.x + (flip ? 18 : -18), y: on.y, text: day.star, kind: 'star corner', left: !flip, rank: 6 - n * 0.1, fade: fade * 0.9, act: { star: day.i } });
+      const text = saidOf({ ...day, text: days.map(d => d.text).join(' and ') }, small, now),
+        id = `${way}${figure}-${n}`; // another figure starts afresh, with other sides
+      f.label({ id: `life-${id}`, ...on, sides: where, sure: true, text, kind: `life${day.i === null ? ' coming' : day.faint ? ' faint' : ''}`, rank: 18 - n * 0.1, fade: fade * (day.i === null ? f.life.out : 1), act: day.i === null ? null : { star: day.i } });
+      if (now && day.i !== null) f.label({ id: `corner-${id}`, x: on.x + aside, y: on.y, text: day.star, kind: 'star corner', left: aside < 0, rank: 6 - n * 0.1, fade: fade * 0.9, act: { star: day.i } });
     }
   }
   return layer;

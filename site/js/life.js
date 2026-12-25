@@ -3,6 +3,7 @@
 import { standsAt as sunAt, noonOf } from './suns.js';
 import { moonlightAt } from './vantage.js';
 import { lookToward } from './astro.js';
+import { markOf, wordsOf } from './labels.js';
 import { DEG, RAD, add, angle, clamp, cross, dot, mul, smooth, sub, unit } from './math.js';
 
 const MIN = 6e4,
@@ -313,34 +314,77 @@ function through([ax, ay], [bx, by], [x0, y0, x1, y1]) {
   }
   return from < to;
 }
+/** A long name in two rows of about the same length, for small screens. Words stay whole. */
+export function inRows(name) {
+  const longest = rows => Math.max(...rows.map(row => row.length)),
+    ways = [...name.matchAll(/ /g)].map(({ index }) => [name.slice(0, index), name.slice(index + 1)]);
+  return name.length > 12 && ways.length ? ways.reduce((a, b) => (longest(b) < longest(a) ? b : a)).join('\n') : name;
+}
+/** What is written next to a star: the day, and its year if there is room for it. `now` is when all the light has come to its stars. */
+export function saidOf({ text, year, i }, small, now = true) {
+  const all = now && i === null ? `${text}, on its way` : now && !small ? `${text}, ${year}` : text;
+  return small ? inRows(all) : all;
+}
+/** Where the name of a day can stand, by the words for it in labels.js: right of its star, left of it, over it and under it. Beside it, it is a little easier to read. */
+const SIDES = ['', ' flip', ' over', ' under'],
+  EFFORT = [0, 0.1, 0.5, 0.6],
+  /** What it costs if two names cover each other, because then one of them has to go, or if one runs into the edge or the sentence, and what if it covers the star of another. A line through its letters costs 1. */
+  LOST = 10,
+  HIDES = 13,
+  /** So many pixels of room are left around a name. */
+  AIR = 4,
+  STARTS = 24;
+const overlap = (a, b) => a[0] - AIR < b[2] && a[2] + AIR > b[0] && a[1] - AIR < b[3] && a[3] + AIR > b[1];
 /**
- * On which side of its star each name reads best: true for the left. Lines go from spot to spot, and should not cross the letters, and the names need so many pixels from
- * one row to the next, see labels.js. `ways` are lists of spots, if everything moves a little. `widths` are [name of the day, name of the star, which stands on the other side], and `edges` where the picture begins and ends.
+ * On which sides of its star the name of each day may stand, the best one first. As many as possible should be up, clear of each other and of `clear`, a list of boxes, and
+ * no line should go through their letters. `ways` are lists of spots, if everything moves a little, lines go from one to the next, `sizes` say how wide each name is in
+ * pixels, and how many rows it has, and `edges` where the picture begins and ends.
  */
-const ROW = 24;
-export function leftOf(ways, widths, [from, to]) {
-  const rowOf = ([x], wide, left) => (left ? [x - 18 - wide, x + 6] : [x - 6, x + 18 + wide]),
-    left = widths.map(() => false);
-  /** How badly a name stands there: with lines through it, over a star, over another name, or beyond the edge. */
-  function trouble(spots, k, wide, side) {
-    const [x, y] = spots[k],
-      [a, b] = rowOf(spots[k], wide, side),
-      letters = side ? [a, y - 8, x - 14, y + 8] : [x + 14, y - 8, b, y + 8];
-    let sum = a < from || b > to ? 3 : 0;
-    spots.forEach(([sx, sy], n) => {
-      if (n) sum += through(spots[n - 1], spots[n], letters);
-      if (n === k || Math.abs(sy - y) >= ROW) return;
-      const [c, d] = rowOf(spots[n], widths[n][0], left[n]);
-      sum += 2 * (sx > a - 6 && sx < b + 6 && Math.abs(sy - y) < 14) + 2 * (a < d && b > c);
-    });
-    return sum;
+export function sidesOf(ways, sizes, { edges: [from, to], clear = [] }) {
+  const share = 1 / ways.length,
+    marks = ways.map(spots => spots.map(([x, y]) => markOf({ x, y }))),
+    boxes = ways.map(spots => spots.map(([x, y], k) => SIDES.map(side => wordsOf({ x, y }, ...sizes[k])[side]))),
+    alone = sizes.map((_, k) =>
+      SIDES.map((_, s) =>
+        ways.reduce((sum, spots, w) => {
+          const box = boxes[w][k][s];
+          let bad = box[0] - AIR < from || box[2] + AIR > to || clear.some(c => overlap(box, c)) ? LOST : 0;
+          for (let n = 1; n < spots.length; n++) bad += through(spots[n - 1], spots[n], box);
+          return sum + bad * share;
+        }, EFFORT[s]),
+      ),
+    ),
+    both = (k, s, n, t) =>
+      boxes.reduce((sum, at, w) => {
+        const [a, b] = [at[k][s], at[n][t]];
+        return sum + share * (overlap(a, marks[w][n]) || overlap(b, marks[w][k]) ? HIDES : overlap(a, b) ? LOST : 0);
+      }, 0),
+    pairs = sizes.map((_, k) => SIDES.map((_, s) => sizes.map((_, n) => SIDES.map((_, t) => (n === k ? 0 : both(k, s, n, t))))));
+  let best = null,
+    seed = 1;
+  for (let start = 0; start < STARTS; start++) {
+    // From somewhere, the first time with all of them on the right, every name goes where it does least harm, until nobody wants to move any more.
+    const at = sizes.map(() => (start ? (seed = (seed * 1103515245 + 12345) % 2147483648) >> 16 : 0) % 4),
+      costOf = (k, s) => at.reduce((sum, t, n) => sum + pairs[k][s][n][t], alone[k][s]);
+    for (let turn = 0, moved = true; moved && turn < 12; turn++) {
+      moved = false;
+      at.forEach((now, k) => {
+        const costs = SIDES.map((_, s) => costOf(k, s)),
+          s = costs.indexOf(Math.min(...costs));
+        if (costs[s] < costs[now] - 1e-9) {
+          at[k] = s;
+          moved = true;
+        }
+      });
+    }
+    const cost = at.reduce((sum, s, k) => sum + (alone[k][s] + costOf(k, s)) / 2, 0);
+    if (!best || cost < best.cost - 1e-9) best = { cost, at };
   }
-  for (let turn = 0; turn < 3; turn++)
-    widths.forEach(([day, star], k) => {
-      const [right, other] = [false, true].map(side => ways.reduce((sum, spots) => sum + 2 * trouble(spots, k, day, side) + trouble(spots, k, star, !side), 0));
-      left[k] = other < right;
-    });
-  return left;
+  return best.at.map((s, k) =>
+    SIDES.map((side, t) => [t === s ? -1 : alone[k][t], side])
+      .sort(([a], [b]) => a - b)
+      .map(([, side]) => side),
+  );
 }
 /** The arcs to measure it by: every so many light-years, and at most seven of them. */
 export function arcsTo(far) {

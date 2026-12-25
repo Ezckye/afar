@@ -29,38 +29,59 @@ const later = ([a, b, c, d], { vx, vy }) => [a + vx * AHEAD, b + vy * AHEAD, c +
 /** Where a name written under its thing begins. It slides along rather than run off the edge. */
 const startOf = (x, w, width) => clamp(x - w / 2, 5, Math.max(5, width - w - 5));
 
+/** So many pixels lie between two rows of a name. */
+const ROW = 16;
+/**
+ * The box of the words of a name, on each side of its thing. `w` is how wide its longest row is, in pixels, and `rows` how many it has. The names of the sides are classes in
+ * style.css, and the right has none, because that is where most words stand.
+ */
+export function wordsOf({ x, y, room = 0 }, w, rows = 1) {
+  const more = (rows - 1) * ROW,
+    half = 10 + more / 2;
+  return {
+    '': [x + 10, y - half, x + w + 18 + room, y + half],
+    ' flip': [x - w - 18 - room, y - half, x - 10, y + half],
+    ' over': [x - w / 2 - 4, y - 29 - more, x + w / 2 + 4, y - 9],
+    ' under': [x - w / 2 - 4, y + 9, x + w / 2 + 4, y + 29 + more],
+  };
+}
+/** The box of its marker. */
+export const markOf = ({ x, y }) => [x - 6, y - 6, x + 6, y + 6];
+const together = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+const BESIDE = ['', ' flip'],
+  AROUND = [' over', ' under', '', ' flip'];
+
 /** Decides which names are up, and where. Knows nothing about the page, so that it can be tested. */
 export function makePlacer(widthOf) {
   const known = new Map(); // what we remember about each name
   let decided = -Infinity,
     before = -Infinity; // the frame before this one
 
-  /** The places a name could go: [box, side]. The side it is on comes first. */
-  function places({ x, y, kind, text, room = 0 }, side, width) {
-    if (!text) return [[[x - 6, y - 6, x + 6, y + 6], side]];
+  /** The places a name could go: [box, side]. The side it is on comes first. The marks of the `sure` ones are there already, so that only their words need a place. */
+  function places(l, side, width) {
+    const { x, y, kind, text } = l;
+    if (!text) return [[markOf(l), side]];
     const w = widthOf(text) * (LARGE[kind] ?? 1);
     if (BELOW.has(kind)) {
       const start = startOf(x, w, width);
       return [[[start - 4, y, start + w + 4, y + (LARGE[kind] ? 25 : 19)], '']];
     }
-    const right = [[x - 6, y - 10, x + w + 18 + room, y + 10], ''],
-      left = [[x - w - 18 - room, y - 10, x + 6, y + 10], ' flip'],
-      over = [[x - w / 2 - 4, y - 29, x + w / 2 + 4, y + 5], ' over'],
-      under = [[x - w / 2 - 4, y - 5, x + w / 2 + 4, y + 29], ' under'];
-    return (ABOVE.has(kind) ? [over, under, right, left] : [right, left])
+    const words = wordsOf(l, w, text.split('\n').length);
+    return (l.sides ?? (ABOVE.has(kind) ? AROUND : BESIDE))
+      .map(s => [l.sure ? words[s] : together(words[s], markOf(l)), s])
       .filter(([box]) => box[0] > -7 && box[2] < width + 4)
       .sort((a, b) => (b[1] === side) - (a[1] === side));
   }
 
   function decide(avoid, width, now, rushing) {
     decided = now;
-    const taken = []; // [box, whose]
-    const free = box => !avoid.some(a => overlap(box, a)) && !taken.some(([t]) => overlap(box, t));
+    const taken = [...known.values()].filter(o => o.seen === now && o.l.sure).map(o => [markOf(o.l), o]); // [box, whose]
+    const free = (box, o) => !avoid.some(a => overlap(box, a)) && !taken.some(([t, p]) => p !== o && overlap(box, t));
     /** Will there still be room in a moment? Everything is assumed to carry on the way it is going. */
     const freeLater = (box, o) => {
       const b = later(box, o);
       return (
-        b[2] > 0 && b[0] < width && !avoid.some(a => overlap(b, a)) && !taken.some(([t, p]) => overlap(b, later(t, p)))
+        b[2] > 0 && b[0] < width && !avoid.some(a => overlap(b, a)) && !taken.some(([t, p]) => p !== o && overlap(b, later(t, p)))
       );
     };
     const isUp = o => o.up && (o.worded || !o.l.text),
@@ -81,8 +102,8 @@ export function makePlacer(widthOf) {
         // It stays on its side. Only the edge of the screen can push it over to the other, and then not twice in a row.
         const [first] = spots,
           stays = first && (first[1] === (o.next ?? o.side) || now - o.turned > REST);
-        if (stays && free(shrink(first[0], 3))) spot = first; // it may touch its neighbors a little
-      } else spot = spots.find(([box]) => free(shrink(box, -4)) && (urgent || freeLater(box, o)));
+        if (stays && free(shrink(first[0], 3), o)) spot = first; // it may touch its neighbors a little
+      } else spot = spots.find(([box]) => free(shrink(box, -4), o) && (urgent || freeLater(box, o)));
 
       o.judged = true;
       if (spot) {
@@ -100,15 +121,15 @@ export function makePlacer(widthOf) {
       if (o.worded) o.left = now;
       o.worded = false;
       const marker = [l.x - 5, l.y - 5, l.x + 5, l.y + 5];
-      o.up = !BELOW.has(l.kind) && !SHY.has(l.kind) && !!l.text && (o.up || ready || calm) && free(marker);
-      if (o.up) taken.push([marker, o]);
+      o.up = !BELOW.has(l.kind) && !SHY.has(l.kind) && !!l.text && (l.sure || ((o.up || ready || calm) && free(marker, o)));
+      if (o.up && !l.sure) taken.push([marker, o]);
     }
   }
 
   /** Remember where a thing is and how it is moving. */
   function note(l, now, dt) {
     let o = known.get(l.id);
-    if (!o) known.set(l.id, (o = { side: l.left ? ' flip' : '', alpha: 0, word: 0, left: -1e9, turned: -1e9, seen: -1e9 }));
+    if (!o) known.set(l.id, (o = { side: l.sides ? l.sides[0] : l.left ? ' flip' : '', alpha: 0, word: 0, left: -1e9, turned: -1e9, seen: -1e9 }));
     if (!o.l || (o.seen < before && now - o.seen > GRACE))
       // New, or back after a while. On a slow computer even two frames in a row can be far apart.
       Object.assign(o, { up: false, worded: false, judged: false, vx: 0, vy: 0, since: now, left: Math.max(o.left, o.seen) });
@@ -126,7 +147,8 @@ export function makePlacer(widthOf) {
     known,
     /**
      * One frame. `list` is everything that has a name, with `room` where a wide marker pushes the words farther out, and `left` if they
-     * had better stand on the left of it. `avoid` is the boxes that names must stay out of, and `rushing` whether the view is zooming or
+     * had better stand on the left of it. `sides` are the only ones that it may stand on, the best one first, see wordsOf.
+     * The marks of those that are `sure` are always up, and no name covers them. `avoid` is the boxes that names must stay out of, and `rushing` whether the view is zooming or
      * flying. Afterwards every name in `known` has `alpha`, how visible it is, `word`, how visible its text is, and `side`, where the text
      * goes.
      */
@@ -152,10 +174,11 @@ export function makePlacer(widthOf) {
 
 const pen = globalThis.document?.createElement('canvas').getContext('2d'),
   widths = new Map();
-function widthOf(text) {
+/** The longest row of a name, in pixels. */
+export function widthOf(text) {
   if (!widths.has(text)) {
     pen.font = FONT;
-    widths.set(text, pen.measureText(text).width);
+    widths.set(text, Math.max(...text.split('\n').map(row => pen.measureText(row).width)));
   }
   return widths.get(text);
 }
