@@ -48,6 +48,8 @@ export const state = {
   life: null,
   /** Rings around the Earth: { what, kind, view, outside, place, year, film, base, points, … }. See rings.js. */
   rings: null,
+  /** A star that explodes over a city, one that people really saw, or all that will do it one day: { what, key, b, place, base, film, … }. See burst.js. */
+  burst: null,
   /** An aurora over a city, or a night on which there really was one: { what, key, view, camera, there, place, field, light, night, film, base, … }. See lights.js. */
   lights: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */
@@ -125,6 +127,7 @@ export function openPage(dialog) {
 let frame = null; // how large the picture is while a clip is being made
 export const frameIs = size => (frame = size);
 export const narrow = () => (frame?.w ?? innerWidth) <= 760; // as in style.css
+export const inClip = () => !!frame;
 
 let hide;
 export function toast(text) {

@@ -40,6 +40,7 @@ import { throughLayer } from './through.js';
 import { lifeLayer } from './life.js';
 import { ringLayer } from './rings.js';
 import { lightsLayer } from './lights.js';
+import { burstLayer } from './burst.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 import { dayByNight, luxAt, skyUnder } from '../swap.js';
 import { DAYLIGHT, TODAY, nightOf } from '../suns.js';
@@ -89,7 +90,8 @@ export async function createScene(canvas) {
     through = throughLayer(studio),
     life = lifeLayer(studio),
     rings = ringLayer(studio),
-    lights = lightsLayer(studio);
+    lights = lightsLayer(studio),
+    burst = burstLayer(studio);
   worlds.ringed = rings.around;
   sky.over = mine.draw;
   sky.cornersOf = i => among.shapeOf(i).rays;
@@ -161,6 +163,7 @@ export async function createScene(canvas) {
     through.prepare(f);
     rings.prepare(f);
     lights.prepare(f);
+    burst.prepare(f);
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -216,10 +219,11 @@ export async function createScene(canvas) {
       });
     if (f.rings && here) rings.drawInSky(f, here);
     if (f.lights && here) lights.draw(f, here);
+    if (f.burst && here) burst.draw(f, here);
     if (f.star) stars.name(f, worlds.inSky);
     if (f.leap > 0) leaps.draw(f);
     if (here) {
-      const lately = Math.abs(ms - Date.now()) < 9 * 864e5;
+      const lately = Math.abs(ms - Date.now()) < 9 * 864e5 && !f.burst?.hurry;
       if (lately)
         satellites.draw(f, {
           centre: here.centre,
@@ -228,9 +232,9 @@ export async function createScene(canvas) {
           chosen: chosen?.sat,
           passing: land.pass?.i,
         });
-      comets.drawInSky(f, here);
+      if (!f.burst?.hurry) comets.drawInSky(f, here);
       if (f.life) life.draw(f);
-      meteors.draw(f, here, rate);
+      if (!f.burst?.hurry) meteors.draw(f, here, rate);
       land.drawPass(f, here);
       if (f.watch) ascent.drawUp(f, here);
       if (f.watch && ascent.ride.watch.near) land.drawWinds(f, here); // it has drawn a ground of its own
@@ -239,6 +243,7 @@ export async function createScene(canvas) {
         land.draw(f, here);
         through.draw(f, here);
       }
+      if (f.burst) burst.drawGlare(f, here);
       atHome = lately ? { at: here.centre } : null;
     }
     waiting = studio.pieces.pump();
@@ -316,6 +321,17 @@ export async function createScene(canvas) {
       const { lux } = f.lights;
       if (lux > 0.25 * f.moonlit) lamp = [0, 0, 0];
       f.moonlight = Math.max(f.moonlight, Math.min(1, Math.sqrt(lux / 0.25)));
+    }
+    if (f.burst) {
+      // One star, as bright as a Moon. In its film years rush by, and then the real Moon stays away.
+      const lux = burst.lux(f, here.up),
+        night = nightOf(lux);
+      f.burst.day = f.daylight;
+      if (f.burst.hurry) f.moonlight = f.moonlit = 0;
+      if (lux > 0.25 * f.moonlit) lamp = f.burst.dir;
+      f.moonlight = Math.max(f.moonlight, Math.min(1, Math.sqrt(lux / 0.25)));
+      if (lux > 0.3) bright = dayByNight(lux);
+      f.daylight = Math.max(f.daylight, f.ground * night.out);
     }
     f.air = { uLit: [eclipsed?.overhead ?? 1, eclipsed ? 1 : 0, lens], uNorthward: here.north, uAround: eclipsed?.around ?? ALL, uMoon: [...lamp, f.moonlight], uTowns: f.watch && ascent.ride.watch.near ? 0.1 : 1, uInstead: [bright, under?.deep ?? 0], ...OURS, ...shaded };
     if (star) Object.assign(f.air, { uHues: star.hues, uDisc: star.dir, uBlaze: [star.seems, Math.max(star.half, 1e-5), star.out] });
@@ -449,6 +465,7 @@ export async function createScene(canvas) {
     life,
     rings,
     lights,
+    burst,
     satellites,
     weather,
     signals,

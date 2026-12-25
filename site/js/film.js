@@ -2,7 +2,7 @@
 // picture of it by itself, one after the other, as many as a clip needs and as large as it needs them. So it runs smoothly, however slow the device is.
 // Knows nothing about the page, so that it can be tested.
 import { AU } from './astro.js';
-import { clamp, lerp } from './math.js';
+import { DEG, RAD, clamp, lerp } from './math.js';
 import { lasting, num } from './words.js';
 
 /** Pictures a second. That is what Reels, Shorts and TikTok show. */
@@ -34,6 +34,18 @@ export const frameOf = shape => {
 };
 /** How much of the picture the words take up at its foot, as a share of its height, if they are `high` pixels high. What we look at stands in the middle of the rest. */
 export const underWords = (shape, high) => (SHAPES[shape].clear.bottom + high) / frameOf(shape).h;
+
+/**
+ * From the ground: how high the camera has to look, in degrees, so that the land ends right above the words. It is dark there anyway, and the sky is what one came for.
+ * `covered` is how much of the picture the words take up, as above, and `fov` how much of the sky fits into its height.
+ */
+export const landUnder = (fov, covered) => Math.atan((0.98 - covered) * Math.tan((fov * RAD) / 2)) * DEG;
+/** With the land there, how much of the sky has to fit into the picture so that something `el` degrees high doesn't stand at its upper edge. At least `fov`. */
+export function wideFor(el, fov, covered) {
+  const at = f => Math.tan((el - landUnder(f, covered)) * RAD) / Math.tan((f * RAD) / 2) + covered; // 1 is the upper edge
+  while (fov < 100 && at(fov) > 0.72) fov += 1;
+  return fov;
+}
 
 /** Slowly at first, and slowly at the end. */
 export const gently = x => (1 - Math.cos(Math.PI * clamp(x))) / 2;

@@ -99,7 +99,8 @@ export function standing(place, ms) {
  * a flight low over the hills of a small world: whatever comes, its horizon stays at the same height in the picture. `inside` is for looking around from
  * where we are, instead of at something from outside: then the picture follows the finger, and coming closer narrows the view. `held` is what is up in the
  * sky as long as somebody holds the picture some other way than with north at the top: the top of a photo, say. `along` keeps a camera over the same ground
- * from any height, while the world turns.
+ * from any height, while the world turns. `see` is how high something stands that a view from the ground is about, in degrees: a clip, where the words
+ * take up more room, makes sure that it stays in the picture.
  */
 const BLANK = {
   world: {
@@ -386,7 +387,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
         start = same ? from : camera.pose(ms, now),
         home = same ? from.home : !from && view, // the world we leave goes on moving
         mode = next.mode ?? view.mode;
-      view = mode === view.mode ? { ...view, turn: 0, tilt: 0, skim: false, inside: false, along: false, ...(mode === 'sky' && { roll: 0, held: null }), ...next } : { ...BLANK[mode], ...next };
+      view = mode === view.mode ? { ...view, turn: 0, tilt: 0, skim: false, inside: false, along: false, see: null, ...(mode === 'sky' && { roll: 0, held: null }), ...next } : { ...BLANK[mode], ...next };
       glide = [0, 0];
       from = seconds > 0 ? { ...start, home } : null;
       began = now;

@@ -29,6 +29,7 @@ import { followThrough, roomBelow } from './app/through.js';
 import { followLife, lifeClock, liftOf, turnLife } from './app/life.js';
 import { followRings, ringsClock, turnRings } from './app/rings.js';
 import { followLights, turnLights } from './app/lights.js';
+import { burstClock, followBurst, turnBurst } from './app/burst.js';
 import { followSwap } from './app/swap.js';
 import { followSuns } from './app/suns.js';
 import { followEcho } from './app/echo.js';
@@ -178,6 +179,7 @@ function follow(dt) {
   if (followLife(dt, held())) speak();
   if (followRings()) speak();
   if (followLights()) speak();
+  if (followBurst()) speak();
   if (followRide(dt)) {
     speak();
     moveGauges();
@@ -195,7 +197,7 @@ function follow(dt) {
 /** The time on the picture: { there: on a page with a time of its own, then: as old as the light, ages: among the stars, text }. */
 function timeHere() {
   const ages = state.view === 'stars',
-    there = rideClock() ?? holeClock() ?? galaxyClock() ?? crashClock() ?? jumpClock() ?? rippleClock() ?? elsewhereClock() ?? mineClock() ?? lifeClock() ?? ringsClock() ?? worldsClock() ?? rocksClock() ?? flybysClock() ?? cometsClock(),
+    there = rideClock() ?? holeClock() ?? galaxyClock() ?? crashClock() ?? jumpClock() ?? rippleClock() ?? elsewhereClock() ?? mineClock() ?? lifeClock() ?? ringsClock() ?? burstClock() ?? worldsClock() ?? rocksClock() ?? flybysClock() ?? cometsClock(),
     then = bornClock(),
     short = state.days || (state.view === 'out' && !state.eclipse) ? clock.date : clock.time; // a phone has room for less
   return { there, then, ages, text: there ? there.text : then !== null ? clock.month(then) : ages ? age() : time.live || !narrow() ? clock.full(time.ms) : short(time.ms) };
@@ -238,6 +240,22 @@ function makeRoom(dt) {
   cover.right += (right - cover.right) * step;
   cover.bottom += (bottom - cover.bottom) * step;
 }
+/** The room that the big sentence and the line below it really take up. Their box on the page is much wider than most of them are, and names may stand in the rest of it. */
+const wrote = { key: '', boxes: [] };
+function roomOf(says) {
+  const { left, top, width, height } = says.getBoundingClientRect(),
+    key = [says.textContent, left, top, width, height].join();
+  if (key !== wrote.key) {
+    const range = document.createRange(),
+      boxes = [...says.childNodes].map(part => {
+        range.selectNodeContents(part);
+        const r = range.getBoundingClientRect();
+        return [r.left - 10, r.top - 6, r.right + 12, r.bottom + 6];
+      });
+    Object.assign(wrote, { key, boxes });
+  }
+  return wrote.boxes;
+}
 /** Boxes that names must not cover: the card, the header, the sentence, the clock, and somebody whom everything goes through. */
 function keepClear() {
   const w = view.clientWidth,
@@ -253,10 +271,7 @@ function keepClear() {
     corner = $('#corner').getBoundingClientRect(),
     bar = $('#tour').getBoundingClientRect();
   boxes.push([corner.left, corner.top, corner.right, corner.bottom], [bar.left, bar.top, bar.right, bar.bottom]);
-  if (says.textContent && !(small && $('#card').classList.contains('open'))) {
-    const s = says.getBoundingClientRect();
-    boxes.push([s.left, s.top, s.right, s.bottom]);
-  }
+  if (says.textContent && !(small && $('#card').classList.contains('open'))) boxes.push(...roomOf(says));
   if (scene.through.box) boxes.push(scene.through.box);
   return boxes;
 }
@@ -278,7 +293,7 @@ async function start() {
   labels = makeLabels($('#labels'), pressLabel);
   lend({ labels, goOn, follow, film: filmHere, rewind, timeNow: () => timeHere().text });
   strip = makeRibbon($('.ribbon'), {
-    onMove: at => (state.ride ? turnRide(at) : state.hole ? turnHoles(at) : state.galaxies ? turnGalaxies(at) : state.crash ? turnCrash(at) : state.jump ? turnJump(at) : state.mine?.phase === 'found' ? turnMine(at) : state.words ? turnWords(at) : state.ripples ? turnRipples(at) : state.toss ? turnToss(at) : state.elsewhere?.speeds ? turnElsewhere(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : ['light', 'way'].includes(state.pick?.born) ? goToAge(at) : state.pick?.life !== undefined && state.view === 'stars' ? turnLife(at) : state.rings?.film ? turnRings(at) : state.lights?.film ? turnLights(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
+    onMove: at => (state.ride ? turnRide(at) : state.hole ? turnHoles(at) : state.galaxies ? turnGalaxies(at) : state.crash ? turnCrash(at) : state.jump ? turnJump(at) : state.mine?.phase === 'found' ? turnMine(at) : state.words ? turnWords(at) : state.ripples ? turnRipples(at) : state.toss ? turnToss(at) : state.elsewhere?.speeds ? turnElsewhere(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : ['light', 'way'].includes(state.pick?.born) ? goToAge(at) : state.pick?.life !== undefined && state.view === 'stars' ? turnLife(at) : state.rings?.film ? turnRings(at) : state.lights?.film ? turnLights(at) : state.burst && !state.burst.all && !state.burst.waiting ? turnBurst(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
   });
   useStrip(strip);
   document.fonts.ready.then(() => {

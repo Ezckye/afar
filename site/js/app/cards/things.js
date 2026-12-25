@@ -44,6 +44,8 @@ import { volcanoNotes } from './volcanoes.js';
 import { out, windNow } from './views.js';
 import { bornSeen } from './born.js';
 import { systemOf } from '../exo.js';
+import { burstFor } from '../burst.js';
+import { burstWhat } from '../../burst.js';
 
 /** "Halfway up in the south", or that it is below the horizon. */
 const lookAt = look => (look.el > 0 ? upper(placeInSky(look)) : 'Below the horizon');
@@ -433,6 +435,8 @@ function about(s) {
   if (s.key) return worlds?.WORLDS[s.key];
   return s.type ? directory?.describe(s) : null;
 }
+/** Deep-sky objects with a star in them that people saw explode. */
+const EXPLODED = { M1: ['How it began, in 1054', 'burst:1054'], LMC: ['The star that exploded in it', 'burst:1987'] };
 /** Where it is now. The planets move. */
 const directionOf = s =>
   s.key ? unit(sighted(s.key, time.ms, earth(time.ms))) : s.dir;
@@ -461,6 +465,8 @@ export function spot({ spot: s }) {
     ${state.view === 'ground' ? button('Fly closer', 'closer') : ''}
     ${known.moves && s.star !== undefined && scene.sky.stars[s.star].ly ? button('Fly there', `visit:${s.star}`) : ''}
     ${home ? button(home.planets.length === 1 ? 'See its planet' : `See its ${count(home.planets.length, 'planet').toLowerCase()}`, `exo:${home.key}`, true) : ''}
+    ${s.star !== undefined && burstFor(s.star) ? button('See it explode', `burst:${burstWhat({ key: burstFor(s.star) })}`, true) : ''}
+    ${EXPLODED[state.data.objects?.[s.thing]?.[1]] ? button(...EXPLODED[state.data.objects[s.thing][1]], true) : ''}
     ${s.thing !== undefined && onMap(state.data.objects[s.thing]) ? button('Fly there', `galaxy:${onMap(state.data.objects[s.thing])}`) : ''}
     ${known.moves && s.con !== undefined ? button('See it from the side', `shape:${s.con}`) : ''}
     ${inside.length ? `<h3>Look inside</h3>${rows(inside.map(i => [`thing:${i}`, esc(state.data.objects[i][0]), '', esc(state.data.objects[i][2])]))}` : ''}
@@ -498,5 +504,6 @@ export { through } from './through.js';
 export { life } from './life.js';
 export { rings } from './rings.js';
 export { lights } from './lights.js';
+export { burst } from './burst.js';
 export { liftoff } from './liftoffs.js';
 export { ride } from './ride.js';

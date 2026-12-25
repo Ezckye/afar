@@ -20,7 +20,7 @@ export const STORY = {
   Achernar:
     '“End of the river” in Arabic. It spins so fast that it is about a third wider at the waist than from pole to pole.',
   Betelgeuse:
-    'A swollen star near the end of its life, so big that it would swallow Mars if it stood where the Sun is. Early in 2020 it faded to about a third of its usual light behind dust it had coughed out. One day it will explode, probably not within 100,000 years.',
+    'A swollen star near the end of its life, so big that it would swallow Mars if it stood where the Sun is. Early in 2020 it faded to about a third of its usual light behind dust it had coughed out. One day it will explode, most likely within the next 100,000 years.',
   Hadar: 'With Rigil Kentaurus, one of the two Pointers that show the way to the Southern Cross. It is really three stars.',
   Altair:
     '“The flying eagle” in Arabic. It turns once in less than ten hours, so fast that it is flattened. In Chinese legend it is the Cowherd, kept apart from the Weaver Girl, Vega, by the Milky Way.',

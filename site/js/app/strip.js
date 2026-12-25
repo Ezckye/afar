@@ -40,6 +40,8 @@ import { farAt, shareAt } from '../elsewhere.js';
 import { SHELLS, wayThrough } from '../through.js';
 import { lightAt } from './rings.js';
 import { stageOf } from './lights.js';
+import { dateOf, msOf } from './burst.js';
+import { FAINTEST, NOTES, ageFor, magAt as burstMag, shareOf } from '../burst.js';
 import { stripOfLife, wellAt } from './life.js';
 import { WAYS, comingAt, crossingTime, crossings, dimmed, share, wobbleOf } from '../exo.js';
 import { num } from '../words.js';
@@ -174,6 +176,23 @@ const SHOW = {
       later = Math.abs(base - now) > 17 * HOUR,
       [from, to] = span.map(t => t + (later ? base : now));
     return { ...(later ? { fixed: [from, to] } : { span }), bands: nightBands(from, to, place).map(b => ({ ...b, color: NIGHT, h: 14 })) };
+  },
+  /** The light of a star that explodes, from its first day until it is gone, with the first weeks drawn as wide as later years. The sticks are what people wrote down at the time. */
+  burst(now) {
+    const w = state.burst;
+    if (w.all) return SHOW.overhead(now);
+    const { b, key, seen } = w,
+      most = Math.min(burstMag(b, b.rest), b.best) - 0.3,
+      level = mag => clamp((FAINTEST + 0.4 - mag) / (FAINTEST + 0.4 - most), 0.015, 1),
+      days = [1, 3, 10, 30, 100, 200, 365.25, 730.5, 1095.75, 1826.25, 2922].filter(d => d > b.last / 400 && d < b.last * 0.97),
+      name = d => (d < 360 ? `Day ${d}` : d < 366 ? 'A year' : `${Math.round(d / 365.25)} years`);
+    return {
+      fixed: [0, 1],
+      clock: { full: share => (seen ? dateOf(w, msOf(w, ageFor(b, share))) : `Day ${num(Math.max(1, Math.round(ageFor(b, share))))}`) },
+      ticks: [...(seen ? [] : [[0, 'It explodes', true]]), ...days.map(d => [shareOf(b, d), name(d)])],
+      light: { at: share => level(burstMag(b, ageFor(b, share))), color: AMBER },
+      bars: (NOTES[key] ?? []).map(([ms, mag]) => [shareOf(b, (ms - b.zero) / DAY), level(mag)]).map(([at, v]) => ({ from: at - 0.0012, to: at + 0.0012, v, color: PLAIN })),
+    };
   },
   /** From one noon to the next, with how much of the Earth lies between the visitor and the Sun. For all that doesn't come from there, just when it is dark. */
   through(now) {
@@ -520,9 +539,9 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ripples, toss, ride, swap, suns, elsewhere, through, life, rings, lights } = state,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ripples, toss, ride, swap, suns, elsewhere, through, life, rings, lights, burst } = state,
     turning = small?.world && lightNow(),
-    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : ripples && !ripples.waiting ? 'ripples' : toss ? 'toss' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : elsewhere && elsewhere.key !== 'home' && view === 'ground' ? 'elsewhere' : through && view === 'ground' ? 'through' : life?.lay && (life.view === 'tonight' ? view === 'ground' && life.base : view === 'stars' && pick?.life !== undefined) ? 'life' : rings && pick?.rings ? 'rings' : lights && pick?.lights !== undefined ? 'lights' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : ripples && !ripples.waiting ? 'ripples' : toss ? 'toss' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : elsewhere && elsewhere.key !== 'home' && view === 'ground' ? 'elsewhere' : through && view === 'ground' ? 'through' : life?.lay && (life.view === 'tonight' ? view === 'ground' && life.base : view === 'stars' && pick?.life !== undefined) ? 'life' : rings && pick?.rings ? 'rings' : lights && pick?.lights !== undefined ? 'lights' : burst && !burst.waiting && pick?.burst !== undefined ? 'burst' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -564,6 +583,7 @@ export function update() {
       life && [life.n, life.view === 'tonight' && life.base].join('/'),
       rings && [rings.kind, rings.base, rings.film?.kind, rings.film?.from].join('/'),
       lights && [lights.place.name, lights.base, lights.film?.from].join('/'),
+      burst && [burst.key, burst.place?.name, burst.base, !!burst.waiting].join('/'),
       ride && ride.slug + ride.at,
       live.kp?.length,
       scene.weather.storms.length,

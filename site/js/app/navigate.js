@@ -1,5 +1,5 @@
 // Moving around: which view we are in, what is chosen, and the flights between them.
-import { state, scene, changed, guided, listing, narrow, onChange, reading, whereWeStand, $ } from './state.js';
+import { state, scene, changed, guided, inClip, listing, narrow, onChange, reading, whereWeStand, $ } from './state.js';
 import { time, clock, setTime, goLive, setZone, showSpeeds, MIN, DAY } from './time.js';
 import { BODIES, EARTH_R, planet, earth, offset, sighted, bodyTurn, lookToward, compass } from '../astro.js';
 import { MOONS, reachOf } from '../moons.js';
@@ -44,16 +44,26 @@ import { leaveThrough, showThrough } from './through.js';
 import { leaveLife, showLife } from './life.js';
 import { backToRings, isOutside, leaveRings, showRings } from './rings.js';
 import { backToLights, leaveLights, moveLights, showLights } from './lights.js';
+import { backToBurst, leaveBurst, moveBurst, showBurst } from './burst.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
 import { leaveReplay } from './replay.js';
 import { BESIDE, closePart, leaveRide, readRide, showRide } from './ride.js';
 import { store } from './state.js';
 import { LY } from '../stars.js';
+import { landUnder, wideFor } from '../film.js';
 import { tidyTarget } from '../words.js';
 
 const seconds = s => (scene.calm ? 0 : s);
+/** In a clip, a view from the ground shows no more land than what lies behind the words. If it is about something `see` degrees high, that doesn't end up at the upper edge. */
+export function lifted(view) {
+  const { bottom } = scene.cover;
+  if (view.mode !== 'ground' || view.alt === undefined || !bottom || !inClip()) return view;
+  const had = view.fov ?? scene.camera.view.fov,
+    fov = view.see ? wideFor(view.see, had, bottom) : had;
+  return { ...view, fov, alt: Math.max(view.alt, landUnder(fov, bottom)) };
+}
 /** Fly somewhere, in this many seconds. `onto` points from the middle of a world to the spot to look at. */
-export const fly = (view, s = 3, onto) => scene.camera.go(view, { seconds: seconds(s), ms: time.ms, onto });
+export const fly = (view, s = 3, onto) => scene.camera.go(lifted(view), { seconds: seconds(s), ms: time.ms, onto });
 const squeeze = () => (state.trueDistances ? 1 : 0.42);
 const sunward = (key, ms) => unit(key === 'sun' ? earth(ms) : mul(planet(key, ms), -1));
 
@@ -231,6 +241,7 @@ const BELONGS = {
   life: what => (/\/tonight$/.test(what) ? ['ground'] : ['stars']),
   rings: what => (isOutside(what) ? ['overhead'] : ['ground']),
   lights: what => (/(^|\/)space/.test(what) ? ['overhead'] : ['ground']),
+  burst: () => ['ground'],
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
   /** The day can be asked for over whatever is on the picture. */
@@ -281,6 +292,7 @@ const ARRIVE = {
   life: showLife,
   rings: showRings,
   lights: showLights,
+  burst: showBurst,
   liftoff: showLiftoffs,
   ride: showRide,
   born: showBorn,
@@ -342,10 +354,11 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveLife(kind);
   leaveRings(kind);
   leaveLights(kind);
+  leaveBurst(kind);
   leaveLiftoffs(kind);
   leaveRide(kind);
   turnTo(kind, value);
-  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns || state.elsewhere || state.through || state.life || state.rings || state.lights) && kind === 'spot') && !((state.through || state.rings || state.lights) && kind === 'sat') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
+  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns || state.elsewhere || state.through || state.life || state.rings || state.lights || state.burst) && kind === 'spot') && !((state.through || state.rings || state.lights || state.burst) && kind === 'sat') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
     setView(BELONGS[kind](value)[0]);
@@ -367,7 +380,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -414,6 +427,8 @@ export function back() {
   if (state.rings) return backToRings(); // from a star that was up there with them
   if (was?.lights !== undefined) return state.lights.key !== 'enough' || state.lights.view !== 'sky' ? choose({ lights: '' }) : lookUp();
   if (state.lights) return backToLights();
+  if (was?.burst !== undefined) return was.burst ? choose({ burst: '' }) : lookUp();
+  if (state.burst) return backToBurst();
   if (state.suns) return choose({ suns: state.suns.what }); // from a star that was up with it
   if (state.elsewhere) return choose({ elsewhere: state.elsewhere.what });
   if (state.through) return choose({ through: state.through.what }); // from a satellite that calls
@@ -744,6 +759,7 @@ export function setPlace(place, { save = true } = {}) {
   else if (state.life && state.pick?.life !== undefined) showLife(state.life.what);
   else if (state.rings) choose({ rings: state.rings.what }); // from farther north they may be out of sight
   else if (state.lights) moveLights();
+  else if (state.burst) moveBurst();
   else if (state.echo) showEcho(state.echo.key);
   else if (state.words) moveWords();
   else if (state.ripples) moveRipples();

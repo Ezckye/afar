@@ -1,10 +1,10 @@
 // How a clip is put together: how large, how the camera moves, and what is written on it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CODECS, FPS, LENGTHS, LOW, SHAPES, bitsFor, digits, fileName, firstOf, frameOf, gently, highAt, inWords, landing, lightFor, midGalaxy, midway, plainly, rowsOf, sizeOf, underWords, unsqueezed, wayHome, wholeAt, wider } from '../site/js/film.js';
+import { CODECS, FPS, LENGTHS, LOW, SHAPES, bitsFor, digits, fileName, firstOf, frameOf, gently, highAt, inWords, landUnder, landing, lightFor, midGalaxy, midway, plainly, rowsOf, sizeOf, underWords, unsqueezed, wayHome, wholeAt, wideFor, wider } from '../site/js/film.js';
 import { AU, EARTH_R, earth } from '../site/js/astro.js';
 import { squash } from '../site/js/camera.js';
-import { len } from '../site/js/math.js';
+import { RAD, len } from '../site/js/math.js';
 import { FAMOUS } from '../site/js/about/galaxies.js';
 
 /** Every hundredth of the way. */
@@ -148,6 +148,34 @@ test('nobody is asked to press anything on a clip', () => {
   assert.equal(plainly('It says “Stop.” Turn it, go closer, and press any of them. Then it stops'), 'It says “Stop.” Then it stops');
   assert.equal(plainly('Turns once in 243 days. Pressed flat.'), 'Turns once in 243 days. Pressed flat.');
   assert.equal(plainly(''), '');
+});
+
+test('from the ground, the land ends right above the words', () => {
+  for (const shape of Object.keys(SHAPES))
+    for (const high of [90, 176, 320])
+      for (const fov of [30, 55, 90]) {
+        const covered = underWords(shape, high),
+          up = landUnder(fov, covered),
+          half = Math.tan((fov / 2) * RAD),
+          // The picture is slid up by half of what the words cover, so that what the camera looks at stands in the middle of the rest.
+          horizon = (1 + covered - Math.tan(up * RAD) / half) / 2;
+        assert.ok(horizon > covered && horizon < covered + 0.02, `${shape}, words ${high} high, ${fov} degrees: ${horizon.toFixed(3)} for ${covered.toFixed(3)}`);
+        assert.ok(up > 0 && up < fov / 2, 'the horizon is still in the picture');
+      }
+});
+
+test('a star in the sky doesn’t stand at the upper edge of a clip', () => {
+  for (const shape of Object.keys(SHAPES))
+    for (const el of [8, 25, 42, 60, 75])
+      for (const fov of [54, 72, 90]) {
+        const covered = underWords(shape, 176),
+          wide = wideFor(el, fov, covered),
+          up = landUnder(wide, covered),
+          at = (1 + covered + Math.tan((el - up) * RAD) / Math.tan((wide / 2) * RAD)) / 2; // 1 is the upper edge
+        assert.ok(wide >= fov && wide <= 101);
+        assert.ok(at < 0.865 || wide >= 100, `${shape}: ${el} degrees up stands at ${at.toFixed(2)} of the height, ${wide} degrees wide`);
+        assert.ok(wide === fov || at > 0.84, 'and no wider than that needs');
+      }
 });
 
 test('a text is cut into rows that fit, and no word is lost', () => {

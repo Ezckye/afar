@@ -3,7 +3,7 @@
 // the browser's own video encoder. See ../film.js for the plan, and ../mp4.js for the file.
 import { changed, frameIs, narrow, reading, scene, state, $ } from './state.js';
 import { goLive, showSpeeds, time } from './time.js';
-import { limits } from './navigate.js';
+import { lifted, limits } from './navigate.js';
 import { busy, passBy } from './seat.js';
 import { nameOf } from './cards/beside.js';
 import { brighten } from './keep.js';
@@ -141,8 +141,8 @@ function run(dt) {
 /* ---------- One picture ---------- */
 
 /** The pages with a film of their own keep here what it has come to. */
-const FILMS = ['ride', 'hole', 'galaxies', 'crash', 'swap', 'suns', 'jump', 'mine', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'echo', 'eclipse', 'shower', 'days', 'shake', 'born', 'exo', 'rocks', 'flybys', 'comets', 'small', 'tour', 'news', 'replay', 'pass'],
-  LAYERS = ['toss', 'pairs', 'elsewhere', 'holes', 'galaxies', 'ripples', 'words', 'worlds', 'suns', 'through', 'life', 'rings', 'lights', 'leaps', 'mine', 'echo', 'ascent', 'wake'];
+const FILMS = ['ride', 'hole', 'galaxies', 'crash', 'swap', 'suns', 'jump', 'mine', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'echo', 'eclipse', 'shower', 'days', 'shake', 'born', 'exo', 'rocks', 'flybys', 'comets', 'small', 'tour', 'news', 'replay', 'pass'],
+  LAYERS = ['toss', 'pairs', 'elsewhere', 'holes', 'galaxies', 'ripples', 'words', 'worlds', 'suns', 'through', 'life', 'rings', 'lights', 'burst', 'leaps', 'mine', 'echo', 'ascent', 'wake'];
 /** Whether the page is still getting something ready: what an address has asked for, or its film. */
 export const pending = () => FILMS.some(key => state[key]?.waiting === true || state[key]?.ready === false);
 /** Remember where the page stands, before a clip of what runs there. Gives a way back to it. */
@@ -183,6 +183,8 @@ export function begin({ shape, move, long, words, title, place = null }, ratio =
   clip.room = runs ? SHAPES[shape].words : layOut(paper).high;
   scene.look = { ratio, detail: Math.max(1, look.detail) };
   scene.cover = { right: 0, bottom: words === 'all' ? underWords(shape, clip.room) : 0 };
+  clip.view = lifted(clip.view);
+  at(clip.view);
   scene.resize();
   heart.labels.forget();
   if (move === 'home') {

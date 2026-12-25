@@ -73,6 +73,10 @@ export const THINGS = [
   { key: 'stars', group: 'stars', to: 'stars', at: /^stars$|^star\//, name: 'Among the stars', line: 'Fly to any of 26,000, each at its real distance.', since: '2026-12-23T19:31' },
   { key: 'planets', group: 'stars', to: 'planets', at: /^planets/, name: 'Planets of other stars', line: 'All that are known, and trips to the strangest of them.', since: '2026-12-23T21:49' },
   { key: 'shapes', group: 'stars', to: 'stars/orion', at: /^stars\//, name: 'Constellations in depth', line: 'Orion only looks like a hunter from here.', since: '2026-12-23T19:31' },
+  { key: 'supernova', group: 'stars', to: 'supernova', at: /^supernova(?!\/(all|\d{4}))/, name: 'A supernova over your city', line: 'Betelgeuse explodes. Watch it for six years.', since: '2026-12-25T16:06' },
+  { key: 'ringed', group: 'stars', to: 'supernova/all', at: /^supernova\/all/, name: 'Stars that will explode', line: 'Ringed, among those that are over your city tonight.', since: '2026-12-25T16:06' },
+  { key: 'newstar', group: 'stars', to: 'supernova/1604', at: /^supernova\/1604/, name: 'Kepler’s new star', line: 'Prague, 1604: a fourth light next to Mars, Jupiter and Saturn.', since: '2026-12-25T16:06' },
+  { key: 'guest', group: 'stars', to: 'supernova/1006', at: /^supernova\/(1006|1054|1181|1572|1987)/, name: 'Brightest star on record', line: 'Cairo, May 1006. And four more that people saw.', since: '2026-12-25T16:06' },
   { key: 'age', group: 'stars', to: 'my-stars/space-age/years', at: /^my-stars\/space-age/, name: 'The space age in stars', line: 'Eight days from Sputnik to Webb, and a star for each.', since: '2026-12-25T09:00' },
 
   { key: 'holes', group: 'sky', to: 'holes', at: /^(holes|hole\/[^/]+)$/, name: 'Black holes up close', line: 'Go around them, and watch the sky bend.', since: '2026-12-24T11:30' },

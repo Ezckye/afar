@@ -19,6 +19,7 @@ import { throughBar } from './through.js';
 import { lifeBar } from './life.js';
 import { ringsBar } from './rings.js';
 import { lightsBar } from './lights.js';
+import { burstBar } from './burst.js';
 import { asideBar, newsBar } from './news.js';
 import { playGone } from '../news.js';
 
@@ -88,6 +89,7 @@ function bar() {
   if (state.life && pick?.life !== undefined) return lifeBar();
   if (state.rings && pick?.rings) return ringsBar();
   if (state.lights && pick?.lights !== undefined) return lightsBar();
+  if (state.burst && pick?.burst !== undefined) return burstBar();
   if (view === 'overhead' && !pick) return ['invite', liftoffSoonBar() || echoSoonBar() || `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
   return [];
 }

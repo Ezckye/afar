@@ -4,6 +4,8 @@ import { known } from '../know.js';
 import { starFacts, starName, byLetter } from '../spots.js';
 import { age, nearestAt, starCalled } from '../among.js';
 import { systemOf } from '../exo.js';
+import { burstFor } from '../burst.js';
+import { burstWhat } from '../../burst.js';
 import { constellationAt } from '../webb.js';
 import { closest, leaving, sunFrom } from '../../stars.js';
 import { num, stop } from '../../words.js';
@@ -145,7 +147,7 @@ export function star({ star: i }) {
     ${home ? `<h3>${home.planets.length === 1 ? 'Its planet' : 'Its planets, and how long a year is there'}</h3>${rows(home.planets.map(member))}${button(home.planets.length === 1 ? 'Watch it go around' : 'Watch them go around', `exo:${home.key}`)}` : ''}
     ${others.length ? `<h3>Together with</h3>${rows(others.map(j => [`visit:${j}`, esc(starName(j)), '', kindOf(j)]))}` : ''}
     ${near.length ? `<h3>Its neighbors</h3>${asRows(near)}` : ''}
-    ${button('See it from Earth', `star:${i}`, true)}
+    ${button('See it from Earth', `star:${i}`, true)}${burstFor(i) ? button('See it explode', `burst:${burstWhat({ key: burstFor(i) })}`, true) : ''}
     ${soft('Its color and its size are real. What its surface looks like is our guess.')}`,
   ];
 }

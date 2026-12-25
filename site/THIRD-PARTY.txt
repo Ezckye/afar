@@ -256,6 +256,14 @@ Open Database License 1.0, https://opendatacommons.org/licenses/odbl/1-0/
 The cities themselves come from Natural Earth, which is in the public domain.
 
 
+=== How the light of exploding stars goes (the tables in site/js/burst.js) ===
+Open Supernova Catalog, https://github.com/astrocatalogs/supernovae, MIT License (the text of it is as above), Copyright (c) 2016 James Guillochon
+J. Guillochon, J. Parrent, L. Z. Kelley and R. Margutti, 2017, The Astrophysical Journal 835, 64, https://arxiv.org/abs/1605.01054
+What is used here was measured by: Leonard et al. 2002, Hamuy et al. 2001, Elmhamdi et al. 2003, Faran et al. 2014, Anderson et al. 2014 and Galbany et al. 2016
+(SN 1999em); Menzies et al. 1987, Catchpole et al. 1987 to 1989, Whitelock et al. 1988, Suntzeff et al. 1988 and Walker and Suntzeff 1991 (SN 1987A); Bianco et al.
+2014 (SN 2007gr); Richmond and Smith 2012, Munari et al. 2013, Tsvetkov et al. 2013 and Brown et al. 2014 (SN 2011fe)
+
+
 === The Earth's magnetic field and its storms (in site/js/magnet.js and lights.js, and site/data/shells.json) ===
 International Geomagnetic Reference Field, IGRF-14, by the International Association of Geomagnetism and Aeronomy (IAGA), free to use:
 https://www.ncei.noaa.gov/products/international-geomagnetic-reference-field

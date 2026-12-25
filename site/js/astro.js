@@ -86,6 +86,8 @@ export const sighted = (key, ms, from) => sub(planet(key, ms - (len(sub(planet(k
 /** Turns Earth-fixed coordinates (x at longitude 0, z at the north pole) into J2000 axes. */
 export const earthTurn = ms =>
   once('turn', ms, () => times(rows(Rotation_EQD_EQJ(time(ms))), rotZ(SiderealTime(time(ms)) * 15 * RAD)));
+/** How far the Earth has turned under the stars, in degrees: the right ascension of what stands highest at longitude 0. */
+export const siderealAt = ms => SiderealTime(time(ms)) * 15;
 /** Satellite orbits come in axes of the day. This turns them into J2000. */
 export const dayTurn = ms => once('day', ms, () => rows(Rotation_EQD_EQJ(time(ms))));
 

@@ -268,7 +268,7 @@ export function skyLayer(studio) {
     };
     const nameStar = ([i, text], faintest, rank) => {
       const star = layer.stars[i];
-      if (star?.mag < faintest && i !== spot?.star)
+      if (star?.mag < faintest && i !== spot?.star && i !== f.burst?.skip)
         place(wayTo(i, star.dir), { id: 'star' + i, text, kind: 'star', rank: rank - star.mag * 0.2, act: { star: i } });
     };
     if (layer.names && layer.stars && fov > 3 && clear > 0) {

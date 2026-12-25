@@ -14,6 +14,7 @@ import { HOLES } from '../site/js/about/holes.js';
 import { KINDS as THROUGH } from '../site/js/through.js';
 import { readLife } from '../site/js/life.js';
 import { readLights } from '../site/js/lights.js';
+import { readBurst } from '../site/js/burst.js';
 import { readRings } from '../site/js/rings.js';
 import { PLACES as AMONG } from '../site/js/about/galaxies.js';
 import { slugOf } from '../site/js/galaxies.js';
@@ -89,6 +90,7 @@ const THERE = {
   throw: a => !a || ['around', 'home', 'moon', 'sun', 'out'].includes(a),
   elsewhere: (a, how) => ['cluster', 'outside', 'center', 'void'].includes(a) && (!how || (how === 'day' && ['cluster', 'center'].includes(a))),
   aurora: (...rest) => !!readLights(rest.join('/')),
+  supernova: (...rest) => !!readBurst(rest.join('/')),
   rings: (...rest) => !!readRings(rest.join('/')),
   through: (a, how) => !a || (THROUGH.includes(a) && (!how || (a === 'sun' && how === 'midnight'))),
   'my-stars': (...rest) => !!readLife(rest.join('/')),

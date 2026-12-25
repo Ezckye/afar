@@ -68,6 +68,7 @@ const TEXTS = {
   life: () => import('../about/life.js'),
   rings: () => import('../about/rings.js'),
   lights: () => import('../about/lights.js'),
+  burst: () => import('../about/burst.js'),
   wake: () => import('../about/wake.js'),
   tour: () => import('../about/tour.js'),
   liftoffs: () => import('../about/liftoffs.js'),
