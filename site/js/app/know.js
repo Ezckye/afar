@@ -65,6 +65,7 @@ const TEXTS = {
   toss: () => import('../about/toss.js'),
   elsewhere: () => import('../about/elsewhere.js'),
   through: () => import('../about/through.js'),
+  life: () => import('../about/life.js'),
   wake: () => import('../about/wake.js'),
   tour: () => import('../about/tour.js'),
   liftoffs: () => import('../about/liftoffs.js'),

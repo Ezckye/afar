@@ -106,7 +106,7 @@ export function amongLayer(studio, sky) {
     prepare(f, focus) {
       const eye = mul(f.eye, 1 / LY),
         wide = f.dist / LY; // how much of space we are looking at
-      if (!/^(star|shape|exo):/.test(focus)) left = false;
+      if (!/^(star|shape|exo|life):/.test(focus)) left = false;
       else if (len(f.eye) < 3e5) left = true;
       f.home = left ? 0 : focus === 'wake:' ? 1 : 1 - smooth(...LEAVING, len(f.eye)); // where the Earth was long ago, the Sun is still the one that shines
       f.among = (1 - f.sky) * (1 - f.home);
@@ -130,7 +130,7 @@ export function amongLayer(studio, sky) {
       f.starry = {
         // Most stars are far too faint to see. As long as we look at a small part of space, lift them: everything fainter than the second number
         // gets closer to it, as far away as the first. See gl/marks.js.
-        uFaint: [f.among * (1 - near) * Math.min(wide, 200) * 2.4, lerp(2.2, 8, smooth(40, 200, wide))],
+        uFaint: [f.among * (1 - near) * Math.min(wide, 200) * 2.4 * (f.life?.out ?? 1), lerp(2.2, 8, smooth(40, 200, wide))],
         uZoom: 0.35 + 1.5 * Math.log2(1 + wide / 260) - 1.6 * near,
         uSkip: [...[0, 1, 2].map(n => f.visits[n]?.i ?? -1), own],
         uLight: layer.light ? [layer.light.reach, flashOf(layer.light)] : [0, 0],
@@ -149,8 +149,8 @@ export function amongLayer(studio, sky) {
       if (open > 0.02) {
         const lines = lineBatch(f.px.ratio);
         if (layer.light) drawLight(f, lines, eye, open);
-        else drawRings(f, lines, eye, open * (chosen?.shape === undefined ? 1 : 0.4));
-        drawNeighbors(f, lines, chosen?.shape === undefined ? open * smooth(110, 40, wide) : 0, layer.light ? 0 : smooth(80, 34, wide) * smooth(6, 14, wide));
+        else if (!f.life) drawRings(f, lines, eye, open * (chosen?.shape === undefined ? 1 : 0.4));
+        if (!f.life) drawNeighbors(f, lines, chosen?.shape === undefined ? open * smooth(110, 40, wide) : 0, layer.light ? 0 : smooth(80, 34, wide) * smooth(6, 14, wide));
         drawShapes(f, lines, eye, open, chosen?.shape);
         draw.drawLines(f, lines.list);
       }
@@ -274,7 +274,10 @@ export function amongLayer(studio, sky) {
       { uZoom } = f.starry;
     draw.drawMoving(f.view, [...to, ...SUNNY, Math.min(sunFrom(away), 0.4 + uZoom)], { uPx: f.px.ratio * clamp(f.px.h / f.px.ratio / 900, 0.7, 1.3), uZoom, uFade: fade, uTwinkle: 0, uBall: f.hide });
     const on = !f.hidden(to, true) && f.screen(to);
-    if (on) f.label({ id: 'home', ...on, text: 'The Sun', kind: 'here', rank: 21, fade, act: { world: 'sun' } });
+    if (on && f.life) {
+      f.label({ id: 'home', ...on, text: '', kind: 'here', rank: 21, fade, act: { world: 'earth' } });
+      f.label({ id: 'homename', x: on.x, y: on.y + 11, text: 'Earth', kind: 'world', rank: 20, fade, act: { world: 'earth' } }); // under it, because the stars of the last few years stand close by, and clear of its marker
+    } else if (on) f.label({ id: 'home', ...on, text: 'The Sun', kind: 'here', rank: 21, fade, act: { world: 'sun' } });
   }
   /** A star that we are next to: a point of light, and then a ball as we get closer. */
   function drawVisited(f, { i, look, at, away, radius, size }, fade) {
@@ -294,6 +297,7 @@ export function amongLayer(studio, sky) {
   /** Names for the stars that are bright from here, and for those next to what we look at. */
   function nameThem(f, eye, wide, near, fade, chosen) {
     if (layer.light) return nameMarks(f, eye, fade);
+    if (f.life) return; // its own stars have names, see life.js
     const middle = add(eye, mul(f.fwd, wide)),
       shape = chosen?.shape !== undefined && layer.shapeOf(chosen.shape),
       mine = shape ? new Set(shape.stars) : null,

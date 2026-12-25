@@ -37,6 +37,7 @@ import { rippleLayer } from './ripples.js';
 import { isBall, tossLayer } from './toss.js';
 import { elsewhereLayer } from './elsewhere.js';
 import { throughLayer } from './through.js';
+import { lifeLayer } from './life.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 import { dayByNight, luxAt, skyUnder } from '../swap.js';
 import { DAYLIGHT, TODAY, nightOf } from '../suns.js';
@@ -83,7 +84,8 @@ export async function createScene(canvas) {
     ripples = rippleLayer(studio),
     toss = tossLayer(studio),
     elsewhere = elsewhereLayer(studio, sky),
-    through = throughLayer(studio);
+    through = throughLayer(studio),
+    life = lifeLayer(studio);
   sky.over = mine.draw;
   sky.cornersOf = i => among.shapeOf(i).rays;
   const px = { w: 1, h: 1, ratio: 1 };
@@ -101,6 +103,7 @@ export async function createScene(canvas) {
     if (key.startsWith('by/')) return beside.where(key, ms);
     if (/^(star|shape):/.test(key)) return among.where(key);
     if (key.startsWith('exo:')) return exo.where(key, ms);
+    if (key.startsWith('life:')) return life.where(key);
     if (key.startsWith('comet:')) return comets.where(key.slice(6), ms);
     if (/^(small|row|guest):/.test(key)) return small.where(key, ms, dist);
     if (key.startsWith('hole:')) return holes.where(key);
@@ -123,7 +126,7 @@ export async function createScene(canvas) {
     () => scene.place,
     sizeOf,
     bodyTurn,
-    (name, ms) => restless.axes(name, ms) ?? beside.axes(name, ms) ?? exo.axes(name) ?? holes.axes(name) ?? small.axes(name, ms) ?? ascent.axes(name, ms) ?? wake.axes(name) ?? toss.axes(name, ms) ?? galaxies.axes(name),
+    (name, ms) => restless.axes(name, ms) ?? beside.axes(name, ms) ?? exo.axes(name) ?? holes.axes(name) ?? small.axes(name, ms) ?? ascent.axes(name, ms) ?? wake.axes(name) ?? toss.axes(name, ms) ?? galaxies.axes(name) ?? life.axes(name),
     (...of) => small.horizonOf(...of),
     (...of) => holes.nearOf(...of),
   );
@@ -136,6 +139,7 @@ export async function createScene(canvas) {
       place = camera.spot ?? scene.place;
     f.sun = unit(mul(earth(ms), -1));
     exo.prepare(f, camera);
+    life.prepare(f);
     among.prepare(f, camera.view.focus);
     f.space *= f.home;
     leaps.prepare(f, camera.view);
@@ -193,6 +197,7 @@ export async function createScene(canvas) {
       among.draw(f, chosen);
       exo.draw(f);
     }
+    if (f.life && !here) life.draw(f);
     if (f.hole > 0) holes.draw(f);
     if (f.sky > 0.02 && !here && chosen?.eclipse?.kind === 'moon') eclipse.drawInSky(f, chosen.eclipse, f.sky);
     if (f.star) stars.draw(f);
@@ -214,6 +219,7 @@ export async function createScene(canvas) {
           passing: land.pass?.i,
         });
       comets.drawInSky(f, here);
+      if (f.life) life.draw(f);
       meteors.draw(f, here, rate);
       land.drawPass(f, here);
       if (f.watch) ascent.drawUp(f, here);
@@ -408,6 +414,7 @@ export async function createScene(canvas) {
     toss,
     elsewhere,
     through,
+    life,
     satellites,
     weather,
     signals,

@@ -12,6 +12,7 @@ import { PORTS } from '../site/js/about/spaceports.js';
 import { UP_CLOSE } from '../site/js/about/beside.js';
 import { HOLES } from '../site/js/about/holes.js';
 import { KINDS as THROUGH } from '../site/js/through.js';
+import { readLife } from '../site/js/life.js';
 import { PLACES as AMONG } from '../site/js/about/galaxies.js';
 import { slugOf } from '../site/js/galaxies.js';
 import { GREAT as QUAKES } from '../site/js/about/quakes.js';
@@ -85,6 +86,7 @@ const THERE = {
   throw: a => !a || ['around', 'home', 'moon', 'sun', 'out'].includes(a),
   elsewhere: (a, how) => ['cluster', 'outside', 'center', 'void'].includes(a) && (!how || (how === 'day' && ['cluster', 'center'].includes(a))),
   through: (a, how) => !a || (THROUGH.includes(a) && (!how || (a === 'sun' && how === 'midnight'))),
+  'my-stars': (...rest) => !!readLife(rest.join('/')),
   waves: a => !a || a === 'birthday' || a === 'latest',
   wave: a => waves.some(([name]) => name === a),
   words: (a, code) => (!a || Object.hasOwn(PLACES, a)) && (!code || !!textOf(code)),

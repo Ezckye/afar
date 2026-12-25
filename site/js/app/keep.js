@@ -15,7 +15,7 @@ import { own, roomy } from '../settings.js';
 /** What it shows, and when. A telescope's photo belongs to the people who made it, so it names them instead, and so does a galaxy made from one. Two that collide have a time of their own, and so has whoever jumps. A photo of the visitor's may have no time at all. */
 function caption() {
   const { photo } = state.pick ?? {},
-    { galaxies: c, crash, jump, mine, words, ripples, toss, elsewhere, through } = state,
+    { galaxies: c, crash, jump, mine, words, ripples, toss, elsewhere, through, life } = state,
     title = $('#card .grip').textContent;
   if (crash && !crash.waiting) return [title, scene.pairs.pictured && scene.pairs.show ? `Photo: ${crash.photo.credit}` : crash.p.own ? 'Put together and worked out with Afar' : `${crashClock().text}, worked out by Afar`];
   if (jump) return [title, `${jump.t ? `${shortly(jump.t)} after a jump` : 'Before a jump'} that gets ${highOf(jump.home)} high at home`];
@@ -23,11 +23,14 @@ function caption() {
   if (words) return [words.how === 'far' ? `Written on the Moon, seen from ${state.place.name}` : 'Written on the Moon', `In ${PLACES[words.key].whole ? 'letters across all of it' : PLACES[words.key].name}, ${clock.long(time.ms)}`];
   if (ripples && !ripples.waiting) return [`A wave in space itself goes through ${state.place.name}`, `From ${paired(ripples.e)}, ${clock.long(time.ms)}, ${clock.exact(time.ms)}`];
   if (toss) return [`${toss.phase === 'aim' ? 'Throwing a snowball' : 'A snowball, thrown'} from ${state.place.name}`, `${toss.phase === 'aim' ? '' : `At ${fast(toss.path.speed)}. `}${clock.long(time.ms)}, ${clock.time(time.ms)}`];
+  if (life && state.pick?.life !== undefined) return [title, life.view === 'tonight' ? `Over ${state.place.name}, ${clock.long(time.ms)}, ${clock.time(time.ms)}` : daysOf(life)];
   if (through) return [title, `${state.place.name}, ${clock.long(time.ms)}, ${clock.time(time.ms)}`];
   if (elsewhere) return [title, scene.elsewhere.show ? `Over ${state.place.name}, ${wayTo(elsewhere.key, scene.elsewhere.show.far).toLowerCase()}` : `Over ${state.place.name}, ${clock.long(time.ms)}`];
   if (c && scene.galaxies.pictured(c.i)) return [titleOf(c), `Made from a photo by ${scene.galaxies.photos.get(c.i).p.credit}`];
   return [title, photo ? `Credit: ${photo.credit}` : `${clock.long(time.ms)}, ${clock.time(time.ms)}`];
 }
+/** From the first day of a constellation to the last. */
+const daysOf = ({ days }) => (days.length > 1 ? `From ${days[0].name}, ${days[0].when.slice(0, 4)}, to ${days.at(-1).name}, ${days.at(-1).when.slice(0, 4)}` : `${days[0].name}, ${days[0].when.slice(0, 4)}`);
 /** A photo of somebody's own says when it was taken. If its stars are shown at another time, or from another place, that counts more. */
 function ofMine({ way, s }) {
   const said = mineClock()?.text;

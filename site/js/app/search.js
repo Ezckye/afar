@@ -150,6 +150,11 @@ const ELSEWHERE = {
   void: ['The Earth where there are no galaxies', 'Not one star in the sky', 'Local Void', 'Cosmic void', 'Between the galaxies', 'Empty sky', 'Sky without stars', 'Nothing', 'KK 246'],
   home: ['Your sky without city lights', 'What an eye could see if every lamp were out', 'Light pollution', 'Dark sky', 'How many stars can you see', 'Stars over your city'],
 };
+/** The constellation of somebody's days. */
+const LIFE = {
+  mine: ['The constellation of your life', 'A star for each day that matters to you', 'My constellation', 'My stars', 'My own constellation', 'Constellation of my life', 'Personal constellation', 'Make a constellation', 'Days of my life', 'My timeline', 'Memories', 'Anniversary', 'Star map of my life'],
+  'space-age': ['The space age, as a constellation', 'From Sputnik to Webb, eight days among the stars', 'Space age', 'History of spaceflight', 'History of space exploration', 'Timeline of spaceflight'],
+};
 /** What goes through the visitor right now. */
 const THROUGH = {
   all: ['What goes through you right now', 'Seven kinds of things, each from where it really comes from', 'Through you', 'Through your body', 'What is in the air', 'Particles', 'Radiation', 'Invisible', 'Glass Earth', 'Earth made of glass', 'Transparent Earth'],
@@ -396,6 +401,7 @@ export function search(text) {
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(RIPPLES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.8 : 2.6, name, more, { ripples: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(THROWS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'free' ? 2.7 : 2.6, name, more, { toss: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(ELSEWHERE)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.6, name, more, { elsewhere: what });
+  if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(LIFE)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { life: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(THROUGH)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.7 : 2.6, name, more, { through: what });
   if (/^gw ?\d{4,6}/.test(typed)) for (const e of (waves.list ?? []).filter(({ name }) => fold(name).startsWith(typed.replace(' ', ''))).slice(0, 6)) add(3, 2.5, e.name.replace('_', '\u200b_'), 'A gravitational wave that went through you', { ripples: e.name });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(PHOTOS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'yours' ? 2.7 : 2.4, name, more, { mine: what });
@@ -480,7 +486,7 @@ export function search(text) {
     for (const p of (state.data.photos?.photos ?? []).filter(p => p.dir && fit(p.title, typed)).slice(0, 12))
       add(fit(p.title, typed), -0.5, p.title, p.tel === 'w' ? 'Webb photo' : 'Hubble photo', { photo: p });
   // Whatever is in Explore can be found by the name that it has there.
-  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to || (o.pick.jump === 'all' && to === 'jump') || (o.pick.mine === 'yours' && to === 'my-photo') || (o.pick.words === '' ? 'words' : `words/${o.pick.words}`) === to || (o.pick.ripples === 'all' && to === 'waves') || (o.pick.toss === 'free' && to === 'throw') || (o.pick.elsewhere && to.startsWith(`elsewhere/${o.pick.elsewhere}`)) || (o.pick.through && to === (o.pick.through === 'all' ? 'through' : `through/${o.pick.through}`)))) add(fit(name, typed), 2.6, name, line, { to });
+  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to || (o.pick.jump === 'all' && to === 'jump') || (o.pick.mine === 'yours' && to === 'my-photo') || (o.pick.words === '' ? 'words' : `words/${o.pick.words}`) === to || (o.pick.ripples === 'all' && to === 'waves') || (o.pick.toss === 'free' && to === 'throw') || (o.pick.elsewhere && to.startsWith(`elsewhere/${o.pick.elsewhere}`)) || (o.pick.life && to === (o.pick.life === 'mine' ? 'my-stars' : `my-stars/${o.pick.life}`)) || (o.pick.through && to === (o.pick.through === 'all' ? 'through' : `through/${o.pick.through}`)))) add(fit(name, typed), 2.6, name, line, { to });
   // Headlines that have all of these words in them, the newest first, after everything that goes by that name.
   if (typed.length > 3) {
     const words = typed.split(' ').filter(Boolean),

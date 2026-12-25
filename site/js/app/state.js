@@ -44,6 +44,8 @@ export const state = {
   elsewhere: null,
   /** What goes through the visitor: { key, pose, film, next, noon, listens, … }. See through.js. */
   through: null,
+  /** The constellation of somebody's days: { whose, own, example, name, days, view, lay, far, whole, ago, playing, … }. See life.js. */
+  life: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */
   echo: null,
   /** The eclipse being watched: { e, stand, … }. See eclipse.js. */

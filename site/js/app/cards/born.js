@@ -14,6 +14,7 @@ import { mul, toSky } from '../../math.js';
 import { clockIn, distance, num, plural, stop } from '../../words.js';
 import { esc, soft, story, link, button, back, rows, facts } from './parts.js';
 import { bestCity } from '../eclipse.js';
+import { ownLife } from '../life.js';
 import { nameOfEclipse, whereEclipse } from './eclipse.js';
 import { sayWay, titleOf, way } from './wake.js';
 
@@ -175,6 +176,7 @@ function light() {
     ${button('See the sky of that night', 'born:night')}${button(titleOf(born), 'born:way', true)}${button(playWord(born), 'born:again', true)}
     ${own ? `<h3>How far your light has come</h3>${theLight(born, found)}` : star ? `<h3>${star.title}</h3>${star.text}` : ''}
     ${passed(born, found)}
+    ${own ? `<h3>A constellation of your own</h3>${story('Every day has such stars. Take one for each day that matters to you, join them, and you have a constellation.')}${button(ownLife() ? 'See yours' : 'Begin with this day', ownLife() ? 'life:mine' : 'life:born')}` : ''}
     ${onOtherWorlds(born)}
     ${numbers(born)}
     ${thatDay(born)}

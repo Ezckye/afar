@@ -16,6 +16,7 @@ import { ripplesBar } from './ripples.js';
 import { tossBar } from './toss.js';
 import { elsewhereBar } from './elsewhere.js';
 import { throughBar } from './through.js';
+import { lifeBar } from './life.js';
 import { asideBar, newsBar } from './news.js';
 import { playGone } from '../news.js';
 
@@ -51,7 +52,8 @@ export function tourLine() {
 
 const box = $('#tour');
 let picked = null, // the one in the bar that is chosen: the world in the Moon's place, or whom we call
-  wide = 0; // and how wide the row is that it stands in
+  wide = 0, // and how wide the row is that it stands in
+  long = 0; // with all that is in it
 /** Which bar there is, if any, and what is in it. */
 function bar() {
   const { tour, surprise, view, pick } = state;
@@ -81,6 +83,7 @@ function bar() {
   if (state.toss && pick?.toss) return tossBar();
   if (state.elsewhere && pick?.elsewhere) return elsewhereBar();
   if (state.through && pick?.through) return throughBar();
+  if (state.life && pick?.life !== undefined) return lifeBar();
   if (view === 'overhead' && !pick) return ['invite', liftoffSoonBar() || echoSoonBar() || `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
   return [];
 }
@@ -92,12 +95,15 @@ onChange(() => {
   const field = $('#carved', box);
   if (field && field !== document.activeElement && field.value !== state.words.text) field.value = state.words.text; // it keeps what was typed into it, whatever the page says
   const on = (kind === 'swap' || kind === 'echo') && $('.picks [aria-pressed=true]', box);
-  if (on && (on !== picked || on.parentElement.clientWidth !== wide)) {
+  if (on) {
     // The one that is chosen, in the middle of the row. scrollIntoView would push the whole page aside at either end of it.
     const row = on.parentElement,
-      [a, b] = [on, row].map(e => e.getBoundingClientRect());
-    row.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2;
-    wide = row.clientWidth;
+      [a, b] = [on, row].map(e => e.getBoundingClientRect()),
+      { clientWidth, scrollWidth } = row,
+      hid = a.left < b.left - 1 || a.right > b.right + 1;
+    if (on !== picked || clientWidth !== wide || (hid && scrollWidth !== long)) row.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2;
+    wide = clientWidth;
+    long = scrollWidth; // it can grow while something in it is still being worked out
   }
   picked = on;
 });

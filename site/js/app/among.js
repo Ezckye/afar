@@ -169,7 +169,7 @@ export function nearness() {
   }));
 }
 onChange(() => {
-  if (state.days || state.view !== 'stars' || state.pick?.born === 'light' || state.exo) return;
+  if (state.days || state.view !== 'stars' || state.pick?.born === 'light' || state.pick?.life !== undefined || state.exo) return;
   const play = $('.play');
   play.hidden = !known.moves;
   play.textContent = playing ? 'Stop' : 'Play';
@@ -206,5 +206,5 @@ export function followStars(dt, fingers) {
   }
   rested = fingers || camera.moving || camera.rushing() || state.born?.playing ? 0 : rested + dt;
   // Turning is what shows which stars are near and which are far.
-  if (rested > REST && !scene.calm && !next && !view.focus.startsWith('exo:')) camera.circle(dt * 0.6 * smooth(REST, REST + 3, rested));
+  if (rested > REST && !scene.calm && !next && !/^(exo|life):/.test(view.focus)) camera.circle(dt * 0.6 * smooth(REST, REST + 3, rested));
 }

@@ -41,6 +41,7 @@ import { leaveRipples, moveRipples, showRipples } from './ripples.js';
 import { leaveToss, moveToss, showToss } from './toss.js';
 import { leaveElsewhere, showElsewhere } from './elsewhere.js';
 import { leaveThrough, showThrough } from './through.js';
+import { leaveLife, showLife } from './life.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
 import { BESIDE, closePart, leaveRide, readRide, showRide } from './ride.js';
 import { store } from './state.js';
@@ -223,6 +224,7 @@ const BELONGS = {
   toss: () => ['overhead'],
   elsewhere: () => ['ground'],
   through: () => ['ground'],
+  life: what => (/\/tonight$/.test(what) ? ['ground'] : ['stars']),
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
   /** The day can be asked for over whatever is on the picture. */
@@ -270,6 +272,7 @@ const ARRIVE = {
   toss: showToss,
   elsewhere: showElsewhere,
   through: showThrough,
+  life: showLife,
   liftoff: showLiftoffs,
   ride: showRide,
   born: showBorn,
@@ -328,10 +331,11 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveToss(kind);
   leaveElsewhere(kind);
   leaveThrough(kind);
+  leaveLife(kind);
   leaveLiftoffs(kind);
   leaveRide(kind);
   turnTo(kind, value);
-  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns || state.elsewhere || state.through) && kind === 'spot') && !(state.through && kind === 'sat') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
+  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns || state.elsewhere || state.through || state.life) && kind === 'spot') && !(state.through && kind === 'sat') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
     setView(BELONGS[kind](value)[0]);
@@ -353,7 +357,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'through', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'through', 'life', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -399,6 +403,8 @@ export function back() {
   if (state.suns) return choose({ suns: state.suns.what }); // from a star that was up with it
   if (state.elsewhere) return choose({ elsewhere: state.elsewhere.what });
   if (state.through) return choose({ through: state.through.what }); // from a satellite that calls
+  if (state.life && was?.life === undefined) return choose({ life: state.life.what }); // from one of its stars
+  if (was?.life !== undefined && state.life.view !== 'earth') return choose({ life: state.life.whose });
   if (state.words?.how === 'far') return ON_WORDS.near();
   if (state.swap) return choose({ swap: state.swap.key }); // from outside, or from a star that was up with it
   if (state.shake) return choose({ quake: was.quake });
@@ -721,6 +727,7 @@ export function setPlace(place, { save = true } = {}) {
   else if (state.suns) showSuns(state.suns.what);
   else if (state.elsewhere) showElsewhere(state.elsewhere.what);
   else if (state.through) showThrough(state.through.what);
+  else if (state.life && state.pick?.life !== undefined) showLife(state.life.what);
   else if (state.echo) showEcho(state.echo.key);
   else if (state.words) moveWords();
   else if (state.ripples) moveRipples();
@@ -741,7 +748,7 @@ export function limits() {
   const climbing = scene.ascent.reach(view.focus);
   if (climbing) return { fov: [0.004, 85], dist: climbing, haste: 1.3 };
   const r = scene.sizeOf(view.focus) || 2e4,
-    fov = view.mode === 'ground' ? [state.ride || state.words ? 0.15 : state.eclipse || state.swap || state.suns ? 1.3 : 9, 100] : [0.004, state.mine ? 125 : 85]; // a photo and what is around it need some room
+    fov = view.mode === 'ground' ? [state.ride || state.words ? 0.15 : state.eclipse || state.swap || state.suns ? 1.3 : 9, state.life ? 138 : 100] : [0.004, state.mine ? 125 : 85]; // a photo and what is around it need some room
   if (view.focus === 'earth' && state.view === 'overhead') return { fov, dist: [r * closest('earth'), 1.4e6] };
   if (state.rocks) return { fov, dist: [3e7, 3e11] }; // as far as the farthest of them go
   if (state.flybys) return { fov, dist: [r * closest('earth'), 4e7] };
@@ -754,6 +761,7 @@ export function limits() {
   if (/^deep:/.test(view.focus)) return { fov, dist: reachOfGalaxies(), haste: 1.5 };
   if (view.focus === 'wake:') return { fov, dist: [1.35e4, 3.6e9], haste: 1.4 };
   if (/^exo:/.test(view.focus)) return { fov, dist: scene.exo.reach(view.focus), haste: 1.2 };
+  if (/^life:/.test(view.focus)) return { fov: [view.fov, view.fov], dist: [0.2 * LY, 3e3 * LY], haste: 1.3 };
   if (/^(star|shape):/.test(view.focus)) return { fov, dist: [r * 2.6, 2e4 * LY], haste: 1.3 + 3 * voidAt(view.dist, r * 60, 0.3 * LY) };
   // There is nothing but dark between the farthest planets and the nearest star. Whoever goes on gets there, and then to the other galaxies. (See among.js and galaxies.js.)
   return { fov, dist: [r * closest(view.focus), (view.focus === 'sun' ? 6e4 : 2e4) * LY], haste: 1 + 3 * voidAt(view.dist, 9e10, 0.6 * LY) + 0.3 * smooth(0.1, 1, view.dist / LY) };

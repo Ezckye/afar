@@ -32,6 +32,7 @@ import { isRipple } from './ripples.js';
 import { isThrow } from './toss.js';
 import { isElsewhere } from './elsewhere.js';
 import { isThrough } from './through.js';
+import { readLife, whatOf } from '../life.js';
 import { hasPage, liftoffsHere } from './liftoffs.js';
 import { BESIDE, HOME, NEAR, readRide } from './ride.js';
 import { openExplore } from './explore.js';
@@ -87,6 +88,7 @@ const ADDRESS = {
   toss: what => (what === 'free' ? 'throw' : `throw/${what}`),
   elsewhere: what => `elsewhere/${what}`,
   through: what => (what === 'all' ? 'through' : `through/${what}`),
+  life: what => `my-stars/${what}`.replace(/\/mine(?=\/|$)/, ''),
   liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
   ride(what) {
     const { slug, seat, light } = readRide(what);
@@ -336,6 +338,10 @@ export function openAddress(address = location.hash.slice(1)) {
       choose({ toss: isThrow(what) ? what : 'free' });
     },
     through: () => (!a || isThrough(a, b, c)) && choose({ through: [a ?? 'all', b].filter(Boolean).join('/') }),
+    'my-stars'() {
+      const page = readLife([a, b, c].filter(Boolean).join('/'));
+      return page && choose({ life: whatOf(page) });
+    },
     elsewhere: () => (!a || isElsewhere(a, b, c)) && choose({ elsewhere: [a ?? 'cluster', b].filter(Boolean).join('/') }),
     daylight: () => (!a || isSuns(a, b, c)) && choose({ suns: [a ?? 'arcturus', b, c].filter(Boolean).join('/') }),
     swap: () => (!a || isSwap(a, b)) && choose({ swap: !a ? 'jupiter' : b ? `${a}/${b}` : a }),

@@ -24,9 +24,9 @@ export const THINGS = [
   { key: 'station', group: 'overhead', to: 'close/25544', at: /^close\/\d/, name: 'The Space Station', line: 'Go in close, and stay for one of its sixteen sunrises a day.', since: '2026-12-23T14:29' },
   { key: 'years', group: 'overhead', to: 'years', at: /^years/, name: 'The sky fills up', line: 'Every satellite, on the day it was launched.', since: '2026-12-23T14:37' },
 
-  { key: 'through', group: 'you', to: 'through', at: /^through(\/(?!sun|rays).*)?$/, name: 'What goes through you', line: 'Right now, from the Sun, the stars, the Earth and yourself.', since: '2026-12-25T08:00' },
+  { key: 'life', group: 'you', to: 'my-stars', at: /^my-stars(?!\/space-age)/, name: 'Your own constellation', line: 'A star for each day that matters to you.', since: '2026-12-25T09:01' },
+  { key: 'through', group: 'you', to: 'through', at: /^through(\/(?!sun).*)?$/, name: 'What goes through you', line: 'Right now, from the Sun, the stars, the Earth and yourself.', since: '2026-12-25T08:00' },
   { key: 'midnight', group: 'you', to: 'through/sun/midnight', at: /^through\/sun/, name: 'The Sun below your feet', line: 'At midnight it shines up through the Earth, and through you.', since: '2026-12-25T07:59' },
-  { key: 'rays', group: 'you', to: 'through/rays', at: /^through\/rays/, name: 'Rain from exploded stars', line: 'One by one, as often as cosmic rays really go through you.', since: '2026-12-25T07:58' },
   { key: 'throw', group: 'you', to: 'throw', at: /^throw(\/|$)/, name: 'Throw a snowball', line: 'From your own city, around the Earth or at the Moon.', since: '2026-12-25T05:40' },
   { key: 'waves', group: 'you', to: 'waves', at: /^waves?(\/|$)/, name: 'Waves through you', line: 'Space itself shook, and so did you. See when, and hear it.', since: '2026-12-25T04:25' },
   { key: 'words', group: 'you', to: 'words', at: /^words(\/|$)/, name: 'Write on the Moon', line: 'Your own words, dug into its real ground.', since: '2026-12-25T02:45' },
@@ -67,6 +67,7 @@ export const THINGS = [
   { key: 'stars', group: 'stars', to: 'stars', at: /^stars$|^star\//, name: 'Among the stars', line: 'Fly to any of 26,000, each at its real distance.', since: '2026-12-23T19:31' },
   { key: 'planets', group: 'stars', to: 'planets', at: /^planets/, name: 'Planets of other stars', line: 'All that are known, and trips to the strangest of them.', since: '2026-12-23T21:49' },
   { key: 'shapes', group: 'stars', to: 'stars/orion', at: /^stars\//, name: 'Constellations in depth', line: 'Orion only looks like a hunter from here.', since: '2026-12-23T19:31' },
+  { key: 'age', group: 'stars', to: 'my-stars/space-age/years', at: /^my-stars\/space-age/, name: 'The space age in stars', line: 'Eight days from Sputnik to Webb, and a star for each.', since: '2026-12-25T09:00' },
 
   { key: 'holes', group: 'sky', to: 'holes', at: /^(holes|hole\/[^/]+)$/, name: 'Black holes up close', line: 'Go around them, and watch the sky bend.', since: '2026-12-24T11:30' },
   { key: 'fall', group: 'sky', to: 'hole/sagittarius-a/fall', at: /^hole\/[^/]+\/fall/, name: 'Fall into a black hole', line: 'Past the horizon, and all the way to the middle.', since: '2026-12-24T11:31' },

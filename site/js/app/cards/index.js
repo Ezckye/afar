@@ -39,6 +39,7 @@ import { sayRipples } from './ripples.js';
 import { sayToss } from './toss.js';
 import { sayElsewhere } from './elsewhere.js';
 import { sayThrough } from './through.js';
+import { sayLife } from './life.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
@@ -77,7 +78,7 @@ function refresh(fresh) {
   speak();
   if (html === shown) return;
   const active = inside.contains(document.activeElement) ? document.activeElement : null;
-  if (active?.matches('input:not([type=checkbox], [type=radio], [type=range])') && !fresh) return; // never pull the page out from under someone typing
+  if (active?.matches('input:not([type=checkbox], [type=radio], [type=range]), select') && !fresh) return; // never pull the page out from under someone typing
   const [focus] = [...(active?.attributes ?? [])]
     .filter(a => a.name.startsWith('data-'))
     .map(({ name, value }) => ({ name, value }));
@@ -186,6 +187,7 @@ const SAY_OF = {
   toss: sayToss,
   elsewhere: sayElsewhere,
   through: sayThrough,
+  life: sayLife,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),
@@ -214,7 +216,7 @@ export function speak() {
     text = by ? `${line}\n${by}` : line,
     before = says.dataset.text ?? '';
   if (before === text) return;
-  const counting = state.pick?.born === 'way' || !by && ((state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text))) || state.mine?.runs || !!state.mine?.sweep || state.toss?.phase === 'fly' || ['way', 'fade'].includes(state.elsewhere?.phase) || !!state.toss?.pull;
+  const counting = state.pick?.born === 'way' || state.life?.playing || !by && ((state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text))) || state.mine?.runs || !!state.mine?.sweep || state.toss?.phase === 'fly' || ['way', 'fade'].includes(state.elsewhere?.phase) || !!state.toss?.pull;
   says.ariaLive = counting ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {
