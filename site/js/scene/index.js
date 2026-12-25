@@ -36,6 +36,7 @@ import { wordLayer } from './words.js';
 import { rippleLayer } from './ripples.js';
 import { isBall, tossLayer } from './toss.js';
 import { elsewhereLayer } from './elsewhere.js';
+import { throughLayer } from './through.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 import { dayByNight, luxAt, skyUnder } from '../swap.js';
 import { DAYLIGHT, TODAY, nightOf } from '../suns.js';
@@ -81,7 +82,8 @@ export async function createScene(canvas) {
     words = wordLayer(studio, worlds),
     ripples = rippleLayer(studio),
     toss = tossLayer(studio),
-    elsewhere = elsewhereLayer(studio, sky);
+    elsewhere = elsewhereLayer(studio, sky),
+    through = throughLayer(studio);
   sky.over = mine.draw;
   sky.cornersOf = i => among.shapeOf(i).rays;
   const px = { w: 1, h: 1, ratio: 1 };
@@ -146,6 +148,7 @@ export async function createScene(canvas) {
     ripples.prepare(f, camera.view);
     toss.prepare(f, camera.view);
     elsewhere.prepare(f);
+    through.prepare(f);
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -215,7 +218,11 @@ export async function createScene(canvas) {
       land.drawPass(f, here);
       if (f.watch) ascent.drawUp(f, here);
       if (f.watch && ascent.ride.watch.near) land.drawWinds(f, here); // it has drawn a ground of its own
-      else land.draw(f, here);
+      else {
+        through.drawEarth(f, here);
+        land.draw(f, here);
+        through.draw(f, here);
+      }
       atHome = lately ? { at: here.centre } : null;
     }
     waiting = studio.pieces.pump();
@@ -237,7 +244,7 @@ export async function createScene(canvas) {
       stop = star ? 0 : smooth(26, 9, f.fov) * near * lerp(0.4, 1, smooth(3, 24, high)) * smooth(-3, 1, high) * smooth(0.0004, 0.012, sight.left);
     f.zenith = here.up;
     f.daylight = f.ground * day * (star?.out ?? 1) * (eclipsed ? lerp(0.66, 1, smooth(0.12, 0.5, eclipsed.overhead)) : 1); // even then it is no darker than dusk
-    const lens = (1 - 0.94 * stop) * (eclipsed ? 1 - 0.72 * smooth(30, 8, f.fov) * (1 - eclipsed.overhead) : 1);
+    const lens = (1 - 0.94 * stop) * (1 - 0.62 * f.through * day) * (eclipsed ? 1 - 0.72 * smooth(30, 8, f.fov) * (1 - eclipsed.overhead) : 1);
     const toMoon = unit(sub(moon(f.ms), earth(f.ms))),
       phase = 180 - angle(toMoon, here.sun) * DEG, // 0 when it is full
       full = 10 ** (-0.4 * (0.026 * phase + 4e-9 * phase ** 4)); // half a Moon gives far less than half the light
@@ -400,6 +407,7 @@ export async function createScene(canvas) {
     ripples,
     toss,
     elsewhere,
+    through,
     satellites,
     weather,
     signals,
@@ -425,7 +433,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy || ripples.busy || toss.busy || elsewhere.busy;
+      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy || ripples.busy || toss.busy || elsewhere.busy || through.busy;
     },
     render,
     touch: studio.touch,

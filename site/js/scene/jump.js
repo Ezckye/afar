@@ -1,7 +1,8 @@
 // Whoever jumps: on several worlds side by side, all at one scale, or on one of them, where the camera comes along. How high it goes and for how
 // long is worked out in ../jump.js. ../gl/floor.js paints the ground, and ../gl/figure.js the one who jumps.
 import { SUNLIGHT, floors } from '../gl/floor.js';
-import { figures, poseOf, stand } from '../gl/figure.js';
+import { figures } from '../gl/figure.js';
+import { poseOf, stand } from '../pose.js';
 import { AU, BODIES } from '../astro.js';
 import { LOOK } from './looks.js';
 import { DEG, RAD, apply, clamp, cross, dot, fromSky, len, lerp, mix, mul, smooth, spin, sub, unit } from '../math.js';

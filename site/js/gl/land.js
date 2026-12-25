@@ -15,14 +15,15 @@ vec3 toward(float a, float h) { return (uNorth * cos(a) + uEast * sin(a)) * cos(
 
 const LAND_V = `
 ${NOISE}${LENS}${AIR}${HILLS}
-out vec3 vColor; out float vDeep;
+uniform float uGlass; out vec3 vColor; out float vDeep, vDown, vSoft;
 void main() {
-  float layer = float(gl_InstanceID), a = float(gl_VertexID >> 1) / 1400. * 6.2831853, top = hills(a, layer); bool ridge = (gl_VertexID & 1) == 0;
+  float layer = float(gl_InstanceID), a = float(gl_VertexID >> 1) / 1400. * 6.2831853, top = hills(a, layer), foot = layer < .5 ? -.12 : -1.5707, all = top - foot; bool ridge = (gl_VertexID & 1) == 0;
+  foot = mix(foot, top - .07, uGlass); // where the Earth is of glass, the ground opens from below the feet outward, until only the tops of the hills are left
   vec3 behind = air(toward(a, .03)); // far hills take on some of the light behind them
-  vColor = layer < .5 ? behind * .34 : behind * .03 + vec3(.002, .003, .005) + vec3(.012, .016, .026) * uMoon.w; vDeep = ridge ? 0. : 1.;
-  gl_Position = lens(toward(a, ridge ? top : layer < .5 ? -.12 : -1.5707));
+  vColor = layer < .5 ? behind * .34 : behind * .03 + vec3(.002, .003, .005) + vec3(.012, .016, .026) * uMoon.w; vDeep = ridge ? 0. : (top - foot) / all; vDown = ridge ? 0. : 1.; vSoft = 1. - min(.99, .07 / (top - foot));
+  gl_Position = lens(toward(a, ridge ? top : foot));
 }`;
-const LAND_F = `in vec3 vColor; in float vDeep; uniform float uFade; out vec4 color; void main() { color = vec4(vColor * (1. - vDeep * .6), 1.) * uFade; }`;
+const LAND_F = `in vec3 vColor; in float vDeep, vDown, vSoft; uniform float uFade, uGlass; out vec4 color; void main() { color = vec4(vColor * (1. - vDeep * .6), 1.) * uFade * (uGlass > 0. ? 1. - smoothstep(vSoft, 1., vDown) : 1.); }`;
 
 const LIGHTS_V = `
 ${NOISE}${LENS}${AIR}${HILLS}

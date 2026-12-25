@@ -216,6 +216,8 @@ export async function makeStudio(gl) {
       const { now, next, share } = skies();
       return earthMaps && { ...earthMaps, clouds: now?.map, after: next?.map, share: next ? share : 0 };
     },
+    /** How many dots there are around the Earth on them. */
+    earthWide: () => earthWide,
     sunMaps: () => (hot ? { hot, cool, look: sunLook, face: faceOfSun() } : null),
     touch() {
       stale = true;

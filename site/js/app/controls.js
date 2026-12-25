@@ -42,6 +42,7 @@ import { ON_JUMP, pressJump } from './jump.js';
 import { ON_RIPPLES, pressRipples } from './ripples.js';
 import { ON_TOSS, dropSling, hardAt, holdSling, pressToss, pullSling } from './toss.js';
 import { ON_ELSEWHERE, pressElsewhere } from './elsewhere.js';
+import { ON_THROUGH } from './through.js';
 import { ON_MINE, calledHere, pressMine } from './mine.js';
 import { ON_WORDS, doneTyping, typeWords } from './words.js';
 import { ON_SWAP } from './swap.js';
@@ -120,6 +121,7 @@ const DO = {
     if (state.swap) return ON_SWAP.now();
     if (state.suns) return ON_SUNS.now();
     if (state.elsewhere) return ON_ELSEWHERE.now();
+    if (state.through) return ON_THROUGH.now();
     if (state.pick?.born === 'way') return ON_BORN.way('now');
     if (state.view === 'stars') return setYears(0);
     if (state.shower || state.born?.there) return lookUp();
@@ -255,6 +257,8 @@ const DO = {
   toss: (what = 'open', ...more) => ON_TOSS[what](...more),
   /** The night sky of another place, by its address: "cluster/day". */
   elsewhere: (what = 'cluster') => choose({ elsewhere: what }),
+  /** What goes through the visitor, by its address, "sun/midnight", and what the buttons there do: "do:pose". */
+  through: (what = 'all', how) => (what === 'do' ? ON_THROUGH[how]() : choose({ through: what })),
   leap: (what, ...more) => ON_JUMP[what](...more),
   /** Another world in place of the Moon, and how it is watched: "saturn/rise". Or one after the other: "all". */
   swap: (what = 'jupiter') => choose({ swap: what }),

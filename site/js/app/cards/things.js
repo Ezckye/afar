@@ -490,5 +490,6 @@ export { words } from './words.js';
 export { ripples } from './ripples.js';
 export { toss } from './toss.js';
 export { elsewhere } from './elsewhere.js';
+export { through } from './through.js';
 export { liftoff } from './liftoffs.js';
 export { ride } from './ride.js';

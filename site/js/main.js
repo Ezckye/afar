@@ -25,6 +25,7 @@ import { followWords, lowFor, turnWords } from './app/words.js';
 import { followRipples, rippleClock, turnRipples } from './app/ripples.js';
 import { followToss, turnToss } from './app/toss.js';
 import { elsewhereClock, followElsewhere, turnElsewhere } from './app/elsewhere.js';
+import { followThrough, roomBelow } from './app/through.js';
 import { followSwap } from './app/swap.js';
 import { followSuns } from './app/suns.js';
 import { followEcho } from './app/echo.js';
@@ -143,6 +144,7 @@ function beat(now) {
   if (followRipples(dt)) speak();
   if (followToss(dt)) speak();
   if (followElsewhere(dt)) speak();
+  if (followThrough(dt, held())) speak();
   if (followRide(dt)) {
     speak();
     moveGauges();
@@ -185,7 +187,7 @@ function beat(now) {
   keepFresh(now);
 }
 /** What is low in the picture must not lie behind the sentence: two worlds on a phone while the card is closed, and two galaxies, a photo or words on the Moon everywhere. */
-const besideWords = small => (state.crash ? (small ? 0.24 : 0.18) : state.mine ? underWords() : state.words ? lowFor() : state.ripples ? (small ? 0.24 : 0.1) : !small ? (state.elsewhere ? 0.17 : 0) : state.swap?.how === 'outside' ? 0.25 : state.echo || state.elsewhere ? 0.28 : state.toss ? 0.16 : 0);
+const besideWords = small => (state.crash ? (small ? 0.24 : 0.18) : state.mine ? underWords() : state.words ? lowFor() : state.ripples ? (small ? 0.24 : 0.1) : state.through ? roomBelow(small) : !small ? (state.elsewhere ? 0.17 : 0) : state.swap?.how === 'outside' ? 0.25 : state.echo || state.elsewhere ? 0.28 : state.toss ? 0.16 : 0);
 /** Tell the picture how much of it the card hides, so it can slide its subject into the open. */
 function makeRoom(dt) {
   const { cover, calm } = scene,
@@ -202,7 +204,7 @@ function makeRoom(dt) {
   cover.right += (right - cover.right) * step;
   cover.bottom += (bottom - cover.bottom) * step;
 }
-/** Boxes that names must not cover: the card, the header, the sentence and the clock. */
+/** Boxes that names must not cover: the card, the header, the sentence, the clock, and somebody whom everything goes through. */
 function keepClear() {
   const w = view.clientWidth,
     h = view.clientHeight,
@@ -221,6 +223,7 @@ function keepClear() {
     const s = says.getBoundingClientRect();
     boxes.push([s.left, s.top, s.right, s.bottom]);
   }
+  if (scene.through.box) boxes.push(scene.through.box);
   return boxes;
 }
 

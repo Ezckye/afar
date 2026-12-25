@@ -40,6 +40,7 @@ import { ON_WORDS, leaveWords, moveWords, showWords } from './words.js';
 import { leaveRipples, moveRipples, showRipples } from './ripples.js';
 import { leaveToss, moveToss, showToss } from './toss.js';
 import { leaveElsewhere, showElsewhere } from './elsewhere.js';
+import { leaveThrough, showThrough } from './through.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
 import { BESIDE, closePart, leaveRide, readRide, showRide } from './ride.js';
 import { store } from './state.js';
@@ -221,6 +222,7 @@ const BELONGS = {
   ripples: () => ['overhead'],
   toss: () => ['overhead'],
   elsewhere: () => ['ground'],
+  through: () => ['ground'],
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
   /** The day can be asked for over whatever is on the picture. */
@@ -267,6 +269,7 @@ const ARRIVE = {
   ripples: showRipples,
   toss: showToss,
   elsewhere: showElsewhere,
+  through: showThrough,
   liftoff: showLiftoffs,
   ride: showRide,
   born: showBorn,
@@ -324,10 +327,11 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveRipples(kind);
   leaveToss(kind);
   leaveElsewhere(kind);
+  leaveThrough(kind);
   leaveLiftoffs(kind);
   leaveRide(kind);
   turnTo(kind, value);
-  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns || state.elsewhere) && kind === 'spot') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'words', 'ripples', 'toss', 'elsewhere', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
+  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns || state.elsewhere || state.through) && kind === 'spot') && !(state.through && kind === 'sat') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
     setView(BELONGS[kind](value)[0]);
@@ -349,7 +353,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'through', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -391,9 +395,10 @@ export function back() {
   if (was?.ripples && was.ripples !== 'all') return choose({ ripples: 'all' });
   if (was?.toss && was.toss !== 'free') return choose({ toss: 'free' });
   if (was?.galaxy && was.galaxy !== 'all') return choose({ galaxy: state.galaxies?.via ?? 'all' });
-  if (was?.shower || was?.suns || was?.elsewhere || (was?.swap && state.swap.how !== 'outside')) return lookUp();
+  if (was?.shower || was?.suns || was?.elsewhere || was?.through || (was?.swap && state.swap.how !== 'outside')) return lookUp();
   if (state.suns) return choose({ suns: state.suns.what }); // from a star that was up with it
   if (state.elsewhere) return choose({ elsewhere: state.elsewhere.what });
+  if (state.through) return choose({ through: state.through.what }); // from a satellite that calls
   if (state.words?.how === 'far') return ON_WORDS.near();
   if (state.swap) return choose({ swap: state.swap.key }); // from outside, or from a star that was up with it
   if (state.shake) return choose({ quake: was.quake });
@@ -715,6 +720,7 @@ export function setPlace(place, { save = true } = {}) {
   else if (state.swap) showSwap(state.swap.what);
   else if (state.suns) showSuns(state.suns.what);
   else if (state.elsewhere) showElsewhere(state.elsewhere.what);
+  else if (state.through) showThrough(state.through.what);
   else if (state.echo) showEcho(state.echo.key);
   else if (state.words) moveWords();
   else if (state.ripples) moveRipples();

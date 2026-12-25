@@ -150,6 +150,18 @@ const ELSEWHERE = {
   void: ['The Earth where there are no galaxies', 'Not one star in the sky', 'Local Void', 'Cosmic void', 'Between the galaxies', 'Empty sky', 'Sky without stars', 'Nothing', 'KK 246'],
   home: ['Your sky without city lights', 'What an eye could see if every lamp were out', 'Light pollution', 'Dark sky', 'How many stars can you see', 'Stars over your city'],
 };
+/** What goes through the visitor right now. */
+const THROUGH = {
+  all: ['What goes through you right now', 'Seven kinds of things, each from where it really comes from', 'Through you', 'Through your body', 'What is in the air', 'Particles', 'Radiation', 'Invisible', 'Glass Earth', 'Earth made of glass', 'Transparent Earth'],
+  sun: ['The Sun shines through you', 'By day from above, and at night through the whole Earth', 'Neutrino', 'Neutrinos', 'Solar neutrinos', 'Super-Kamiokande', 'Borexino', 'Through the Earth', 'Core of the Earth', 'Inner core', 'Inside the Earth'],
+  'sun/midnight': ['Follow the Sun to midnight', 'Down through the Earth, until it shines up through your feet', 'Midnight', 'Sun at night', 'The Sun at midnight', 'Where is the Sun at night', 'Below your feet'],
+  rays: ['Rain from exploded stars', 'Muons, one by one, as often as they really come', 'Cosmic rays', 'Cosmic radiation', 'Muon', 'Muons', 'Air shower', 'Geiger counter', 'Hear cosmic rays'],
+  satellites: ['Satellites that call you', 'Every one that could tell your phone where it is', 'GPS', 'GNSS', 'Navigation satellites', 'Satellite navigation', 'BeiDou', 'GLONASS', 'QZSS', 'NavIC', 'How does my phone know where I am'],
+  earth: ['The Earth shines, too', 'Neutrinos from the radioactive rock below you', 'Geoneutrinos', 'Uranium', 'Thorium', 'Radioactive rock', 'KamLAND', 'Heat of the Earth'],
+  bang: ['Left over from the Big Bang', 'Neutrinos that have been on their way for 13.8 billion years', 'Big Bang', 'Cosmic neutrino background', 'Beginning of the universe', 'Oldest thing in the universe'],
+  dark: ['A wind of dark matter', 'If it is made of particles, they come from the Swan', 'Dark matter', 'WIMP', 'WIMPs', 'LUX-ZEPLIN'],
+  you: ['You shine, too', 'Neutrinos out of your own body', 'Radioactive body', 'Am I radioactive', 'Potassium', 'Banana', 'Bananas', 'Carbon-14'],
+};
 /** Throwing a snowball from one's own city. */
 const THROWS = {
   free: ['Throw a snowball', 'From your own city, as hard as you like', 'Snowball', 'Snow ball', 'Sling', 'Slingshot', 'Catapult', 'Throw something into space', 'Newton’s cannon', 'Newton’s cannonball', 'Cannonball', 'Isaac Newton', 'Why doesn’t the Moon fall down', 'Suborbital flight'],
@@ -384,6 +396,7 @@ export function search(text) {
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(RIPPLES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.8 : 2.6, name, more, { ripples: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(THROWS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'free' ? 2.7 : 2.6, name, more, { toss: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(ELSEWHERE)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.6, name, more, { elsewhere: what });
+  if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(THROUGH)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.7 : 2.6, name, more, { through: what });
   if (/^gw ?\d{4,6}/.test(typed)) for (const e of (waves.list ?? []).filter(({ name }) => fold(name).startsWith(typed.replace(' ', ''))).slice(0, 6)) add(3, 2.5, e.name.replace('_', '\u200b_'), 'A gravitational wave that went through you', { ripples: e.name });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(PHOTOS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'yours' ? 2.7 : 2.4, name, more, { mine: what });
   if (typed.length > 2) {
@@ -467,7 +480,7 @@ export function search(text) {
     for (const p of (state.data.photos?.photos ?? []).filter(p => p.dir && fit(p.title, typed)).slice(0, 12))
       add(fit(p.title, typed), -0.5, p.title, p.tel === 'w' ? 'Webb photo' : 'Hubble photo', { photo: p });
   // Whatever is in Explore can be found by the name that it has there.
-  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to || (o.pick.jump === 'all' && to === 'jump') || (o.pick.mine === 'yours' && to === 'my-photo') || (o.pick.words === '' ? 'words' : `words/${o.pick.words}`) === to || (o.pick.ripples === 'all' && to === 'waves') || (o.pick.toss === 'free' && to === 'throw') || (o.pick.elsewhere && to.startsWith(`elsewhere/${o.pick.elsewhere}`)))) add(fit(name, typed), 2.6, name, line, { to });
+  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to || (o.pick.jump === 'all' && to === 'jump') || (o.pick.mine === 'yours' && to === 'my-photo') || (o.pick.words === '' ? 'words' : `words/${o.pick.words}`) === to || (o.pick.ripples === 'all' && to === 'waves') || (o.pick.toss === 'free' && to === 'throw') || (o.pick.elsewhere && to.startsWith(`elsewhere/${o.pick.elsewhere}`)) || (o.pick.through && to === (o.pick.through === 'all' ? 'through' : `through/${o.pick.through}`)))) add(fit(name, typed), 2.6, name, line, { to });
   // Headlines that have all of these words in them, the newest first, after everything that goes by that name.
   if (typed.length > 3) {
     const words = typed.split(' ').filter(Boolean),

@@ -370,6 +370,8 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
     get flying() {
       return !!from;
     },
+    /** How far down one can look from the ground, in degrees. There is only the ground, most of the time. */
+    lowest: -12,
     /** Where on Earth we stand, or stood before we took off, if that is not where the visitor is. */
     get spot() {
       return (view.mode === 'ground' ? view : from?.home)?.place ?? null;
@@ -466,7 +468,7 @@ export function makeCamera(where, place, sizeOf = () => 0, turnOf = null, axesOf
       if (view.mode === 'sky') view = lookOn(view, dx * s, dy * s);
       else if (view.mode === 'ground') {
         const c = Math.max(0.15, Math.cos(view.alt * RAD));
-        view = { ...view, az: (view.az - (dx * s) / c + 360) % 360, alt: clamp(view.alt + dy * s, -12, 89) };
+        view = { ...view, az: (view.az - (dx * s) / c + 360) % 360, alt: clamp(view.alt + dy * s, camera.lowest, 89) };
       } else if (view.inside) {
         const c = Math.max(0.15, Math.cos(view.lat * RAD));
         view = { ...view, lon: view.lon + (dx * s) / c, lat: clamp(view.lat - dy * s, -88, 88) };

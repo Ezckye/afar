@@ -38,6 +38,7 @@ import { sayWords } from './words.js';
 import { sayRipples } from './ripples.js';
 import { sayToss } from './toss.js';
 import { sayElsewhere } from './elsewhere.js';
+import { sayThrough } from './through.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
@@ -95,7 +96,7 @@ export const forget = () => {
 };
 /** Numbers in the card go stale. Look again now and then, sooner when time is racing. */
 export function keepFresh(now) {
-  const quick = state.pick?.sat !== undefined || state.pick?.beside || state.pick?.years || state.pick?.hello || state.elsewhere?.phase === 'way' || time.rate > 1;
+  const quick = state.pick?.sat !== undefined || state.pick?.beside || state.pick?.years || state.pick?.hello || state.elsewhere?.phase === 'way' || state.through?.key === 'rays' || time.rate > 1;
   if (now - shownAt > (quick ? 700 : 5000)) refresh(false);
 }
 
@@ -184,6 +185,7 @@ const SAY_OF = {
   ripples: sayRipples,
   toss: sayToss,
   elsewhere: sayElsewhere,
+  through: sayThrough,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),

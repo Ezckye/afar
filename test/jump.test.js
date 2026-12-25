@@ -6,7 +6,8 @@ import { AT_HOME, MORE, REAL, SIX, WORLDS, asFrom, farewell, filmAt, flight, gon
 import { ALL, HOW, MARKS, PHONE, SOURCES, WORLDS as TEXTS } from '../site/js/about/jump.js';
 import { skyOf, wideFrom } from '../site/js/scene/jump.js';
 import { layOut } from '../site/js/gl/floor.js';
-import { BONES, poseOf } from '../site/js/gl/figure.js';
+import { BONES } from '../site/js/gl/figure.js';
+import { poseOf } from '../site/js/pose.js';
 import { massOf, readSmall } from '../site/js/small.js';
 import { DEG, RAD, dot, len } from '../site/js/math.js';
 

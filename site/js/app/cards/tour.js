@@ -15,6 +15,7 @@ import { wordsBar } from './words.js';
 import { ripplesBar } from './ripples.js';
 import { tossBar } from './toss.js';
 import { elsewhereBar } from './elsewhere.js';
+import { throughBar } from './through.js';
 import { asideBar, newsBar } from './news.js';
 import { playGone } from '../news.js';
 
@@ -79,6 +80,7 @@ function bar() {
   if (state.ripples && pick?.ripples) return ripplesBar();
   if (state.toss && pick?.toss) return tossBar();
   if (state.elsewhere && pick?.elsewhere) return elsewhereBar();
+  if (state.through && pick?.through) return throughBar();
   if (view === 'overhead' && !pick) return ['invite', liftoffSoonBar() || echoSoonBar() || `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
   return [];
 }
