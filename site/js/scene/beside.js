@@ -4,6 +4,7 @@ import { models, bathe } from '../gl/model.js';
 import { download, fileOf } from '../model.js';
 import { AU, BODIES, earth, dayTurn, bodyTurn } from '../astro.js';
 import { add, sub, mul, dot, len, unit, apply, transpose, smooth, clamp, lerp } from '../math.js';
+import { moment } from '../moment.js';
 
 /** How much light each world throws back, by color. */
 const TINT = { earth: [0.3, 0.36, 0.46] };
@@ -101,7 +102,7 @@ export function besideLayer(studio, { satellites, signals }) {
           failed('connection', e);
           throw e;
         }
-        entry.since ||= performance.now();
+        entry.since ||= moment();
         studio.touch();
         entry.model.whole.then(
           () => (entry.whole = true),
@@ -172,7 +173,7 @@ export function besideLayer(studio, { satellites, signals }) {
           clouds: maps?.clouds,
           air: AIR.map(k => k * LONGER),
         },
-        shown = clamp((performance.now() - entry.since) / 700);
+        shown = clamp((moment() - entry.since) / 700);
       if (shown < 1) studio.touch();
       const parts = findParts(f, s, at, chosen),
         wide = Math.asin(Math.min(1, BODIES.sun.r / len(s.at)));

@@ -8,6 +8,7 @@ import { MOONS } from '../moons.js';
 import { axisOf, placeOf, rideOf, rowOf, turnOf } from '../small.js';
 import { SHINE } from './looks.js';
 import { RAD, TAU, add, angle, apply, clamp, cross, dot, fromSky, len, lerp, mix, mul, rotZ, smooth, spin, sub, times, transpose, unit } from '../math.js';
+import { moment } from '../moment.js';
 
 /** A little light from nowhere, so that the dark side can be made out. It is more in the shadow of a planet. */
 const FILL = [0.0036, 0.004, 0.0048],
@@ -69,10 +70,10 @@ export function smallLayer(studio) {
   function fetch(name, load) {
     const old = kept.get(name);
     if (old && !old.trouble) {
-      old.used = performance.now();
+      old.used = moment();
       return old.ready;
     }
-    const entry = { model: old?.model ?? null, ground: old?.ground ?? null, share: 0, since: old?.since ?? 0, whole: false, trouble: null, used: performance.now() },
+    const entry = { model: old?.model ?? null, ground: old?.ground ?? null, share: 0, since: old?.since ?? 0, whole: false, trouble: null, used: moment() },
       failed = (kind, e) => {
         console.warn('afar: the world:', e.message);
         entry.trouble = { kind, text: e.message };
@@ -91,7 +92,7 @@ export function smallLayer(studio) {
         failed('connection', e);
         throw e;
       }
-      entry.since ||= performance.now();
+      entry.since ||= moment();
       studio.touch();
       entry.model.whole.then(
         () => {
@@ -320,8 +321,8 @@ export function smallLayer(studio) {
       if (!entry?.model?.shape) return 0;
       const { shape, map, across } = entry.model,
         wide = w.row.wide * size,
-        shown = clamp((performance.now() - entry.since) / 700);
-      entry.used = performance.now();
+        shown = clamp((moment() - entry.since) / 700);
+      entry.used = moment();
       if (shown < 1) studio.touch();
       gpu.draw(f, [{ shape, map, across, at: at(wide), wide, reach: w.row.radius / w.row.wide, turn, color, dusty: w.dusty ?? 1, rough: [w.rocks, w.holes] }], { torch: 0, glare: { wide: 0.0047, color: [1, 1, 1], power: 0 }, ...light, fade: light.fade * shown });
       return shown;
@@ -363,8 +364,8 @@ export function smallLayer(studio) {
       entry = entryOf(w.key),
       up = dot(f.sun, z),
       day = smooth(-0.02, 0.12, up),
-      shown = clamp((performance.now() - entry.since) / 700);
-    entry.used = performance.now();
+      shown = clamp((moment() - entry.since) / 700);
+    entry.used = moment();
     if (shown < 1) studio.touch();
     layer.glare = 0;
     gpu.draw(
@@ -415,13 +416,13 @@ export function smallLayer(studio) {
       me = mine.find(m => m.key === key),
       sun = unit(mul(me.p, -1)),
       light = lightOn(me.w, me.p, ms),
-      shown = clamp((performance.now() - me.entry.since) / 700),
+      shown = clamp((moment() - me.entry.since) / 700),
       // Close to the ground, what is in the middle of the picture is what we look at.
       look = me.entry.ground ? groundAhead(f, me) : null,
       shade = smooth(0.35, -0.25, dot(mul(f.fwd, -1), sun)),
       near = smooth(me.w.row.radius * 2.2, me.w.row.radius * 1.2, f.dist);
     if (shown < 1) studio.touch();
-    me.entry.used = performance.now();
+    me.entry.used = moment();
     for (const m of mine) if (!m.entry && f.pixels(m.w.r, m.d / f.scale) > 3) layer.fetch(m.key).catch(() => {});
     tidy(new Set(mine.map(m => m.key)));
     const list = [me, ...mine.filter(m => m !== me)]
@@ -483,7 +484,7 @@ export function smallLayer(studio) {
       back = transpose(turn),
       eye = mul(apply(back, sub(f.eye, p)), 1 / w.row.wide),
       names = (entry.ground && w.names) ?? [],
-      now = performance.now(),
+      now = moment(),
       tall = f.px.h / f.px.ratio;
     // Which of them are behind a hill? That takes a while to find out, so ask for a few at a time.
     entry.spots ??= names.map(([, lon, lat]) => {
@@ -564,7 +565,7 @@ export function smallLayer(studio) {
     tidy(new Set(seen.slice(0, 6).map(s => s.w.key)));
     const list = seen.map(({ w, at, size, turn }) => {
       const full = size > 90 && entryOf(w.key)?.model;
-      if (full) entryOf(w.key).used = performance.now();
+      if (full) entryOf(w.key).used = moment();
       return {
         ...(full?.shape ? { shape: full.shape, map: full.map, across: full.across } : { shape: { ...row.shape, first: w.row.span[0], count: w.row.span[1] } }),
         layer: w.row.layer,

@@ -210,5 +210,11 @@ export function makeRibbon(root, { onMove }) {
     get end() {
       return reach()[1];
     },
+    /** Whether it has a beginning, and doesn't go along with the present. */
+    get begins() {
+      return !!fixed;
+    },
+    /** As if somebody had pulled the hand all the way back. */
+    toStart: () => onMove(reach()[0]),
   };
 }

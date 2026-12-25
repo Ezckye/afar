@@ -118,7 +118,9 @@ export function openPage(dialog) {
   for (const d of document.querySelectorAll('dialog[open]')) if (d !== dialog) d.close();
   if (!dialog.open) dialog.showModal();
 }
-export const narrow = () => innerWidth <= 760; // as in style.css
+let frame = null; // how large the picture is while a clip is being made
+export const frameIs = size => (frame = size);
+export const narrow = () => (frame?.w ?? innerWidth) <= 760; // as in style.css
 
 let hide;
 export function toast(text) {

@@ -1,5 +1,5 @@
 // The whole picture. Works out where we are looking from, then lets each layer draw what it knows, from back to front.
-import { openGL } from '../gl/core.js';
+import { coming, openGL } from '../gl/core.js';
 import { makeCamera, squash, standing } from '../camera.js';
 import { BODIES, PLANETS, EARTH_R, planet, earth, moon, offset, bodyTurn, ground } from '../astro.js';
 import { RAD, DEG, add, sub, mul, mix, dot, cross, len, unit, angle, clamp, lerp, smooth, apply, fromSky } from '../math.js';
@@ -344,6 +344,7 @@ export async function createScene(canvas) {
         const there = worlds.draw(then, t, far);
         if (f.past) continue;
         worlds.drawPaths(f, t);
+        names.home = pinned(f);
         names.only = t.key === 'earth' && restless.on ? isCity : t.key === 'moon' && worlds.dug ? isLanding : null;
         if (there && !f.wake && t.size > 200 && named(t)) names.draw(f, t.key, t, { fade: f.space * (t.key === 'earth' ? (1 - restless.open) * (toss.show?.flying === false ? 1 - f.toss : 1) : 1), chosen: chosen?.landmark });
         if (there && t.key === 'earth' && t.size > 60) drawAroundEarth(f, t, chosen);
@@ -360,6 +361,8 @@ export async function createScene(canvas) {
     toss.draw(f);
   }
 
+  /** The visitor's own place, if it has a mark on the Earth right now. */
+  const pinned = f => (scene.place && !f.guest && !(toss.show && !toss.show.flying) ? scene.place : null);
   function drawAroundEarth(f, { at, radius }, chosen) {
     const turn = bodyTurn('earth', f.ms),
       near = f.space * smooth(1.6e6, 2.5e5, f.dist) * (1 - f.by);
@@ -375,11 +378,11 @@ export async function createScene(canvas) {
       pin = (place, label) => {
         const lift = 1 + Math.min(0.004, (f.dist / EARTH_R - 1) * 0.002), // just clear of the ground
           p = add(at, mul(apply(turn, ground(place.lat, place.lon)), f.scale * lift)),
-          onOurSide = dot(sub(p, at), p) < radius * radius * -0.02,
+          onOurSide = dot(sub(p, at), p) < radius * Math.min(radius, len(p)) * -0.02,
           on = onOurSide && f.screen(p);
         if (on) f.label({ ...on, fade: near, ...label });
       };
-    if (scene.place && !f.guest && !(toss.show && !toss.show.flying))
+    if (pinned(f))
       pin(scene.place, { id: 'here', text: scene.place.name, kind: 'here', rank: restless.show ? 22 : 13, act: toss.show ? null : { ground: true } });
     for (const s of Object.values(SITES)) {
       const on = chosen?.site === s.key;
@@ -436,6 +439,12 @@ export async function createScene(canvas) {
     /** How much light has been let in. The opening turns this up from 0 to 1. */
     exposure: 1,
     ready: { earth: studio.earthReady, sun: studio.sunReady },
+    /** How many maps and other pictures are still on their way. */
+    get waiting() {
+      return waiting + coming();
+    },
+    /** Those that are here don't fade in. */
+    ripen: studio.pieces.ripen,
     get last() {
       return last;
     },

@@ -45,6 +45,7 @@ import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
 import { inTheNews, newsCard, newsLine } from './news.js';
 import { years } from '../years.js';
+import { moment } from '../../moment.js';
 
 const inside = $('#card .inside'),
   grip = $('#card .grip'),
@@ -72,7 +73,7 @@ function refresh(fresh) {
     before = page;
   page = reading() ? `${state.news.from}/${state.news.story?.id}` : '';
   if (page && page === before) fresh = false; // it is only the picture that has changed
-  shownAt = performance.now();
+  shownAt = moment();
   if (grip.textContent !== title) grip.textContent = title;
   nameTab();
   speak();

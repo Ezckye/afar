@@ -9,6 +9,7 @@ import { AU, ECLIPTIC_UP, EARTH_R } from '../astro.js';
 import { anglesOf, facing } from '../camera.js';
 import { AGAINST, LAP, backAgain, backOf, birthdaysOf, farFrom, flightOf, moving, sinceWhen, stageOf } from '../wake.js';
 import { angle, clamp, cross, dot, len, lerp, mix, mul, slerp, smooth, spin } from '../math.js';
+import { moment } from '../moment.js';
 
 /** When this page was opened. */
 export const OPENED = Date.now() - performance.now();
@@ -236,7 +237,7 @@ export function followWay(dt) {
     if (way.film || way.change) scene.touch();
   }
   lay();
-  const now = performance.now();
+  const now = moment();
   if (!way.film && now - spoken < 90) return false;
   spoken = now;
   return true;

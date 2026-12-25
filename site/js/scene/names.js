@@ -30,6 +30,8 @@ export function nameLayer({ draw }) {
     only: null,
     /** The one under the mouse, which gets its name even if there is little room. */
     pointed: null,
+    /** Where the visitor is. That has a name and a mark of its own. */
+    home: null,
     /** Called when we are close to a world. */
     onClose() {},
     set(world, landmarks) {
@@ -72,7 +74,7 @@ export function nameLayer({ draw }) {
           if (2 * f.pixels(m.size / 2 / real, high) < STORIED) break; // too small even right below us, and so is everything after it
           const seen = look(m),
             least = m.noted ? STORIED : LEAST;
-          if (!seen || seen.wide < least || m === chosen || m === layer.pointed || (layer.only && !layer.only(m))) continue;
+          if (!seen || seen.wide < least || m === chosen || m === layer.pointed || (layer.only && !layer.only(m)) || (m.kind === 'city' && m.name === layer.home?.name && Math.abs(m.lat - layer.home.lat) < 0.5)) continue;
           seen.rank = m.rank + Math.min(2.4, Math.log2(seen.wide / least) * 0.7);
           found.push(seen);
         }

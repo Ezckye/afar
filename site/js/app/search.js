@@ -47,6 +47,7 @@ import { canFill, sit, toggleFull } from './seat.js';
 import { ON_SETTINGS } from './settings.js';
 import { openAbout } from './visits.js';
 import { openBoard } from './board.js';
+import { openClip } from './clip.js';
 import { files as news, openNews } from './news.js';
 import { nameOf as writtenBy } from './cards/news.js';
 import { openAddress } from './share.js';
@@ -64,6 +65,7 @@ const HERE = [
   ['Explore', 'Everything there is here, with a picture of each', openExplore, 'What’s new', 'New features', 'All features', 'Menu', 'Overview', 'Everything', 'Index'],
   ['Space news', 'What newsrooms, agencies and observatories are writing', () => openNews(), 'News', 'Headlines', 'Latest news', 'Articles', 'Current events', 'Press releases'],
   ['Window seat', 'Everything but the view goes away, and the view drifts by', sit, 'Immersive mode', 'Screensaver', 'Hide the interface', 'Zen mode', 'Cinema mode', 'Ambient mode', 'Relax'],
+  ['Make a clip', 'A video of what is on the picture, also upright for Reels', openClip, 'Video', 'Record a video', 'Movie', 'Reel', 'Shorts', 'TikTok', 'Story', 'Export', 'Zoom out from my city'],
   ['Surprise me', 'Somewhere you didn’t ask for', surprise, 'Random place', 'Anything', 'Feeling lucky'],
   ['Graphics settings', 'How sharp, smooth and bright the picture is, and what is on it', ON_SETTINGS.open, 'Settings', 'Options', 'Preferences', 'Quality', 'Resolution', 'Performance', 'FPS', 'Frame rate', 'Brightness', 'Slow', 'Lag', 'Battery', 'Save power', 'Save data', 'Hide names', 'Hide labels', 'Reduce motion', 'Animations'],
   ['Feedback', 'Say what is missing or wrong, and read what others have said', openBoard, 'Suggestions', 'Improvements', 'Comments', 'Ideas', 'Report a bug', 'Something is wrong', 'Contact', 'Board'],

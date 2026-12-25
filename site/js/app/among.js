@@ -11,6 +11,7 @@ import { LY } from '../stars.js';
 import { lookOf } from '../scene/among.js';
 import { DEG, add, clamp, cross, dot, len, mul, smooth, unit } from '../math.js';
 import { num } from '../words.js';
+import { moment } from '../moment.js';
 
 const SUN_R = 695700, // km
   OUT = 4e11, // how far from the Sun, in km, we leave the solar system
@@ -141,8 +142,8 @@ export function setYears(years, keep = false) {
   state.years = Math.abs(years) < 250 && !keep ? 0 : clamp(years, -AGES, AGES);
   scene.sky.years = state.years;
   scene.touch();
-  if (playing && performance.now() - told < 300) return; // nobody can read faster than that
-  told = performance.now();
+  if (playing && moment() - told < 300) return; // nobody can read faster than that
+  told = moment();
   showSpeeds();
   changed();
 }

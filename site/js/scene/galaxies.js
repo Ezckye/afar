@@ -14,6 +14,7 @@ import { REACH, milkyway } from '../gl/milkyway.js';
 import { portraits } from '../gl/portrait.js';
 import { spirals } from '../gl/spirals.js';
 import { lineBatch, stepsAt } from './frame.js';
+import { moment } from '../moment.js';
 
 /** A million light-years, in km. */
 export const MLY = 1e6 * LY;
@@ -380,7 +381,7 @@ export function galaxyLayer(studio) {
     if (found) {
       const { read, up, long, ratio } = found;
       lies.set(i, { ...liesHow(i), up, long, ratio, size: read.size });
-      Object.assign(o, { read, work: null, made: painters().faces.make(o.photo, o.w, o.h, read, read.frame, 0.5), born: performance.now() });
+      Object.assign(o, { read, work: null, made: painters().faces.make(o.photo, o.w, o.h, read, read.frame, 0.5), born: moment() });
       gl.deleteTexture(o.photo);
     }
     studio.touch();

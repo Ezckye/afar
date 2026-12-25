@@ -127,8 +127,16 @@ export function fill(gl, t, source, { wrap = false, mip = true, gray = false, fo
   if (gl.slant) gl.texParameterf(gl.TEXTURE_2D, gl.slant.TEXTURE_MAX_ANISOTROPY_EXT, gl.mostSlant);
 }
 
+let onWay = 0;
+/** How many pictures are on their way right now. */
+export const coming = () => onWay;
 export async function picture(url, options) {
-  const r = await fetched(url, options);
-  if (!r.ok) throw new Error(`${r.status} ${url}`);
-  return createImageBitmap(await r.blob());
+  onWay++;
+  try {
+    const r = await fetched(url, options);
+    if (!r.ok) throw new Error(`${r.status} ${url}`);
+    return await createImageBitmap(await r.blob());
+  } finally {
+    onWay--;
+  }
 }

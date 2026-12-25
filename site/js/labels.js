@@ -145,6 +145,11 @@ export function makePlacer(widthOf) {
 
   return {
     known,
+    /** Forget all names, because the next frame has nothing to do with the last one. */
+    forget() {
+      known.clear();
+      decided = before = -Infinity;
+    },
     /**
      * One frame. `list` is everything that has a name, with `room` where a wide marker pushes the words farther out, and `left` if they
      * had better stand on the left of it. `sides` are the only ones that it may stand on, the best one first, see wordsOf.
@@ -214,9 +219,21 @@ export function makeLabels(root, onPick) {
   return {
     /** Measure again, once the typeface has loaded. */
     clear: () => widths.clear(),
+    /** Take all names away at once, before the picture changes to another one. */
+    forget() {
+      placer.forget();
+      for (const { el } of shown.values()) el.remove();
+      shown.clear();
+    },
+    /** The names that are up, with their buttons and the words in them, for whoever writes them somewhere else. */
+    up: () =>
+      [...shown].flatMap(([id, { el, words, away }]) => {
+        const o = placer.known.get(id);
+        return away || !o ? [] : [{ el, words, x: o.l.x, y: o.l.y, text: o.l.text, alpha: o.alpha * o.l.fade, word: o.word }];
+      }),
     /** `avoid`, `width` and `rushing` are as in makePlacer. */
     show(list, { now, ...options }) {
-      placer.step(list, { ...options, now, dt: Math.min(100, now - last) });
+      placer.step(list, { ...options, now, dt: clamp(now - last, 0, 100) });
       last = now;
       const ratio = devicePixelRatio || 1,
         snap = v => Math.round(v * ratio) / ratio; // on whole dots, so that letters stay crisp and don't shimmer

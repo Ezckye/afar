@@ -13,6 +13,7 @@ import { starColor } from '../stars.js';
 import { standing } from '../camera.js';
 import { clamp, lerp, smooth } from '../math.js';
 import { num, plural } from '../words.js';
+import { moment } from '../moment.js';
 
 /** All places, as they stand in the bar: home comes first. */
 export const PLACES = ['home', ...KEYS];
@@ -335,7 +336,7 @@ export function followElsewhere(dt) {
     changed();
   }
   const c = w.counted,
-    now = performance.now(),
+    now = moment(),
     new_ = !c || Math.abs(c.at - time.ms) > 5 * MIN || c.home !== atHome(layer.show) || (!c.home && Math.abs(c.far / layer.show.far - 1) > 1e-3);
   if (new_ && now - looked > (w.phase === 'there' ? 130 : 280)) {
     looked = now;

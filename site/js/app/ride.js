@@ -14,6 +14,7 @@ import { FAILED, HELD, ahead, sunAt, waysInto } from '../liftoffs.js';
 import { sunOver } from '../daylight.js';
 import { rise } from '../scene/ascent.js';
 import { clamp, lerp, smooth } from '../math.js';
+import { moment } from '../moment.js';
 
 const SPEEDS = [
     ['film', 'As a film'],
@@ -399,7 +400,7 @@ function holdUp(r, t, dt) {
   const heard = !scene.calm && playing() ? see.heard(t) : null;
   if (heard !== null) {
     const loud = smooth(0, 1.2, t - see.sound) * (see.pad.km / see.at(heard).km) ** 1.5 * 0.0011 * Math.min(look.fov, 12),
-      s = performance.now() / 1000;
+      s = moment() / 1000;
     look.alt += loud * (Math.sin(s * 61) + Math.sin(s * 47 + 1) + Math.sin(s * 83 + 2) * 0.7);
     look.az += loud * (Math.sin(s * 53 + 3) + Math.sin(s * 71 + 4)) * 0.7;
   }

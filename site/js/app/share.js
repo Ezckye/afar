@@ -38,6 +38,8 @@ import { BESIDE, HOME, NEAR, readRide } from './ride.js';
 import { openExplore } from './explore.js';
 import { openAbout } from './visits.js';
 import { openBoard } from './board.js';
+import { leaveClip, openClip } from './clip.js';
+import { filming, pending } from './film.js';
 import { ON_SETTINGS } from './settings.js';
 import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
@@ -169,7 +171,8 @@ export function addressNow() {
 const trail = makeTrail(history, location.hash.slice(1), address => (address ? `#${address}` : location.pathname + location.search));
 /** `closed` says that something which lay over the picture may just have gone. */
 export function updateAddress(closed = false) {
-  trail.show($('dialog[open][data-address]')?.dataset.address ?? addressNow(), closed);
+  const over = $('dialog[open][data-address]');
+  if (over || !filming()) trail.show(over?.dataset.address ?? addressNow(), closed); // a clip only borrows the page
 }
 /** The same while somebody is typing, when a new address is no step of its own. */
 export function updateQuietly() {
@@ -208,6 +211,15 @@ function amongStars(openIt) {
     if (known.moves && state.pick === pick && state.view === view && openIt() === false && view !== 'stars') go('stars');
   });
 }
+/** A clip can only be made of something that is there. Some things need a while until we know where they are, and then we have to get to them. */
+function clipOnceThere(address, tries = 150) {
+  const { pick, view } = state;
+  setTimeout(() => {
+    if (state.view !== view || (state.pick !== pick && addressNow() !== address)) return; // the visitor has gone on
+    if (tries && (!state.view || addressNow() !== address || scene.camera.flying || pending())) clipOnceThere(address, tries - 1);
+    else openClip();
+  }, 200);
+}
 /** Open whatever an address asks for: that of the page, or another one. Returns false if it asks for nothing we know. */
 export function openAddress(address = location.hash.slice(1)) {
   const [kind, a, b, c, d] = address
@@ -231,6 +243,11 @@ export function openAddress(address = location.hash.slice(1)) {
     about: () => over(openAbout),
     settings: () => over(ON_SETTINGS.open),
     feedback: () => over(() => openBoard(/^\d+$/.test(a) ? +a : 0)),
+    clip() {
+      const what = address.slice(5);
+      if (!what || !openAddress(what)) choose({ world: 'saturn' });
+      clipOnceThere(what || 'world/saturn');
+    },
     out() {
       if (a !== 'may-2024') return go('out');
       if (!state.view) go('out');
@@ -466,6 +483,7 @@ export function openAddress(address = location.hash.slice(1)) {
 addEventListener('hashchange', () => {
   const address = location.hash.slice(1);
   if (trail.arrive(address)) return updateAddress(); // we went back there ourselves, and are there already
+  leaveClip();
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   if (address === addressNow()) return; // it only lay under what was open
   if (!/^(tour|news)/.test(address)) setAside();

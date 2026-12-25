@@ -167,3 +167,16 @@ test('a name in two rows takes twice the room', () => {
   assert.equal(one[' over'][3], two[' over'][3], 'over it, it grows upward');
   assert.equal(one[' under'][1], two[' under'][1], 'and below it, downward');
 });
+
+test('when everything is forgotten, the names of the next picture come up as if they were the first', () => {
+  const placer = makePlacer(widthOf),
+    name = { id: 'a', x: 500, y: 300, text: 'Saturn', kind: 'world', rank: 9, fade: 1 },
+    run = from => {
+      for (let now = from; now < from + 900; now += FRAME) placer.step([name], { width: WIDTH, now, dt: FRAME });
+      return placer.known.get('a');
+    };
+  assert.ok(run(60e3).word > 0.9);
+  placer.forget();
+  assert.equal(placer.known.size, 0);
+  assert.ok(run(0).word > 0.9, 'also if the clock begins again');
+});

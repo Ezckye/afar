@@ -6,6 +6,7 @@ import { choose, fly } from './navigate.js';
 import { KEYS, companionAt, farOf, halfOf, lampHeight, noonOf, riseOf, seenFrom, standsAt, swallows, wayTo } from '../suns.js';
 import { AU, earth, lookToward, moon } from '../astro.js';
 import { DEG, RAD, angle, clamp, lerp, mul, smooth, sub, unit } from '../math.js';
+import { moment } from '../moment.js';
 
 /** The ways to watch them: what comes after the name in the address. "warm" comes before that, for the place where it would be as warm as here. */
 const WAYS = ['rise', 'noon', 'whole', 'night'];
@@ -99,7 +100,7 @@ function put({ key, warm }, after = 0) {
     was = stars.star ?? { key: 'sun', warm: false, used: 1 };
   if (stars.star && was.key === key && was.warm === warm) return;
   const same = was.key === key && was.warm === warm;
-  stars.star = { key, warm, name, second, was: scene.calm || same ? null : { key: was.key, warm: was.warm, used: was.used }, since: performance.now() / 1000 + after, used: key === 'sun' ? 1 : 0, fresh: state.suns.fresh };
+  stars.star = { key, warm, name, second, was: scene.calm || same ? null : { key: was.key, warm: was.warm, used: was.used }, since: moment() / 1000 + after, used: key === 'sun' ? 1 : 0, fresh: state.suns.fresh };
   scene.touch();
 }
 /** The films: from when to when, and how fast each goes. */

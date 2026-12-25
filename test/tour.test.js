@@ -65,6 +65,7 @@ const constellations = data('constellations'),
 
 /** For each kind of page: whether the rest of an address leads to one of them. */
 const THERE = {
+  clip: (...of) => !of.length || leads(of.join('/')),
   years: a => !a,
   world: a => Object.hasOwn(BODIES, a),
   ground: (world, name) => [names[world], LANDINGS[world], world === 'earth' && EARTH].some(list => list && list.some(([n]) => n === name)) || (world === 'earth' && cities.has(name)),

@@ -8,6 +8,7 @@ import { RINGS, STANDINS, fullOver, hidesSun, newMoons, riseOf, seenFrom, sizeOf
 import { UPS } from '../camera.js';
 import { earth, lookToward, moon } from '../astro.js';
 import { DEG, RAD, add, clamp, cross, dot, len, lerp, mul, smooth, sub, unit } from '../math.js';
+import { moment } from '../moment.js';
 
 /** Which worlds there are, from the narrowest to the widest, and the ways to watch them: what comes after the name in the address. */
 export const KEYS = Object.keys(STANDINS);
@@ -113,7 +114,7 @@ function put(key, after = 0) {
     was = worlds.instead,
     before = was?.key ?? 'moon';
   if (was && before === key) return;
-  worlds.instead = { key, was: scene.calm || before === key ? null : before, from: was?.now, since: performance.now() / 1000 + after, beside: state.swap.beside };
+  worlds.instead = { key, was: scene.calm || before === key ? null : before, from: was?.now, since: moment() / 1000 + after, beside: state.swap.beside };
   scene.touch();
 }
 /** A film of what happens around a moment: from when to when, and how fast it goes at each. */

@@ -24,9 +24,9 @@ export const THINGS = [
   { key: 'station', group: 'overhead', to: 'close/25544', at: /^close\/\d/, name: 'The Space Station', line: 'Go in close, and stay for one of its sixteen sunrises a day.', since: '2026-12-23T14:29' },
   { key: 'years', group: 'overhead', to: 'years', at: /^years/, name: 'The sky fills up', line: 'Every satellite, on the day it was launched.', since: '2026-12-23T14:37' },
 
+  { key: 'clip', group: 'you', to: 'clip/world/saturn', at: /^clip/, name: 'From your city to Saturn', line: 'Film the real way there, in a clip that you can post.', since: '2026-12-25T11:00' },
   { key: 'life', group: 'you', to: 'my-stars', at: /^my-stars(?!\/space-age)/, name: 'Your own constellation', line: 'A star for each day that matters to you.', since: '2026-12-25T09:01' },
   { key: 'through', group: 'you', to: 'through', at: /^through(\/(?!sun).*)?$/, name: 'What goes through you', line: 'Right now, from the Sun, the stars, the Earth and yourself.', since: '2026-12-25T08:00' },
-  { key: 'midnight', group: 'you', to: 'through/sun/midnight', at: /^through\/sun/, name: 'The Sun below your feet', line: 'At midnight it shines up through the Earth, and through you.', since: '2026-12-25T07:59' },
   { key: 'throw', group: 'you', to: 'throw', at: /^throw(\/|$)/, name: 'Throw a snowball', line: 'From your own city, around the Earth or at the Moon.', since: '2026-12-25T05:40' },
   { key: 'waves', group: 'you', to: 'waves', at: /^waves?(\/|$)/, name: 'Waves through you', line: 'Space itself shook, and so did you. See when, and hear it.', since: '2026-12-25T04:25' },
   { key: 'words', group: 'you', to: 'words', at: /^words(\/|$)/, name: 'Write on the Moon', line: 'Your own words, dug into its real ground.', since: '2026-12-25T02:45' },

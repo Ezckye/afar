@@ -2,6 +2,7 @@
 // The map comes in two pieces: the whole sky, and a strip along the galaxy, where there is more to see.
 import { program } from './core.js';
 import { AIR } from './shared.js';
+import { moment } from '../moment.js';
 
 const V = `out vec2 vAt; void main() { vAt = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.; gl_Position = vec4(vAt, 0., 1.); }`;
 /** The Milky Way in a direction d, for a pixel that covers `fine` radians. Needs what `maps` gives, below. */
@@ -35,14 +36,14 @@ export function backdrop(gl, sky, strip) {
   const p = program(gl, V, F);
   let since = -Infinity;
   /** What MILKY_WAY needs to know. */
-  const maps = () => ({ uSky: sky, uStrip: strip ?? sky, uStripped: strip ? Math.min(1, (performance.now() - since) / 600) : 0 });
+  const maps = () => ({ uSky: sky, uStrip: strip ?? sky, uStripped: strip ? Math.min(1, (moment() - since) / 600) : 0 });
   return {
     maps,
     /** Put sharper maps in place of the ones we have. */
     sharpen(better) {
       if (better.sky) [sky, better.sky] = [better.sky, sky];
       if (better.strip) {
-        if (!strip) since = performance.now();
+        if (!strip) since = moment();
         [strip, better.strip] = [better.strip, strip];
       }
       for (const old of [better.sky, better.strip]) if (old) gl.deleteTexture(old);
@@ -53,7 +54,7 @@ export function backdrop(gl, sky, strip) {
     },
     /** Is the strip still fading in? */
     get settling() {
-      return performance.now() - since < 700;
+      return moment() - since < 700;
     },
     draw(f, { dim, fade, sun, zenith, air }) {
       p.use({ ...f.view, ...maps(), uDim: dim, uFade: fade, uSun: sun, uZenith: zenith, ...air });

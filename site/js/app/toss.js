@@ -12,6 +12,7 @@ import { nearest } from '../place.js';
 import { EARTH_R, compass } from '../astro.js';
 import { RAD, DEG, clamp, cross, dot, len, mul, smooth, sub, unit } from '../math.js';
 import { num } from '../words.js';
+import { moment } from '../moment.js';
 
 /** What can be hit without any aiming, in the order of the bar. */
 export const GOALS = ['around', 'home', 'moon', 'sun', 'out'];
@@ -308,7 +309,7 @@ function run(from) {
 function finish() {
   const t = state.toss;
   t.phase = 'done';
-  scene.toss.show.over = performance.now() / 1000;
+  scene.toss.show.over = moment() / 1000;
   if (t.mine) keepScore(t);
   changed();
 }
@@ -354,8 +355,8 @@ export function followToss(dt) {
     }
     if (!t.goal && !t.pull) toMoon(t, 3e5); // the card says which way that is
     // Whoever pulls or turns sees in the card what comes of it. Several times a second is enough for that.
-    if (t.stale && performance.now() - t.told > 130) {
-      Object.assign(t, { stale: false, told: performance.now() });
+    if (t.stale && moment() - t.told > 130) {
+      Object.assign(t, { stale: false, told: moment() });
       changed();
     }
     const far = farFor(t),

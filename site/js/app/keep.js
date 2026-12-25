@@ -11,6 +11,7 @@ import { fast } from './cards/toss.js';
 import { wayTo } from './elsewhere.js';
 import { PLACES } from '../carve.js';
 import { own, roomy } from '../settings.js';
+import { moment } from '../moment.js';
 
 /** What it shows, and when. A telescope's photo belongs to the people who made it, so it names them instead, and so does a galaxy made from one. Two that collide have a time of their own, and so has whoever jumps. A photo of the visitor's may have no time at all. */
 function caption() {
@@ -46,7 +47,7 @@ function fit(ctx, text, wide) {
   return text.trimEnd() + '…';
 }
 /** As bright as on the screen, if somebody has changed that: laid over itself to add light, or under a gray to take some away. */
-function brighten(shot, by) {
+export function brighten(shot, by) {
   if (by === 1) return;
   const ctx = shot.getContext('2d');
   ctx.save();
@@ -91,7 +92,7 @@ export async function keepPicture() {
   busy = true;
   try {
     const words = caption(),
-      shot = scene.photograph(time.ms, performance.now() / 1000, roomy() ? 3840 : 2560);
+      shot = scene.photograph(time.ms, moment() / 1000, roomy() ? 3840 : 2560);
     brighten(shot, own.bright);
     write(shot, words);
     const data = await new Promise(done => shot.toBlob(done, 'image/jpeg', 0.93)),

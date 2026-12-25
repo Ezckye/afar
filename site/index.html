@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Afar</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; media-src blob:; connect-src 'self' https:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Everything above you, live: satellites, spacecraft, solar storms, and the sky our telescopes are photographing.">
 <meta name="theme-color" content="#000000">
@@ -43,6 +43,7 @@
 <link rel="modulepreload" href="js/flybys.js">
 <link rel="modulepreload" href="js/comets.js">
 <link rel="modulepreload" href="js/feeds.js">
+<link rel="modulepreload" href="js/film.js">
 <link rel="modulepreload" href="js/fires.js">
 <link rel="modulepreload" href="js/inside.js">
 <link rel="modulepreload" href="js/labels.js">
@@ -52,6 +53,8 @@
 <link rel="modulepreload" href="js/math.js">
 <link rel="modulepreload" href="js/meteors.js">
 <link rel="modulepreload" href="js/model.js">
+<link rel="modulepreload" href="js/moment.js">
+<link rel="modulepreload" href="js/mp4.js">
 <link rel="modulepreload" href="js/hills.js">
 <link rel="modulepreload" href="js/settings.js">
 <link rel="modulepreload" href="js/small.js">
@@ -111,6 +114,8 @@
 <link rel="modulepreload" href="js/app/eclipse.js">
 <link rel="modulepreload" href="js/app/exo.js">
 <link rel="modulepreload" href="js/app/explore.js">
+<link rel="modulepreload" href="js/app/film.js">
+<link rel="modulepreload" href="js/app/clip.js">
 <link rel="modulepreload" href="js/app/board.js">
 <link rel="modulepreload" href="js/app/rocks.js">
 <link rel="modulepreload" href="js/app/rockfiles.js">
@@ -329,6 +334,7 @@
 <div id="corner" role="group" aria-label="The picture">
   <button data-do="seat" aria-label="Window seat: only the view" aria-keyshortcuts="w"><svg viewBox="0 0 24 20" aria-hidden="true"><rect x="5" y="1" width="14" height="18" rx="6"/><path d="M5.4 13.5c4-3.4 9.2-3.4 13.2 0"/></svg><span>Window seat</span></button>
   <button data-do="full" aria-label="Full screen" aria-keyshortcuts="f"><svg viewBox="0 0 24 20" aria-hidden="true"><path class="out" d="M2 6.5V1.5h5.5M16.5 1.5H22v5M22 13.5v5h-5.5M7.5 18.5H2v-5"/><path class="in" d="M7.5 1v5.5H2M22 6.5h-5.5V1M16.5 19v-5.5H22M2 13.5h5.5V19"/></svg></button>
+  <button data-do="clip" aria-label="Make a clip" aria-keyshortcuts="c"><svg viewBox="0 0 24 20" aria-hidden="true"><rect x="5.5" y="1" width="13" height="18"/><path d="M10 6.4v7.2l5.4-3.6z"/></svg></button>
   <button data-do="keep" aria-label="Save this picture" aria-keyshortcuts="s"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 4h5.5L8.5 1h7l2 3H23v15H1z"/><circle cx="12" cy="11" r="4.4"/></svg></button>
   <button data-do="settings" aria-label="Graphics settings" aria-keyshortcuts="g"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 5h9M16 5h7M1 15h3M10 15h13"/><circle cx="13" cy="5" r="3"/><circle cx="7" cy="15" r="3"/></svg></button>
 </div>
@@ -364,6 +370,7 @@
       <button data-do="tour:start">Take the tour</button>
       <button data-do="surprise">Surprise me</button>
       <button data-do="seat">Window seat</button>
+      <button data-do="clip">Make a clip</button>
       <button data-do="news">Space news</button>
       <button data-do="find">Search</button>
     </div>
@@ -371,6 +378,20 @@
   </div>
   <div class="sheet"></div>
   <p class="end"><button class="link" data-do="board">Something missing, or wrong? Tell us</button><button class="link" data-do="settings">Graphics settings</button><button class="link" data-do="real">About Afar, and what is real here</button><span>Made by <a href="https://ezcky.dev">Ezcky</a></span></p>
+</dialog>
+
+<dialog id="film" data-address="clip" aria-labelledby="film-title">
+  <div class="top">
+    <h2 id="film-title" tabindex="-1" autofocus>Make a clip</h2>
+    <form method="dialog"><button value="close">Close</button></form>
+  </div>
+  <div class="bench">
+    <div class="stage">
+      <div class="frame"><canvas role="img" aria-label="A preview of the clip"></canvas><video playsinline loop muted controls hidden></video><i></i><button class="rest" data-film="rest"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="bars" d="M6 4v12M14 4v12"/><path class="go" d="M6 3.5v13L16 10z"/></svg></button></div>
+    </div>
+    <div class="wishes"></div>
+    <div class="send"></div>
+  </div>
 </dialog>
 
 <dialog id="board" data-address="feedback" aria-labelledby="board-title">
@@ -409,6 +430,7 @@
       <div><dt><kbd>/</kbd></dt><dd>Search</dd></div>
       <div><dt><kbd>W</kbd></dt><dd>Window seat</dd></div>
       <div data-fills><dt><kbd>F</kbd></dt><dd>Full screen</dd></div>
+      <div><dt><kbd>C</kbd></dt><dd>Make a clip</dd></div>
       <div><dt><kbd>S</kbd></dt><dd>Save the picture</dd></div>
       <div><dt><kbd>G</kbd></dt><dd>Graphics settings</dd></div>
       <div><dt><kbd>Space</kbd></dt><dd>Stop the clock, or go on</dd></div>
@@ -458,6 +480,7 @@
     <p><b>What goes through you right now</b> is drawn with far too few lines, or you would see nothing but light: there is one for every few trillion of the Sun’s neutrinos. They are far too slow as well. Only the cosmic rays and your own neutrinos are as many as there really are, each held for a moment. Everybody has the same body, 1.70 meters tall, and the same ground, a continent 35 km thick. The colors are made up. Whether dark matter is made of particles at all, nobody knows.</p>
     <p><b>The light of your birthday</b> is out there, but nobody can see light from the side as it flies past. The golden bubble only shows how far it has come. A birthday star fits to within half a year, or a whole one if you are over 80, because there are only so many that you can see. In the sky of that night, the Moon and the planets are where they really stood.</p>
     <p><b>The constellation of your life</b> has real stars, but none of them is yours alone: for a day 35 years ago about 90 would do, and Afar takes those that make a good figure. For half of the days their light is right to within six months, and for most of the others to within a year. In the film all of it gets to its stars today, so some of it flies a little faster or slower than light does.</p>
+    <p><b>A clip</b> of the way from your city to somewhere else has true distances, sizes and directions. The speed is not. To get to Saturn in a few seconds, you would have to be hundreds of times faster than light, and the clock stands still until you are there. The clip is made in your browser, and nobody else gets to see it.</p>
     <p><b>The solar wind</b> is what blew past Earth over the last 27 days, wrapped back around the Sun. Orange is fast, blue is slow. It assumes the Sun has changed little since, so the far side is an educated guess.</p>
     <p><b>Storms from the Sun</b> have the size, speed and direction NASA measured. Their texture is invented. So are the hills when you look up from the ground. The sky above them is not.</p>
     <h3>The positions</h3>

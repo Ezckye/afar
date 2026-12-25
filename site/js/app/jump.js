@@ -8,6 +8,7 @@ import * as radio from '../radio.js';
 import { LEAP } from '../scene/jump.js';
 import { SIX, WORLDS, filmAt, gone, jumpOn, readJump, standing, worldOf } from '../jump.js';
 import { clamp, lerp, smooth } from '../math.js';
+import { moment } from '../moment.js';
 
 /** How long somebody gets ready in the film: down, and up again. It goes on for a while after the last landing, and if there is none, it takes so long. */
 const READY = 1.15,
@@ -125,7 +126,7 @@ export function followJump(dt, fingers) {
     changed();
   }
   if (j.phone) listen(j);
-  if (j.phase === 'found' && performance.now() > j.goes) {
+  if (j.phase === 'found' && moment() > j.goes) {
     j.phase = 'ready';
     play(j);
   }
@@ -315,7 +316,7 @@ function listen(j) {
   call(1320, 0.18, 120);
   own = home = Math.round(jump.high * 100) / 100;
   store.set('jump', { own, home });
-  Object.assign(j, { found: jump, goes: performance.now() + 4200, loud: true });
+  Object.assign(j, { found: jump, goes: moment() + 4200, loud: true });
   plan(j);
   turnTo(j, 'found');
 }

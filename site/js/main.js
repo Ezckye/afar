@@ -52,6 +52,7 @@ import { pressLabel, nameHovered, held, onFirstTouch } from './app/controls.js';
 import { exploring } from './app/explore.js';
 import { followSeat, seated } from './app/seat.js';
 import { coming, hang, looking, resting } from './app/frame.js';
+import { filming, lend } from './app/film.js';
 import { keepUp, setting, useSettings, waitFor } from './app/settings.js';
 import { countVisit } from './app/visits.js';
 import { createScene } from './scene/index.js';
@@ -70,6 +71,7 @@ import * as places from './place.js';
 import { satelliteName, num } from './words.js';
 import { opening, newer } from './opening.js';
 import { guard, startOver } from './again.js';
+import { moment, since } from './moment.js';
 import { REST, namesOf, own, roomy } from './settings.js';
 
 const view = $('#view');
@@ -80,7 +82,7 @@ let begun = 0,
   ready = false; // enough is here to go somewhere
 function begin() {
   if (begun || !ready) return;
-  begun = performance.now();
+  begun = moment();
   document.body.classList.remove('opening');
   countVisit();
   state.view = null; // nowhere yet, so that an address picks the view it belongs to
@@ -103,11 +105,13 @@ onFirstTouch.run = begin;
 let last = performance.now(),
   drawn = 0,
   still = 0; // seconds since anything moved
-function beat(now) {
+function beat(stamp) {
   requestAnimationFrame(beat);
-  const beaten = Math.min(0.1, (now - last) / 1000);
+  if (filming()) return; // a clip goes from picture to picture at its own pace
+  const now = since(stamp),
+    beaten = Math.min(0.1, (now - last) / 1000);
   last = now;
-  tick(beaten, rideEnd() ?? worldsEnd() ?? rocksEnd() ?? flybysEnd() ?? cometsEnd() ?? smallEnd() ?? strip.end);
+  goOn(beaten);
   still = scene.busy || held() || time.rate > 1 || state.days?.playing ? 0 : still + beaten;
   const gap = now - drawn,
     pause = exploring() ? 1000 : Math.max(resting(), waitFor(scene.camera.moving || held() > 0, still)); // when nothing is happening or nobody can see it, draw less often and save power
@@ -117,6 +121,29 @@ function beat(now) {
   keepUp(gap, now, { asSoonAsCould: pause < REST && begun > 0 && now - begun > 5000 && !document.hidden }); // while things are still loading, a picture may take longer
   scene.resize();
   makeRoom(dt);
+  follow(dt);
+  scene.camera.step(dt, view.clientHeight, held());
+  if (scene.exposure < 1) {
+    scene.exposure = begun ? Math.min(1, scene.exposure + dt * 1.5) : opening.exposure;
+    scene.touch();
+  }
+  scene.render(time.ms, time.rate, now / 1000);
+  moveLanes();
+  movePull();
+  if (!seated()) nameHovered(scene.last.labels, now);
+  labels.show(seated() ? [] : namesOf(scene.last.labels, own), {
+    avoid: keepClear(),
+    width: view.clientWidth,
+    now,
+    rushing: scene.camera.rushing(now) || scene.galaxies.film,
+  });
+  tellTime();
+  keepFresh(now);
+}
+/** Let the clock on the picture go on for so many seconds. */
+const goOn = dt => tick(dt, rideEnd() ?? worldsEnd() ?? rocksEnd() ?? flybysEnd() ?? cometsEnd() ?? smallEnd() ?? strip.end);
+/** Whatever runs by itself goes on for so many seconds: films, flights along with something, and what is said about them. */
+function follow(dt) {
   turnWithPass(held());
   followEclipse(held());
   followShower();
@@ -160,33 +187,34 @@ function beat(now) {
   if (moveCountdown()) speak();
   moveBar();
   followSeat(dt, held());
-  scene.camera.step(dt, view.clientHeight, held());
-  if (scene.exposure < 1) {
-    scene.exposure = begun ? Math.min(1, scene.exposure + dt * 1.5) : opening.exposure;
-    scene.touch();
-  }
-  scene.render(time.ms, time.rate, now / 1000);
-  moveLanes();
-  movePull();
-  if (!seated()) nameHovered(scene.last.labels, now);
-  labels.show(seated() ? [] : namesOf(scene.last.labels, own), {
-    avoid: keepClear(),
-    width: view.clientWidth,
-    now,
-    rushing: scene.camera.rushing(now) || scene.galaxies.film,
-  });
+}
+/** The time on the picture: { there: on a page with a time of its own, then: as old as the light, ages: among the stars, text }. */
+function timeHere() {
   const ages = state.view === 'stars',
     there = rideClock() ?? holeClock() ?? galaxyClock() ?? crashClock() ?? jumpClock() ?? rippleClock() ?? elsewhereClock() ?? mineClock() ?? lifeClock() ?? worldsClock() ?? rocksClock() ?? flybysClock() ?? cometsClock(),
-    then = bornClock();
+    then = bornClock(),
+    short = state.days || (state.view === 'out' && !state.eclipse) ? clock.date : clock.time; // a phone has room for less
+  return { there, then, ages, text: there ? there.text : then !== null ? clock.month(then) : ages ? age() : time.live || !narrow() ? clock.full(time.ms) : short(time.ms) };
+}
+/** The time, on the strip along the foot of the page and in words. */
+function tellTime() {
+  const { there, then, ages, text } = timeHere(),
+    face = $('.clock');
   if (there) strip.draw(there.at, Date.now());
   else if (then !== null) strip.draw(then, Date.now());
   else if (ages) strip.draw(state.years, 0);
   else strip.draw(state.days?.playing && state.days.goal === null ? scene.restless.story.ms : time.ms, Date.now());
-  const short = state.days || (state.view === 'out' && !state.eclipse) ? clock.date : clock.time, // a phone has room for less
-    text = there ? there.text : then !== null ? clock.month(then) : ages ? age() : time.live || !narrow() ? clock.full(time.ms) : short(time.ms),
-    face = $('.clock');
   if (face.textContent !== text) face.textContent = text;
-  keepFresh(now);
+}
+/** The film that the page has, if it has one: whether it runs. Its button says so. */
+function filmHere() {
+  const button = $('.play');
+  return button.hidden || !strip.begins || !/^(Stop|Play|Again|Play it again)$/.test(button.textContent) ? null : { runs: button.textContent === 'Stop' };
+}
+/** Play it from its beginning. */
+function rewind() {
+  strip.toStart();
+  if (!filmHere().runs) $('.play').click();
 }
 /** What is low in the picture must not lie behind the sentence: two worlds on a phone while the card is closed, and two galaxies, a photo or words on the Moon everywhere. */
 const besideWords = small => (state.crash ? (small ? 0.24 : 0.18) : state.mine ? underWords() : state.words ? lowFor() : state.ripples ? (small ? 0.24 : 0.1) : state.through ? roomBelow(small) : state.life && state.pick?.life !== undefined ? liftOf(small) : !small ? (state.elsewhere ? 0.17 : 0) : state.swap?.how === 'outside' ? 0.25 : state.echo || state.elsewhere ? 0.28 : state.toss ? 0.16 : 0);
@@ -244,6 +272,7 @@ async function start() {
   useSettings();
   window.afar = { scene, state, time, begin, hang, looking, coming }; // for the curious, in the browser's console, and for the app
   labels = makeLabels($('#labels'), pressLabel);
+  lend({ labels, goOn, follow, film: filmHere, rewind, timeNow: () => timeHere().text });
   strip = makeRibbon($('.ribbon'), {
     onMove: at => (state.ride ? turnRide(at) : state.hole ? turnHoles(at) : state.galaxies ? turnGalaxies(at) : state.crash ? turnCrash(at) : state.jump ? turnJump(at) : state.mine?.phase === 'found' ? turnMine(at) : state.words ? turnWords(at) : state.ripples ? turnRipples(at) : state.toss ? turnToss(at) : state.elsewhere?.speeds ? turnElsewhere(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : ['light', 'way'].includes(state.pick?.born) ? goToAge(at) : state.pick?.life !== undefined && state.view === 'stars' ? turnLife(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
   });
@@ -367,11 +396,11 @@ async function findNewPhotos() {
 }
 async function useSatellites(d) {
   const { satellites, signals } = scene;
-  state.data.satellites = d;
   const names = [],
     called = new Map([...LOOPERS.map(c => [c.norad, c.name]), ...FAMOUS]);
   satellites.nameOf = i => (names[i] ??= called.get(d.id[i]) ?? satelliteName(d.name[i]));
-  await satellites.load(d);
+  await satellites.load(d); // until then nobody knows their kinds
+  state.data.satellites = d;
   const named = list => list.map(([id, name]) => ({ i: d.id.indexOf(id), name })).filter(s => s.i >= 0);
   satellites.named = named(FAMOUS);
   satellites.early = named(EARLY);

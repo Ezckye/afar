@@ -22,6 +22,7 @@ import { findLandmark } from './landmarks.js';
 import { askClouds } from './tonight.js';
 import { openSearch } from './search.js';
 import { keepPicture } from './keep.js';
+import { openClip } from './clip.js';
 import { sendHello, copyLink, openAddress, replayDays, showAges, updateAddress } from './share.js';
 import { watchEclipse, standAtHome, standInCity, standDeepest, playAgain } from './eclipse.js';
 import { watchSunup, upClose } from './beside.js';
@@ -70,6 +71,7 @@ import { newPhotos } from './cards/views.js';
 import * as places from '../place.js';
 import { clamp, fromSky } from '../math.js';
 import { esc, plural, tidyTarget } from '../words.js';
+import { moment } from '../moment.js';
 
 const view = $('#view');
 const zoomTo = (next, seconds) => scene.camera.go(next, { seconds: scene.calm ? 0 : seconds, ms: time.ms });
@@ -108,6 +110,7 @@ const DO = {
   full: toggleFull,
   /** How the picture is drawn. */
   settings: (what = 'toggle') => ON_SETTINGS[what](),
+  clip: () => openClip(),
   keep: keepPicture,
   grip: () => openCard(!$('#card').classList.contains('open')),
   back,
@@ -320,7 +323,7 @@ const DO = {
   copy: copyLink,
 };
 /** These leave the tour and the news as they are. With all others someone wants to see something else, so it has to wait. */
-const STAYS = new Set(['tour', 'news', 'surprise', 'rate', 'playdays', 'keep', 'grip', 'real', 'find', 'explore', 'board', 'seat', 'full', 'settings']),
+const STAYS = new Set(['tour', 'news', 'surprise', 'rate', 'playdays', 'clip', 'keep', 'grip', 'real', 'find', 'explore', 'board', 'seat', 'full', 'settings']),
   /** And these leave the graphics settings open. All others show something where the settings are. */
   BESIDE = new Set(['rate', 'playdays', 'now', 'keep', 'full', 'settings']);
 document.addEventListener('click', e => {
@@ -554,7 +557,7 @@ let hover = null, // where the mouse is, and since when it has rested there
   named = null,
   namedAt = 0;
 function rest(x, y) {
-  if (!hover || Math.hypot(x - hover.x, y - hover.y) > 2) hover = { x, y, since: performance.now() };
+  if (!hover || Math.hypot(x - hover.x, y - hover.y) > 2) hover = { x, y, since: moment() };
 }
 /** Name whatever the mouse is resting on. Called once a frame. */
 export function nameHovered(labels, now) {
@@ -615,7 +618,7 @@ view.addEventListener(
     e.preventDefault();
     const turn = clamp(e.deltaY * (e.deltaMode ? 24 : 1), -140, 140) * (e.ctrlKey ? 0.009 : 0.0017);
     scene.camera.zoom(Math.exp(turn), limits(), fromMiddle(e));
-    if (hover) hover.since = performance.now(); // what is under the mouse is changing
+    if (hover) hover.since = moment(); // what is under the mouse is changing
     scene.touch();
   },
   { passive: false },
@@ -656,6 +659,7 @@ addEventListener('keydown', e => {
     e.preventDefault();
     openSearch();
   } else if (e.key === 's') keepPicture();
+  else if (e.key === 'c') openClip();
   else if (e.key === 'e') openExplore();
   else if (e.key === 'w') ON_SEAT.toggle();
   else if (e.key === 'f') toggleFull();

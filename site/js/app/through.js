@@ -8,6 +8,7 @@ import { noonOf, standsAt as sunAt } from '../suns.js';
 import { lookToward } from '../astro.js';
 import { clamp, lerp, smooth } from '../math.js';
 import * as radio from '../radio.js';
+import { moment } from '../moment.js';
 
 /** All pages, as they stand in the bar. */
 export const PAGES = ['all', ...KINDS];
@@ -195,7 +196,7 @@ export function followThrough(dt, fingers) {
   if ((w.looked -= dt) < 0) spot(w);
   if (w.next && !fingers && !camera.flying && state.pick?.through && (w.next.left -= dt) < 0) goOn(w);
   follow(w, fingers);
-  const says = [w.key, w.pose, w.film && Math.round(sunAt(w.place, time.ms).el * 3), w.above, w.key === 'rays' && Math.floor(performance.now() / 500)].join();
+  const says = [w.key, w.pose, w.film && Math.round(sunAt(w.place, time.ms).el * 3), w.above, w.key === 'rays' && Math.floor(moment() / 500)].join();
   return says !== told && ((told = says), true);
 }
 /** The camera goes with the Sun, until somebody takes hold of it. */

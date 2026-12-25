@@ -2,6 +2,7 @@
 // in view, a few at a time and the most useful first. It keeps what was used lately and forgets the rest.
 
 import { own } from '../settings.js';
+import { moment } from '../moment.js';
 
 const down = new Map(); // servers that aren't answering, and when to try them again
 /** How long a server may say nothing, in ms. Whoever is still sending may take as long as it takes, or nothing would ever arrive on a slow connection. */
@@ -67,7 +68,7 @@ export function pieceStore(gl, changed) {
       busy++;
       load(job.addresses)
         .then(image => {
-          Object.assign(o, job.make(image), { state: 'ready', born: performance.now() });
+          Object.assign(o, job.make(image), { state: 'ready', born: moment() });
           image.close();
           changed();
         })
@@ -103,9 +104,13 @@ export function pieceStore(gl, changed) {
     /** How far a piece has faded in, 0 to 1. */
     shown(o) {
       if (o?.state !== 'ready') return 0;
-      const age = Math.min(1, (performance.now() - o.born) / 450);
+      const age = Math.min(1, (moment() - o.born) / 450);
       if (age < 1) changed();
       return age;
+    },
+    /** What has arrived is there at once, without fading in. For a clip, which waits for it. */
+    ripen() {
+      for (const o of cache.values()) if (o.born) o.born = -Infinity;
     },
     /** A picture as a texture, with smaller copies of it for when it is far away. */
     keep(image, gray = false) {
