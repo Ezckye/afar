@@ -27,6 +27,7 @@ import { fileOf } from '../site/js/model.js';
 import { fold } from '../site/js/place.js';
 import { STANDINS } from '../site/js/swap.js';
 import { CALLED } from '../site/js/echo.js';
+import { WORLDS } from '../site/js/jump.js';
 import { SUNS } from '../site/js/suns.js';
 import { ownPair } from '../site/js/collide.js';
 import { OURS, PAIRS } from '../site/js/about/collide.js';
@@ -76,6 +77,7 @@ const THERE = {
   star: a => stars.has(a),
   hole: (a, how) => HOLES.some(h => h.key === a) && ['fall', undefined].includes(how),
   echo: a => !a || CALLED.includes(a),
+  jump: a => !a || WORLDS.some(w => w.key === a),
   swap: (a, how) => (a === 'all' && !how) || (Object.hasOwn(STANDINS, a) && ['rise', 'full', 'sun', 'outside', undefined].includes(how)),
   daylight: (a, ...how) => (a === 'all' && !how.length) || (Object.hasOwn(SUNS, a) && (how[0] === 'warm' ? how.slice(1) : how).every((h, i) => !i && ['rise', 'noon', 'whole', 'night'].includes(h))),
   collisions: a => !a,

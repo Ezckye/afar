@@ -85,7 +85,7 @@ export function sheetOf(gl) {
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, sheet.smooth);
       gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, w, h);
+      gl.viewport(f.px.x ?? 0, 0, w, h); // it may only be a part of the picture
       gl.bindVertexArray(gl.empty);
       lay.use({
         ...f.view,

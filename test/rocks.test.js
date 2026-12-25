@@ -313,7 +313,7 @@ test('names, sizes and jumps are put in words', () => {
   assert.equal(rocks.wideWords({ from: 0.8, to: 1.9 }), '800 meters to 1.9 km');
   assert.equal(rocks.wideWords({ is: 939 }), '939 km');
   assert.equal(rocks.jump(1), 'You would never come down');
-  assert.match(rocks.jump(939), /^Up 1\d meters, and down after 2\d seconds$/);
+  assert.match(rocks.jump(939), /^Up 2\d meters, and down after 2\d seconds$/);
   assert.equal(rocks.widthKnown(99942), '370 meters');
   assert.equal(rocks.widthKnown(153), '');
   // Pluto at its brightest is of magnitude 13.7, and Vesta can be seen without a telescope.

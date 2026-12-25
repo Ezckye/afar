@@ -61,6 +61,7 @@
 <link rel="modulepreload" href="js/echo.js">
 <link rel="modulepreload" href="js/wake.js">
 <link rel="modulepreload" href="js/collide.js">
+<link rel="modulepreload" href="js/jump.js">
 <link rel="modulepreload" href="js/radio.js">
 <link rel="modulepreload" href="js/galaxies.js">
 <link rel="modulepreload" href="js/portraits.js">
@@ -110,6 +111,8 @@
 <link rel="modulepreload" href="js/app/echo.js">
 <link rel="modulepreload" href="js/app/wake.js">
 <link rel="modulepreload" href="js/app/collide.js">
+<link rel="modulepreload" href="js/app/jump.js">
+<link rel="modulepreload" href="js/app/lanes.js">
 <link rel="modulepreload" href="js/app/frame.js">
 <link rel="modulepreload" href="js/app/galaxies.js">
 <link rel="modulepreload" href="js/app/liftoffs.js">
@@ -166,6 +169,8 @@
 <link rel="modulepreload" href="js/gl/small.js">
 <link rel="modulepreload" href="js/gl/hole.js">
 <link rel="modulepreload" href="js/gl/crowd.js">
+<link rel="modulepreload" href="js/gl/floor.js">
+<link rel="modulepreload" href="js/gl/figure.js">
 <link rel="modulepreload" href="js/gl/milkyway.js">
 <link rel="modulepreload" href="js/gl/spirals.js">
 <link rel="modulepreload" href="js/gl/portrait.js">
@@ -183,6 +188,7 @@
 <link rel="modulepreload" href="js/scene/echo.js">
 <link rel="modulepreload" href="js/scene/wake.js">
 <link rel="modulepreload" href="js/scene/collide.js">
+<link rel="modulepreload" href="js/scene/jump.js">
 <link rel="modulepreload" href="js/scene/suns.js">
 <link rel="modulepreload" href="js/scene/exo.js">
 <link rel="modulepreload" href="js/scene/rocks.js">
@@ -225,6 +231,7 @@
 <link rel="modulepreload" href="js/app/cards/echo.js">
 <link rel="modulepreload" href="js/app/cards/wake.js">
 <link rel="modulepreload" href="js/app/cards/collide.js">
+<link rel="modulepreload" href="js/app/cards/jump.js">
 <link rel="modulepreload" href="js/app/cards/galaxies.js">
 <link rel="modulepreload" href="js/app/cards/liftoffs.js">
 <link rel="modulepreload" href="js/app/cards/ride.js">
@@ -248,6 +255,7 @@
 <canvas id="view" tabindex="0" role="application" aria-label="A live view of space. Drag to look around, scroll to move closer. Close to the ground, drag with the right button to turn. The panel beside it says the same things in words."></canvas>
 <div class="shade" aria-hidden="true"></div>
 <div id="labels" aria-hidden="true"></div>
+<div id="lanes" role="group" aria-label="The same jump on six worlds" hidden></div>
 
 <div class="arriving">
   <p class="far" aria-hidden="true">Light has gone <b>0 km</b><br>since you opened this page.<br><span></span></p>
@@ -397,6 +405,7 @@
     <p><b>Comets</b> follow paths from NASA’s Jet Propulsion Laboratory, and each great one has its own for every visit that we show. When they came closest to us fits the books to the day, and how close to within about 2 million km. The dates of other visits are only about right, because the planets pull on a comet and change its path on every round. From far away, the dots are drawn much too large.</p>
     <p>The shape of a comet’s dust tail is worked out: when each grain came off, how large it is, and how hard sunlight has pushed it since then. The fine streaks are invented. How bright a comet gets is harder to say. For the great ones of the past we go by what people wrote down, and for the others by what astronomers expect. Sudden outbursts, like that of Holmes in 2007, are missing.</p>
     <p><b>Small worlds up close</b> have their real shapes, measured by craft that went there, by radar or by the largest telescopes. Only that of Apophis is worked out from how its light goes up and down as it turns. The ground is a map made from photographs, where there are any. No photo shows the small stones and pits, so those are made up. So is the ground that no craft has seen, and each page says how much of it that is. How far you would jump there follows from how heavy each one is and how fast it turns. Where nobody has weighed one, we go by others of its kind.</p>
+    <p><b>When you jump on another world</b>, how fast you leave the ground is worked out from what is known about legs, since nobody has measured that anywhere but here. From then on there is only gravity: no air, no space suit, no soft ground, and no world turns. The ground is made up, in colors that people and cameras have seen. What a phone says about your own jump can be a few centimeters off.</p>
     <p>When you put one on your city, that is only there to show how large it is. The clouds make room for it, and the clock moves to an afternoon with the Sun at the side.</p>
     <p><b>The light of your birthday</b> is out there, but nobody can see light from the side as it flies past. The golden bubble only shows how far it has come. A birthday star fits to within half a year, or a whole one if you are over 80, because there are only so many that you can see. In the sky of that night, the Moon and the planets are where they really stood.</p>
     <p><b>The solar wind</b> is what blew past Earth over the last 27 days, wrapped back around the Sun. Orange is fast, blue is slow. It assumes the Sun has changed little since, so the far side is an educated guess.</p>
@@ -449,6 +458,7 @@
       <li>Planet maps <span>NASA, USGS, <a href="https://github.com/CelestiaProject/CelestiaContent">Celestia</a>, <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, CC BY 4.0, Björn Jónsson and Askaniy Anpilogov, CC BY 3.0</span></li>
       <li>Maps of their moons <span>NASA, USGS, Paul Schenk, Ted Stryk, Phil Stooke, Gerald Eichstädt, Benoît Seignovert, <a href="https://github.com/CelestiaProject/CelestiaContent">Celestia</a> and <a href="https://github.com/cosmoscout/cosmoscout-vr">CosmoScout VR</a>, <a href="THIRD-PARTY.txt">in full here</a></span></li>
       <li>Other stars in place of the Sun <span>The papers that each page names, spectra of red dwarfs from <a href="https://archive.stsci.edu/prepds/muscles">MUSCLES</a> and the <a href="https://github.com/VirtualPlanetaryLaboratory/atmos">Virtual Planetary Laboratory</a>, and <a href="https://research.nvidia.com/labs/rtr/publication/wyman2013simple/">how eyes see color</a> by Wyman and others</span></li>
+      <li>Jumping on other worlds <span>What legs can do from <a href="https://pubmed.ncbi.nlm.nih.gov/21775909/">Samozino and others, 2012</a>, and what each world’s page names</span></li>
       <li>Paths of their moons <span>Theories by Lainey, Vienne, Duriez, Laskar, Jacobson, Emelyanov and Samorodov, through <a href="https://github.com/Stellarium/stellarium">Stellarium</a> and Celestia</span></li>
       <li>Spacecraft up close <span><a href="https://github.com/nasa/NASA-3D-Resources">NASA 3D Resources</a></span></li>
       <li>Names on other worlds <span>International Astronomical Union, through <a href="https://github.com/CelestiaProject/CelestiaContent">Celestia</a>. Landing sites: NASA</span></li>

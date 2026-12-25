@@ -7,6 +7,7 @@ import { canStand, files, lightNow, pageOf } from '../small.js';
 import { outlineOf, scaleDrawing } from './scale.js';
 import { BODIES, C, earth, planet } from '../../astro.js';
 import { SHAPED, dayOf, escapeFrom, fallOf, leap, massOf, placeOf, pullOf, weightOn, yearOf } from '../../small.js';
+import { WORLDS } from '../../jump.js';
 import { DEG, dot, len, mul, sub, toSky, unit } from '../../math.js';
 import { count, distance, lasting, num, sizeIn, upper } from '../../words.js';
 import { esc, soft, story, link, button, back, toExplore, rows, facts, placeForm } from './parts.js';
@@ -139,7 +140,7 @@ function onIt(w) {
     lost > pull
       ? 'But it turns so fast that at its equator nothing stays on the ground. You would drift off at once.'
       : up
-        ? `A jump that takes you half a meter up here would take you ${sizeIn(up.high / 1000)} up there, and ${lasting(up.seconds)} would go by until you are back. ${ride ? `${ride} would be enough to leave for good: that takes ${speed}.` : `To leave for good, you would need ${speed}.`}`
+        ? `A jump that takes you 40 centimeters up here would take you ${sizeIn(up.high / 1000)} up there, and ${lasting(up.seconds)} would go by until you are back. ${ride ? `${ride} would be enough to leave for good: that takes ${speed}.` : `To leave for good, you would need ${speed}.`}`
         : `Don’t jump. You would never come back down, because ${ride.toLowerCase()} is enough to leave for good: that takes only ${speed}.`,
   )}`;
 }
@@ -176,6 +177,7 @@ function elsewhere(w) {
   const comet = Object.keys(SHAPED.comets).find(key => SHAPED.comets[key] === w.key),
     { number } = w;
   return [
+    WORLDS.some(j => j.key === w.key) && button('Jump on it', `jump:${w.key}`, true),
     w.key === 'apophis' && button('Watch it pass the Earth in 2029', 'flyby:99942', true),
     comet && button('See its path and its tails', `comet:${comet}`, true),
     number && button('See its path around the Sun', `flybys:path:${number}`, true),

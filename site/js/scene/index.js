@@ -30,6 +30,7 @@ import { pairLayer } from './collide.js';
 import { echoLayer } from './echo.js';
 import { wakeLayer } from './wake.js';
 import { starLayer } from './suns.js';
+import { LEAP, leapLayer } from './jump.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 import { dayByNight, luxAt, skyUnder } from '../swap.js';
 import { DAYLIGHT, TODAY, nightOf } from '../suns.js';
@@ -68,7 +69,8 @@ export async function createScene(canvas) {
     pairs = pairLayer(studio, galaxies),
     echo = echoLayer(studio),
     wake = wakeLayer(studio, worlds),
-    stars = starLayer(studio);
+    stars = starLayer(studio),
+    leaps = leapLayer(studio, small);
   const px = { w: 1, h: 1, ratio: 1 };
   let last = null,
     waiting = 0, // pictures that are still on their way
@@ -90,6 +92,7 @@ export async function createScene(canvas) {
     if (key.startsWith('deep:')) return galaxies.where(key, ms, dist);
     if (key.startsWith('rise:')) return ascent.where(key, ms);
     if (key === 'wake:') return wake.where(key, ms, dist);
+    if (key === LEAP) return leaps.where(key);
     if (key.startsWith('half:')) return mix(earth(ms), where(key.slice(5), ms, k) ?? moon(ms), 0.5);
     const c = signals.fleet?.byKey.get(key),
       p = c && signals.at(c, ms);
@@ -112,13 +115,14 @@ export async function createScene(canvas) {
   function render(ms, rate, seconds) {
     studio.fresh();
     names.fresh();
-    const f = makeFrame(camera.pose(ms), { ms, seconds, px, calm: scene.calm, quality: scene.look.detail, grain: grainOf(scene.look.detail), cover: scene.cover }),
+    const f = makeFrame(leaps.tilt(camera.pose(ms)), { ms, seconds, px, calm: scene.calm, quality: scene.look.detail, grain: grainOf(scene.look.detail), cover: scene.cover }),
       { chosen } = scene,
       place = camera.spot ?? scene.place;
     f.sun = unit(mul(earth(ms), -1));
     exo.prepare(f, camera);
     among.prepare(f, camera.view.focus);
     f.space *= f.home;
+    leaps.prepare(f, camera.view);
     holes.prepare(f, camera.view);
     f.among *= 1 - f.hole; // it bends the light of all of them
     galaxies.prepare(f, camera.flying);
@@ -172,6 +176,7 @@ export async function createScene(canvas) {
     if (f.sky > 0.02)
       worlds.drawInSky(f, observer, chosen?.inSky, (key, ball, seenAt) => names.draw(f, key, ball, { fade: f.sky, chosen: chosen?.landmark, ms: seenAt }));
     if (f.star) stars.name(f, worlds.inSky);
+    if (f.leap > 0) leaps.draw(f);
     if (here) {
       const lately = Math.abs(ms - Date.now()) < 9 * 864e5;
       if (lately)
@@ -354,6 +359,7 @@ export async function createScene(canvas) {
     echo,
     wake,
     stars,
+    leaps,
     satellites,
     weather,
     signals,
@@ -379,7 +385,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || echo.busy || wake.busy || stars.busy;
+      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || echo.busy || wake.busy || stars.busy || leaps.busy;
     },
     render,
     touch: studio.touch,
@@ -431,7 +437,7 @@ export async function createScene(canvas) {
     },
     /** What is under a finger or the mouse, in CSS pixels. */
     pick(x, y, reach) {
-      if (!last || camera.flying || last.past) return null;
+      if (!last || camera.flying || last.past || last.leap) return null;
       if (last.by > 0.5) return last.rise ? ascent.pick(x, y, reach) : last.small ? small.pick(x, y, reach) : beside.pick(x, y, reach);
       if (last.deep > 0.5) return galaxies.pick(last, x, y, reach);
       if (last.among > 0.5) return exo.pick(last, x, y, reach, camera.view.focus) ?? among.pick(last, x, y, reach);

@@ -1,6 +1,7 @@
 // Asteroids in words: what kinds there are, the stories of the best known, and for each of the others what can be told from its numbers.
 // Most of what is said about single ones is from Wikipedia’s articles about them, NASA, ESA and the Planetary Society, December 2026.
 import { wideFrom, yearsOf } from '../rocks.js';
+import { jumpOn } from '../jump.js';
 import { DEG } from '../math.js';
 import { lasting, num, plural, upper } from '../words.js';
 
@@ -677,20 +678,13 @@ export function asWideAs(km) {
 }
 
 /**
- * What would come of a jump, as hard as people can: 3 meters a second, which is half a meter high on Earth. The pull of the ground follows from
- * the size, if it is made of the usual stuff, twice as heavy as water.
+ * What would come of the jump that takes people 40 centimeters up on Earth. The pull of the ground follows from the size, if it is made of the usual
+ * stuff, twice as heavy as water.
  */
 export function jump(km) {
-  const G = 6.674e-11,
-    R = km * 500,
-    M = (4 / 3) * Math.PI * R ** 3 * 2000,
-    share = (9 * R) / (2 * G * M); // of what it would take to get away for good
-  if (share >= 1) return 'You would never come down';
-  const a = R / (2 * (1 - share)),
-    E = Math.acos(2 * share - 1),
-    seconds = 2 * Math.sqrt(a ** 3 / (G * M)) * (Math.PI - E + Math.sin(E)),
-    high = (R * share) / (1 - share);
-  return `Up ${wideText(high / 1000)}, and down after ${lasting(seconds)}`;
+  const r = km * 500,
+    { high, seconds } = jumpOn({ r, pull: 6.6743e-11 * (4 / 3) * Math.PI * r ** 3 * 2000 }, 0.4);
+  return high === Infinity ? 'You would never come down' : `Up ${wideText(high / 1000)}, and down after ${lasting(seconds)}`;
 }
 
 /** What it is, as a sentence without its end. */

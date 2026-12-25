@@ -31,6 +31,7 @@ import { sayCrash } from './collide.js';
 import { saySwap } from './swap.js';
 import { saySuns } from './suns.js';
 import { sayEcho } from './echo.js';
+import { sayJump } from './jump.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
@@ -171,6 +172,7 @@ const SAY_OF = {
   swap: saySwap,
   suns: saySuns,
   echo: sayEcho,
+  jump: sayJump,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),

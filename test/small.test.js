@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { SHAPED, axisOf, dayOf, escapeFrom, fallOf, leap, longest, massOf, placeOf, pullOf, readSmall, rideOf, rowOf, turnOf, weightOn, yearOf } from '../site/js/small.js';
 import { brightWay, groundOf } from '../site/js/hills.js';
 import { goodLight } from '../site/js/daylight.js';
+import { pushOff } from '../site/js/jump.js';
 import { makeCamera, standing } from '../site/js/camera.js';
 import { STRIDE, fileOf, openModel, shapeOf } from '../site/js/model.js';
 import { MOONS } from '../site/js/moons.js';
@@ -138,18 +139,18 @@ test('what it is like to stand there', () => {
   near(escapeFrom(of('vesta')), 360, 12);
   near(escapeFrom(of('bennu')), 0.2, 0.02);
   near(pullOf(of('phobos')).pull, 0.0057, 0.0006);
-  // On something like the Earth, the jump takes us up by half a meter and down again.
+  // On something like the Earth, the jump takes us up by 40 centimeters and down again.
   const home = { r: 6371, size: [12742, 12742, 12742], mass: 5.972e24, turn: { pace: TAU }, path: { pace: 1 } },
     jump = leap(home);
-  near(jump.high, 0.5, 0.002);
-  near(jump.seconds, 2 * Math.sqrt(2 * 0.5 / 9.82), 0.002);
+  near(jump.high, 0.4, 0.002);
+  near(jump.seconds, 2 * Math.sqrt(2 * 0.4 / 9.82), 0.002);
   near(fallOf(home), Math.sqrt(3 / 9.82), 0.002);
   near(weightOn(home), 70, 0.2);
   for (const w of worlds) {
     const up = leap(w),
       out = escapeFrom(w);
-    assert.equal(up === null, out <= Math.sqrt(9.81), `${w.key}: whoever jumps faster than ${out} m/s never comes back`);
-    if (up) assert.ok(up.high >= 0.5 && up.seconds > 0.6, w.key);
+    assert.equal(up === null, out <= pushOff(0.4, pullOf(w).pull), `${w.key}: whoever jumps faster than ${out} m/s never comes back`);
+    if (up) assert.ok(up.high > 5 && up.seconds > 10, w.key);
     assert.ok(massOf(w).mass > 0 && fallOf(w) > 0 && weightOn(w) < 70, w.key);
   }
 });

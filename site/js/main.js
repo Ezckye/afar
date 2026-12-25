@@ -18,6 +18,8 @@ import { followSmall, smallEnd, turnSmall } from './app/small.js';
 import { followHoles, holeClock, turnHoles } from './app/holes.js';
 import { followGalaxies, galaxyClock, pairPhotos, turnGalaxies } from './app/galaxies.js';
 import { crashClock, followCrash, turnCrash } from './app/collide.js';
+import { followJump, jumpClock, makeGround, turnJump } from './app/jump.js';
+import { moveLanes } from './app/lanes.js';
 import { followSwap } from './app/swap.js';
 import { followSuns } from './app/suns.js';
 import { followEcho } from './app/echo.js';
@@ -129,6 +131,8 @@ function beat(now) {
   if (followSwap(dt, held())) speak();
   followSuns(dt, held());
   followEcho();
+  if (followJump(dt, held())) speak();
+  makeGround(dt);
   if (followRide(dt)) {
     speak();
     moveGauges();
@@ -148,6 +152,7 @@ function beat(now) {
     scene.touch();
   }
   scene.render(time.ms, time.rate, now / 1000);
+  moveLanes();
   if (!seated()) nameHovered(scene.last.labels, now);
   labels.show(seated() ? [] : namesOf(scene.last.labels, own), {
     avoid: keepClear(),
@@ -156,7 +161,7 @@ function beat(now) {
     rushing: scene.camera.rushing(now) || scene.galaxies.film,
   });
   const ages = state.view === 'stars',
-    there = rideClock() ?? holeClock() ?? galaxyClock() ?? crashClock() ?? worldsClock() ?? rocksClock() ?? flybysClock() ?? cometsClock(),
+    there = rideClock() ?? holeClock() ?? galaxyClock() ?? crashClock() ?? jumpClock() ?? worldsClock() ?? rocksClock() ?? flybysClock() ?? cometsClock(),
     then = bornClock();
   if (there) strip.draw(there.at, Date.now());
   else if (then !== null) strip.draw(then, Date.now());
@@ -224,7 +229,7 @@ async function start() {
   window.afar = { scene, state, time, begin, hang, looking, coming }; // for the curious, in the browser's console, and for the app
   labels = makeLabels($('#labels'), pressLabel);
   strip = makeRibbon($('.ribbon'), {
-    onMove: at => (state.ride ? turnRide(at) : state.hole ? turnHoles(at) : state.galaxies ? turnGalaxies(at) : state.crash ? turnCrash(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : ['light', 'way'].includes(state.pick?.born) ? goToAge(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
+    onMove: at => (state.ride ? turnRide(at) : state.hole ? turnHoles(at) : state.galaxies ? turnGalaxies(at) : state.crash ? turnCrash(at) : state.jump ? turnJump(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : ['light', 'way'].includes(state.pick?.born) ? goToAge(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
   });
   useStrip(strip);
   document.fonts.ready.then(() => {

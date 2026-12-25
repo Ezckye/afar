@@ -3,14 +3,17 @@ import { state, scene, toast, $ } from './state.js';
 import { time, clock } from './time.js';
 import { titleOf } from './galaxies.js';
 import { crashClock } from './collide.js';
+import { shortly } from './jump.js';
+import { highOf } from './cards/jump.js';
 import { own, roomy } from '../settings.js';
 
-/** What it shows, and when. A telescope's photo belongs to the people who made it, so it names them instead, and so does a galaxy made from one. Two that collide have a time of their own. */
+/** What it shows, and when. A telescope's photo belongs to the people who made it, so it names them instead, and so does a galaxy made from one. Two that collide have a time of their own, and so has whoever jumps. */
 function caption() {
   const { photo } = state.pick ?? {},
-    { galaxies: c, crash } = state,
+    { galaxies: c, crash, jump } = state,
     title = $('#card .grip').textContent;
   if (crash && !crash.waiting) return [title, scene.pairs.pictured && scene.pairs.show ? `Photo: ${crash.photo.credit}` : crash.p.own ? 'Put together and worked out with Afar' : `${crashClock().text}, worked out by Afar`];
+  if (jump) return [title, `${jump.t ? `${shortly(jump.t)} after a jump` : 'Before a jump'} that gets ${highOf(jump.home)} high at home`];
   if (c && scene.galaxies.pictured(c.i)) return [titleOf(c), `Made from a photo by ${scene.galaxies.photos.get(c.i).p.credit}`];
   return [title, photo ? `Credit: ${photo.credit}` : `${clock.long(time.ms)}, ${clock.time(time.ms)}`];
 }

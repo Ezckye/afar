@@ -292,6 +292,13 @@ export const SURPRISES = [
   ['daylight/proxima/warm'],
   ['daylight/old/rise'],
   ['daylight/aldebaran/rise'],
+  // Jumping there says what is special about each of these.
+  ['jump'],
+  ['jump/moon'],
+  ['jump/phobos'],
+  ['jump/enceladus'],
+  ['jump/67p'],
+  ['jump/bennu'],
   // Another world in place of the Moon. So do these.
   ['echo'],
   ['echo/mars'],

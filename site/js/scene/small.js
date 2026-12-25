@@ -310,6 +310,22 @@ export function smallLayer(studio) {
       return drawn.some(d => d.turning);
     },
 
+    /**
+     * One of them for another page, as `f` sees it: `size` is how many drawing units a kilometer has, `turn` how it lies, and `at` where its middle is, when
+     * told how wide the shape is. Returns how much of it is there: 0 while it is on its way, and 1 once it is all there.
+     */
+    drawAt(f, key, { size, turn, at, color, ...light }) {
+      const w = layer.worlds?.get(key),
+        entry = w && entryOf(key);
+      if (!entry?.model?.shape) return 0;
+      const { shape, map, across } = entry.model,
+        wide = w.row.wide * size,
+        shown = clamp((performance.now() - entry.since) / 700);
+      entry.used = performance.now();
+      if (shown < 1) studio.touch();
+      gpu.draw(f, [{ shape, map, across, at: at(wide), wide, reach: w.row.radius / w.row.wide, turn, color, dusty: w.dusty ?? 1, rough: [w.rocks, w.holes] }], { torch: 0, glare: { wide: 0.0047, color: [1, 1, 1], power: 0 }, ...light, fade: light.fade * shown });
+      return shown;
+    },
     draw(f, chosen) {
       if (f.row) drawRow(f, chosen);
       else if (f.guest) drawGuest(f);

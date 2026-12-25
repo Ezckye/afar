@@ -37,6 +37,7 @@ import { titleOf as titleOfStar } from './cards/suns.js';
 import { KEYS as STARS_HERE } from '../suns.js';
 import { titleOf as titleOfCall } from './cards/echo.js';
 import { CALLED } from '../echo.js';
+import { WORLDS } from '../jump.js';
 import { whenOf } from '../liftoffs.js';
 import { setAside, startTour, surprise } from './tour.js';
 import { THINGS } from '../explore.js';
@@ -124,6 +125,11 @@ const DAYLIGHTS = {
   'trappist/warm': ['Daylight under TRAPPIST-1', 'From as close as it takes to be warm', 'Sky of TRAPPIST-1', 'Color of the sky on another planet', 'Alien sky', 'Skies of other planets'],
 };
 
+/** Jumping on other worlds: [name, what one sees, more ways to look for it]. */
+const LEAPS = {
+  all: ['Jump on other worlds', 'One jump, on six worlds at once', 'How high can I jump', 'How high could you jump', 'Low gravity', 'Weightless jump', 'Jump with your phone', 'Gravity on other planets', 'High jump'],
+  moon: ['Jump on the Moon', 'Six times lighter, under a black sky', 'Moon jump', 'Hop on the Moon', 'John Young'],
+};
 /** Galaxies that collide. The real pairs are also found by their own names. */
 const CRASHES = {
   all: ['Galaxies that collide', 'Ten real pairs, and how they came together', 'Colliding galaxies', 'Galaxy collision', 'Galaxy crash', 'Interacting galaxies', 'Merging galaxies', 'Galaxy merger', 'Cosmic collision', 'When galaxies collide'],
@@ -335,6 +341,10 @@ export function search(text) {
     }
   }
   if (typed.length > 2) {
+    for (const [what, [name, more, ...ways]] of Object.entries(LEAPS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.8 : 2.7, name, more, { jump: what });
+    for (const { key, name } of WORLDS) if (!LEAPS[key] && [`Jump on ${name}`, `Jump ${name}`].some(way => fold(way).startsWith(typed))) add(3, 1.9, `Jump on ${name === 'Earth' ? 'the Earth' : name}`, known.about?.jump.WORLDS[key].line ?? 'In its own gravity', { jump: key });
+  }
+  if (typed.length > 2) {
     for (const [what, [name, more, ...ways]] of Object.entries(CRASHES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.8 : 2.7, name, more, { crash: what });
     for (const { key, name, short, who, line } of known.about?.collide.PAIRS ?? []) add(Math.max(...[name, name.replace(/^The /, ''), short, ...who.split(/ and | or |, /)].map(way => fit(way, typed))), 2.4, name, line, { crash: key });
   }
@@ -415,7 +425,7 @@ export function search(text) {
     for (const p of (state.data.photos?.photos ?? []).filter(p => p.dir && fit(p.title, typed)).slice(0, 12))
       add(fit(p.title, typed), -0.5, p.title, p.tel === 'w' ? 'Webb photo' : 'Hubble photo', { photo: p });
   // Whatever is in Explore can be found by the name that it has there.
-  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to)) add(fit(name, typed), 2.6, name, line, { to });
+  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to || (o.pick.jump === 'all' && to === 'jump'))) add(fit(name, typed), 2.6, name, line, { to });
   // Headlines that have all of these words in them, the newest first, after everything that goes by that name.
   if (typed.length > 3) {
     const words = typed.split(' ').filter(Boolean),

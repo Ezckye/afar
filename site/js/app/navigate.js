@@ -33,6 +33,7 @@ import { leaveCrash, reach as reachOfCrash, showCrash } from './collide.js';
 import { leaveSwap, showSwap } from './swap.js';
 import { leaveSuns, showSuns } from './suns.js';
 import { leaveEcho, showEcho } from './echo.js';
+import { leaveJump, showJump } from './jump.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
 import { BESIDE, closePart, leaveRide, readRide, showRide } from './ride.js';
 import { store } from './state.js';
@@ -208,6 +209,7 @@ const BELONGS = {
   swap: what => (/\/outside$/.test(what) ? ['overhead'] : ['ground']),
   suns: () => ['ground'],
   echo: key => [key === 'moon' ? 'overhead' : 'out'],
+  jump: () => ['out'],
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
   /** The day can be asked for over whatever is on the picture. */
@@ -248,6 +250,7 @@ const ARRIVE = {
   swap: showSwap,
   suns: showSuns,
   echo: showEcho,
+  jump: showJump,
   liftoff: showLiftoffs,
   ride: showRide,
   born: showBorn,
@@ -299,6 +302,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveSwap(kind, value);
   leaveSuns(kind);
   leaveEcho(kind);
+  leaveJump(kind);
   leaveLiftoffs(kind);
   leaveRide(kind);
   turnTo(kind, value);
@@ -324,7 +328,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask'))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -361,6 +365,7 @@ export function back() {
   if (was?.hole && closeHolePart()) return;
   if (was?.hole && was.hole !== 'all') return choose({ hole: was.hole.includes('/') ? was.hole.split('/')[0] : 'all' });
   if (was?.crash && was.crash !== 'all') return choose({ crash: 'all' });
+  if (was?.jump && was.jump !== 'all') return choose({ jump: 'all' });
   if (was?.galaxy && was.galaxy !== 'all') return choose({ galaxy: state.galaxies?.via ?? 'all' });
   if (was?.shower || was?.suns || (was?.swap && state.swap.how !== 'outside')) return lookUp();
   if (state.suns) return choose({ suns: state.suns.what }); // from a star that was up with it
@@ -707,6 +712,7 @@ export function limits() {
   if (state.comets) return { fov, dist: view.focus === 'sun' ? [r * closest('sun'), 3e11] : [4e6, 3e9] };
   if (/^(small|row|guest):/.test(view.focus) && state.small && !state.small.waiting) return { fov, dist: scene.small.reach(view.focus), haste: view.focus === 'row:' ? 1.5 : 1 };
   if (/^hole:/.test(view.focus)) return { fov: [20, 100], dist: scene.holes.reach(), haste: 1.3 };
+  if (state.jump) return { fov: [view.fov, view.fov], dist: [view.dist, view.dist] }; // the camera stays where it is
   if (view.focus === 'deep:pair') return { fov, dist: reachOfCrash(), haste: 1.3 };
   if (/^deep:/.test(view.focus)) return { fov, dist: reachOfGalaxies(), haste: 1.5 };
   if (view.focus === 'wake:') return { fov, dist: [1.35e4, 3.6e9], haste: 1.4 };

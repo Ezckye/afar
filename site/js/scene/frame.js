@@ -21,6 +21,7 @@ export function makeFrame(cam, { ms, seconds, px, calm, quality, grain, cover })
     seconds, // on the clock of the page, which never races
     px,
     calm,
+    cover, // how much of the picture the card hides
     quality, // how finely gas, dust and the like are worked out: 1 is the usual
     grain, // how large a dot of a map may be before a finer map is fetched: 1 is the usual, and less is finer
     zoom,

@@ -2,6 +2,7 @@
 // like to stand on it.
 import { DAY, bodyTurn, offset, planet } from './astro.js';
 import { MOONS } from './moons.js';
+import { AT_HOME, jumpOn } from './jump.js';
 import { TAU, RAD, add, cross, mul, rotX, rotZ, times, transpose, unit } from './math.js';
 
 /** Noon on 1 January 2000, which is what their paths and days are counted from. */
@@ -80,9 +81,8 @@ export const longest = w => Math.max(...w.size);
 
 // --- What it is like there ----------------------------------------------------------------------------------------------------------
 
-/** The pull between two kilograms a meter apart, and what we are used to on Earth. */
-const G = 6.6743e-11,
-  AT_HOME = 9.81;
+/** The pull between two kilograms a meter apart. */
+const G = 6.6743e-11;
 /**
  * How dense those are that nobody has weighed, in tons per cubic meter: like others of their kind that have been visited or that have moons.
  * Stony ones hold a lot of empty space, dark ones more, and the little moons of Saturn are snow with room to spare.
@@ -103,17 +103,10 @@ export function pullOf(w) {
 }
 /** How fast something has to go to leave it for good, in meters per second. */
 export const escapeFrom = w => Math.sqrt((2 * G * massOf(w).mass) / (w.r * 1000));
-/** A jump that takes us half a meter up on Earth. */
-const JUMP = Math.sqrt(2 * AT_HOME * 0.5);
-/** What that jump does there: how high we get, in meters, and after how many seconds we are down again. Nothing if we never are. */
-export function leap(w, speed = JUMP) {
-  const r = w.r * 1000,
-    pull = G * massOf(w).mass,
-    left = pull / r - speed ** 2 / 2; // what is missing to get away
-  if (left <= 0) return null;
-  const half = pull / (2 * left), // straight up and down again is half of a very thin ellipse, and this is half as long as that
-    turn = Math.acos(Math.max(-1, 1 - r / half));
-  return { high: 2 * half - r, seconds: 2 * Math.sqrt(half ** 3 / pull) * (Math.PI - turn + Math.sin(turn)) };
+/** The jump that gets us so many meters up on the Earth, there: how high we get, in meters, and after how many seconds we are down again. Nothing if we never are. See jump.js. */
+export function leap(w, high = 0.4) {
+  const there = jumpOn({ r: w.r * 1000, pull: G * massOf(w).mass }, high);
+  return there.high === Infinity ? null : { high: there.high, seconds: there.seconds };
 }
 /** How long something takes to fall from so many meters up, in seconds. */
 export const fallOf = (w, from = 1.5) => Math.sqrt((2 * from) / pullOf(w).pull);

@@ -5,6 +5,7 @@ import { C, AU, BODIES, earth, sighted, lightTrip, lookToward } from '../../astr
 import { MOONS, moonsOf, monthOf, reachOf } from '../../moons.js';
 import { shadowOver } from '../../shadow.js';
 import { SHAPED } from '../../small.js';
+import { WORLDS } from '../../jump.js';
 import { onMap } from '../../galaxies.js';
 import { isEcho } from '../echo.js';
 import { RAD, sub, len, unit, dot, clamp, mix, toSky } from '../../math.js';
@@ -250,7 +251,7 @@ export function world({ world: key }) {
     ])}
     ${here.length ? `<h3>There now</h3>${rows(here.map(c => [`craft:${c.key}`, esc(c.name), scene.signals.linksAt(ms).some(l => l.craft === c) ? 'Talking' : '', esc(c.what)]))}` : ''}
     ${moonList(key)}
-    ${shapeOf(key) ? button('See its real shape', `small:${key}`) : ''}${MOONS[key] ? button(`Go to ${the(MOONS[key].of)}`, `world:${MOONS[key].of}`, !!shapeOf(key)) : ''}${key !== 'earth' && key !== 'sun' ? button('Find it in the sky', `insky:${key}`, !!MOONS[key]) : ''}${isEcho(key) ? button('Call it', `echo:${key}`, true) : ''}
+    ${shapeOf(key) ? button('See its real shape', `small:${key}`) : ''}${MOONS[key] ? button(`Go to ${the(MOONS[key].of)}`, `world:${MOONS[key].of}`, !!shapeOf(key)) : ''}${key !== 'earth' && key !== 'sun' ? button('Find it in the sky', `insky:${key}`, !!MOONS[key]) : ''}${isEcho(key) ? button('Call it', `echo:${key}`, true) : ''}${key !== 'earth' && WORLDS.some(w => w.key === key) ? button('Jump there', `jump:${key}`, true) : ''}
     ${sights(key)}
     ${SHARP.includes(key) ? soft('Zoom all the way in for NASA’s sharpest maps. Down there, drag with the right button or with two fingers to turn, or to look up at the horizon.') : ''}`,
   ];
@@ -483,5 +484,6 @@ export { small } from './small.js';
 export { hole } from './holes.js';
 export { galaxy } from './galaxies.js';
 export { crash } from './collide.js';
+export { jump } from './jump.js';
 export { liftoff } from './liftoffs.js';
 export { ride } from './ride.js';
