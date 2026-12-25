@@ -62,7 +62,7 @@ export function citiesUnder(e) {
   return under;
 }
 /** How good a city is to stand in: a long eclipse, many people, and the Sun not so high that there is no land in the picture with it. */
-const worth = ({ row, seen, high }) => seen.whole.seconds * (1 + Math.log10(row[6]) / 12) * smooth(2, 12, high) * (1 - 0.35 * smooth(45, 65, high));
+const worth = ({ row, seen, high }) => seen.whole.seconds * (1 + Math.log10(row[6] || 1e4) / 12) * smooth(2, 12, high) * (1 - 0.35 * smooth(45, 65, high));
 /** The `n` best cities, in the order the shadow gets there. */
 export const goodCities = (e, n) => {
   const under = citiesUnder(e),

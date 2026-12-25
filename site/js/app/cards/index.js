@@ -42,6 +42,7 @@ import { sayElsewhere } from './elsewhere.js';
 import { sayThrough } from './through.js';
 import { sayLife } from './life.js';
 import { sayRings } from './rings.js';
+import { sayLights } from './lights.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
@@ -192,6 +193,7 @@ const SAY_OF = {
   through: sayThrough,
   life: sayLife,
   rings: sayRings,
+  lights: sayLights,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),
@@ -220,7 +222,7 @@ export function speak() {
     text = by ? `${line}\n${by}` : line,
     before = says.dataset.text ?? '';
   if (before === text) return;
-  const counting = state.pick?.born === 'way' || state.life?.playing || state.rings?.film?.runs || !by && ((state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text))) || state.mine?.runs || !!state.mine?.sweep || state.toss?.phase === 'fly' || ['way', 'fade'].includes(state.elsewhere?.phase) || !!state.toss?.pull;
+  const counting = state.pick?.born === 'way' || state.life?.playing || state.rings?.film?.runs || state.lights?.film?.runs || !by && ((state.pick?.years && years().playing) || state.shake || state.days?.playing || state.born?.playing || state.years || state.exo?.playing || state.exo?.crossing || state.rocks?.playing || state.flybys?.playing || state.comets?.playing || state.liftoffs || (state.ride && /\d/.test(text))) || state.mine?.runs || !!state.mine?.sweep || state.toss?.phase === 'fly' || ['way', 'fade'].includes(state.elsewhere?.phase) || !!state.toss?.pull;
   says.ariaLive = counting ? 'off' : 'polite'; // nobody wants to hear every number read out
   says.dataset.text = text;
   const write = () => {

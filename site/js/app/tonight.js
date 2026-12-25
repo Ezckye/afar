@@ -155,10 +155,10 @@ export function cloudsAt(ms) {
   return `${words} (${c.cover}% cover).`;
 }
 
-export const isDark = (ms = time.ms) => places.sunHeight(state.place, ms) < -6;
+export const isDark = (ms = time.ms, place = state.place) => places.sunHeight(place, ms) < -6;
 /** Pass times for the strip along the bottom, and the dark hours behind them. */
-export function nightBands(from, to) {
+export function nightBands(from, to, place = state.place) {
   const out = [];
-  for (let t = from; t < to; t += 20 * MIN) if (isDark(t)) out.push({ from: t, to: t + 20 * MIN + 1e3 });
+  for (let t = from; t < to; t += 20 * MIN) if (isDark(t, place)) out.push({ from: t, to: t + 20 * MIN + 1e3 });
   return out;
 }

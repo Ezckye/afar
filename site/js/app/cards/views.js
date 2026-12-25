@@ -64,7 +64,7 @@ function toSee() {
 }
 function auroraLine() {
   const a = auroraTonight();
-  return a ? `<p><b>${a.line}</b> ${a.more}</p>` : soft('Loading the forecast…');
+  return `${a ? `<p><b>${a.line}</b> ${a.more}</p>` : soft('Loading the forecast…')}<p>${link('See a great one over your city', 'lights')}</p>`;
 }
 /** Which kinds of satellites to show, and how many there are of each. */
 export const kinds = (counts = state.kindCounts) =>

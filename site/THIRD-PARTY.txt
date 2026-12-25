@@ -256,6 +256,16 @@ Open Database License 1.0, https://opendatacommons.org/licenses/odbl/1-0/
 The cities themselves come from Natural Earth, which is in the public domain.
 
 
+=== The Earth's magnetic field and its storms (in site/js/magnet.js and lights.js, and site/data/shells.json) ===
+International Geomagnetic Reference Field, IGRF-14, by the International Association of Geomagnetism and Aeronomy (IAGA), free to use:
+https://www.ncei.noaa.gov/products/international-geomagnetic-reference-field
+C. Beggan, C. Kloss, L. Amblard and others, 2026, Earth, Planets and Space 78, 127, https://doi.org/10.1186/s40623-025-02360-0
+The field of the years before 1900: gufm1, by A. Jackson, A. R. T. Jonkers and M. R. Walker, 2000, read with PmagPy,
+https://github.com/PmagPy/PmagPy. Only what was worked out with it for four old places is used here.
+The strongest storms since 1957: World Data Center for Geomagnetism, Kyoto, as listed by SpaceWeatherLive,
+https://www.spaceweatherlive.com/en/auroral-activity/top-50-geomagnetic-storms.html
+
+
 === Martian Grotesk (site/fonts/martian-grotesk.woff2, reduced to the characters this site uses) ===
 SIL Open Font License 1.1, in site/fonts/LICENSE.txt
 

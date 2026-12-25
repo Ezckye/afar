@@ -115,6 +115,8 @@ export const local = {
   /** What people have written on the board, for as long as GitHub itself doesn't answer. See board.js. */
   board: () => json('data/board.json'),
   magnetic: () => json('data/magnetic.json'),
+  /** On which line of the Earth's magnetic field each place lies, for auroras seen from space. See scene/lights.js. */
+  shells: () => json('data/shells.json'),
   craft: () =>
     Promise.all([json('data/spacecraft.json'), bytes('data/spacecraft.bin')]),
 };

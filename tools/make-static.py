@@ -98,22 +98,43 @@ print(len(objects), 'objects')
 
 # --- Cities, largest first. Natural Earth has the wrong time zone for one in ten, so work it out from where they are. -------------
 zones = TimezoneFinder()
-# It also gives four villages the population of a city with the same name, far away.
-MIXED_UP = {('Vila Velha', 'Amapi'), ('Crato', 'Amazonas'), ('Noginsk', 'Evenk'), ('Nakhodka', 'Yamal-Nenets')}
-places = []
+# It also gives four villages the population of a city with the same name, far away, and has a town of Mauritania in Senegal.
+MIXED_UP = {('Vila Velha', 'Amapi'), ('Crato', 'Amazonas'), ('Noginsk', 'Evenk'), ('Nakhodka', 'Yamal-Nenets'), ('Kaédi', 'Matam')}
+# The biggest of the small towns, villages and stations in places where nothing bigger is as close as this, in km. How many people live there is
+# often wrong for those, so that is left out.
+REMOTE = 160
+
+
+def on_ball(lat, lon):
+    lat, lon = np.radians(lat), np.radians(lon)
+    return np.array([np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)])
+
+
+places, small = [], []
 for f in json.load(open(source('places.json')))['features']:
-    p = f['properties']
-    if p['POP_MAX'] >= 50000 or p['ADM0CAP']:
-        names = [(p[k] or '').replace("'", '’').replace('`', '’') for k in ('NAME', 'ADM1NAME', 'ADM0NAME')]
-        if (names[0], names[1]) in MIXED_UP:
-            continue
-        if names[0] == 'Kherson':
-            names[1] = 'Kherson'  # not in Crimea
-        if names[1] == 'Crimea':
-            names[2] = 'Crimea'  # two countries claim it, and this map takes no side
-        lat, lon = round(p['LATITUDE'], 3), round(p['LONGITUDE'], 3)
-        places.append([*names, lat, lon, zones.timezone_at(lng=lon, lat=lat), p['POP_MAX']])
+    p = {k.upper(): v for k, v in f['properties'].items()}
+    names = [(p[k] or '').replace("'", '’').replace('`', '’') for k in ('NAME', 'ADM1NAME', 'ADM0NAME')]
+    if (names[0], names[1]) in MIXED_UP:
+        continue
+    if names[0] == 'Kherson':
+        names[1] = 'Kherson'  # not in Crimea
+    if names[1] == 'Crimea':
+        names[2] = 'Crimea'  # two countries claim it, and this map takes no side
+    if names[2].startswith('Svalbard'):
+        names[1:] = ['Svalbard', 'Norway']
+    names[1] = '' if 'aggregation' in names[1] else names[1].replace('Moyotte', 'Mayotte')
+    lat, lon = round(p['LATITUDE'], 3), round(p['LONGITUDE'], 3)
+    row = [*names, max(lat, -89.99), lon, None, p['POP_MAX']]  # at the pole itself, every way is north
+    (places if p['POP_MAX'] >= 50000 or p['ADM0CAP'] else small).append(row)
 places.sort(key=lambda p: -p[6])
+spots = [on_ball(p[3], p[4]) for p in places]
+for row in sorted(small, key=lambda p: -p[6]):
+    at = on_ball(row[3], row[4])
+    if row[6] >= 100 and np.max(np.array(spots) @ at) < np.cos(REMOTE / 6371):
+        spots.append(at)
+        places.append([*row[:6], 0])
+for p in places:
+    p[5] = zones.timezone_at(lng=p[4], lat=p[3])
 save('places.json', places)
 
 # --- Magnetic latitude, every 5 by 10 degrees. Auroras follow it. ------------------------------------------------------------

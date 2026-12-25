@@ -48,6 +48,8 @@ export const state = {
   life: null,
   /** Rings around the Earth: { what, kind, view, outside, place, year, film, base, points, … }. See rings.js. */
   rings: null,
+  /** An aurora over a city, or a night on which there really was one: { what, key, view, camera, there, place, field, light, night, film, base, … }. See lights.js. */
+  lights: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */
   echo: null,
   /** The eclipse being watched: { e, stand, … }. See eclipse.js. */

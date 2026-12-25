@@ -69,8 +69,8 @@ function gather() {
       tz,
       people,
       kind: 'city',
-      size: 0.055 * Math.sqrt(people),
-      rank: clamp(Math.log10(people) - 4.2, 1, 3),
+      size: 0.055 * Math.sqrt(people || 2e4), // nobody has counted the small ones
+      rank: people ? clamp(Math.log10(people) - 4.2, 1, 3) : 0.9,
     })),
   ]);
   for (const list of lists.values()) finish(list);

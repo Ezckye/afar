@@ -39,6 +39,7 @@ import { elsewhereLayer } from './elsewhere.js';
 import { throughLayer } from './through.js';
 import { lifeLayer } from './life.js';
 import { ringLayer } from './rings.js';
+import { lightsLayer } from './lights.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 import { dayByNight, luxAt, skyUnder } from '../swap.js';
 import { DAYLIGHT, TODAY, nightOf } from '../suns.js';
@@ -87,7 +88,8 @@ export async function createScene(canvas) {
     elsewhere = elsewhereLayer(studio, sky),
     through = throughLayer(studio),
     life = lifeLayer(studio),
-    rings = ringLayer(studio);
+    rings = ringLayer(studio),
+    lights = lightsLayer(studio);
   worlds.ringed = rings.around;
   sky.over = mine.draw;
   sky.cornersOf = i => among.shapeOf(i).rays;
@@ -158,6 +160,7 @@ export async function createScene(canvas) {
     elsewhere.prepare(f);
     through.prepare(f);
     rings.prepare(f);
+    lights.prepare(f);
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -179,7 +182,7 @@ export async function createScene(canvas) {
     f.star = here ? stars.now(f, here.up) : null;
     if (here) lightUp(f, here, place);
     f.hush = here && meteors.shower ? 0.35 : f.watch ? 0.3 : 1; // the lines of the constellations would look too much like shooting stars, or like the trail of a rocket
-    f.quiet = !!f.air.uLit[1] || chosen?.eclipse?.kind === 'moon'; // in an eclipse, only the brightest stars keep their names
+    f.quiet = !!f.air.uLit[1] || chosen?.eclipse?.kind === 'moon' || !!f.lights; // in an eclipse or under an aurora, only the brightest stars keep their names
     const world = worlds.place(f.past ?? f, where),
       observer = here ? here.site : earth(ms);
     if (!f.past) worlds.leanIn(f, world, observer);
@@ -212,6 +215,7 @@ export async function createScene(canvas) {
         names.draw(f, key, ball, { fade: f.sky, chosen: chosen?.landmark, ms: seenAt });
       });
     if (f.rings && here) rings.drawInSky(f, here);
+    if (f.lights && here) lights.draw(f, here);
     if (f.star) stars.name(f, worlds.inSky);
     if (f.leap > 0) leaps.draw(f);
     if (here) {
@@ -307,6 +311,12 @@ export async function createScene(canvas) {
       f.daylight = Math.max(f.daylight * out, f.ground * nightOf(lux).out);
       shaded = { uBlaze: [seems, 0, smooth(0.6, 2.8, Math.log10(Math.max(all, 1e-3)))] }; // in dusk as deep as that, towns turn on their lamps
     }
+    if (f.lights) {
+      // It comes from half of the sky or more, so nothing throws a shadow.
+      const { lux } = f.lights;
+      if (lux > 0.25 * f.moonlit) lamp = [0, 0, 0];
+      f.moonlight = Math.max(f.moonlight, Math.min(1, Math.sqrt(lux / 0.25)));
+    }
     f.air = { uLit: [eclipsed?.overhead ?? 1, eclipsed ? 1 : 0, lens], uNorthward: here.north, uAround: eclipsed?.around ?? ALL, uMoon: [...lamp, f.moonlight], uTowns: f.watch && ascent.ride.watch.near ? 0.1 : 1, uInstead: [bright, under?.deep ?? 0], ...OURS, ...shaded };
     if (star) Object.assign(f.air, { uHues: star.hues, uDisc: star.dir, uBlaze: [star.seems, Math.max(star.half, 1e-5), star.out] });
     f.daystar = { ...sight, ...(under && { toMoon: unit(cross(under.toSun, here.north)), size: 0 }), stop, high }; // what stands in for the Moon is drawn in front of the Sun like any other ball
@@ -364,13 +374,13 @@ export async function createScene(canvas) {
         worlds.drawPaths(f, t);
         names.home = pinned(f);
         names.only = t.key === 'earth' && restless.on ? isCity : t.key === 'moon' && worlds.dug ? isLanding : null;
-        if (there && !f.wake && t.size > 200 && named(t)) names.draw(f, t.key, t, { fade: f.space * (t.key === 'earth' ? (1 - restless.open) * (toss.show?.flying === false ? 1 - f.toss : 1) : 1), chosen: chosen?.landmark });
+        if (there && !f.wake && !(f.lights && t.key === 'earth') && t.size > 200 && named(t)) names.draw(f, t.key, t, { fade: f.space * (t.key === 'earth' ? (1 - restless.open) * (toss.show?.flying === false ? 1 - f.toss : 1) : 1), chosen: chosen?.landmark });
         if (there && t.key === 'earth' && t.size > 60) drawAroundEarth(f, t, chosen);
       }
     }
     flybys.draw(f);
     comets.draw(f);
-    if (f.by < 1 && f.rocks < 0.5 && f.flybys < 0.5 && f.comets < 0.5 && !f.wake && !f.ripples && f.toss < 0.5 && !worlds.instead && !f.rings) signals.draw(f, { where, chosen: chosen?.craft, only: echo.call?.to });
+    if (f.by < 1 && f.rocks < 0.5 && f.flybys < 0.5 && f.comets < 0.5 && !f.wake && !f.ripples && f.toss < 0.5 && !worlds.instead && !f.rings && !f.lights) signals.draw(f, { where, chosen: chosen?.craft, only: echo.call?.to });
     if (f.by < 1 && !worlds.instead) echo.draw(f, { where });
     if (f.wakes > 0) wake.draw(f);
     if (f.focus) beside.draw(f, f.focus, { ...studio.earthMaps(), sky: studio.backdrop.sky }, chosen?.beside?.part, names.shown);
@@ -386,13 +396,14 @@ export async function createScene(canvas) {
       near = f.space * smooth(1.6e6, 2.5e5, f.dist) * (1 - f.by);
     // Tonight's aurora and today's orbits say nothing about other weeks.
     const lately = smooth(9, 6, Math.abs(f.ms - Date.now()) / 864e5);
-    if (radius && lately) studio.globe.aurora(f, { at, radius, turn, sun: f.sun, fade: f.space * lately * (1 - restless.open) });
+    if (f.lights) lights.drawOutside(f, { at, radius });
+    else if (radius && lately) studio.globe.aurora(f, { at, radius, turn, sun: f.sun, fade: f.space * lately * (1 - restless.open) });
     if (radius && chosen?.eclipse?.kind === 'sun') eclipse.drawOnEarth(f, { at, radius }, chosen.eclipse, f.space);
     atHome = lately ? { at } : null;
     if (near <= 0) return;
     restless.pointed = names.pointed;
-    if (radius && !f.rings) restless.draw(f, { at, radius }, { chosen, fade: near }); // or its signs would shine through the rings
-    const plenty = (1 - restless.fade) * (1 - f.toss) * (f.rings ? 0 : 1), // when the Earth itself is what we look at, the satellites make way
+    if (radius && !f.rings && !f.lights) restless.draw(f, { at, radius }, { chosen, fade: near }); // or its signs would shine through the rings
+    const plenty = (1 - restless.fade) * (1 - f.toss) * (f.rings || f.lights ? 0 : 1), // when the Earth itself is what we look at, the satellites make way
       pin = (place, label) => {
         const lift = 1 + Math.min(0.004, (f.dist / EARTH_R - 1) * 0.002), // just clear of the ground
           p = add(at, mul(apply(turn, ground(place.lat, place.lon)), f.scale * lift)),
@@ -437,6 +448,7 @@ export async function createScene(canvas) {
     through,
     life,
     rings,
+    lights,
     satellites,
     weather,
     signals,

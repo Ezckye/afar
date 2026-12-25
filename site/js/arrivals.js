@@ -12,7 +12,7 @@ export const SIZES = {
   'art/earth-relief-2k.webp': [93, 93],
   'data/stars.bin': [184, 206],
   'data/spacecraft.bin': [177, 187],
-  'data/places.json': [111, 311],
+  'data/places.json': [125, 354],
 };
 /** The first thing to be seen. */
 const SKY = 'art/sky-2k.webp';

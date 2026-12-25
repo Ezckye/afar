@@ -157,6 +157,18 @@ const LIFE = {
   mine: ['The constellation of your life', 'A star for each day that matters to you', 'My constellation', 'My stars', 'My own constellation', 'Constellation of my life', 'Personal constellation', 'Make a constellation', 'Days of my life', 'My timeline', 'Memories', 'Anniversary', 'Star map of my life'],
   'space-age': ['The space age, as a constellation', 'From Sputnik to Webb, eight days among the stars', 'Space age', 'History of spaceflight', 'History of space exploration', 'Timeline of spaceflight'],
 };
+/** An aurora over the visitor's city, and the great ones of the past. */
+const LIGHTS = {
+  '': ['An aurora over your city', 'How strong a storm that takes, and how it would look', 'Aurora', 'Auroras', 'Aurora borealis', 'Aurora australis', 'Northern lights', 'Southern lights', 'Polar lights', 'Geomagnetic storm', 'Magnetic storm', 'Red sky'],
+  night: ['A whole night of auroras', 'From dusk to dawn over your city, in 40 seconds', 'Aurora film', 'Night of auroras'],
+  space: ['Both ends of an aurora', 'The line of the Earth’s field over your city, and where it comes down again', 'Magnetic field of the Earth', 'Field line', 'Conjugate point', 'Twin aurora', 'Aurora from space'],
+  '2024/there': ['Mexico, May 2024', 'An aurora at the Tropic of Cancer', 'Aurora of May 2024', 'Gannon storm', 'Chirimoyos'],
+  '1989/there': ['New Orleans, March 1989', 'The storm that put out the lights in Quebec', 'Aurora of 1989', 'Quebec blackout', 'Blackout of 1989'],
+  '1909/there': ['Matsuyama, September 1909', 'A red glow over Japan, for 17 minutes', 'Aurora of 1909'],
+  '1872/there': ['Shanghai, February 1872', 'An aurora almost overhead, closer to the magnetic equator than any other', 'Aurora of 1872', 'Aurora over Shanghai', 'Jacobabad'],
+  '1859/there': ['Santiago, September 1859', 'The night of the strongest storm that anybody has measured', 'Aurora of 1859', 'Carrington event', 'Carrington storm', 'Solar superstorm'],
+  '1770/there': ['Kyoto, September 1770', 'Red light in the Milky Way, over a town without lamps', 'Aurora of 1770'],
+};
 /** Rings around the Earth. */
 const RINGS = {
   ice: ['Rings over your city', 'Saturn’s rings around the Earth, and how light they would make your nights', 'Rings', 'Earth with rings', 'Rings around the Earth', 'If the Earth had rings', 'What if the Earth had rings', 'Ringed Earth', 'Ringshine'],
@@ -411,6 +423,7 @@ export function search(text) {
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(THROWS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'free' ? 2.7 : 2.6, name, more, { toss: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(ELSEWHERE)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.6, name, more, { elsewhere: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(LIFE)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { life: what });
+  if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(LIGHTS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { lights: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(RINGS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { rings: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(THROUGH)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.7 : 2.6, name, more, { through: what });
   if (/^gw ?\d{4,6}/.test(typed)) for (const e of (waves.list ?? []).filter(({ name }) => fold(name).startsWith(typed.replace(' ', ''))).slice(0, 6)) add(3, 2.5, e.name.replace('_', '\u200b_'), 'A gravitational wave that went through you', { ripples: e.name });
@@ -451,7 +464,7 @@ export function search(text) {
       const score = Math.max(...folded(m).map(n => fits(n, typed)));
       if (score < 2) continue;
       const { what } = known.about.landmarks.describe(m),
-        fame = m.people ? 1 + Math.log10(m.people) / 10 : m.noted ? 2 : 0.5 + Math.min(0.4, (m.km ?? 0) / 5000);
+        fame = m.people ? 1 + Math.log10(m.people) / 10 : m.kind === 'city' ? 1.3 : m.noted ? 2 : 0.5 + Math.min(0.4, (m.km ?? 0) / 5000);
       add(score, fame, m.name, m.world === 'earth' ? what : `${what} on ${BODIES[m.world].name.replace('The ', 'the ')}`, { landmark: m });
     }
   if (typed.length > 2) for (const [page, [name, what, ...ways]] of Object.entries(LAUNCHES)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), page === 'all' ? 2.8 : 2.7, name, what, RIDES[page] ? { ride: RIDES[page] } : { liftoff: page });
@@ -496,7 +509,7 @@ export function search(text) {
     for (const p of (state.data.photos?.photos ?? []).filter(p => p.dir && fit(p.title, typed)).slice(0, 12))
       add(fit(p.title, typed), -0.5, p.title, p.tel === 'w' ? 'Webb photo' : 'Hubble photo', { photo: p });
   // Whatever is in Explore can be found by the name that it has there.
-  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to || (o.pick.jump === 'all' && to === 'jump') || (o.pick.mine === 'yours' && to === 'my-photo') || (o.pick.words === '' ? 'words' : `words/${o.pick.words}`) === to || (o.pick.ripples === 'all' && to === 'waves') || (o.pick.toss === 'free' && to === 'throw') || (o.pick.elsewhere && to.startsWith(`elsewhere/${o.pick.elsewhere}`)) || (o.pick.life && to === (o.pick.life === 'mine' ? 'my-stars' : `my-stars/${o.pick.life}`)) || (o.pick.rings && to === `rings/${o.pick.rings}`.replace(/\/ice(?=\/|$)/, '')) || (o.pick.through && to === (o.pick.through === 'all' ? 'through' : `through/${o.pick.through}`)))) add(fit(name, typed), 2.6, name, line, { to });
+  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to || (o.pick.jump === 'all' && to === 'jump') || (o.pick.mine === 'yours' && to === 'my-photo') || (o.pick.words === '' ? 'words' : `words/${o.pick.words}`) === to || (o.pick.ripples === 'all' && to === 'waves') || (o.pick.toss === 'free' && to === 'throw') || (o.pick.elsewhere && to.startsWith(`elsewhere/${o.pick.elsewhere}`)) || (o.pick.life && to === (o.pick.life === 'mine' ? 'my-stars' : `my-stars/${o.pick.life}`)) || (o.pick.lights !== undefined && to === `aurora/${o.pick.lights}`.replace(/\/$/, '')) || (o.pick.rings && to === `rings/${o.pick.rings}`.replace(/\/ice(?=\/|$)/, '')) || (o.pick.through && to === (o.pick.through === 'all' ? 'through' : `through/${o.pick.through}`)))) add(fit(name, typed), 2.6, name, line, { to });
   // Headlines that have all of these words in them, the newest first, after everything that goes by that name.
   if (typed.length > 3) {
     const words = typed.split(' ').filter(Boolean),

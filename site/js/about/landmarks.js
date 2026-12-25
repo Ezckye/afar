@@ -382,20 +382,24 @@ const COUNTRY = {
 /** The name of a country in the middle of a sentence. */
 export const inside = country =>
   COUNTRY[country] ??
-  country.replace(/^The /, 'the ').replace(/^(?=United |Philip|Nether|Domini(can)? ?R|Central A|Mald|Solo|Marsh|Como|Seych|Vati)/, 'the ');
+  country.replace(/^The /, 'the ').replace(/^(?=United |Philip|Nether|Domini(can)? ?R|Central A|Mald|Solo|Marsh|Como|Seych|Vati|.* Islands$)/, 'the ');
 const round = people =>
   people >= 9.95e6 ? `${Math.round(people / 1e6)} million` : people >= 1e6 ? `${+(people / 1e6).toFixed(1)} million` : (+people.toPrecision(2)).toLocaleString('en');
 
 /**
  * What a landmark is, in a word or two, and what there is to say about it. A landmark has a name and a `world`, and either `people` (a
- * city), `landed` (the day a craft came down), a `near` (a small crater named after its neighbor), a `number` (a volcano), or a kind of
+ * city, or a small town in a wide land if it is 0), `landed` (the day a craft came down), a `near` (a small crater named after its neighbor), a `number` (a volcano), or a kind of
  * place as its `code`.
  */
 export function describe(m) {
   const { world, name, code, km, near, landed, people, country, region, what, text } = m;
   if (landed) return { what: 'Landing site', text: [text] };
-  if (people) {
-    const place = [region !== name && region, country !== name && inside(country)].filter(Boolean).join(', ');
+  if (people !== undefined) {
+    const place = [region !== name && region.replace(/^(?=North.* Territor)/, 'the '), country !== name && inside(country)].filter(Boolean).join(', ');
+    if (!people) {
+      const kind = country === 'Antarctica' ? 'station' : 'town';
+      return { what: `${kind === 'town' ? 'Town' : 'Station'} in ${inside(country)}`, text: [`A ${kind} in ${place}, far from any bigger one.`] };
+    }
     return {
       what: place ? `City in ${inside(country)}` : 'City',
       text: [`${place ? `A city in ${place}. ` : ''}About ${round(people)} people live in and around it.`],

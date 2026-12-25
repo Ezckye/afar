@@ -34,6 +34,7 @@ import { isElsewhere } from './elsewhere.js';
 import { isThrough } from './through.js';
 import { readLife, whatOf } from '../life.js';
 import { readRings, whatOf as ringsOf } from '../rings.js';
+import { lightsWhat, readLights } from '../lights.js';
 import { hasPage, liftoffsHere } from './liftoffs.js';
 import { BESIDE, HOME, NEAR, readRide } from './ride.js';
 import { openExplore } from './explore.js';
@@ -92,6 +93,7 @@ const ADDRESS = {
   elsewhere: what => `elsewhere/${what}`,
   through: what => (what === 'all' ? 'through' : `through/${what}`),
   rings: what => `rings/${what}`.replace(/\/ice(?=\/|$)/, ''),
+  lights: what => `aurora/${what}`.replace(/\/$/, ''),
   life: what => `my-stars/${what}`.replace(/\/mine(?=\/|$)/, ''),
   liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
   ride(what) {
@@ -366,6 +368,10 @@ export function openAddress(address = location.hash.slice(1)) {
     rings() {
       const page = readRings([a, b, c].filter(Boolean).join('/'));
       return page && choose({ rings: ringsOf(page) });
+    },
+    aurora() {
+      const page = readLights([a, b, c].filter(Boolean).join('/'));
+      return page && choose({ lights: lightsWhat(page) });
     },
     elsewhere: () => (!a || isElsewhere(a, b, c)) && choose({ elsewhere: [a ?? 'cluster', b].filter(Boolean).join('/') }),
     daylight: () => (!a || isSuns(a, b, c)) && choose({ suns: [a ?? 'arcturus', b, c].filter(Boolean).join('/') }),

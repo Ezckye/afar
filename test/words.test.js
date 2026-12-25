@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as words from '../site/js/words.js';
 import * as places from '../site/js/place.js';
+import { ground } from '../site/js/astro.js';
+import { len, sub } from '../site/js/math.js';
 import { aimOfPhone, phoneReader } from '../site/js/app/phone.js';
 
 const data = name => JSON.parse(readFileSync(new URL(`../site/data/${name}.json`, import.meta.url)));
@@ -60,6 +62,26 @@ test('cities are found however they are typed', () => {
   const near = places.nearest(all, 43.7, -79.4);
   assert.equal(near.name, 'Toronto');
   assert.equal(near.tz, 'America/Toronto');
+});
+
+test('the emptier parts of the world have their towns too', () => {
+  const all = data('places'),
+    small = all.findIndex(p => !p[6]);
+  for (const [text, name, country] of [
+    ['alice sp', 'Alice Springs', 'Australia'],
+    ['longyear', 'Longyearbyen', 'Norway'],
+    ['nuuk', 'Nuuk', 'Greenland'],
+    ['rovani', 'Rovaniemi', 'Finland'],
+    ['south pole', 'Amundsen–Scott South Pole Station', 'Antarctica'],
+  ]) {
+    const [found] = places.search(all, text);
+    assert.deepEqual([found[0], found[2], found[6]], [name, country, 0]);
+  }
+  // They stand behind all the others, and never close to a bigger one, so nobody is put into a village by mistake.
+  assert.ok(small > 4000 && all.slice(small).every(p => p[6] === 0));
+  const ways = all.map(p => ground(p[3], p[4], 0));
+  for (let i = small; i < all.length; i += 7) for (let k = 0; k < i; k++) assert.ok(len(sub(ways[i], ways[k])) > 155, `${all[i][0]} and ${all[k][0]}`);
+  assert.equal(places.guess(all, Intl.DateTimeFormat('en', { timeZone: 'America/Juneau' }).resolvedOptions().timeZone).name, 'Juneau');
 });
 
 test('every city has its own time', () => {

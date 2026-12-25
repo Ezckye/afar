@@ -30,11 +30,12 @@ import {
   OWNER,
 } from '../../words.js';
 import * as places from '../../place.js';
+import { isWater, readShores } from '../shore.js';
 import { describe as describeSatellite, path, letGo } from '../../about/satellites.js';
 import { known } from '../know.js';
 import { starFacts, byLetter, starName, thingsIn, brightestIn } from '../spots.js';
 import { describePass } from '../tonight.js';
-import { landmarksOn, nearby, sunrise } from '../landmarks.js';
+import { inCountry, landmarksOn, nearby, sunrise } from '../landmarks.js';
 import { visited } from '../navigate.js';
 import { canFlyUp } from '../beside.js';
 import { constellationAt } from '../webb.js';
@@ -157,11 +158,14 @@ export function hello() {
   ];
 }
 
-/** Roughly what is below: a country if a city is near, otherwise which ocean. */
+/** Roughly what is below: a country, the sea off one, or an ocean. Lakes are part of their country. */
 export function under(lat, lon) {
-  const n = places.nearest(state.data.places, lat, lon);
-  if (n.far < 480) return n.country;
-  if (lat < -62) return 'Antarctica';
+  const n = places.nearest(state.data.places, lat, lon),
+    wet = isWater(lat, lon); // null until the map of the seas is here. Then a city that is near has to do
+  if (wet === null) readShores();
+  if (!wet && lat > 75 && lon > -62 && lon < -12) return 'Greenland'; // its ice is wider than the way to towns in other countries
+  if (wet === null ? n.far < 480 : !wet || n.far < 120) return lat < -62 ? 'Antarctica' : inCountry(n.country);
+  if (wet && n.far < 480 && lat > -62) return `the sea off ${inCountry(n.country)}`;
   if (lat > 67) return 'the Arctic Ocean';
   if (lat < -55) return 'the Southern Ocean';
   if (lon > 22 && lon < (lat < 0 ? 128 : 100) && lat < 28) return 'the Indian Ocean';
@@ -493,5 +497,6 @@ export { elsewhere } from './elsewhere.js';
 export { through } from './through.js';
 export { life } from './life.js';
 export { rings } from './rings.js';
+export { lights } from './lights.js';
 export { liftoff } from './liftoffs.js';
 export { ride } from './ride.js';

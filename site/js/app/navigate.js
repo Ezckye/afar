@@ -43,6 +43,7 @@ import { leaveElsewhere, showElsewhere } from './elsewhere.js';
 import { leaveThrough, showThrough } from './through.js';
 import { leaveLife, showLife } from './life.js';
 import { backToRings, isOutside, leaveRings, showRings } from './rings.js';
+import { backToLights, leaveLights, moveLights, showLights } from './lights.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
 import { leaveReplay } from './replay.js';
 import { BESIDE, closePart, leaveRide, readRide, showRide } from './ride.js';
@@ -229,6 +230,7 @@ const BELONGS = {
   through: () => ['ground'],
   life: what => (/\/tonight$/.test(what) ? ['ground'] : ['stars']),
   rings: what => (isOutside(what) ? ['overhead'] : ['ground']),
+  lights: what => (/(^|\/)space/.test(what) ? ['overhead'] : ['ground']),
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
   /** The day can be asked for over whatever is on the picture. */
@@ -278,6 +280,7 @@ const ARRIVE = {
   through: showThrough,
   life: showLife,
   rings: showRings,
+  lights: showLights,
   liftoff: showLiftoffs,
   ride: showRide,
   born: showBorn,
@@ -338,10 +341,11 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveThrough(kind);
   leaveLife(kind);
   leaveRings(kind);
+  leaveLights(kind);
   leaveLiftoffs(kind);
   leaveRide(kind);
   turnTo(kind, value);
-  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns || state.elsewhere || state.through || state.life || state.rings) && kind === 'spot') && !((state.through || state.rings) && kind === 'sat') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
+  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns || state.elsewhere || state.through || state.life || state.rings || state.lights) && kind === 'spot') && !((state.through || state.rings || state.lights) && kind === 'sat') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
     setView(BELONGS[kind](value)[0]);
@@ -363,7 +367,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'through', 'life', 'rings', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -408,6 +412,8 @@ export function back() {
   if (was?.shower || was?.suns || was?.elsewhere || was?.through || (was?.swap && state.swap.how !== 'outside')) return lookUp();
   if (was?.rings) return state.rings.outside && state.rings.year.seen ? choose({ rings: state.rings.kind }) : lookUp();
   if (state.rings) return backToRings(); // from a star that was up there with them
+  if (was?.lights !== undefined) return state.lights.key !== 'enough' || state.lights.view !== 'sky' ? choose({ lights: '' }) : lookUp();
+  if (state.lights) return backToLights();
   if (state.suns) return choose({ suns: state.suns.what }); // from a star that was up with it
   if (state.elsewhere) return choose({ elsewhere: state.elsewhere.what });
   if (state.through) return choose({ through: state.through.what }); // from a satellite that calls
@@ -737,6 +743,7 @@ export function setPlace(place, { save = true } = {}) {
   else if (state.through) showThrough(state.through.what);
   else if (state.life && state.pick?.life !== undefined) showLife(state.life.what);
   else if (state.rings) choose({ rings: state.rings.what }); // from farther north they may be out of sight
+  else if (state.lights) moveLights();
   else if (state.echo) showEcho(state.echo.key);
   else if (state.words) moveWords();
   else if (state.ripples) moveRipples();

@@ -50,6 +50,9 @@ export const THINGS = [
   { key: 'comesup', group: 'if', to: 'swap/saturn/rise', at: /^swap\/[^/]+\/rise$/, name: 'Saturn comes up', line: 'First the rings, then the rest of it, over the hills.', since: '2026-12-24T17:50' },
   { key: 'dark', group: 'if', to: 'swap/saturn/sun', at: /^swap\/[^/]+\/sun$/, name: 'Night for a day and a half', line: 'Saturn slides in front of the Sun, rings and all.', since: '2026-12-24T17:49' },
 
+  { key: 'aurora', group: 'earth', to: 'aurora', at: /^aurora(?!.*(there|space))/, name: 'An aurora over your city', line: 'How strong a storm that takes, and how it would look.', since: '2026-12-25T14:40' },
+  { key: 'redsky', group: 'earth', to: 'aurora/1859/there', at: /^aurora\/\d+\/there/, name: 'When the sky turned red', line: 'Six great auroras from 1770 to 2024, from where people saw them.', since: '2026-12-25T14:40' },
+  { key: 'twin', group: 'earth', to: 'aurora/space', at: /^aurora.*space/, name: 'Both ends of an aurora', line: 'Follow a line of the Earth’s field to where its twin shines.', since: '2026-12-25T14:40' },
   { key: 'watch', group: 'earth', to: 'launch/next/watch/dusk', at: /^launch\/[^/]+\/(ride|watch)/, name: 'Watch a rocket leave', line: 'From the ground, from your own city, or from right beside it.', since: '2026-12-24T09:20' },
   { key: 'launches', group: 'earth', to: 'launches', at: /^(launch|rocket|spaceport)/, name: 'Rocket launches', line: 'A countdown to the next one, and the way it flies.', since: '2026-12-24T05:19' },
   { key: 'now', group: 'earth', to: 'now', at: /^(now|iceberg|plate|cyclone\/\d)/, name: 'Happening on Earth', line: 'Storms, earthquakes, volcanoes, icebergs and fires, right now.', since: '2026-12-23T18:06' },
