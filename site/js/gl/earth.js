@@ -118,7 +118,7 @@ vec3 surface(vec3 up, vec3 b) {
   // From low above, that map is a blur. What the lamps light up is the ground, so it shows by them as it does by day. And there are the lamps themselves.
   vec3 lamps = vec3(1., .60, .24) * city * 1.8;
   if (uLow > 0.) lamps *= mix(1., .3 * pow((dot(land, vec3(.33)) + .04) / (dot(broad, vec3(.33)) + .04), 2.), uLow);
-  if (uLamps > 0. && city > .002) lamps = mix(lamps, lamps * mix(.10, .04, uLow) + lampsHere(seen, city) * mix(1.4, .7, uLow), uLamps);
+  if (uLamps > 0. && city > .002) lamps = mix(lamps, lamps * mix(.10, .012, uLow) + lampsHere(seen, city) * mix(1.4, .7, uLow), uLamps);
   float drowned = 1. - .8 * uLamps * uLow * smoothstep(0., .3, city); // between the lamps of a city, there is no moonlight to be seen
   vec3 late = (lamps + drowned * linear(mix(night, min(night, vec3(.24)), uLamps)) * vec3(.26, .36, .60) * .45) * (1. - cloud.x * .8);
   late += mix(ground * vec3(1.0, 1.3, 2.0), vec3(.60, .74, 1.), cloud.x) * max(0., dot(up, uMoon)) * .07 * drowned; // moonlight
