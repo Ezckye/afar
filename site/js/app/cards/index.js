@@ -35,6 +35,7 @@ import { sayJump } from './jump.js';
 import { sayMine } from './mine.js';
 import { outOfMine } from '../mine.js';
 import { sayWords } from './words.js';
+import { sayRipples } from './ripples.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
 import { tourCard, touring, tourLine } from './tour.js';
@@ -178,6 +179,7 @@ const SAY_OF = {
   jump: sayJump,
   mine: sayMine,
   words: sayWords,
+  ripples: sayRipples,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),

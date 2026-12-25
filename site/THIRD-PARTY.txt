@@ -352,6 +352,40 @@ https://github.com/moderndive/volcanoes, Copyright (c) 2026 Chester Ismay, MIT L
 The weekly report is made by the Smithsonian and the US Geological Survey.
 
 
+=== Gravitational waves (site/data/waves.json, and the directions in site/js/ripples.js) ===
+Their names, moments, masses, distances and spins come from the Gravitational-Wave Transient Catalogs of the LIGO Scientific Collaboration, the
+Virgo Collaboration and the KAGRA Collaboration, https://gwosc.org/eventapi/html/GWTC, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
+They were rounded and put into one list. This page has made use of data obtained from the Gravitational Wave Open Science Center (gwosc.org), a
+service of these collaborations.
+
+How large the part of the sky is from which each came, who heard it, and how strong it was at most: the data of the Gravitational Wave Catalogue
+at Cardiff University, https://github.com/cardiffgravity/gwcat-data. Points of the published waves in test/chirp.test.js are from there, too.
+
+MIT License
+
+Copyright (c) 2025 Chris North
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The directions are the middles of the sky maps in the circulars of NASA's General Coordinates Network and in the papers that site/js/ripples.js names.
+
+
 === Storms, icebergs and fires (site/data/earth.json, cyclones.json, fires.json and fires.bin) ===
 Storms and the ways of icebergs: NASA's Earth Observatory Natural Event Tracker (EONET), https://eonet.gsfc.nasa.gov/, which has them from
 the US National Hurricane Center, the Joint Typhoon Warning Center and the US National Ice Center, https://usicecenter.gov/, where the

@@ -51,12 +51,15 @@ export function openOwn(page = 'light', against) {
   state.born = own && Object.assign(begin(own.day, true, own.place), against && { way: { against } });
   choose({ born: own ? page : 'ask' });
 }
-/** What the button below the date does. */
-export function tellDay(day) {
-  if (noonOf(day) === null) return toast('Pick a day between 1800 and today.');
-  remember({ day, place: ownDay()?.place ?? null });
-  openOwn(wanted);
+/** Keep the day that somebody types in. Returns whether it can be one. */
+export function keepDay(day) {
+  const can = noonOf(day) !== null;
+  if (can) remember({ day, place: ownDay()?.place ?? null });
+  else toast('Pick a day between 1800 and today.');
+  return can;
 }
+/** What the button below the date does. */
+export const tellDay = day => keepDay(day) && openOwn(wanted);
 
 /** What a star is called here. This one goes by a name that hardly anyone knows. */
 export const called = i => starName(i).replace('Rigil Kentaurus', 'Alpha Centauri');

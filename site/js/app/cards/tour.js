@@ -12,6 +12,7 @@ import { echoBar, echoSoonBar } from './echo.js';
 import { jumpBar } from './jump.js';
 import { mineBar } from './mine.js';
 import { wordsBar } from './words.js';
+import { ripplesBar } from './ripples.js';
 import { asideBar, newsBar } from './news.js';
 import { playGone } from '../news.js';
 
@@ -73,6 +74,7 @@ function bar() {
   if (state.jump && pick?.jump) return jumpBar();
   if (state.mine) return mineBar();
   if (state.words) return wordsBar();
+  if (state.ripples && pick?.ripples) return ripplesBar();
   if (view === 'overhead' && !pick) return ['invite', liftoffSoonBar() || echoSoonBar() || `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
   return [];
 }

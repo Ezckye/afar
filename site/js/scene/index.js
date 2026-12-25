@@ -33,6 +33,7 @@ import { starLayer } from './suns.js';
 import { LEAP, leapLayer } from './jump.js';
 import { mineLayer } from './mine.js';
 import { wordLayer } from './words.js';
+import { rippleLayer } from './ripples.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 import { dayByNight, luxAt, skyUnder } from '../swap.js';
 import { DAYLIGHT, TODAY, nightOf } from '../suns.js';
@@ -75,7 +76,8 @@ export async function createScene(canvas) {
     stars = starLayer(studio),
     leaps = leapLayer(studio, small),
     mine = mineLayer(studio, sky),
-    words = wordLayer(studio, worlds);
+    words = wordLayer(studio, worlds),
+    ripples = rippleLayer(studio);
   sky.over = mine.draw;
   sky.cornersOf = i => among.shapeOf(i).rays;
   const px = { w: 1, h: 1, ratio: 1 };
@@ -136,6 +138,7 @@ export async function createScene(canvas) {
     f.film = galaxies.film;
     mine.prepare(f);
     words.prepare(f);
+    ripples.prepare(f, camera.view);
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -292,7 +295,7 @@ export async function createScene(canvas) {
       rocks.draw(f);
       worlds.drawOrbits(then, lerp(far, far * 0.55, Math.max(f.rocks, f.comets, f.wake)), f.ms);
     }
-    if (!f.past) signals.drawMoonPath(f, Math.max(around, f.space * f.flybys));
+    if (!f.past) signals.drawMoonPath(f, Math.max(around, f.space * f.flybys) * (1 - f.ripples));
     signals.drawJourney(f, signals.journey?.home ? around : far);
     const things = [...world, ...weather.inFlight(f, plain, chosen?.storm)].sort((a, b) => b.d - a.d);
     // When we visit a moon, its planet hangs behind it without any names of its own.
@@ -305,6 +308,7 @@ export async function createScene(canvas) {
     for (const t of things) {
       if (t.storm) weather.draw(f, t, chosen?.storm);
       else if (f.past && t.key === 'earth') wake.drawEarth(f, t);
+      else if (f.ripples && t.key === 'earth') ripples.draw(f, t, () => worlds.draw(f, t, far));
       else {
         const there = worlds.draw(then, t, far);
         if (f.past) continue;
@@ -316,7 +320,7 @@ export async function createScene(canvas) {
     }
     flybys.draw(f);
     comets.draw(f);
-    if (f.by < 1 && f.rocks < 0.5 && f.flybys < 0.5 && f.comets < 0.5 && !f.wake && !worlds.instead) signals.draw(f, { where, chosen: chosen?.craft, only: echo.call?.to });
+    if (f.by < 1 && f.rocks < 0.5 && f.flybys < 0.5 && f.comets < 0.5 && !f.wake && !f.ripples && !worlds.instead) signals.draw(f, { where, chosen: chosen?.craft, only: echo.call?.to });
     if (f.by < 1 && !worlds.instead) echo.draw(f, { where });
     if (f.wakes > 0) wake.draw(f);
     if (f.focus) beside.draw(f, f.focus, { ...studio.earthMaps(), sky: studio.backdrop.sky }, chosen?.beside?.part, names.shown);
@@ -374,6 +378,7 @@ export async function createScene(canvas) {
     leaps,
     mine,
     words,
+    ripples,
     satellites,
     weather,
     signals,
@@ -399,7 +404,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy;
+      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy || ripples.busy;
     },
     render,
     touch: studio.touch,

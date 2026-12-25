@@ -61,6 +61,7 @@ const TEXTS = {
   jump: () => import('../about/jump.js'),
   mine: () => import('../about/mine.js'),
   words: () => import('../about/words.js'),
+  ripples: () => import('../about/ripples.js'),
   wake: () => import('../about/wake.js'),
   tour: () => import('../about/tour.js'),
   liftoffs: () => import('../about/liftoffs.js'),

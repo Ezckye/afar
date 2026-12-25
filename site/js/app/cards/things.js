@@ -487,5 +487,6 @@ export { crash } from './collide.js';
 export { jump } from './jump.js';
 export { mine } from './mine.js';
 export { words } from './words.js';
+export { ripples } from './ripples.js';
 export { liftoff } from './liftoffs.js';
 export { ride } from './ride.js';

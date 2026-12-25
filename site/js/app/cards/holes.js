@@ -79,7 +79,7 @@ function all(texts) {
     `${toExplore}<h2>${TITLE}</h2>
     <p>So much, in so little room, that not even light gets away. You can’t see a black hole. But you can see what it does to the light around it.</p>
     <p>Most of these are real. Go around them, go closer, and watch the sky bend.</p>
-    ${button('Fall into one', 'holes:fall')}
+    ${button('Fall into one', 'holes:fall')}${button('When two of them meet', 'open:waves', true)}
     ${Object.entries(KINDS).map(([kind, name]) => `<h3>${name}</h3>${rows(HOLES.filter(h => h.kind === kind).map(row))}`).join('')}
     <h3>How true this is</h3>${story(...HONESTLY)}`,
   ];

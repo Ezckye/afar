@@ -28,6 +28,7 @@ import { stripOfJump } from './jump.js';
 import { stripOfMine } from './mine.js';
 import { AROUND, nightsOf } from './words.js';
 import { PLACES } from '../carve.js';
+import { rippleClock } from './ripples.js';
 import { sunOver } from '../daylight.js';
 import { sunLeft, upBetween } from '../swap.js';
 import { standsAt, upBetween as sunnyHours } from '../suns.js';
@@ -375,6 +376,14 @@ const SHOW = {
       bands: nightsOf().map(({ ms }) => ({ from: ms - 4 * HOUR, to: ms + 4 * HOUR, color: PLAIN, h: 18 })),
     };
   },
+  /** The wave as it went through the visitor's city, up and down, and how long before and after its strongest moment there. */
+  ripples() {
+    const { from, to, felt, through } = state.ripples,
+      every = [5, 10, 20, 50, 100].find(ms => (to - from) / ms <= 9) ?? 100,
+      ticks = [[through.ms, state.place.name, true]];
+    for (let n = Math.ceil((from - through.ms) / every); n * every < to - through.ms; n++) if (n) ticks.push([through.ms + n * every, `${n < 0 ? '−' : '+'}${(Math.abs(n) * every) / 1000} s`]);
+    return { fixed: [from, to], clock: { full: () => rippleClock()?.text ?? '' }, ticks, light: { at: ms => 0.5 + 0.5 * felt[clamp(Math.round(((ms - from) / (to - from)) * (felt.length - 1)), 0, felt.length - 1)], color: AMBER } };
+  },
   slice: () => ({ fixed: stripOf(), clock: { full: at => `${Math.round(at)}` }, ticks: [[-500, '500 million light-years south'], [0, 'Us'], [500, '500'], [1000, '1,000'], [1500, '1,500'], [2000, '2,000 million north']] }),
   sky: () => ({
     span: [-2 * DAY, 5 * DAY],
@@ -432,9 +441,9 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ride, swap, suns } = state,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ripples, ride, swap, suns } = state,
     turning = small?.world && lightNow(),
-    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : ripples && !ripples.waiting ? 'ripples' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -467,6 +476,7 @@ export function update() {
       jump && [jump.what, jump.home].join('/'),
       mine && [mine.phase, mine.way, mine.n].join('/'),
       words && [words.key, words.how, words.base, words.film?.from].join('/'),
+      ripples?.e?.name,
       swap && [swap.key, swap.how, swap.base, swap.film?.from].join('/'),
       suns && [suns.key, suns.warm, suns.base, suns.film?.from].join('/'),
       ride && ride.slug + ride.at,

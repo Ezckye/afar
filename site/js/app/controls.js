@@ -39,6 +39,7 @@ import { ON_HOLES, openHolePart, pressHoles } from './holes.js';
 import { ON_GALAXIES, pressGalaxies } from './galaxies.js';
 import { ON_CRASH, pressCrash } from './collide.js';
 import { ON_JUMP, pressJump } from './jump.js';
+import { ON_RIPPLES, pressRipples } from './ripples.js';
 import { ON_MINE, calledHere, pressMine } from './mine.js';
 import { ON_WORDS, doneTyping, typeWords } from './words.js';
 import { ON_SWAP } from './swap.js';
@@ -107,7 +108,7 @@ const DO = {
   grip: () => openCard(!$('#card').classList.contains('open')),
   back,
   // time
-  rate: r => (state.ride ? ON_RIDE.speed(r) : setRate(+r)),
+  rate: r => (state.ride ? ON_RIDE.speed(r) : state.ripples ? ON_RIPPLES.speed(+r) : setRate(+r)),
   now() {
     if (state.exo) return worldsNow();
     if (state.rocks) return rocksNow();
@@ -181,7 +182,7 @@ const DO = {
   happening: (topic = 'all') => choose({ now: topic }),
   cyclone: id => choose({ cyclone: [...known.storms, ...(state.nature?.storms ?? [])].find(c => c.id === id) }),
   days: replayDays,
-  playdays: () => (state.ride ? pressRide() : state.hole ? pressHoles() : state.galaxies ? pressGalaxies() : state.crash ? pressCrash() : state.jump ? pressJump() : state.mine ? pressMine() : state.small ? pressSmall() : state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : ['light', 'way'].includes(state.pick?.born) ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
+  playdays: () => (state.ride ? pressRide() : state.hole ? pressHoles() : state.galaxies ? pressGalaxies() : state.crash ? pressCrash() : state.jump ? pressJump() : state.ripples ? pressRipples() : state.mine ? pressMine() : state.small ? pressSmall() : state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : ['light', 'way'].includes(state.pick?.born) ? pressBorn() : state.view === 'stars' ? pressAges() : pressDays()),
   daybefore: () => stepDays(-1),
   dayafter: () => stepDays(1),
   berg: id => choose({ berg: state.nature.ice.find(b => b.id === id) }),
@@ -245,6 +246,8 @@ const DO = {
   mine: (what, ...more) => ON_MINE[what](...more),
   /** The visitor's own words on the Moon. */
   words: (what, ...more) => ON_WORDS[what](...more),
+  /** Gravitational waves that have gone through the visitor: "open:GW170817", and what the buttons there do. */
+  ripples: (what = 'open', ...more) => ON_RIPPLES[what](...more),
   leap: (what, ...more) => ON_JUMP[what](...more),
   /** Another world in place of the Moon, and how it is watched: "saturn/rise". Or one after the other: "all". */
   swap: (what = 'jupiter') => choose({ swap: what }),
@@ -324,7 +327,7 @@ document.addEventListener('submit', e => {
   if (!target.matches('[data-hello], [data-born], [data-words]')) return;
   e.preventDefault();
   if (target.matches('[data-words]')) return doneTyping();
-  if (target.matches('[data-born]')) tellDay($('input', target).value);
+  if (target.matches('[data-born]')) (state.ripples ? ON_RIPPLES.born : tellDay)($('input', target).value);
   else sendHello();
 });
 /** Chinese and Japanese are typed as sounds first. Those are nothing to write on the Moon yet. */
@@ -601,7 +604,7 @@ view.addEventListener('keydown', e => {
   else if (e.key === ' ' && reading() && state.news.play) ON_NEWS.pause();
   else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
   else if (e.key === '-') scene.camera.zoom(1.25, limits());
-  else if (e.key === ' ' && (state.ride || state.hole || state.galaxies || state.crash || state.jump || state.mine || state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
+  else if (e.key === ' ' && (state.ride || state.hole || state.galaxies || state.crash || state.jump || state.ripples || state.mine || state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
   else if (e.key === ' ') {
     time.live = false;
     time.rate = time.rate ? 0 : 1;

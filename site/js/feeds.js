@@ -108,6 +108,8 @@ export const local = {
   quasars: () => json('data/quasars.json'),
   /** The rocket launches of the coming months and of the last weeks. See liftoffs.js. */
   liftoffs: () => json('data/liftoffs.json'),
+  /** Every gravitational wave that has been caught. See ripples.js. */
+  waves: () => json('data/waves.json'),
   /** Space news of the last days, and where each story is. See news.js. */
   news: () => json('data/news.json'),
   /** What people have written on the board, for as long as GitHub itself doesn't answer. See board.js. */

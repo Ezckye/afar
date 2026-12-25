@@ -100,7 +100,9 @@ export function clockIn(tz) {
     fullThen = f({ month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }),
     long = f({ month: 'long', day: 'numeric', year: 'numeric' }),
     short = f({ month: 'short', day: 'numeric' }),
-    month = f({ month: 'long', year: 'numeric' });
+    month = f({ month: 'long', year: 'numeric' }),
+    second = f({ hour: 'numeric', minute: '2-digit', second: '2-digit' }),
+    split = f({ month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 });
   const same = (a, b) => key.format(a) === key.format(b),
     distant = t => Math.abs(t - Date.now()) > 60 * DAY && year.format(t) !== year.format(Date.now()), // then the year matters
     dated = t => (distant(t) ? dateThen : date).format(t),
@@ -113,6 +115,9 @@ export function clockIn(tz) {
     /** "Dec 4" */
     short: t => short.format(t),
     month: t => month.format(t),
+    /** "5:50:45 PM", and with the day and thousandths of a second */
+    exact: t => second.format(t),
+    finest: t => split.format(t),
     /** "tonight at 6:06 PM", "tomorrow at …", "Friday at …" */
     soon(t, now = Date.now()) {
       const day = same(t, now)

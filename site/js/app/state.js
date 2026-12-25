@@ -36,6 +36,8 @@ export const state = {
   mine: null,
   /** What the visitor writes on the Moon: { key, text, how, fit, film, … }. See words.js. */
   words: null,
+  /** The gravitational wave that goes through the visitor: { what, e, wave, plan, through, round, … }. See ripples.js. */
+  ripples: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */
   echo: null,
   /** The eclipse being watched: { e, stand, … }. See eclipse.js. */

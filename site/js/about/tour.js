@@ -305,6 +305,11 @@ export const SURPRISES = [
   ['words/face'],
   ['words/crises'],
   ['words/moscow'],
+  ['waves'],
+  ['wave/GW170817'],
+  ['wave/GW190814'],
+  ['wave/GW231123_135430'],
+  ['wave/GW250207_115645'],
   // Another world in place of the Moon. So do these.
   ['echo'],
   ['echo/mars'],
