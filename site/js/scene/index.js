@@ -51,6 +51,7 @@ import { aboardLayer, isAboard } from './aboard.js';
 import { isPost, postcardLayer } from './postcard.js';
 import { isLoose, looseLayer } from './loose.js';
 import { isOut, outwardLayer } from './outward.js';
+import { spottedLayer } from './spotted.js';
 import { adriftLayer, isAdrift } from './adrift.js';
 import { litAt } from '../street.js';
 import { daylightAt } from '../rings.js';
@@ -115,7 +116,8 @@ export async function createScene(canvas) {
     adrift = adriftLayer(studio),
     aboard = aboardLayer(studio, small),
     postcard = postcardLayer(studio),
-    outward = outwardLayer(studio, galaxies);
+    outward = outwardLayer(studio, galaxies),
+    spotted = spottedLayer(studio);
   worlds.ringed = rings.around;
   sky.over = mine.draw;
   sky.cornersOf = i => among.shapeOf(i).rays;
@@ -206,6 +208,7 @@ export async function createScene(canvas) {
     aboard.prepare(f, camera.view);
     postcard.prepare(f, camera.view, camera.flying);
     outward.prepare(f, camera.view);
+    spotted.prepare(f);
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -230,7 +233,7 @@ export async function createScene(canvas) {
     f.moonlight = 0;
     f.star = here ? stars.now(f, here.up) : null;
     if (here) lightUp(f, here, place);
-    f.hush = here && meteors.shower ? 0.35 : f.watch ? 0.3 : 1; // the lines of the constellations would look too much like shooting stars, or like the trail of a rocket
+    f.hush = here && meteors.shower ? 0.35 : f.watch ? 0.3 : 1 - (f.spotted?.soft ?? 0); // the lines of the constellations would look too much like shooting stars, or like the trail of a rocket
     f.quiet = !!f.air.uLit[1] || chosen?.eclipse?.kind === 'moon' || !!f.lights || !!f.sunless?.out; // in an eclipse or under an aurora, only the brightest stars keep their names
     const world = worlds.place(f.past ?? f, f.off && f.sunless.gone ? sunless.whereIn(where) : where),
       observer = here ? here.site : earth(ms),
@@ -248,12 +251,14 @@ export async function createScene(canvas) {
     if (whole) return void (whole.draw(f), (waiting = studio.pieces.pump()), (last = f));
     if (f.away) elsewhere.draw(f);
     else if (f.hole < 1) sky.draw(f, chosen, to);
+    if (f.spotted && f.sky > 0.02) spotted.drawInSky(f);
     if (f.space > 0) drawSpace(f, world, chosen);
     if (f.deep > 0) {
       galaxies.draw(f);
       pairs.draw(f);
     }
     if (f.among > 0 && f.deep < 1) {
+      if (f.disc) spotted.drawDisc(f);
       among.draw(f, chosen);
       exo.draw(f);
     }
@@ -302,6 +307,7 @@ export async function createScene(canvas) {
     if (f.boost) boost.draw(f);
     if (f.eyes) eyes.draw(f);
     if (f.outward) outward.draw(f);
+    if (f.disc) spotted.draw(f);
     waiting = studio.pieces.pump();
     last = f;
   }
@@ -578,6 +584,7 @@ export async function createScene(canvas) {
     adrift,
     postcard,
     outward,
+    spotted,
     satellites,
     weather,
     signals,
@@ -609,7 +616,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || rings.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy || ripples.busy || toss.busy || elsewhere.busy || through.busy || umbra.busy || street.busy || boost.busy || eyes.busy || loose.busy || adrift.busy || aboard.busy || postcard.busy || outward.busy;
+      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || rings.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy || ripples.busy || toss.busy || elsewhere.busy || through.busy || umbra.busy || street.busy || boost.busy || eyes.busy || loose.busy || adrift.busy || aboard.busy || postcard.busy || outward.busy || spotted.busy;
     },
     render,
     touch: studio.touch,

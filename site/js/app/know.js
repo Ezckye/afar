@@ -78,6 +78,7 @@ const TEXTS = {
   aboard: () => import('../about/aboard.js'),
   postcard: () => import('../about/postcard.js'),
   outward: () => import('../about/outward.js'),
+  spotted: () => import('../about/spotted.js'),
   wake: () => import('../about/wake.js'),
   tour: () => import('../about/tour.js'),
   liftoffs: () => import('../about/liftoffs.js'),

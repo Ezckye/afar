@@ -142,8 +142,8 @@ function run(dt) {
 /* ---------- One picture ---------- */
 
 /** The pages with a film of their own keep here what it has come to. */
-const FILMS = ['ride', 'hole', 'galaxies', 'crash', 'swap', 'suns', 'jump', 'mine', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'aboard', 'postcard', 'outward', 'echo', 'eclipse', 'shower', 'days', 'shake', 'born', 'exo', 'rocks', 'flybys', 'comets', 'small', 'tour', 'news', 'replay', 'pass'],
-  LAYERS = ['toss', 'pairs', 'elsewhere', 'holes', 'galaxies', 'ripples', 'words', 'worlds', 'suns', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'adrift', 'aboard', 'postcard', 'outward', 'voyage', 'leaps', 'mine', 'echo', 'ascent', 'wake'];
+const FILMS = ['ride', 'hole', 'galaxies', 'crash', 'swap', 'suns', 'jump', 'mine', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'aboard', 'postcard', 'outward', 'spotted', 'echo', 'eclipse', 'shower', 'days', 'shake', 'born', 'exo', 'rocks', 'flybys', 'comets', 'small', 'tour', 'news', 'replay', 'pass'],
+  LAYERS = ['toss', 'pairs', 'elsewhere', 'holes', 'galaxies', 'ripples', 'words', 'worlds', 'suns', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'adrift', 'aboard', 'postcard', 'outward', 'spotted', 'voyage', 'leaps', 'mine', 'echo', 'ascent', 'wake'];
 /** Whether the page is still getting something ready: what an address has asked for, or its film. */
 export const pending = () => FILMS.some(key => state[key]?.waiting === true || state[key]?.ready === false);
 /** Remember where the page stands, before a clip of what runs there. Gives a way back to it. */
@@ -166,7 +166,7 @@ export function begin({ shape, move, long, words, title, place = null }, ratio =
     runs = move === 'runs' || move === 'film',
     was = { view: camera.view, look, cover, live: time.live, place: scene.place, back: runs ? remember() : null },
     start = place ?? state.place;
-  clip = { shape, move, long, words, ratio, runs, w, h, was, from: moment() + BEFORE * 1000, n: 0, place: start, title: title ?? (move === 'home' ? wayName(start) : nameNow()), tells: !!state.outward && !title && move !== 'home', left: false, patience: PATIENCE.all, said: say(), alpha: 1 };
+  clip = { shape, move, long, words, ratio, runs, w, h, was, from: moment() + BEFORE * 1000, n: 0, place: start, title: title ?? (move === 'home' ? wayName(start) : nameNow()), tells: !!(state.outward || state.spotted) && !title && move !== 'home', left: false, patience: PATIENCE.all, said: say(), alpha: 1 };
   clip.view = fitted(camera.view, shape); // before the frame changes, because it compares the two
   frameIs({ w, h, names: words !== 'none' });
   Object.assign(view.style, { transition: 'none', width: `${w}px`, height: `${h}px` }); // at once, also where everything on the page takes a hundredth of a second

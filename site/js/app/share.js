@@ -46,12 +46,14 @@ import { readSunless, sunlessWhat } from '../sunless.js';
 import { aboardWhat, readAboard } from '../aboard.js';
 import { postcardWhat, readPostcard } from '../postcard.js';
 import { outwardWhat, readOutward } from '../outward.js';
+import { readSpotted, spottedWhat } from '../spotted.js';
 import { looseWhat, readLoose } from '../loose.js';
 import { eyesHere } from './eyes.js';
 import { sunlessHere } from './sunless.js';
 import { aboardHere } from './aboard.js';
 import { postcardHere } from './postcard.js';
 import { outwardHere } from './outward.js';
+import { spottedHere } from './spotted.js';
 import { looseHere } from './loose.js';
 import { SKIES, leaveStreet, openStreet, settleStreet } from './street.js';
 import { hasPage, liftoffsHere } from './liftoffs.js';
@@ -122,6 +124,7 @@ const ADDRESS = {
   aboard: what => `apophis/${aboardHere(what)}`.replace(/\/$/, ''),
   postcard: what => `postcard/${postcardHere(what)}`.replace(/\/$/, ''),
   outward: what => `out-from-you/${outwardHere(what)}`.replace(/\/$/, ''),
+  spotted: what => `seen-from-afar/${spottedHere(what)}`.replace(/\/$/, ''),
   life: what => `my-stars/${what}`.replace(/\/mine(?=\/|$)/, ''),
   liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
   ride(what) {
@@ -163,12 +166,12 @@ function starPaths() {
   return paths;
 }
 /** A star by its own name, or by its number in the Hipparcos catalog. */
-const starPath = i => {
+export const starPath = i => {
   const name = scene.among.names.find(([n]) => n === i)?.[1],
     { hip } = known.star(i);
   return name && starPaths().get(plain(name)) === i ? plain(name) : hip ? `hip-${hip}` : `no-${i}`;
 };
-const starAt = path => {
+export const starAt = path => {
   const [, kind, n] = path.match(/^(hip|no)-(\d+)$/) ?? [];
   if (kind === 'no') return scene.sky.at(+n) ? +n : -1;
   if (kind) return scene.sky.stars.findIndex((_, i) => known.star(i).hip === +n);
@@ -450,6 +453,10 @@ function openWhole(address, within) {
     'out-from-you'() {
       const page = readOutward(a);
       return page && choose({ outward: outwardWhat(page) });
+    },
+    'seen-from-afar'() {
+      const page = readSpotted([a, b].filter(Boolean).join('/'));
+      return page && choose({ spotted: spottedWhat(page) });
     },
     elsewhere: () => (!a || isElsewhere(a, b, c)) && choose({ elsewhere: [a || 'cluster', b].filter(Boolean).join('/') }),
     daylight: () => (!a || isSuns(a, b, c)) && choose({ suns: [a || 'arcturus', b, c].filter(Boolean).join('/') }),

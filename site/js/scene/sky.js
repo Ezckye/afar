@@ -153,7 +153,7 @@ export function skyLayer(studio) {
         awake = f.sunless?.glow ?? 1, // how well eyes see faint light yet, after the Sun has gone out
         photo = eclipsed || f.watch ? 0 : smooth(34, 15, fov) * sky * (1 - 0.9 * f.daylight * f.ground) * awake,
         // Darker as we lean in, to match the photographs that take over from it.
-        dim = (1 - f.deep) * lerp(0.24, 0.95 * lerp(1, 0.4, smooth(36, 12, fov)), sky) * f.exposure ** 1.6 * (1 - 0.8 * f.glare) * (f.watch ? smooth(4, 18, fov) : 1) * awake; // through a telescope at a rocket, there is only a blur of it
+        dim = (1 - f.deep) * lerp(0.24, 0.95 * lerp(1, 0.4, smooth(36, 12, fov)), sky) * f.exposure ** 1.6 * (1 - 0.8 * f.glare) * (f.watch ? smooth(4, 18, fov) : 1) * awake * (f.sky ? lerp(1, 0.25, f.spotted?.soft ?? 0) : 1); // through a telescope at a rocket, there is only a blur of it
       if (photo < 1 || tiles.sharp < 0.97)
         studio.backdrop.draw(f, { dim, fade: 1, sun: f.sun, zenith: [...f.zenith, f.ground], air: f.air, dark: f.sunless?.balls });
       const near = open ? smooth(0.12, 0.5, open.sw / fov) : 0; // how much of the view the open photo fills
@@ -172,7 +172,7 @@ export function skyLayer(studio) {
         drawPhotos(f, open, sky * awake * (open ? smooth(60, 30, fov) : smooth(30, 20, fov) * (1 - smooth(0.1, 0.5, f.daylight * f.ground))), !!to); // by day they would be black patches
       if (field) {
         const px = f.px.ratio * clamp(f.px.h / f.px.ratio / 900, 0.7, 1.3),
-          fade = (1 - photo * tiles.sharp) * lerp(0.85, 1, sky) * (1 - smooth(0.55, 1, f.daylight)) * (1 - 0.75 * (f.exo?.map ?? 0) * (1 - (f.next ?? 0))) * (1 - 0.6 * f.crowd) * (1 - f.deep) * smooth(1.25, 1.05, f.glare); // on the map of planets, stars without any make way, and so do all of them among the comets. Next to a rocket that is still in the air by day, there are none
+          fade = (1 - photo * tiles.sharp) * lerp(0.85, 1, sky) * (1 - smooth(0.55, 1, f.daylight)) * (1 - 0.75 * (f.exo?.map ?? 0) * (1 - (f.next ?? 0))) * (1 - 0.6 * f.crowd) * (1 - 0.5 * f.disc * (f.spotted?.disc?.dims ?? 0)) * (1 - f.deep) * smooth(1.25, 1.05, f.glare); // on the map of planets, stars without any make way, and so do all of them among the comets. Next to a rocket that is still in the air by day, there are none
         draw.drawStars(view, field, {
           uPx: px,
           // The brightest come first. Around a dark Sun a telescope finds more of them, like the ones that proved Einstein right.

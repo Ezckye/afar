@@ -391,7 +391,7 @@ export function worldLayer(studio) {
       const points = [],
         { instead } = layer,
         { star } = f, // stands in for the Sun, and is not drawn here
-        all = WORLDS.filter(key => key !== 'earth' && (key !== instead?.key || key === 'moon') && !((f.rings?.hurry || f.burst?.hurry) && key !== 'sun') && !(star && (key === 'sun' || (key !== 'moon' && !star.planets)))).map(key => ({ ...seen(f, key, observer), fade: 1 })); // what stands in for the Moon is gone from its own place
+        all = WORLDS.filter(key => key !== 'earth' && (key !== instead?.key || key === 'moon') && !((f.rings?.hurry || f.burst?.hurry || f.spotted?.hurry) && key !== 'sun') && !(star && (key === 'sun' || (key !== 'moon' && !star.planets)))).map(key => ({ ...seen(f, key, observer), fade: 1 })); // what stands in for the Moon is gone from its own place
       // Zoom in on a planet, and its moons come into view.
       for (const home of [...all])
         for (const key of FAMILY[home.key]) {
