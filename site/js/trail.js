@@ -48,3 +48,8 @@ export function makeTrail(history, start, write = address => `#${address}`) {
     },
   };
 }
+/** Open an address, or as much of it as `open` can: without its last part, then without the one before that. Returns what was opened, or '' if nothing was. */
+export function asFarAsItGoes(address, open) {
+  for (let part = address; part; part = part.slice(0, Math.max(0, part.lastIndexOf('/')))) if (open(part)) return part;
+  return '';
+}

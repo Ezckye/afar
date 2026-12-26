@@ -1,7 +1,7 @@
 // The way of a visit through the pages: what the back button leads to.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeTrail } from '../site/js/trail.js';
+import { asFarAsItGoes, makeTrail } from '../site/js/trail.js';
 
 /** A history that works like the browser's: entries, and a place among them. `arrived` is called as `hashchange` is. */
 function browser(start = '', state = null) {
@@ -124,4 +124,17 @@ test('typed addresses and pages that were loaded again', () => {
   h.arrived = address => assert.equal(t.arrive(address), true);
   h.later();
   assert.equal(h.state.step, 5);
+});
+
+test('a link with a wrong end opens the page that its beginning asks for', () => {
+  const pages = ['sun-off', 'sun-off/outside', 'photo/h/heic0506a'],
+    asked = [],
+    open = part => (asked.push(part), pages.includes(part));
+  assert.equal(asFarAsItGoes('sun-off/outside', open), 'sun-off/outside');
+  assert.deepEqual(asked.splice(0), ['sun-off/outside'], 'what is right is opened once, and as it stands');
+  assert.equal(asFarAsItGoes('sun-off/outside/3km', open), 'sun-off/outside');
+  assert.equal(asFarAsItGoes('sun-off/3km/zzz', open), 'sun-off');
+  assert.deepEqual(asked.splice(0), ['sun-off/outside/3km', 'sun-off/outside', 'sun-off/3km/zzz', 'sun-off/3km', 'sun-off']);
+  assert.equal(asFarAsItGoes('sun-off/', open), 'sun-off');
+  for (const none of ['', 'zzz', 'photo', 'photo/h', '/', '/sun-off']) assert.equal(asFarAsItGoes(none, open), '');
 });

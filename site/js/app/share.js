@@ -58,7 +58,7 @@ import { eclipseOn } from '../eclipses.js';
 import { BODIES } from '../astro.js';
 import { fold } from '../place.js';
 import { TOPICS } from '../scene/signs.js';
-import { makeTrail } from '../trail.js';
+import { asFarAsItGoes, makeTrail } from '../trail.js';
 import { fromSky } from '../math.js';
 import { AGAINST } from '../wake.js';
 
@@ -225,7 +225,7 @@ function fromNature(topic, list, id, openIt) {
 }
 /** Open something among the stars. They get their depth a little after the page, so until then show all of them. */
 function amongStars(openIt) {
-  if (!known.moves) go('stars');
+  if (!known.moves || !state.view) go('stars');
   const { pick, view } = state;
   learn().then(() => {
     deepen();
@@ -243,8 +243,14 @@ function clipOnceThere(address, tries = 150) {
 }
 /** What lies over the picture, or sees to the picture by itself. All else has the picture to itself, and ends the storm film of May 2024. */
 const LIES_OVER = ['tour', 'news', 'explore', 'about', 'settings', 'feedback', 'clip'];
-/** Open whatever an address asks for: that of the page, or another one. Returns false if it asks for nothing we know. `within` is for one that is only a part of another. */
+/**
+ * Open whatever an address asks for: that of the page, or another one. What can't be read to its end is opened as far as it can be. Returns the part of it
+ * that was, or '' if it asks for nothing we know. `within` is for one that is only a part of another.
+ */
 export function openAddress(address = location.hash.slice(1), within = false) {
+  return asFarAsItGoes(address, part => openWhole(part, within));
+}
+function openWhole(address, within) {
   const [kind, a, b, c, d] = address
     .split('/')
     .map(part => {
@@ -270,7 +276,7 @@ export function openAddress(address = location.hash.slice(1), within = false) {
     'my-street'() {
       const what = address.slice(10);
       openStreet();
-      if (!what || /^my-street/.test(what) || openAddress(what, true) === false) openAddress(SKIES[0][0], true);
+      if (!what || /^my-street/.test(what) || !openAddress(what, true)) openAddress(SKIES[0][0], true);
       settleStreet();
     },
     clip() {
@@ -384,7 +390,7 @@ export function openAddress(address = location.hash.slice(1), within = false) {
       const what = [a, b, c].filter(Boolean).join('/') || 'free';
       choose({ toss: isThrow(what) ? what : 'free' });
     },
-    through: () => (!a || isThrough(a, b, c)) && choose({ through: [a ?? 'all', b].filter(Boolean).join('/') }),
+    through: () => (!a || isThrough(a, b, c)) && choose({ through: [a || 'all', b].filter(Boolean).join('/') }),
     'my-stars'() {
       const page = readLife([a, b, c].filter(Boolean).join('/'));
       return page && choose({ life: whatOf(page) });
@@ -417,8 +423,8 @@ export function openAddress(address = location.hash.slice(1), within = false) {
       const page = readSunless([a, b].filter(Boolean).join('/'));
       return page && choose({ sunless: sunlessWhat(page) });
     },
-    elsewhere: () => (!a || isElsewhere(a, b, c)) && choose({ elsewhere: [a ?? 'cluster', b].filter(Boolean).join('/') }),
-    daylight: () => (!a || isSuns(a, b, c)) && choose({ suns: [a ?? 'arcturus', b, c].filter(Boolean).join('/') }),
+    elsewhere: () => (!a || isElsewhere(a, b, c)) && choose({ elsewhere: [a || 'cluster', b].filter(Boolean).join('/') }),
+    daylight: () => (!a || isSuns(a, b, c)) && choose({ suns: [a || 'arcturus', b, c].filter(Boolean).join('/') }),
     swap: () => (!a || isSwap(a, b)) && choose({ swap: !a ? 'jupiter' : b ? `${a}/${b}` : a }),
     hole: () => choose({ hole: !a ? 'all' : b === 'fall' ? `${a}/fall` : a }), // if there is no such thing, it shows all of them
     born() {
@@ -540,7 +546,8 @@ export function openAddress(address = location.hash.slice(1), within = false) {
     endReplay();
     if (!within && kind !== 'my-street') leaveStreet(); // it asks for the sky over the drawn land
   }
-  return !!open && open() !== false;
+  const done = open?.();
+  return !!open && done !== false && done !== null; // null: it could not be read
 }
 addEventListener('hashchange', () => {
   const address = location.hash.slice(1);

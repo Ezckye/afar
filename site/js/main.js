@@ -99,10 +99,9 @@ function begin() {
   const asked = location.hash,
     open = openAddress();
   followVisitor();
-  if (open) return;
-  go('overhead');
-  // A link to something we have never heard of may be meant for a newer page than this one.
-  if (asked.length > 1)
+  if (!open) go('overhead');
+  // A link that we can't read to its end may be meant for a newer page than this one.
+  if (open !== asked.slice(1))
     newer.then(yes => {
       if (!yes) return;
       history.replaceState(history.state, '', asked);
