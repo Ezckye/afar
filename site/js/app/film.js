@@ -5,6 +5,7 @@ import { changed, frameIs, narrow, reading, scene, state, $ } from './state.js';
 import { goLive, showSpeeds, time } from './time.js';
 import { lifted, limits } from './navigate.js';
 import { busy, passBy } from './seat.js';
+import { besideLadder } from './loose.js';
 import { nameOf } from './cards/beside.js';
 import { brighten } from './keep.js';
 import { holdAt, letRun, moment } from '../moment.js';
@@ -141,8 +142,8 @@ function run(dt) {
 /* ---------- One picture ---------- */
 
 /** The pages with a film of their own keep here what it has come to. */
-const FILMS = ['ride', 'hole', 'galaxies', 'crash', 'swap', 'suns', 'jump', 'mine', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'echo', 'eclipse', 'shower', 'days', 'shake', 'born', 'exo', 'rocks', 'flybys', 'comets', 'small', 'tour', 'news', 'replay', 'pass'],
-  LAYERS = ['toss', 'pairs', 'elsewhere', 'holes', 'galaxies', 'ripples', 'words', 'worlds', 'suns', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'voyage', 'leaps', 'mine', 'echo', 'ascent', 'wake'];
+const FILMS = ['ride', 'hole', 'galaxies', 'crash', 'swap', 'suns', 'jump', 'mine', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'echo', 'eclipse', 'shower', 'days', 'shake', 'born', 'exo', 'rocks', 'flybys', 'comets', 'small', 'tour', 'news', 'replay', 'pass'],
+  LAYERS = ['toss', 'pairs', 'elsewhere', 'holes', 'galaxies', 'ripples', 'words', 'worlds', 'suns', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'adrift', 'voyage', 'leaps', 'mine', 'echo', 'ascent', 'wake'];
 /** Whether the page is still getting something ready: what an address has asked for, or its film. */
 export const pending = () => FILMS.some(key => state[key]?.waiting === true || state[key]?.ready === false);
 /** Remember where the page stands, before a clip of what runs there. Gives a way back to it. */
@@ -182,7 +183,7 @@ export function begin({ shape, move, long, words, title, place = null }, ratio =
   if (runs && time.live) Object.assign(time, { live: false, ms: Date.now(), rate: 1, behind: false });
   clip.room = runs ? SHAPES[shape].words : layOut(paper).high;
   scene.look = { ratio, detail: Math.max(1, look.detail) };
-  scene.cover = { right: 0, bottom: words === 'all' ? underWords(shape, clip.room) : 0 };
+  scene.cover = { right: words === 'none' ? 0 : besideLadder(), bottom: words === 'all' ? underWords(shape, clip.room) : 0 };
   clip.view = lifted(clip.view);
   at(clip.view);
   scene.resize();

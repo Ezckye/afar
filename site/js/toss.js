@@ -1,17 +1,13 @@
 // A snowball, thrown from a city on the Earth as hard as one likes, with no air in its way: where it goes while the Earth, the Moon and the Sun pull on it,
 // and how to aim. Lengths are in km, speeds in km a second, and times in seconds after the throw. As long as it is near the Earth, places are counted from the
 // middle of that, along the axes of the sky. Once it has left for good, only the Sun matters, and they are counted from there.
-import { AU, EARTH_F, EARTH_R, MOON_R, SUN_R, bodyTurn, compass, earth, ground, moon } from './astro.js';
+import { AU, EARTH_F, EARTH_R, MOON_R, SUN_R } from './astro.js';
+import { PULL, PULL_SUN, SPIN, groundAt, moonAt, since, speedOfEarth, speedOfMoon, standAt, stepAt, tides, toSun, walk } from './walk.js';
 import { DEG, RAD, TAU, add, angle, apply, clamp, cross, dot, len, lerp, mul, spin, sub, transpose, unit } from './math.js';
+export { moonAt, stepAt };
 
-/** How hard they pull: the constant of gravity times what they weigh. */
-const PULL = 398600.4418,
-  PULL_MOON = 4902.8,
-  PULL_SUN = 1.32712440018e11,
-  /** The Earth is a little wider around the equator, and that pulls too. */
-  FLAT = 1.08262668e-3,
-  /** How fast it turns, in radians a second. */
-  SPIN = 7.2921159e-5,
+/** The Earth is a little wider around the equator, and that pulls too. */
+const FLAT = 1.08262668e-3,
   /** The hand that lets go is so high above the ground. */
   HAND = 0.0018;
 export const HOUR = 3600,
@@ -23,47 +19,10 @@ const GONE = 1.6e6,
   /** How far out to follow what leaves the Solar System. */
   FAR = 45 * AU;
 
-// --- Where the Moon and the Sun are ------------------------------------------------------------------------------------------------------------
-/** The way of something that moves smoothly, from where it is every so many ms. Only the places that somebody asks for are worked out. */
-function guide(where, every) {
-  const known = new Map(),
-    at = n => {
-      let p = known.get(n);
-      if (!p) {
-        if (known.size > 3000) known.clear();
-        known.set(n, (p = where(n * every)));
-      }
-      return p;
-    },
-    slope = (n, i) => (at(n - 2)[i] - 8 * at(n - 1)[i] + 8 * at(n + 1)[i] - at(n + 2)[i]) / 12;
-  let last = NaN,
-    c = null;
-  return (ms, out) => {
-    const n = Math.floor(ms / every),
-      x = ms / every - n;
-    if (n !== last) {
-      c = [0, 1, 2].map(i => {
-        const [p, q, a, b] = [at(n)[i], at(n + 1)[i], slope(n, i), slope(n + 1, i)];
-        return [p, a, 3 * (q - p) - 2 * a - b, 2 * (p - q) + a + b];
-      });
-      last = n;
-    }
-    for (let i = 0; i < 3; i++) out[i] = c[i][0] + x * (c[i][1] + x * (c[i][2] + x * c[i][3]));
-    return out;
-  };
-}
-/** From the middle of the Earth to the middle of the Moon, and to that of the Sun. */
-const toMoon = guide(ms => sub(moon(ms), earth(ms)), 3 * 36e5),
-  toSun = guide(ms => mul(earth(ms), -1), 12 * 36e5);
-export const moonAt = ms => toMoon(ms, [0, 0, 0]);
-const speedOfMoon = ms => mul(sub(moonAt(ms + 3e4), moonAt(ms - 3e4)), 1 / 60),
-  speedOfEarth = ms => mul(sub(toSun(ms - 3e5, [0, 0, 0]), toSun(ms + 3e5, [0, 0, 0])), 1 / 600);
-
-// --- The pull, and one step after the other ----------------------------------------------------------------------------------------------------
+// --- The pull -----------------------------------------------------------------------------------------------------------------------------------
 /** What pulls on it, and how much. `pole` is the axis of the Earth. */
 function pulls(ms, pole, withMoon) {
-  const m = [0, 0, 0],
-    s = [0, 0, 0],
+  const others = tides(ms, withMoon),
     [px, py, pz] = pole;
   return (t, y, out) => {
     const [x, y_, z] = y,
@@ -73,104 +32,20 @@ function pulls(ms, pole, withMoon) {
       j = (1.5 * FLAT * PULL * EARTH_R * EARTH_R) / (r2 * r2),
       k = -PULL / (r2 * r) + (j * (5 * high * high - 1)) / r,
       p = -2 * j * high;
-    let ax = k * x + p * px,
+    const ax = k * x + p * px,
       ay = k * y_ + p * py,
       az = k * z + p * pz;
-    const at = ms + t * 1000;
-    toSun(at, s);
-    if (withMoon) toMoon(at, m);
-    for (let i = withMoon ? 0 : 1; i < 2; i++) {
-      // The Earth falls toward them too. Only the difference counts.
-      const [b, much] = i ? [s, PULL_SUN] : [m, PULL_MOON],
-        [dx, dy, dz] = [b[0] - x, b[1] - y_, b[2] - z],
-        near = much / (dx * dx + dy * dy + dz * dz) ** 1.5,
-        far = much / (b[0] * b[0] + b[1] * b[1] + b[2] * b[2]) ** 1.5;
-      ax += dx * near - b[0] * far;
-      ay += dy * near - b[1] * far;
-      az += dz * near - b[2] * far;
-    }
     out[0] = y[3];
     out[1] = y[4];
     out[2] = y[5];
     out[3] = ax;
     out[4] = ay;
     out[5] = az;
+    others(t, y, out);
   };
 }
-/** The steps of Dormand and Prince: where to look on the way, how much each of these counts, and how much the result can be off. */
-const WHEN = [1 / 5, 3 / 10, 4 / 5, 8 / 9, 1, 1],
-  WAYS = [
-    [1 / 5],
-    [3 / 40, 9 / 40],
-    [44 / 45, -56 / 15, 32 / 9],
-    [19372 / 6561, -25360 / 2187, 64448 / 6561, -212 / 729],
-    [9017 / 3168, -355 / 33, 46732 / 5247, 49 / 176, -5103 / 18656],
-    [35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84],
-  ],
-  OFF = [71 / 57600, 0, -71 / 16695, 71 / 1920, -17253 / 339200, 22 / 525, -1 / 40];
-/** Goes on from one moment to the next, in steps that are as long as they can be. Each gives { t, p, v }. */
-function* walk(rule, from, exact = 1e-9) {
-  const slopes = Array.from({ length: 7 }, () => new Float64Array(6)),
-    y = Float64Array.of(...from.p, ...from.v),
-    next = new Float64Array(6);
-  let { t } = from,
-    h = clamp(len(from.v) * 12, 0.5, 12);
-  rule(t, y, slopes[0]);
-  for (;;) {
-    for (let i = 0; i < 6; i++) {
-      for (let n = 0; n < 6; n++) {
-        let sum = 0;
-        for (let k = 0; k <= i; k++) sum += WAYS[i][k] * slopes[k][n];
-        next[n] = y[n] + h * sum;
-      }
-      rule(t + WHEN[i] * h, next, slopes[i + 1]);
-    }
-    const off = [0, 1, 2, 3, 4, 5].map(n => h * OFF.reduce((sum, w, k) => sum + w * slopes[k][n], 0)),
-      r = Math.hypot(next[0], next[1], next[2]),
-      bad = Math.max(Math.hypot(off[0], off[1], off[2]) / (exact * r), Math.hypot(off[3], off[4], off[5]) / (exact * Math.sqrt((2 * PULL) / r)));
-    if (bad <= 1) {
-      t += h;
-      y.set(next);
-      slopes[0].set(slopes[6]);
-      yield { t, p: [y[0], y[1], y[2]], v: [y[3], y[4], y[5]] };
-    }
-    h *= clamp(0.9 * bad ** -0.2, 0.2, 5);
-  }
-}
-/** Between two steps: where it was `x` of the way in time from one to the other, and how fast. */
-function between(a, b, x) {
-  const h = b.t - a.t,
-    [x2, x3] = [x * x, x * x * x],
-    [i, j, k, l] = [2 * x3 - 3 * x2 + 1, (x3 - 2 * x2 + x) * h, 3 * x2 - 2 * x3, (x3 - x2) * h],
-    [m, n, o] = [(6 * (x2 - x)) / h, 3 * x2 - 4 * x + 1, 3 * x2 - 2 * x];
-  return {
-    t: a.t + x * h,
-    p: [0, 1, 2].map(c => i * a.p[c] + j * a.v[c] + k * b.p[c] + l * b.v[c]),
-    v: [0, 1, 2].map(c => m * (a.p[c] - b.p[c]) + n * a.v[c] + o * b.v[c]),
-  };
-}
-/** The moment between two steps from which on something is true. */
-function since(a, b, test) {
-  let [from, to] = [0, 1];
-  for (let i = 0; i < 44; i++) {
-    const x = (from + to) / 2;
-    if (test(between(a, b, x))) to = x;
-    else from = x;
-  }
-  return between(a, b, to);
-}
-/** How far it is from the middle of the Earth to the ground, for somebody `high` toward the pole: the sine of the latitude. */
-const groundAt = high => 1 / Math.sqrt((1 - high * high) / EARTH_R ** 2 + (high / (EARTH_R * (1 - EARTH_F))) ** 2);
 
 // --- A throw -----------------------------------------------------------------------------------------------------------------------------------
-/** East, north and up at a place at some moment, along the axes of the sky, and where that is. */
-function standAt(place, ms) {
-  const turn = bodyTurn('earth', ms),
-    { east, north, up } = compass(place.lat, place.lon),
-    p = apply(turn, ground(place.lat, place.lon, HAND)),
-    pole = [turn[0][2], turn[1][2], turn[2][2]];
-  return { turn, pole, p, east: apply(turn, east), north: apply(turn, north), up: apply(turn, up), rides: mul(cross(pole, p), SPIN) };
-}
 /** The direction `az` degrees from north and `el` above the ground. */
 const wayOf = ({ east, north, up }, az, el) => add(mul(add(mul(east, Math.sin(az * RAD)), mul(north, Math.cos(az * RAD))), Math.cos(el * RAD)), mul(up, Math.sin(el * RAD)));
 /** The other way around: how one throws for it to move like this. */
@@ -188,7 +63,7 @@ export const CIRCLE = Math.sqrt(PULL / EARTH_R);
  */
 export function flight(thrown, { most = 40 * DAY, exact, aiming = false } = {}) {
   const { place, ms, speed, az, el } = thrown,
-    at = standAt(place, ms),
+    at = standAt(place, ms, HAND),
     start = { t: 0, p: at.p, v: add(mul(wayOf(at, az, el), speed), at.rides) },
     steps = [start],
     above = ({ p }) => {
@@ -311,18 +186,6 @@ function aroundSun({ e, a, pace, from, late, at, angles }, seconds) {
 }
 
 // --- Where it is -------------------------------------------------------------------------------------------------------------------------------
-/** Near the Earth, so many seconds after the throw: { p, v } from the middle of the Earth. */
-export function stepAt({ steps }, t) {
-  let [low, high] = [0, steps.length - 1];
-  if (t <= 0) return steps[0];
-  if (t >= steps[high].t) return steps[high];
-  while (high - low > 1) {
-    const i = (low + high) >> 1;
-    if (steps[i].t > t) high = i;
-    else low = i;
-  }
-  return between(steps[low], steps[high], (t - steps[low].t) / (steps[high].t - steps[low].t));
-}
 /** From the middle of the Earth to it, as long as it is near, and also when it isn't. */
 export function fromEarth(path, t) {
   if (t <= path.near || !path.sun) return stepAt(path, t).p;
@@ -375,7 +238,7 @@ function reach(at, v) {
 }
 /** The angle to throw at that carries farthest, in degrees. Faster than on a circle, that is flat. */
 export function bestAngle({ place, ms, speed, az }) {
-  const at = standAt(place, ms),
+  const at = standAt(place, ms, HAND),
     far = el => reach(at, add(mul(wayOf(at, az, el), speed), at.rides)),
     part = (Math.sqrt(5) - 1) / 2;
   let [low, high] = [0, 90];
@@ -457,7 +320,7 @@ function straighten(first, missed, step, rounds = 9) {
 }
 /** Onto the Moon, as slowly as it can be done from there at that moment. */
 function aimAtMoon(place, ms) {
-  const at = standAt(place, ms),
+  const at = standAt(place, ms, HAND),
     r = len(at.p);
   let best = null;
   for (let speed = 11.04; speed < 11.9 && !best; speed += 0.02) {
@@ -504,7 +367,7 @@ function aimAtMoon(place, ms) {
 }
 /** Off toward a point of the sky, to be so fast once the Earth has let go of it. */
 function aimAway(place, ms, goal) {
-  const at = standAt(place, ms),
+  const at = standAt(place, ms, HAND),
     left = len(goal),
     ways = [...waysTo(at, unit(goal), Math.sqrt(left * left + (2 * PULL) / len(at.p)), 0)].filter(w => w.long < Math.PI).map(({ v }) => throwFor(at, v));
   return ways.filter(({ el }) => el > LEAST).sort((a, b) => a.speed - b.speed)[0] ?? null;
@@ -534,7 +397,7 @@ function aimHome(place, ms, speed = 6.6) {
 }
 /** Once around the Earth, `az` degrees from north, some hundred km up at the highest point. */
 function aimAround(place, ms, az = 60) {
-  const at = standAt(place, ms),
+  const at = standAt(place, ms, HAND),
     r = len(at.p),
     goal = Math.sqrt(PULL / r) * 1.03,
     way = wayOf(at, az, 0),

@@ -60,6 +60,8 @@ export const state = {
   eyes: null,
   /** The Sun switched off: { what, way, place, off, dark, evening, morning, film, stages, u, t, runs, over, stage, followed, stays, … }. See sunless.js. */
   sunless: null,
+  /** Gravity has let go of the visitor: { what, way, now, place, off, air, path, cloud, stages, film, u, t, high, runs, over, stage, returns, looking, … }. See loose.js. */
+  loose: null,
   /** An aurora over a city, or a night on which there really was one: { what, key, view, camera, there, place, field, light, night, film, base, … }. See lights.js. */
   lights: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */

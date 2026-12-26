@@ -349,7 +349,7 @@ export function worldLayer(studio) {
           size < 190 &&
           (key !== 'moon' || f.dist < 4e6 || f.flybys > 0.5) &&
           (key !== 'earth' || f.dist > 3e5) &&
-          (!(f.umbra || f.lift) || key === 'moon') &&
+          (!(f.umbra || f.lift || f.loose || f.adrift) || key === 'moon') &&
           !(key === 'pluto' && sunView < 0.5 && f.dist > 1e8);
       if (spot && named && clear)
         f.label({

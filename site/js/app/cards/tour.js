@@ -25,6 +25,7 @@ import { umbraBar } from './umbra.js';
 import { boostBar } from './boost.js';
 import { eyesBar } from './eyes.js';
 import { sunlessBar } from './sunless.js';
+import { looseBar } from './loose.js';
 import { asideBar, newsBar } from './news.js';
 import { playGone } from '../news.js';
 
@@ -100,6 +101,7 @@ function bar() {
   if (state.boost && pick?.boost !== undefined) return boostBar();
   if (state.eyes && pick?.eyes !== undefined) return eyesBar();
   if (state.sunless && pick?.sunless !== undefined) return sunlessBar();
+  if (state.loose && pick?.loose !== undefined) return looseBar();
   if (view === 'overhead' && !pick) return ['invite', liftoffSoonBar() || echoSoonBar() || `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
   return [];
 }

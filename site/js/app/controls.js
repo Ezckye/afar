@@ -54,6 +54,7 @@ import { ON_UMBRA, pressUmbra } from './umbra.js';
 import { ON_BOOST, pressBoost } from './boost.js';
 import { ON_EYES, pressEyes } from './eyes.js';
 import { ON_SUNLESS, pressSunless } from './sunless.js';
+import { ON_LOOSE, pressLoose } from './loose.js';
 import { ON_STREET, dragStreet, tellStreet } from './street.js';
 import { ON_MINE, calledHere, pressMine } from './mine.js';
 import { ON_WORDS, doneTyping, typeWords } from './words.js';
@@ -204,7 +205,7 @@ const DO = {
   happening: (topic = 'all') => choose({ now: topic }),
   cyclone: id => choose({ cyclone: [...known.storms, ...(state.nature?.storms ?? [])].find(c => c.id === id) }),
   days: replayDays,
-  playdays: () => (state.ride ? pressRide() : state.hole ? pressHoles() : state.galaxies ? pressGalaxies() : state.crash ? pressCrash() : state.jump ? pressJump() : state.burst ? pressBurst() : state.umbra ? pressUmbra() : state.boost ? pressBoost() : state.eyes ? pressEyes() : state.sunless ? pressSunless() : state.ripples ? pressRipples() : state.toss ? pressToss() : state.elsewhere ? pressElsewhere() : state.mine ? pressMine() : state.small ? pressSmall() : state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : ['light', 'way'].includes(state.pick?.born) ? pressBorn() : state.pick?.life !== undefined ? pressLife() : state.rings?.film ? pressRings() : state.lights?.film ? pressLights() : state.view === 'stars' ? pressAges() : pressDays()),
+  playdays: () => (state.ride ? pressRide() : state.hole ? pressHoles() : state.galaxies ? pressGalaxies() : state.crash ? pressCrash() : state.jump ? pressJump() : state.burst ? pressBurst() : state.umbra ? pressUmbra() : state.boost ? pressBoost() : state.eyes ? pressEyes() : state.sunless ? pressSunless() : state.loose ? pressLoose() : state.ripples ? pressRipples() : state.toss ? pressToss() : state.elsewhere ? pressElsewhere() : state.mine ? pressMine() : state.small ? pressSmall() : state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : ['light', 'way'].includes(state.pick?.born) ? pressBorn() : state.pick?.life !== undefined ? pressLife() : state.rings?.film ? pressRings() : state.lights?.film ? pressLights() : state.view === 'stars' ? pressAges() : pressDays()),
   daybefore: () => stepDays(-1),
   dayafter: () => stepDays(1),
   berg: id => choose({ berg: state.nature.ice.find(b => b.id === id) }),
@@ -284,6 +285,7 @@ const DO = {
   boost: (what = '', how) => (what === 'do' ? ON_BOOST[how]() : choose({ boost: what })),
   eyes: (what = '', how) => (what === 'do' ? ON_EYES[how]() : choose({ eyes: what })),
   sunless: (what = '', how) => (what === 'do' ? ON_SUNLESS[how]() : choose({ sunless: what })),
+  loose: (what = '', how, which) => (what === 'do' ? ON_LOOSE[how](which) : choose({ loose: what })),
   /** A real street below the sky: "sky:rings", and what else its buttons do. */
   street: (what = 'open', ...more) => ON_STREET[what](...more),
   /** The constellation of somebody's days: "view:side", "idea:Wedding", and what else the buttons there do. */
@@ -672,7 +674,7 @@ view.addEventListener('keydown', e => {
   else if (e.key === ' ' && reading() && state.news.play) ON_NEWS.pause();
   else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
   else if (e.key === '-') scene.camera.zoom(1.25, limits());
-  else if (e.key === ' ' && (state.ride || state.hole || state.galaxies || state.crash || state.jump || state.ripples || state.toss || state.rings?.film || state.lights?.film || (state.burst && !state.burst.all && !scene.calm) || (state.umbra && !scene.calm) || ((state.boost || state.eyes || state.sunless) && !scene.calm) || state.elsewhere?.speeds || state.mine || state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
+  else if (e.key === ' ' && (state.ride || state.hole || state.galaxies || state.crash || state.jump || state.ripples || state.toss || state.rings?.film || state.lights?.film || (state.burst && !state.burst.all && !scene.calm) || (state.umbra && !scene.calm) || ((state.boost || state.eyes || state.sunless || state.loose) && !scene.calm) || state.elsewhere?.speeds || state.mine || state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
   else if (e.key === ' ') {
     time.live = false;
     time.rate = time.rate ? 0 : 1;

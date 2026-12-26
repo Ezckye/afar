@@ -1,5 +1,6 @@
 // Thin helpers over WebGL 2.
 import { fetched } from '../arrivals.js';
+import { DOTS, SIDE } from '../dots.js';
 
 export function openGL(canvas) {
   const gl = canvas.getContext('webgl2', {
@@ -23,13 +24,9 @@ export function openGL(canvas) {
 
 /** A square of random dots. Its green layer is the red one shifted, so a single look-up finds two neighboring slices of 3D noise. */
 function noisePicture(gl) {
-  const n = 256,
-    dots = new Uint8Array(n * n * 2);
-  let seed = 7;
-  const red = Uint8Array.from({ length: n * n }, () => {
-    seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
-    return seed >> 16;
-  });
+  const n = SIDE,
+    dots = new Uint8Array(n * n * 2),
+    red = DOTS;
   for (let y = 0; y < n; y++)
     for (let x = 0; x < n; x++)
       dots.set([red[y * n + x], red[((y + 17) % n) * n + ((x + 37) % n)]], (y * n + x) * 2);
@@ -79,6 +76,7 @@ export function program(gl, vertex, fragment, capture) {
     [gl.FLOAT_VEC3]: (l, x) => gl.uniform3fv(l, x),
     [gl.FLOAT_VEC4]: (l, x) => gl.uniform4fv(l, x),
     // Our matrices are rows; GL wants columns, so ask it to transpose.
+    [gl.FLOAT_MAT2]: (l, x) => gl.uniformMatrix2fv(l, true, x.flat()),
     [gl.FLOAT_MAT3]: (l, x) => gl.uniformMatrix3fv(l, true, x.flat()),
   };
   /** What kinds of pictures there are, and where each goes. */

@@ -1,4 +1,5 @@
 // Everything the page reads from the outside world. If a live source fails, the page keeps the last good answer and says how old it is.
+import { ASKED, airFrom } from './aloft.js';
 import { FEED, parseDsn } from './dsn.js';
 import { fetched, within } from './arrivals.js';
 import { trim } from './eruption.js';
@@ -223,6 +224,12 @@ export const live = {
     json(
       `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(1)}&longitude=${lon.toFixed(1)}&hourly=cloud_cover&forecast_days=3&timeformat=unixtime&timezone=UTC`,
     ).then(d => d.hourly.time.map((t, i) => ({ t: t * 1000, cover: d.hourly.cloud_cover[i] }))),
+  /** How the wind blows above a place at this hour, up to 24 km, and where the clouds are, see airFrom(). */
+  winds: ({ lat, lon }) =>
+    json(
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(1)}&longitude=${lon.toFixed(1)}&hourly=${ASKED.join()}&wind_speed_unit=ms&forecast_hours=1&timeformat=unixtime&timezone=UTC`,
+      8e3,
+    ).then(airFrom),
   /** The newest hundred or so pictures from one telescope: 'w' for Webb, 'h' for Hubble. */
   photos: async tel => (await json(catalogue(tel))).Collections.map(c => photoFrom(c, tel)),
   /** Look a name up in the astronomers' own directory. Null if there is no such thing. */

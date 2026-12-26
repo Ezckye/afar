@@ -42,6 +42,9 @@ export const THINGS = [
   { key: 'born', group: 'you', to: 'born', at: /^born(?!\/(.+\/)?(way|night))/, name: 'Your birthday star', line: 'Its light set out when you were born.', since: '2026-12-23T20:05' },
   { key: 'night', group: 'you', to: 'born/night', at: /^born\/(.+\/)?night/, name: 'The night you were born', line: 'The stars and planets over you, as they were then.', since: '2026-12-23T20:04' },
 
+  { key: 'loose', group: 'if', to: 'let-go', at: /^let-go(\/(?!outside|year).*)?$/, name: 'Gravity lets go of you', line: 'Only of you. You rise slowly, and never stop.', since: '2026-12-26T06:15' },
+  { key: 'loosepath', group: 'if', to: 'let-go/outside', at: /^let-go\/outside/, name: 'Straight on, not up', line: 'Why you would rise at all, seen from outside.', since: '2026-12-26T06:14' },
+  { key: 'looseyear', group: 'if', to: 'let-go/year', at: /^let-go\/year/, name: 'When the Earth comes back', line: 'Let go at the right minute, and it comes back after a year.', since: '2026-12-26T06:13' },
   { key: 'sunoff', group: 'if', to: 'sun-off', at: /^sun-off(\/(?!outside|gone).*)?$/, name: 'Switch off the Sun', line: 'At noon over your own city. For 8 minutes, nothing happens.', since: '2026-12-26T04:25' },
   { key: 'lastlight', group: 'if', to: 'sun-off/outside', at: /^sun-off\/outside/, name: 'The last light of the Sun', line: 'Past the planets in hours, and past the stars in years.', since: '2026-12-26T04:24' },
   { key: 'letgo', group: 'if', to: 'sun-off/gone', at: /^sun-off\/gone/, name: 'Without the Sun’s pull', line: 'All planets go straight on, and the Moon comes with us.', since: '2026-12-26T04:23' },
@@ -112,7 +115,7 @@ export const inGroup = key => THINGS.filter(t => t.group === key);
 export const thingAt = address => THINGS.find(t => t.at.test(address)) ?? null;
 
 /** Good ones to begin with. */
-export const BEGIN = ['sunoff', 'boost', 'rings', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'planets', 'edge', 'aurora', 'storms'];
+export const BEGIN = ['sunoff', 'loose', 'rings', 'boost', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'planets', 'edge', 'aurora', 'storms'];
 const WHILE = 21 * 864e5, // how long something counts as new
   TOGETHER = 15 * 6e4; // things that came within so many ms of each other are parts of one
 /** What is new and has not been opened yet, the newest first, and only one of those that came together. `seen` has the keys of those that have. */

@@ -2,7 +2,7 @@
 
 Part of [Afar](../README.md).
 
-Everything is checked against someone else's answer, not its own. The first forty-five are tests that run before every release.
+Everything is checked against someone else's answer, not its own. The first forty-six are tests that run before every release.
 
 | What | Compared with | Result |
 | --- | --- | --- |
@@ -17,6 +17,7 @@ Everything is checked against someone else's answer, not its own. The first fort
 | How hard Ceres, Vesta, Bennu and Phobos pull, and how fast you would have to go to leave them | What was measured by craft that went there | within 10% |
 | How high somebody gets on the Moon who leaves the ground at 1.17 meters a second, and for how long | [John Young's jump](https://lunarnetworks.blogspot.com/2012/04/forty-years-ago-big-ol-navy-salute.html) in 1972, taken from the film: 42 centimeters, 1.45 seconds | the same |
 | How hard something hits the Moon that leaves Baikonur when Luna 2 did, and takes as long, 38 hours | [Luna 2](https://en.wikipedia.org/wiki/Luna_2), the first craft that got there, in 1959: 3.3 km a second | the same |
+| How high somebody has risen, from one second to six hours after gravity has let go of them, without any air | [Andrew York](https://andrewyork.net/Math/NoGrav.html) for the equator, and [Ben Craven](https://bencraven.org.uk/2015/11/15/taking-flight/) for Edinburgh, who worked it out by hand | the same, but for how they have rounded: 1.7 centimeters after a second and 216 kilometers after an hour, on the equator |
 | How many stars look brighter than the first magnitude from the middle of a cluster like M13 | [William Harris and Jeremy Webb](https://www.astronomy.com/science/july-2014-life-inside-a-globular-cluster/), who worked it out in 2014: about 10,000 | 9,800 |
 | How many neutrinos the rock below sends up, of the kinds that detectors can see | [KamLAND in Japan and Borexino in Italy](https://arxiv.org/pdf/2209.13746): 3.5 and 5.2 million a second on each square centimeter, both within about 17% | 4.5 million |
 | How many cosmic rays come down | [The Particle Data Group](https://ccwww.kek.jp/pdg/2001/cosmicrayrpp.pdf): about one muon a minute on each square centimeter | the ones that are drawn add up to that, within 4% |

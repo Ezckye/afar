@@ -6,6 +6,7 @@ import { shadows } from '../gl/umbra.js';
 import { glares } from '../gl/burst.js';
 import { dipAt, sunFrom, tall, umbraWhat } from '../umbra.js';
 import { lineBatch } from './frame.js';
+import { drawLadder } from './ladder.js';
 
 /** Is that something that this page looks at? */
 export const isUmbra = key => /^umbra:/.test(key);
@@ -83,7 +84,7 @@ export function umbraLayer(studio) {
       const { show, sun } = layer;
       if (!show || f.lift < 0.01) return;
       if (sun) drawSun(f, sun);
-      if (show.ladder) drawLadder(f, show);
+      if (show.ladder) rideLadder(f, show);
     },
     /** From far out, the thousands of satellites around the Earth would run together into one white ring. This is how much of them to show. */
     crowd: f => (1 - 0.8 * f.umbra * smooth(2e4, 9e4, f.dist)) * (1 - 0.94 * f.lift * smooth(4e3, 2.6e4, layer.show?.at ?? 0)),
@@ -161,48 +162,12 @@ export function umbraLayer(studio) {
     draw.drawLines(f, lines.list);
     if (first) f.label({ id: 'umbra high', ...first, text: high < 0.02 ? 'Sunrise' : `Sunrise\n${tall(high)} up`, kind: 'mark', rank: 24, fade, sure: true, sides: ['', ' flip'] });
   }
-  /**
-   * Beside the ride: how high everything is that one passes, with ourselves in the middle, on a scale where ten times as high is always equally far. What is still above us comes down as we go
-   * up. Drawn on the picture, because clips are to have it, too.
-   */
-  function drawLadder(f, show) {
-    const { at, high, ladder } = show,
-      { left, gap, top, tenfold } = ladder,
-      fade = f.lift,
-      free = (f.px.w / f.px.ratio) * (1 - f.cover.right),
-      x = left ? gap : free - Math.min(gap, 0.3 * free),
-      middle = f.centre[1],
-      half = Math.max(40, Math.min(ladder.half, middle - top)),
-      sides = left ? [''] : ['', ' flip'],
-      lines = lineBatch(f.px.ratio),
-      spot = (x, y) => mul(f.ray(x, y), 0.5),
-      yOf = h => middle - Math.log10(h / at) * tenfold,
-      hOf = y => at * 10 ** ((middle - y) / tenfold),
-      seen = y => fade * smooth(1, 0.62, Math.abs(y - middle) / half),
-      across = (h, from, to, color, width) => {
-        const y = yOf(h),
-          alpha = seen(y);
-        if (alpha > 0.02) lines.add(spot(x + from, y), spot(x + to, y), much(color, alpha), { width });
-        return { x, y, alpha };
-      },
-      n = 40;
-    for (let i = 0; i < n; i++) {
-      const [a, b] = [i, i + 1].map(k => middle + half - (2 * half * k) / n),
-        mid = (a + b) / 2;
-      if (hOf(a) > 1e-3) lines.add(spot(x, a), spot(x, b), much(colorAt(hOf(mid), show), 0.75 * seen(mid)), { width: 1.4 });
-    }
-    // The steps get narrower toward each power of ten, and that shows how the scale works.
-    for (let e = Math.floor(Math.log10(hOf(middle + half))); e <= Math.log10(hOf(middle - half)); e++)
-      for (let k = 1; k < 10; k++) across(k * 10 ** e, 0, k === 1 ? -11 : -5, colorAt(k * 10 ** e, show), 1.2);
-    const name = (key, text, h, kind, rank) => {
-      const { y } = across(h, 0, 11, kind === 'floor' ? WHITE : EMBER, kind === 'floor' ? 1.6 : 2.6),
-        alpha = seen(y) * (kind === 'floor' ? smooth(0.72, 0.36, (y - middle) / half) : 1); // what is behind us soon doesn't matter any more, and the Sun comes up there
-      if (alpha > 0.06) f.label({ id: `ladder ${key}`, x, y, text: `${text}, ${tall(h)}`, kind, rank: rank - Math.abs(y - middle) / 24, fade: alpha, sides, sure: true, room: 12, act: rideTo(show, h) });
-    };
-    for (const { key, h, name: text } of show.floors ?? []) name(key, text, h, 'floor', 26);
-    if (high > 0) name('high', 'Sunrise', high, 'floor dawn', 60);
-    lines.add(spot(x - 11, middle), spot(x + 11, middle), much(WHITE, fade), { width: 2.8 });
-    draw.drawLines(f, lines.list);
+  /** Beside the ride: how high everything is that one passes, and the height at which the Sun comes up. */
+  function rideLadder(f, show) {
+    const { at, high, ladder, floors = [] } = show,
+      things = floors.map(({ key, h, name }) => ({ key, h, name }));
+    if (high > 0) things.push({ key: 'high', h: high, name: 'Sunrise', color: EMBER, kind: 'floor dawn', rank: 60 });
+    drawLadder(f, draw, { at, things, ladder, fade: f.lift, colorAt: h => colorAt(h, show), act: h => rideTo(show, h) });
   }
   /** The Sun at the edge of the world, from its first red spark until it blinds us. */
   function drawSun(f, { light, to, half, down, high, seen }) {
