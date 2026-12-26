@@ -143,6 +143,8 @@ export function skyLayer(studio) {
     },
 
     /** `chosen` is the photo or the spot being looked at. `to` is where we are flying, if we are: { dir, fov }. */
+    /** A photo of ESA's as sharp as the screen can show it, into whatever is being drawn: see gl/tiles.js. */
+    enlarge: (f, p, how) => tiles.enlarge(f.view, f, p, how),
     draw(f, chosen, to) {
       const { sky, fov, view } = f,
         open = chosen?.photo,

@@ -1,6 +1,6 @@
 // The real sky. Astronomers share all-sky photographs as a pyramid of tiles cut along the HEALPix grid. This finds, loads and draws the ones in view,
 // and pins Webb and Hubble pictures to the exact place they were taken.
-import { program } from './core.js';
+import { counted, program } from './core.js';
 import { within } from '../arrivals.js';
 import { RAD, dot, sub, unit, cross, add, mul, clamp, fromSky } from '../math.js';
 import { planUrl, sizesFrom, squareUrl, squarePart } from '../photos.js';
@@ -216,12 +216,11 @@ export function skyTiles(gl, store) {
     const key = p.tel + p.id;
     if (!plans.has(key)) {
       plans.set(key, null);
-      fetch(planUrl(p), { signal: within(9e3) })
-        .then(async r => {
-          plans.set(key, r.ok ? sizesFrom(await r.text(), p) : null); // some have none
-          store.changed();
-        })
-        .catch(() => setTimeout(() => plans.delete(key), 3e4));
+      counted(async () => {
+        const r = await fetch(planUrl(p), { signal: within(9e3) });
+        plans.set(key, r.ok ? sizesFrom(await r.text(), p) : null); // some have none
+        store.changed();
+      }).catch(() => setTimeout(() => plans.delete(key), 3e4));
     }
     return plans.get(key);
   }
@@ -266,37 +265,17 @@ export function skyTiles(gl, store) {
     },
     /**
      * Put the full-size photo over the one above, in squares, as sharp as the screen can show. `wide` is how wide it looks, in the
-     * screen's own pixels. While we are still `flying`, use only what is here.
+     * screen's own pixels. While we are still `flying`, use only what is here. For `until`, see squaresIn().
      */
-    enlarge(view, eye, p, { wide, fade, flying }) {
+    enlarge(view, eye, p, { wide, fade, flying, until = 1 }) {
       const sizes = planOf(p);
       if (!sizes) return;
       const enough = sizes.findIndex(s => s.w >= wide * 0.7),
         best = enough < 0 ? sizes.length - 1 : enough,
         first = sizes.findIndex(s => s.w > 1300); // the photo above is as good as the smaller ones
       if (first < 0 || best < first) return;
-      const { uLens: lens, uShift: shift } = view,
-        corners = [-1, 1].flatMap(x => [-1, 1].map(y => inPhoto(p, add(eye.fwd, add(mul(eye.right, (x - shift[0]) / lens[0]), mul(eye.up, (y - shift[1]) / lens[1])))))),
-        reach = i => (corners.every(Boolean) ? [Math.min(...corners.map(c => c[i])), Math.max(...corners.map(c => c[i]))] : [0, 1]),
-        [left, right] = reach(0),
-        [top, bottom] = reach(1);
-      const inView = z => {
-        const size = sizes[z],
-          out = [],
-          r = (0.71 * p.sw * RAD * 256) / size.w; // half a square's diagonal
-        for (let y = Math.max(0, Math.floor((top * size.h) / 256)); y <= Math.min(size.down - 1, Math.floor((bottom * size.h) / 256)); y++)
-          for (let x = Math.max(0, Math.floor((left * size.w) / 256)); x <= Math.min(size.across - 1, Math.floor((right * size.w) / 256)); x++) {
-            const part = squarePart(size, x, y),
-              c = photoPoint(p, part[0] + part[2] / 2, part[1] + part[3] / 2),
-              ahead = dot(c, eye.fwd),
-              at = [(dot(c, eye.right) / ahead) * lens[0] + shift[0], (dot(c, eye.up) / ahead) * lens[1] + shift[1]];
-            if (Math.abs(at[0]) < 1 + r * lens[0] && Math.abs(at[1]) < 1 + r * lens[1])
-              out.push({ key: `photo/${p.tel}${p.id}/${z}/${x}/${y}`, url: squareUrl(p, sizes, z, x, y), part, near: 1 - Math.hypot(...at) / 2 });
-          }
-        return out;
-      };
       const lists = [];
-      for (let z = first; z <= best; z++) lists.push(inView(z));
+      for (let z = first; z <= best; z++) lists.push(squaresIn(p, sizes, z, view, eye, until));
       const ask = (list, rank) => {
         for (const s of list) store.want(s.key, [s.url], rank + s.near, making(() => photoMesh(p, 2, s.part)));
       };
@@ -335,6 +314,26 @@ export function inPhoto(p, dir) {
   return ahead > 0 ? [dot(dir, right) / ahead / (p.sw * RAD) + p.rx, 1 - p.ry - dot(dir, up) / ahead / (p.sh * RAD)] : null;
 }
 export const photoCentre = p => photoPoint(p, 0.5, 0.5);
+/** The squares of one of a photo's `sizes` that are on the screen. `until` is how far to the right they are needed: 1 is the edge of the screen, and -1 the other one. */
+export function squaresIn(p, sizes, z, { uLens: lens, uShift: shift }, eye, until = 1) {
+  const size = sizes[z],
+    corners = [-1, until].flatMap(x => [-1, 1].map(y => inPhoto(p, add(eye.fwd, add(mul(eye.right, (x - shift[0]) / lens[0]), mul(eye.up, (y - shift[1]) / lens[1])))))),
+    reach = i => (corners.every(Boolean) ? [Math.min(...corners.map(c => c[i])), Math.max(...corners.map(c => c[i]))] : [0, 1]),
+    [left, right] = reach(0),
+    [top, bottom] = reach(1),
+    r = (0.71 * p.sw * RAD * 256) / size.w, // half a square's diagonal
+    out = [];
+  for (let y = Math.max(0, Math.floor((top * size.h) / 256)); y <= Math.min(size.down - 1, Math.floor((bottom * size.h) / 256)); y++)
+    for (let x = Math.max(0, Math.floor((left * size.w) / 256)); x <= Math.min(size.across - 1, Math.floor((right * size.w) / 256)); x++) {
+      const part = squarePart(size, x, y),
+        c = photoPoint(p, part[0] + part[2] / 2, part[1] + part[3] / 2),
+        ahead = dot(c, eye.fwd),
+        at = [(dot(c, eye.right) / ahead) * lens[0] + shift[0], (dot(c, eye.up) / ahead) * lens[1] + shift[1]];
+      if (at[0] > -1 - r * lens[0] && at[0] < until + r * lens[0] && Math.abs(at[1]) < 1 + r * lens[1])
+        out.push({ key: `photo/${p.tel}${p.id}/${z}/${x}/${y}`, url: squareUrl(p, sizes, z, x, y), part, near: 1 - Math.hypot(...at) / 2 });
+    }
+  return out;
+}
 /** How far the view has to turn, in degrees, for the picture to be upright. */
 export function photoRoll(p) {
   const fwd = photoCentre(p),

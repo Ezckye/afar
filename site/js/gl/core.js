@@ -131,15 +131,20 @@ export function fill(gl, t, source, { wrap = false, mip = true, gray = false, fo
 export const sheetOf = (width, height) => Object.assign(document.createElement('canvas'), { width, height });
 
 let onWay = 0;
-/** How many pictures are on their way right now. */
+/** How many pictures are on their way right now, and lists of the parts of one. */
 export const coming = () => onWay;
-export async function picture(url, options) {
+/** Count something the picture needs for as long as it is on its way. */
+export async function counted(task) {
   onWay++;
   try {
-    const r = await fetched(url, options);
-    if (!r.ok) throw new Error(`${r.status} ${url}`);
-    return await createImageBitmap(await r.blob());
+    return await task();
   } finally {
     onWay--;
   }
 }
+export const picture = (url, options) =>
+  counted(async () => {
+    const r = await fetched(url, options);
+    if (!r.ok) throw new Error(`${r.status} ${url}`);
+    return createImageBitmap(await r.blob());
+  });

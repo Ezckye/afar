@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { photoFrom, mergePhotos, mended, photoUrl, photoPage, sizesFrom, squareUrl, squarePart } from '../site/js/photos.js';
-import { photoPoint, inPhoto, photoRoll, photoCentre } from '../site/js/gl/tiles.js';
+import { photoPoint, inPhoto, photoRoll, photoCentre, squaresIn } from '../site/js/gl/tiles.js';
 import { makeCamera } from '../site/js/camera.js';
-import { DEG, angle, dot, sub, toSky, unit } from '../site/js/math.js';
+import { DEG, RAD, angle, dot, sub, toSky, unit } from '../site/js/math.js';
 
 const file = (ResourceType, w, h) => ({ ResourceType, Dimensions: [w, h] });
 const record = {
@@ -112,6 +112,34 @@ test('a direction finds its spot in the photo', () => {
   for (const [u, v] of [[0, 0], [1, 0.2], [0.37, 0.91]]) {
     const back = inPhoto(cliffs, photoPoint(cliffs, u, v));
     assert.ok(Math.hypot(back[0] - u, back[1] - v) < 1e-7);
+  }
+});
+
+test('only the squares on the screen are fetched, and beside a line only those left of it', () => {
+  const sizes = sizesFrom(plan(14575, 8441, 2566), cliffs),
+    camera = makeCamera(() => [0, 0, 0], () => null),
+    zoom = 1 / Math.tan((0.024 * RAD) / 2), // a third of the photo is in view
+    view = { uLens: [zoom / 1.6, zoom], uShift: [-0.3, 0.1] };
+  camera.go({ mode: 'sky', ...toSky(photoPoint(cliffs, 0.4, 0.45)), fov: 0.024, roll: photoRoll(cliffs) + 20 }, { seconds: 0, ms: 0 });
+  const eye = camera.pose(0),
+    onScreen = (u, v) => {
+      const d = photoPoint(cliffs, u, v),
+        ahead = dot(d, eye.fwd);
+      return [(dot(d, eye.right) / ahead) * view.uLens[0] + view.uShift[0], (dot(d, eye.up) / ahead) * view.uLens[1] + view.uShift[1]];
+    };
+  for (const until of [1, 0, -0.7]) {
+    const got = squaresIn(cliffs, sizes, 5, view, eye, until).map(s => s.key),
+      size = sizes[5],
+      need = [];
+    for (let y = 0; y < size.down; y++)
+      for (let x = 0; x < size.across; x++) {
+        const [left, top, wide, high] = squarePart(size, x, y),
+          seen = Array.from({ length: 121 }, (_, i) => onScreen(left + ((i % 11) / 10) * wide, top + (Math.floor(i / 11) / 10) * high)).some(([a, b]) => a > -1 && a < until && Math.abs(b) < 1);
+        if (seen) need.push(`photo/wweic2205a/5/${x}/${y}`);
+      }
+    assert.ok(need.length > 5, `${need.length} squares are too few for a test`);
+    assert.deepEqual(need.filter(key => !got.includes(key)), [], `squares are missing up to ${until}`);
+    assert.ok(got.length < need.length * 1.1, `${got.length} squares for ${need.length}`);
   }
 });
 

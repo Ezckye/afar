@@ -113,6 +113,9 @@ test('each photo is there, with its map, and lies where it was taken', () => {
     if (!theirs) continue;
     assert.ok(angle(photoCentre(it), photoPoint(theirs, 0.5, 0.5)) * DEG < 0.03 * it.sw, `${key} lies somewhere else`);
     near(theirs.sw, it.sw, 0.03, key);
+    // The full-size one is laid over ours when one looks closer. sizesFrom() in photos.js takes none of another shape.
+    near(theirs.w / theirs.h, w / h, 0.005, `${key} has another shape`);
+    assert.ok(theirs.w > 1300 && theirs.w > 1.15 * w, `${key} is no sharper there`);
     between(Math.abs(((theirs.rot - it.rot + 540) % 360) - 180), 0, 1, `${key} is turned`);
   }
 });

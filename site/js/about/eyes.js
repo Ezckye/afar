@@ -20,7 +20,7 @@ export const EYES = {
     'How bright these things are has been measured with telescopes. Dust on the way from there to here is taken away, because nobody up there would have to look through it. Between the spots that were measured, the brightness follows the photo.',
     'What eyes can just see follows a formula that fits measurements with young, trained people from 1946. We ask for 1.6 times as much, as in real life. The pupils are 7 millimeters wide. When we get older, they no longer open that far, and all of this gets darker.',
     'Your own eyes are not used to the dark right now, so everything is much brighter here than it would be there. But what eyes there can just see, you can just see here.',
-    'The dots of light are strewn over the finished photo. Hubble really looked through one filter after another, and at one part after the other. How many dots there are each second is right to within three times as many, or a third.',
+    'The dots of light are strewn over the finished photo, which comes in full size from ESA’s server once you look closer. Hubble really looked through one filter after another, and at one part after the other. How many dots there are each second is right to within three times as many, or a third.',
     'Only stars that belong there are in front of it. Most stars on such photos just lie in the same direction, much closer to us or much farther away. At the Pillars, nobody can tell them apart on the photo alone, so all of them are there.',
     'Others have put such photos next to the view through a telescope before, and ViewSpace lets you choose how long Hubble looks. We found nothing that puts you right in front, with measured brightness.',
   ],

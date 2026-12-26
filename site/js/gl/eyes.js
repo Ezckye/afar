@@ -8,14 +8,14 @@ const V = `out vec2 vAt; void main() { vAt = vec2(float(gl_VertexID & 1), float(
  * uOnto turns a point of the screen into one of the photo, from 0 to 1. uLine is where the photo ends and the view begins, in the screen's own dots.
  *
  * The photo: uCells is how many cells it is cut into, coarser and finer ones, uCount how many particles of light have fallen into one of each on average where it is white, and uFiner how much the
- * finer ones count.
+ * finer ones count. uBig has the full-size photo as far as it is here, laid out like the screen, and uCloser says whether there is one.
  *
  * The view: uSpan is how many degrees a dot of the map of brightness is, uVeil what is in the way of the cells for the day and of those for the night, uFalls what share of a glance has gone by, uDay
  * how bright it is to the first ones, and uHue in which color.
  */
 const F = `
 in vec2 vAt; out vec4 color;
-uniform mat3 uOnto; uniform sampler2D uPhoto, uLight; uniform float uLine, uEdge, uFade, uSpan, uFalls, uDay, uFiner, uSharp; uniform int uLevels;
+uniform mat3 uOnto; uniform sampler2D uPhoto, uLight, uBig; uniform float uLine, uEdge, uFade, uSpan, uFalls, uDay, uFiner, uSharp, uCloser; uniform int uLevels;
 uniform vec2 uVeil, uCount; uniform vec4 uCells; uniform vec3 uHue;
 vec3 linear(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
 vec3 shown(vec3 c) { c = clamp(c, 0., 1.); return mix(c * 12.92, 1.055 * pow(max(c, 1e-6), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
@@ -41,7 +41,9 @@ vec3 caught(vec2 at, vec2 cells, float count, uint which) {
   return (vec3(fallen(mean.r, u.r), fallen(mean.g, u.g), fallen(mean.b, u.b)) - mean) / max(count, 1.);
 }
 vec3 photo(vec2 at) {
-  vec3 all = linear(textureLod(uPhoto, at, uSharp).rgb), c = all * min(1., uCount.x) + caught(at, uCells.xy, uCount.x, 1u);
+  vec3 all = linear(textureLod(uPhoto, at, uSharp).rgb);
+  if (uCloser > 0.) { vec4 big = texelFetch(uBig, ivec2(gl_FragCoord.xy), 0); all = mix(all, linear(big.rgb / max(big.a, .004)), big.a); }
+  vec3 c = all * min(1., uCount.x) + caught(at, uCells.xy, uCount.x, 1u);
   if (uFiner > 0.) c = mix(c, all * min(1., uCount.y) + caught(at, uCells.zw, uCount.y, 2u), uFiner);
   return shown(c);
 }

@@ -102,7 +102,7 @@ export async function createScene(canvas) {
     umbra = umbraLayer(studio),
     street = streetLayer(studio),
     boost = boostLayer(studio, sky),
-    eyes = eyesLayer(studio),
+    eyes = eyesLayer(studio, sky),
     voyage = voyageLayer(studio);
   worlds.ringed = rings.around;
   sky.over = mine.draw;

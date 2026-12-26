@@ -13,18 +13,21 @@ const FADES = 700, // ms
   LINE = 1.5, // CSS pixels
   BESIDE = 13, // the same: from the line to the names of both halves
   ROOM = 180, // the same: a half that is narrower only has the bare numbers
+  /** From so many times as large as our copy of a photo on, ESA's full-size one is worth its way. */
+  CLOSER = 1.15,
   DOT = 1.2, // the same: a dot of light is so large, up to twice of that
   /** How bright a star that can just be seen is drawn, in magnitudes: as faint as the faintest one on the usual sky here. */
   JUST = 6.3,
   STAR = [0.86, 0.93, 1];
 
-export function eyesLayer({ gl, draw, touch }) {
+export function eyesLayer({ gl, draw, touch }, sky) {
   let about = null, // data/eyes.json
     paint = null,
     asked = '',
     since = 0,
     was = 0,
-    last = null;
+    last = null,
+    sheet = null; // { w, h, map, frame }: as large as the screen, for the full-size photo
   const kept = new Map(); // key → { photo, light, levels, stars, … }
 
   /** The map of how bright it is. Its gray is a logarithm: white is `most`, and black is nothing, so many powers of ten below that. */
@@ -94,6 +97,39 @@ export function eyesLayer({ gl, draw, touch }) {
     return a && b && { left: a[0], top: a[1], right: b[0], bottom: b[1] };
   }
 
+  function dropSheet() {
+    if (!sheet) return;
+    gl.deleteTexture(sheet.map);
+    gl.deleteFramebuffer(sheet.frame);
+    sheet = null;
+  }
+  function sheetFor(w, h) {
+    if (sheet?.w === w && sheet.h === h) return sheet;
+    dropSheet();
+    sheet = { w, h, map: gl.createTexture(), frame: gl.createFramebuffer() };
+    gl.bindTexture(gl.TEXTURE_2D, sheet.map);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+    for (const what of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, what, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, sheet.frame);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sheet.map, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return sheet;
+  }
+  /** The full-size photo, as far as it is here, up to the line. `wide` is how wide the photo looks, in the screen's own dots. Null if our copy is as good. */
+  function fullSize(f, key, wide, line) {
+    if (wide < CLOSER * SIGHTS[key].w || line <= 0) {
+      dropSheet();
+      return null;
+    }
+    const { map, frame } = sheetFor(f.px.w, f.px.h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    sky.enlarge(f, { ...placeOf(key), tel: 'h', id: SIGHTS[key].photo }, { wide, fade: 1, flying: false, until: (2 * line) / f.px.w - 1 });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return map;
+  }
+
   const layer = {
     /**
      * What to look at, for how many seconds both have looked, and whether one comes from the light: { key, seconds, light, cut, field, names }. `cut` is how far the line is from the left of what can be
@@ -123,6 +159,7 @@ export function eyesLayer({ gl, draw, touch }) {
       was = f.calm || show?.once ? +open : clamp(was + ((open ? 1 : -1) * Math.min(100, now - since)) / FADES);
       since = now;
       f.eyes = was;
+      if (!was) dropSheet();
       if (was && (open || !last)) last = { ...show };
       if (!last) return;
       last.f = f;
@@ -143,10 +180,13 @@ export function eyesLayer({ gl, draw, touch }) {
         veil = inTheWay(seconds, light),
         falls = Math.min(1, seconds / KEEPS),
         box = layer.box(f),
-        line = (box?.line ?? 0) * ratio;
+        line = (box?.line ?? 0) * ratio,
+        big = fullSize(f, key, across * ratio, line);
       paint.draw({
         uOnto: onto(f, key),
         uPhoto: photo,
+        uBig: big ?? photo,
+        uCloser: big ? 1 : 0,
         uLight: map,
         uLevels: levels,
         uLine: line,
