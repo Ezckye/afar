@@ -44,7 +44,7 @@ export function passing(dir, things) {
 }
 
 /** Is that something that this page looks at? */
-export const isVoyage = key => key.startsWith('way:');
+export const isVoyage = key => /^way:/.test(key);
 
 export function voyageLayer(studio) {
   const { draw, bubble } = studio;

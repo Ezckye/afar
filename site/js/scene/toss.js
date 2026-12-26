@@ -7,7 +7,7 @@ import { snowball } from '../gl/snowball.js';
 import { DASHED, lineBatch } from './frame.js';
 
 /** Every throw has a name of its own, like "toss:3", so that the camera can fly from the last ball to the next one. */
-export const isBall = key => key.startsWith('toss:');
+export const isBall = key => /^toss:/.test(key);
 /** How many pixels from the middle of the ball to its edge. */
 const SIZE = 10,
   WHITE = [1, 1, 1],

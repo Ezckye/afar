@@ -8,7 +8,7 @@ import { dipAt, sunFrom, tall, umbraWhat } from '../umbra.js';
 import { lineBatch } from './frame.js';
 
 /** Is that something that this page looks at? */
-export const isUmbra = key => key.startsWith('umbra:');
+export const isUmbra = key => /^umbra:/.test(key);
 /** On the ride, what the camera turns around is so many km in front of it. */
 export const CLOSE = 0.25;
 /** How far below the horizontal the camera looks at a height, in degrees, if it sees `fov` of them. So the edge of the world is always as far below the middle of the picture. */
