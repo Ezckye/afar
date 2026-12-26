@@ -180,7 +180,7 @@ export function exoLayer(studio, sky) {
           const thing = b.p ?? o.s;
           if (o.open > 0.3 && !b.gone && focusOf(thing) !== focus && !f.hidden(b.at)) consider(thing, f.screen(b.at), b.size, b.p ? 0 : 0.1);
         }
-      if (f.exo.map > 0.5 && f.next < 0.5)
+      if (f.exo?.map > 0.5 && f.next < 0.5)
         for (const s of layer.list.systems) {
           if (!s.ly || s.since > layer.year || !layer.shows(s)) continue;
           const to = sub(layer.at(s), f.eyeAt);
@@ -193,7 +193,7 @@ export function exoLayer(studio, sky) {
         const b = o.bodies.find(b => (b.p ?? o.s) === thing);
         if (b && o.open > 0.3) return b.gone ? null : withSize(f.screen(b.at), b.size);
       }
-      return thing.planets && f.exo.map > 0.5 ? withSize(f.screen(sub(layer.at(thing), f.eyeAt)), 0) : null;
+      return thing.planets && f.exo?.map > 0.5 ? withSize(f.screen(sub(layer.at(thing), f.eyeAt)), 0) : null;
     },
   };
   const withSize = (on, size) => on && { ...on, size };

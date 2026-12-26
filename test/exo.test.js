@@ -7,6 +7,7 @@ import {
 import { pack } from '../tools/sources/exoplanets.mjs';
 import { AU, DAY, SUN_R } from '../site/js/astro.js';
 import { cross, dot, len, sub, unit } from '../site/js/math.js';
+import { exoLayer } from '../site/js/scene/exo.js';
 
 const read = name => JSON.parse(readFileSync(new URL(`../site/data/${name}`, import.meta.url))),
   of = Object.fromEntries(read('constellations.json').map(c => [c.id, c.of])),
@@ -174,4 +175,14 @@ test('systems fit in a picture, and move at a pace one can follow', () => {
     assert.ok(seconds > 3 && (seconds < 30 || s.planets[0].days > 1e7), `${s.name}: ${seconds} s`); // a few take longer than there have been people
   }
   assert.ok(exo.systems.every(s => (s.planets[0].au * AU) / (s.star.radius * SUN_R) > 0.5 || s.star.dead === null), 'planets inside their stars');
+});
+
+test('among the stars one can point at the picture before the list of planets is here', () => {
+  // Films such as the way out from a photo go there without it.
+  const layer = exoLayer({ gl: null, draw: {} }, { stars: [] }),
+    f = { exo: { map: 1 }, next: 0, among: 1 };
+  layer.prepare(f, {});
+  assert.equal(f.exo, null);
+  assert.equal(layer.pick(f, 300, 200, 9, 'sun'), null);
+  assert.equal(layer.spotOf(f, { exo: exo.systems[0] }), null);
 });
