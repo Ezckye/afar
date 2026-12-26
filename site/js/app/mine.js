@@ -14,6 +14,7 @@ import { earth, sighted } from '../astro.js';
 import { standing } from '../camera.js';
 import { CRAFT, GALAXY, HOLE, LOOK, NOTHING, QUASAR, WORLD } from '../gl/print.js';
 import { streetPhoto } from './street.js';
+import { postPhoto } from './postcard.js';
 import { lineFor } from './pull.js';
 import { FILM, cameraAt, roomOf, setsOut, yearsBefore } from '../mine.js';
 import { clockSaid, notesOf, takenAt } from '../exif.js';
@@ -670,12 +671,12 @@ addEventListener('drop', e => {
   if (busy() || !e.dataTransfer.files.length) return;
   e.preventDefault(); // else the browser would leave Afar and open the file
   const file = [...e.dataTransfer.files].find(isPicture);
-  if (file) state.street ? streetPhoto(file) : openPhoto(file);
+  if (file) state.street ? streetPhoto(file) : state.postcard ? postPhoto(file) : openPhoto(file);
   else toast('That file isn’t a picture.');
 });
 addEventListener('paste', e => {
-  const file = (state.mine || state.street) && !e.target.matches?.('input, textarea') && [...(e.clipboardData?.files ?? [])].find(isPicture);
-  if (file) state.street ? streetPhoto(file) : openPhoto(file);
+  const file = (state.mine || state.street || state.postcard) && !e.target.matches?.('input, textarea') && [...(e.clipboardData?.files ?? [])].find(isPicture);
+  if (file) state.street ? streetPhoto(file) : state.postcard ? postPhoto(file) : openPhoto(file);
 });
 /** What it is that is under the mouse, in a word or two. */
 export const calledHere = m => m.name ?? m.system?.name ?? m.photo?.title ?? m.called ?? nameOf(m.act.galaxy) ?? 'A galaxy without a name';

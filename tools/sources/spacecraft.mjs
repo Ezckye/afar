@@ -1,5 +1,6 @@
 // Where every deep-space craft is, from JPL Horizons. Positions are J2000 equatorial, in km.
 import { get, save, sleep } from '../lib.mjs';
+import { fromJulian } from '../horizons.mjs';
 
 // around: what the positions are measured from. days: how often to sample. dsn: names the antenna feed uses.
 // In a close orbit around another world, a craft is drawn at that world, so it needs no samples (at).
@@ -529,7 +530,7 @@ export async function vectors(c, start, stop) {
       .trim()
       .split('\n')
       .map(l => l.split(',').map(s => s.trim()));
-    return { t0: (+rows[0][0] - 2440587.5) * DAY, rows: rows.map(r => r.slice(2, 8).map(Number)) };
+    return { t0: Math.round(fromJulian(+rows[0][0])), rows: rows.map(r => r.slice(2, 8).map(Number)) };
   }
   throw new Error('trajectory limits did not settle');
 }

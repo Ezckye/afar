@@ -83,6 +83,8 @@
 <link rel="modulepreload" href="js/eyes.js">
 <link rel="modulepreload" href="js/sunless.js">
 <link rel="modulepreload" href="js/aboard.js">
+<link rel="modulepreload" href="js/postcard.js">
+<link rel="modulepreload" href="js/calendar.js">
 <link rel="modulepreload" href="js/tumble.js">
 <link rel="modulepreload" href="js/loose.js">
 <link rel="modulepreload" href="js/walk.js">
@@ -164,6 +166,9 @@
 <link rel="modulepreload" href="js/app/eyes.js">
 <link rel="modulepreload" href="js/app/sunless.js">
 <link rel="modulepreload" href="js/app/aboard.js">
+<link rel="modulepreload" href="js/app/postcard.js">
+<link rel="modulepreload" href="js/app/mail.js">
+<link rel="modulepreload" href="js/app/handover.js">
 <link rel="modulepreload" href="js/app/loose.js">
 <link rel="modulepreload" href="js/app/pull.js">
 <link rel="modulepreload" href="js/app/voyage.js">
@@ -256,6 +261,7 @@
 <link rel="modulepreload" href="js/gl/street.js">
 <link rel="modulepreload" href="js/gl/lights.js">
 <link rel="modulepreload" href="js/gl/zone.js">
+<link rel="modulepreload" href="js/gl/ray.js">
 <link rel="modulepreload" href="js/scene/among.js">
 <link rel="modulepreload" href="js/scene/eclipse.js">
 <link rel="modulepreload" href="js/scene/echo.js">
@@ -276,6 +282,7 @@
 <link rel="modulepreload" href="js/scene/eyes.js">
 <link rel="modulepreload" href="js/scene/sunless.js">
 <link rel="modulepreload" href="js/scene/aboard.js">
+<link rel="modulepreload" href="js/scene/postcard.js">
 <link rel="modulepreload" href="js/scene/loose.js">
 <link rel="modulepreload" href="js/scene/adrift.js">
 <link rel="modulepreload" href="js/scene/ladder.js">
@@ -339,6 +346,7 @@
 <link rel="modulepreload" href="js/app/cards/eyes.js">
 <link rel="modulepreload" href="js/app/cards/sunless.js">
 <link rel="modulepreload" href="js/app/cards/aboard.js">
+<link rel="modulepreload" href="js/app/cards/postcard.js">
 <link rel="modulepreload" href="js/app/cards/loose.js">
 <link rel="modulepreload" href="js/app/cards/street.js">
 <link rel="modulepreload" href="js/app/cards/lights.js">
@@ -370,6 +378,7 @@
 <button id="way" data-do="street:turn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.5 11.5L12 5l6.5 6.5"/></svg><span></span></button>
 <input type="file" id="plate" accept="image/*" hidden aria-label="Choose a photo of the night sky">
 <input type="file" id="yard" accept="image/*" hidden aria-label="Choose a photo of your street">
+<input type="file" id="frame" accept="image/*" hidden aria-label="Choose a photo to send">
 
 <div class="arriving">
   <p class="far" aria-hidden="true">Light has gone <b>0 km</b><br>since you opened this page.<br><span></span></p>
@@ -566,6 +575,7 @@
     <p>Names on other worlds come from the official list of the International Astronomical Union. When you go to a place where it is night, the clock moves to its next or last daylight, and back again when you leave.</p>
     <p>Signals move at the true speed of light, which is why they seem to crawl. Speed up time to watch one cross.</p>
     <p>When you call the Moon, nothing is really sent. Your voice stays in your browser, and you hear it again when light would be back: from your city to the near side of the Moon and home again, at that moment. In the recordings of Apollo 17, Houston hears itself 2.62, 2.57 and 2.53 seconds later. This page says 2.56, 2.52 and 2.48. The rest is probably the line from Houston to the antenna. What it sounds like is made up.</p>
+    <p><b>No photo goes to Voyager 1</b> or comes from it. Yours stays on your device. How far away Voyager 1 is, where the Earth will be a day later, how long 5.1 million bits need at 160 a second, and which antenna has Voyager 1 above it by then: all of that is real. Nobody could see the ray, though, and its width is made up. In truth, all dots of a photo fly in one single row.</p>
     <p>Eclipses are worked out here, the way astronomers do it. Next to NASA’s tables the shadow is at most 5 seconds and 8 kilometers off, and the darkness lasts as long to the second. The Moon’s edge is taken as a smooth circle. Its mountains can change that by a second or two.</p>
     <h3>What’s stretched</h3>
     <p>Planets and the Sun are drawn larger than life until you get close. In <i>Out there</i>, far distances are squeezed so that Voyager fits on the same screen as Earth. You can switch that off and see how empty it really is.</p>
@@ -577,7 +587,7 @@
     <p>On a phone or tablet, choose “Add to Home Screen” in the browser’s menu, and Afar opens like an app.</p>
     <h3>What to be careful with</h3>
     <p>Storm arrivals are forecasts. <span id="real-storms"></span> For anything that matters, use <a href="https://www.swpc.noaa.gov/">NOAA’s Space Weather Prediction Center</a>.</p>
-    <p>Your location, your birthday, the days of your constellation and the graphics settings stay in this browser. If you ask about clouds, or open the page on which gravity lets go of you, a rounded location goes to Open-Meteo to fetch the forecast, and nowhere else. There are no accounts and no cookies.</p>
+    <p>Your location, your birthday, the days of your constellation, the graphics settings, and a photo that is on its way from Voyager 1 stay in this browser. If you ask about clouds, or open the page on which gravity lets go of you, a rounded location goes to Open-Meteo to fetch the forecast, and nowhere else. There are no accounts and no cookies.</p>
     <p>While the news is open, your browser asks the Spaceflight News API for the latest stories. That only tells it that somebody is reading, not what.</p>
     <p>What people write under Feedback is kept on GitHub, and your browser asks GitHub for it when you open that page. What you type there stays with you until you send it on GitHub yourself.</p>
     <p>Visits are counted with <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>, an open-source service in Ireland. It keeps how many people came, from which websites and countries, and with which browsers and systems. It keeps no internet addresses, and nobody is followed from one website to another. It is never told your place, your birthday, or what you look at here.</p>
@@ -601,6 +611,7 @@
       <li>Asteroids <span><a href="https://www.minorplanetcenter.net/">Minor Planet Center</a> of the International Astronomical Union for their paths, names and finders, <a href="https://ssd.jpl.nasa.gov/">NASA’s Jet Propulsion Laboratory</a> for their sizes, and for the paths of those that pass the Earth</span></li>
       <li>Comets <span><a href="https://ssd.jpl.nasa.gov/">NASA’s Jet Propulsion Laboratory</a> for their paths, and the <a href="https://www.minorplanetcenter.net/">Minor Planet Center</a> for how bright some of them get. The shapes of their tails: after <a href="https://ui.adsabs.harvard.edu/abs/1968ApJ...154..327F/abstract">Finson and Probstein (1968)</a></span></li>
       <li>Small worlds up close <span>Shapes from NASA’s Planetary Data System, ESA, JAXA, <a href="https://damit.cuni.cz/projects/damit/">DAMIT</a>, <a href="https://doi.org/10.1051/0004-6361/202141781">Vernazza and others (2021)</a> and more, maps by Phil Stooke, Askaniy Anpilogov, ItzImcool and others, through <a href="https://github.com/CelestiaProject/CelestiaContent">Celestia</a>, <a href="THIRD-PARTY.txt">in full here</a></span></li>
+      <li>A postcard from Voyager 1 <span>How it talks to us, and how its cameras saw, from <a href="https://voyager.gsfc.nasa.gov/Library/DeepCommo_Chapter3--141029.pdf">NASA</a>. Where the black marks were on their glass, from <a href="https://github.com/NASA-AMMOS/VICAR">VICAR</a>, the image software of NASA’s Jet Propulsion Laboratory, Apache License 2.0. The photo for everybody is cut out of <a href="https://polyhaven.com/a/shanghai_bund">Shanghai Bund by Greg Zaal</a>, Poly Haven, CC0</span></li>
       <li>Stand on Apophis <span>How it tumbles from <a href="https://arxiv.org/html/2604.24566v1">Ďurech and others (2026)</a>, its shape from <a href="https://astro.troja.mff.cuni.cz/davok/papers/apophis_Icarus2014.pdf">Pravec and others (2014)</a>, its way past the Earth from <a href="https://ssd.jpl.nasa.gov/horizons/">NASA’s Horizons</a>, and what that does to it from studies of <a href="https://arxiv.org/pdf/2301.13063">its slopes</a> and <a href="https://arxiv.org/abs/2406.04864">its tremors</a></span></li>
       <li>Milky Way <span>NASA SVS, with data from ESA/Gaia/DPAC</span></li>
       <li>Earth and its clouds <span>NASA’s Global Imagery Browse Services (GIBS), part of its Earth Science Data and Information System (ESDIS)</span></li>

@@ -9,6 +9,7 @@ import { flownNow, kept, mineClock, takenOn, yearsLeft, yearsNow } from './mine.
 import { highOf } from './cards/jump.js';
 import { fast } from './cards/toss.js';
 import { wayTo } from './elsewhere.js';
+import { handOver } from './handover.js';
 import { PLACES } from '../carve.js';
 import { own, roomy } from '../settings.js';
 import { moment } from '../moment.js';
@@ -99,20 +100,8 @@ export async function keepPicture() {
     brighten(shot, own.bright);
     write(shot, words);
     const data = await new Promise(done => shot.toBlob(done, 'image/jpeg', 0.93)),
-      name = `Afar, ${words[0].replace(/[^\p{L}\p{N} ,.()-]/gu, '')}.jpg`,
-      file = new File([data], name, { type: 'image/jpeg' });
-    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-      // On a phone the way to the photo album leads through the share sheet.
-      const shared = await navigator.share({ files: [file] }).then(
-        () => true,
-        e => e.name === 'AbortError',
-      );
-      if (shared) return;
-    }
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(data), download: name });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 6e4);
-    toast(`Saved, ${shot.width.toLocaleString()} pixels wide.`);
+      name = `Afar, ${words[0].replace(/[^\p{L}\p{N} ,.()-]/gu, '')}.jpg`;
+    if (await handOver(new File([data], name, { type: 'image/jpeg' }))) toast(`Saved, ${shot.width.toLocaleString()} pixels wide.`);
   } catch (e) {
     console.warn('afar: picture:', e.message);
     toast('The picture didn’t come out. Try again.');

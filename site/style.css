@@ -40,7 +40,7 @@ a { color: inherit; }
 #labels .here { --m: 11px; font-weight: 700; } #labels .here::before { border-radius: 50%; border: 3px solid #fff; }
 #labels .storm { --m: 8px; font-weight: 700; } #labels .storm::before { background: var(--red); }
 #labels .hello { --m: 9px; font-weight: 700; } #labels .hello::before { background: var(--teal); }
-#labels .mark { --m: 8px; font-weight: 700; font-size: 15px; } #labels .mark::before { background: var(--amber); }
+#labels .mark { --m: 8px; font-weight: 700; font-size: 15px; } #labels .mark::before { background: var(--amber); } #labels .mark.long { --m: 0px; gap: 9px; pointer-events: none; } #labels .long::before { visibility: hidden; }
 #labels .passing { --m: 10px; font-weight: 700; font-size: 16px; } #labels .passing::before { border-radius: 50%; background: #fff; box-shadow: 0 0 14px 4px rgb(255 255 255 / .55); }
 #labels .year { --m: 5px; gap: 5px; color: #d9d9d9; font-size: 12px; } #labels .year::before { background: #fff; }
 #labels .aim { --m: 26px; font-weight: 700; } #labels .aim::before { border: 1.6px solid #fff; }

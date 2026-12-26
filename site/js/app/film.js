@@ -142,8 +142,8 @@ function run(dt) {
 /* ---------- One picture ---------- */
 
 /** The pages with a film of their own keep here what it has come to. */
-const FILMS = ['ride', 'hole', 'galaxies', 'crash', 'swap', 'suns', 'jump', 'mine', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'aboard', 'echo', 'eclipse', 'shower', 'days', 'shake', 'born', 'exo', 'rocks', 'flybys', 'comets', 'small', 'tour', 'news', 'replay', 'pass'],
-  LAYERS = ['toss', 'pairs', 'elsewhere', 'holes', 'galaxies', 'ripples', 'words', 'worlds', 'suns', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'adrift', 'aboard', 'voyage', 'leaps', 'mine', 'echo', 'ascent', 'wake'];
+const FILMS = ['ride', 'hole', 'galaxies', 'crash', 'swap', 'suns', 'jump', 'mine', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'aboard', 'postcard', 'echo', 'eclipse', 'shower', 'days', 'shake', 'born', 'exo', 'rocks', 'flybys', 'comets', 'small', 'tour', 'news', 'replay', 'pass'],
+  LAYERS = ['toss', 'pairs', 'elsewhere', 'holes', 'galaxies', 'ripples', 'words', 'worlds', 'suns', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'adrift', 'aboard', 'postcard', 'voyage', 'leaps', 'mine', 'echo', 'ascent', 'wake'];
 /** Whether the page is still getting something ready: what an address has asked for, or its film. */
 export const pending = () => FILMS.some(key => state[key]?.waiting === true || state[key]?.ready === false);
 /** Remember where the page stands, before a clip of what runs there. Gives a way back to it. */
@@ -183,7 +183,7 @@ export function begin({ shape, move, long, words, title, place = null }, ratio =
   if (runs && time.live) Object.assign(time, { live: false, ms: Date.now(), rate: 1, behind: false });
   clip.room = runs ? SHAPES[shape].words : layOut(paper).high;
   scene.look = { ratio, detail: Math.max(1, look.detail) };
-  scene.cover = { right: words === 'none' ? 0 : besideLadder(), bottom: words === 'all' ? underWords(shape, clip.room) : 0 };
+  scene.cover = { right: words === 'none' ? 0 : besideLadder(), bottom: words === 'all' ? underWords(shape, clip.room) : 0, side: shape === 'upright' ? SHAPES.upright.clear.right * 0.8 : 0 }; // at the side are the buttons of the app that will play it
   clip.view = lifted(clip.view);
   at(clip.view);
   scene.resize();
@@ -238,7 +238,7 @@ function edges() {
   return [
     [0, -h, w, clear.top * 0.55],
     [0, h - clear.bottom * 0.5, w, h * 2],
-    ...(shape === 'upright' ? [[w - clear.right * 0.8, h * 0.45, w * 2, h]] : []),
+    ...(shape === 'upright' ? [[w - scene.cover.side, h * 0.45, w * 2, h]] : []),
     ...(words === 'all' ? [[0, h - clear.bottom - room, shape === 'wide' ? clear.left + textRoom() : w, h * 2]] : []),
   ];
 }

@@ -26,6 +26,9 @@ export const THINGS = [
   { key: 'upward', group: 'overhead', to: 'straight-up/ride', at: /^straight-up.*ride/, name: 'Ride up to the sunrise', line: 'Straight up from your city, through the whole night.', since: '2026-12-25T17:55' },
   { key: 'years', group: 'overhead', to: 'years', at: /^years/, name: 'The sky fills up', line: 'Every satellite, on the day it was launched.', since: '2026-12-23T14:37' },
 
+  { key: 'postcard', group: 'you', to: 'postcard', at: /^postcard(\/(?!live|long).*)?$/, name: 'A postcard from Voyager 1', line: 'A photo of yours, sent home at 160 bits a second.', since: '2026-12-26T09:58' },
+  { key: 'postlive', group: 'you', to: 'postcard/live', at: /^postcard\/live/, name: 'Your photo in real time', line: 'Press send, and wait for a day and nine hours.', since: '2026-12-26T09:57' },
+  { key: 'postlong', group: 'you', to: 'postcard/long', at: /^postcard\/long/, name: 'How long is a photo?', line: 'By laser 5,750 km. From Voyager 1, 9.6 billion km.', since: '2026-12-26T09:56' },
   { key: 'street', group: 'you', to: 'my-street', at: /^my-street(\/(?!rings|aurora).*)?$/, name: 'Your street, another sky', line: 'Through your camera, or over any photo that you have.', since: '2026-12-25T20:30' },
   { key: 'roofs', group: 'you', to: 'my-street/rings', at: /^my-street\/rings/, name: 'Rings behind the towers', line: 'As the Earth’s own would stand over a real street.', since: '2026-12-25T20:30' },
   { key: 'lane', group: 'you', to: 'my-street/aurora', at: /^my-street\/aurora/, name: 'An aurora over your street', line: 'The light of a great storm, above real roofs and trees.', since: '2026-12-25T20:30' },
@@ -118,7 +121,7 @@ export const inGroup = key => THINGS.filter(t => t.group === key);
 export const thingAt = address => THINGS.find(t => t.at.test(address)) ?? null;
 
 /** Good ones to begin with. */
-export const BEGIN = ['sunoff', 'loose', 'aboard', 'rings', 'boost', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'planets', 'edge', 'aurora', 'storms'];
+export const BEGIN = ['sunoff', 'loose', 'aboard', 'postcard', 'rings', 'boost', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'planets', 'edge', 'aurora', 'storms'];
 const WHILE = 21 * 864e5, // how long something counts as new
   TOGETHER = 15 * 6e4; // things that came within so many ms of each other are parts of one
 /** What is new and has not been opened yet, the newest first, and only one of those that came together. `seen` has the keys of those that have. */

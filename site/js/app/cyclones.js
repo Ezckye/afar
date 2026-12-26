@@ -98,7 +98,7 @@ onChange(() => {
   const play = $('.play');
   play.hidden = !state.days;
   if (state.days) play.textContent = playWord(state.days);
-});
+}, true); // other pages have a use for it as well, and bring it back
 
 /** Once a frame: let the next photograph in, and go along with the storm. `fingers` says how many are on the picture. */
 export function followDays(dt, fingers) {

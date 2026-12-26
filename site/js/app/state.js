@@ -64,6 +64,8 @@ export const state = {
   loose: null,
   /** Standing on the asteroid Apophis while the Earth passes: { what, place, ride, stages, film, u, t, runs, over, stage, glide, … }, or { what, waiting }. See aboard.js. */
   aboard: null,
+  /** A photo that Voyager 1 sends home: { what, way, flight, stages, film, u, t, runs, over, stage, glide, pose, … }, or { what, way, waiting }. See postcard.js. */
+  postcard: null,
   /** An aurora over a city, or a night on which there really was one: { what, key, view, camera, there, place, field, light, night, film, base, … }. See lights.js. */
   lights: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */
@@ -125,8 +127,9 @@ export const listing = () => reading() && !state.news.story;
 /** Whether somebody else decides what we look at: the tour, the news, or the button "Surprise me". */
 export const guided = () => !!state.surprise || (!!state.tour && !state.tour.aside) || reading();
 
-const listeners = new Set();
-export const onChange = f => listeners.add(f);
+let listeners = new Set();
+/** Whoever wants to know when something has changed. Some set up what others then change, and have to come `first`. */
+export const onChange = (f, first = false) => (listeners = new Set(first ? [f, ...listeners] : [...listeners, f]));
 /** Something changed, so the words should too. `fresh` starts the card again from its top. */
 export const changed = (fresh = false) => listeners.forEach(f => f(fresh));
 

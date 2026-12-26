@@ -48,6 +48,7 @@ import { eyesLayer } from './eyes.js';
 import { isVoyage, voyageLayer } from './voyage.js';
 import { sunlessLayer } from './sunless.js';
 import { aboardLayer, isAboard } from './aboard.js';
+import { isPost, postcardLayer } from './postcard.js';
 import { isLoose, looseLayer } from './loose.js';
 import { adriftLayer, isAdrift } from './adrift.js';
 import { litAt } from '../street.js';
@@ -111,7 +112,8 @@ export async function createScene(canvas) {
     sunless = sunlessLayer(studio, (...of) => where(...of)),
     loose = looseLayer(studio),
     adrift = adriftLayer(studio),
-    aboard = aboardLayer(studio, small);
+    aboard = aboardLayer(studio, small),
+    postcard = postcardLayer(studio);
   worlds.ringed = rings.around;
   sky.over = mine.draw;
   sky.cornersOf = i => among.shapeOf(i).rays;
@@ -142,6 +144,7 @@ export async function createScene(canvas) {
     if (isUmbra(key)) return umbra.where(key, ms);
     if (isLoose(key)) return loose.where(key, ms);
     if (isAboard(key)) return aboard.where(key, ms);
+    if (isPost(key)) return postcard.where(key);
     if (isAdrift(key)) return adrift.where(key, ms);
     if (isVoyage(key)) return voyage.where(key);
     if (key.startsWith('half:')) return mix(earth(ms), where(key.slice(5), ms, k) ?? moon(ms), 0.5);
@@ -158,7 +161,7 @@ export async function createScene(canvas) {
     () => scene.place,
     sizeOf,
     bodyTurn,
-    (name, ms) => restless.axes(name, ms) ?? beside.axes(name, ms) ?? exo.axes(name) ?? holes.axes(name) ?? small.axes(name, ms) ?? ascent.axes(name, ms) ?? wake.axes(name) ?? toss.axes(name, ms) ?? galaxies.axes(name) ?? life.axes(name) ?? umbra.axes(name, ms) ?? voyage.axes(name) ?? loose.axes(name, ms) ?? aboard.axes(name, ms) ?? adrift.axes(name, ms),
+    (name, ms) => restless.axes(name, ms) ?? beside.axes(name, ms) ?? exo.axes(name) ?? holes.axes(name) ?? small.axes(name, ms) ?? ascent.axes(name, ms) ?? wake.axes(name) ?? toss.axes(name, ms) ?? galaxies.axes(name) ?? life.axes(name) ?? umbra.axes(name, ms) ?? voyage.axes(name) ?? loose.axes(name, ms) ?? aboard.axes(name, ms) ?? adrift.axes(name, ms) ?? postcard.axes(name),
     (...of) => small.horizonOf(...of),
     (...of) => holes.nearOf(...of),
   );
@@ -198,6 +201,7 @@ export async function createScene(canvas) {
     loose.prepare(f, camera.view);
     adrift.prepare(f, camera.view);
     aboard.prepare(f, camera.view);
+    postcard.prepare(f, camera.view, camera.flying);
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -205,7 +209,7 @@ export async function createScene(canvas) {
     wake.prepare(f, camera.view);
     restless.step(f);
     f.gap = restless.gap(ms);
-    f.focus = camera.view.mode === 'world' && camera.view.focus.startsWith('by/') ? camera.view.focus : null;
+    f.focus = camera.view.mode === 'world' && camera.view.focus.startsWith('by/') ? camera.view.focus : postcard.craft(camera.view);
     small.prepare(f, camera.view);
     ascent.prepare(f, camera.view, camera.flying);
     f.by = Math.max(beside.nearness(f, f.focus), f.near, f.row, f.rise, f.aboard);
@@ -435,7 +439,7 @@ export async function createScene(canvas) {
         if (w) f.hide.set([...w.at, w.radius], slot * 4);
       };
     if (focus === 'half:moon' && (worlds.instead || echo.call)) return void (set(0, 'earth'), set(1, 'moon'));
-    if (f.wake || f.umbra || f.lift || f.loose || f.adrift) return void (set(0, 'earth'), set(1, 'sun'));
+    if (f.wake || f.umbra || f.lift || f.loose || f.adrift || f.post) return void (set(0, 'earth'), set(1, 'sun'));
     if (f.aboard > 0.5 && aboard.show) return void (set(0, 'earth'), f.hide.set(aboard.hides(f), 4));
     if (f.toss > 0.5) return void toss.hiders().forEach((key, i) => set(i, key));
     if (radiusOf(focus)) set(0, focus);
@@ -447,7 +451,7 @@ export async function createScene(canvas) {
     const far = f.space * smooth(4e6, 6e7, f.dist), // far enough out to see the solar system
       around = f.space * smooth(2e5, 6e5, f.dist) * (1 - smooth(9e6, 3e7, f.dist)), // close enough to see the Moon's path
       then = f.past ?? f, // the worlds may be shown as they were on some day long ago, and where they were then. See wake.js
-      plain = far * (1 - f.rocks) * (1 - f.flybys) * (1 - f.comets) * (1 - 0.75 * f.calls) * (1 - f.wake) * (1 - f.toss) * (1 - f.voyage) * (1 - f.off); // among the asteroids and comets there is enough to see without the wind and the storms, and a voice should stand out from them
+      plain = far * (1 - f.rocks) * (1 - f.flybys) * (1 - f.comets) * (1 - 0.75 * f.calls) * (1 - f.wake) * (1 - f.toss) * (1 - f.voyage) * (1 - f.off) * (1 - f.post); // among the asteroids and comets there is enough to see without the wind and the storms, and a voice should stand out from them
     if (far > 0) {
       weather.drawWind(f, plain * smooth(2e7, 2e8, f.dist)); // next to a planet it would only be stray lines
       rocks.draw(f);
@@ -474,16 +478,16 @@ export async function createScene(canvas) {
         worlds.drawPaths(f, t);
         names.home = pinned(f);
         names.only = t.key === 'earth' && (restless.on || f.umbra || f.lift || f.loose || f.adrift || f.aboard) ? isCity : t.key === 'moon' && worlds.dug ? isLanding : null;
-        if (there && !f.wake && !((f.lights || f.lift || f.loose || f.adrift || f.aboard) && t.key === 'earth') && t.size > 200 && named(t)) names.draw(f, t.key, t, { fade: f.space * (t.key === 'earth' ? (1 - restless.open) * (toss.show?.flying === false ? 1 - f.toss : 1) : 1), chosen: chosen?.landmark });
+        if (there && !f.wake && !((f.lights || f.lift || f.loose || f.adrift || f.aboard || f.post) && t.key === 'earth') && t.size > 200 && named(t)) names.draw(f, t.key, t, { fade: f.space * (t.key === 'earth' ? (1 - restless.open) * (toss.show?.flying === false ? 1 - f.toss : 1) : 1), chosen: chosen?.landmark });
         if (there && t.key === 'earth' && t.size > 60) drawAroundEarth(f, t, chosen);
       }
     }
     flybys.draw(f);
     comets.draw(f);
-    if (f.by < 1 && f.rocks < 0.5 && f.flybys < 0.5 && f.comets < 0.5 && !f.wake && !f.ripples && f.toss < 0.5 && !worlds.instead && !f.rings && !f.lights && !f.umbra && !f.lift && !f.loose && !f.adrift && !f.aboard && !f.off) signals.draw(f, { where, chosen: chosen?.craft, only: echo.call?.to });
+    if (f.by < 1 && f.rocks < 0.5 && f.flybys < 0.5 && f.comets < 0.5 && !f.wake && !f.ripples && f.toss < 0.5 && !worlds.instead && !f.rings && !f.lights && !f.umbra && !f.lift && !f.loose && !f.adrift && !f.aboard && !f.off && !f.post) signals.draw(f, { where, chosen: chosen?.craft, only: echo.call?.to });
     if (f.by < 1 && !worlds.instead) echo.draw(f, { where });
     if (f.wakes > 0) wake.draw(f);
-    if (f.focus) beside.draw(f, f.focus, { ...studio.earthMaps(), sky: studio.backdrop.sky }, chosen?.beside?.part, names.shown);
+    if (f.focus) beside.draw(f, f.focus, { ...studio.earthMaps(), sky: studio.backdrop.sky }, chosen?.beside?.part, names.shown && !f.post);
     if (f.small) small.draw(f, chosen?.small);
     if (f.rise || f.climb) ascent.draw(f, chosen?.stagepart);
     toss.draw(f);
@@ -492,6 +496,7 @@ export async function createScene(canvas) {
     loose.draw(f);
     adrift.draw(f);
     aboard.draw(f);
+    postcard.draw(f);
   }
 
   /** The visitor's own place, if it has a mark on the Earth right now. */
@@ -507,7 +512,7 @@ export async function createScene(canvas) {
     atHome = lately ? { at } : null;
     if (near <= 0) return;
     restless.pointed = names.pointed;
-    if (radius && !f.rings && !f.lights && !f.umbra && !f.lift && !f.loose && !f.adrift && !f.aboard) restless.draw(f, { at, radius }, { chosen, fade: near }); // or its signs would shine through the rings
+    if (radius && !f.rings && !f.lights && !f.umbra && !f.lift && !f.loose && !f.adrift && !f.aboard && !f.post) restless.draw(f, { at, radius }, { chosen, fade: near }); // or its signs would shine through the rings
     const plenty = (1 - restless.fade) * (1 - f.toss) * (f.rings || f.lights ? 0 : 1 - f.voyage) * umbra.crowd(f), // when the Earth itself is what we look at, the satellites make way
       pin = (place, label) => {
         const lift = 1 + Math.min(0.004, (f.dist / EARTH_R - 1) * 0.002), // just clear of the ground
@@ -518,12 +523,12 @@ export async function createScene(canvas) {
       };
     if (pinned(f))
       pin(scene.place, { id: 'here', text: scene.place.name, kind: 'here', rank: restless.show ? 22 : 13, act: toss.show ? null : { ground: true } });
-    for (const s of Object.values(SITES)) {
+    for (const s of f.post ? [] : Object.values(SITES)) {
       const on = chosen?.site === s.key;
       if (on || signals.linksAt(f.ms).some(l => l.site === s.key))
         pin(s, { id: 'site' + s.key, text: s.name, kind: 'site', rank: on ? 25 : 6, on, act: { site: s.key }, fade: on ? near : near * plenty });
     }
-    if (lately && !f.guest && !f.wake && f.toss < 1) satellites.draw(f, { centre: at, sun: f.sun, fade: near * lately * plenty * (1 - Math.max(f.loose, f.adrift)), alone: near * lately, chosen: chosen?.sat, dark: 0.42 - 0.2 * f.umbra - 0.37 * Math.max(f.lift, f.loose) });
+    if (lately && !f.guest && !f.wake && f.toss < 1) satellites.draw(f, { centre: at, sun: f.sun, fade: near * lately * plenty * (1 - Math.max(f.loose, f.adrift, f.post)), alone: near * lately, chosen: chosen?.sat, dark: 0.42 - 0.2 * f.umbra - 0.37 * Math.max(f.lift, f.loose) });
   }
 
   const scene = {
@@ -564,6 +569,7 @@ export async function createScene(canvas) {
     loose,
     aboard,
     adrift,
+    postcard,
     satellites,
     weather,
     signals,
@@ -595,7 +601,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || rings.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy || ripples.busy || toss.busy || elsewhere.busy || through.busy || umbra.busy || street.busy || boost.busy || eyes.busy || loose.busy || adrift.busy || aboard.busy;
+      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || rings.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy || ripples.busy || toss.busy || elsewhere.busy || through.busy || umbra.busy || street.busy || boost.busy || eyes.busy || loose.busy || adrift.busy || aboard.busy || postcard.busy;
     },
     render,
     touch: studio.touch,
@@ -647,7 +653,7 @@ export async function createScene(canvas) {
     },
     /** What is under a finger or the mouse, in CSS pixels. */
     pick(x, y, reach) {
-      if (!last || camera.flying || last.past || last.leap || last.boost || last.eyes || last.loose || last.adrift || last.aboard) return null;
+      if (!last || camera.flying || last.past || last.leap || last.boost || last.eyes || last.loose || last.adrift || last.aboard || last.post) return null;
       if (last.mine) {
         if (last.blank || mine.ahead || mine.years) return null; // its stars are not where we see them
         const hid = mine.pick(last, x, y, reach);

@@ -3,7 +3,7 @@ import { state, scene, onChange, reading, $ } from '../state.js';
 import { time, clock, HOUR, MIN } from '../time.js';
 import { fromSky } from '../../math.js';
 import { C } from '../../astro.js';
-import { count, esc, lasting, num, stop, compassWord } from '../../words.js';
+import { count, esc, lasting, num, stop, unbroken, compassWord } from '../../words.js';
 import { auroraTonight, darkHours, wanderers } from '../tonight.js';
 import { webbAt, spotOf, subjectOf } from '../webb.js';
 import { morph } from './morph.js';
@@ -49,6 +49,7 @@ import { sayBoost } from './boost.js';
 import { sayEyes } from './eyes.js';
 import { saySunless } from './sunless.js';
 import { sayAboard } from './aboard.js';
+import { sayPostcard } from './postcard.js';
 import { sayLoose } from './loose.js';
 import { STREET, withStreet } from './street.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
@@ -111,7 +112,7 @@ export const forget = () => {
 };
 /** Numbers in the card go stale. Look again now and then, sooner when time is racing. */
 export function keepFresh(now) {
-  const quick = state.pick?.sat !== undefined || state.pick?.beside || state.pick?.years || state.pick?.hello || state.elsewhere?.phase === 'way' || state.through?.key === 'rays' || state.boost?.runs || state.eyes?.runs || state.sunless?.runs || state.loose?.runs || state.aboard?.runs || time.rate > 1;
+  const quick = state.pick?.sat !== undefined || state.pick?.beside || state.pick?.years || state.pick?.hello || state.elsewhere?.phase === 'way' || state.through?.key === 'rays' || state.boost?.runs || state.eyes?.runs || state.sunless?.runs || state.loose?.runs || state.aboard?.runs || state.postcard?.runs || time.rate > 1;
   if (now - shownAt > (quick ? 700 : 5000)) refresh(false);
 }
 
@@ -211,6 +212,7 @@ const SAY_OF = {
   sunless: saySunless,
   loose: sayLoose,
   aboard: sayAboard,
+  postcard: sayPostcard,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),
@@ -235,7 +237,7 @@ export function speak() {
   scene.sky.aim = spot
     ? { dir: fromSky(spot.ra, spot.dec), text: visit.turning ? 'Webb was here' : 'Webb is looking here' }
     : null;
-  const [line, by] = sayFor(state.pick),
+  const [line, by] = sayFor(state.pick).map(said => said && unbroken(said)),
     text = by ? `${line}\n${by}` : line,
     before = says.dataset.text ?? '';
   if (before === text) return;

@@ -42,6 +42,11 @@ test('news is so many minutes or hours old, and then from a day', () => {
   assert.equal(words.upper(''), '');
 });
 
+test('a craft and its number are not torn apart at the end of a row', () => {
+  assert.equal(words.unbroken('From Voyager 1 today, like Apollo 11'), 'From Voyager\u00a01 today, like Apollo\u00a011');
+  assert.equal(words.unbroken('Voyager saw 26 moons in 1989'), 'Voyager saw 26 moons in 1989');
+});
+
 test('text from outside cannot become part of the page', () => {
   assert.ok(!/[<>"']/.test(words.esc('<img src=x onerror="alert(\'hi\')">')));
 });

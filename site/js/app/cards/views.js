@@ -17,6 +17,7 @@ import { lately } from './restless.js';
 import { asteroidAhead } from './flybys.js';
 import { rocketAhead } from './liftoffs.js';
 import { echoesAhead } from './echo.js';
+import { mailAhead } from '../mail.js';
 import { row, toBegin, unseen } from '../explore.js';
 import { THINGS } from '../../explore.js';
 
@@ -48,6 +49,7 @@ function comingUp() {
       ...(passes ?? []).slice(0, 2).map((p, i) => ({ at: p.start.ms, row: passRow(p, i) })),
       lights?.chance > 1 && { at: darkHours().start, row: ['ground', `${place.lat < 0 ? 'Southern' : 'Northern'} lights`, 'tonight', `${lights.line} ${lights.more}`] },
       ...echoesAhead(),
+      mailAhead(),
       rocketAhead(),
       asteroidAhead(),
       showerAhead(),
@@ -148,7 +150,7 @@ function mayStorm() {
   ];
 }
 
-const MORE_OUT = ['aboard', 'asteroids', 'passing', 'comets', 'small', 'voyager', 'eclipses'].map(key => THINGS.find(t => t.key === key));
+const MORE_OUT = ['aboard', 'postcard', 'asteroids', 'passing', 'comets', 'small', 'voyager', 'eclipses'].map(key => THINGS.find(t => t.key === key));
 export function out() {
   if (state.replay) return mayStorm();
   const live = Math.abs(time.ms - Date.now()) < 2 * HOUR,

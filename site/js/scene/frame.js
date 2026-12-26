@@ -89,8 +89,9 @@ export function makeFrame(cam, { ms, seconds, px, calm, quality, grain, cover })
     behindHills(dir) {
       return this.ground > 0.5 && (dot(dir, this.zenith) < 0.08 || this.behindHouses(dir));
     },
-    /** A name for the picture. Right next to something, only its own ones stay: those of its parts, and those that are `ours`. */
+    /** A name for the picture. Right next to something, only its own ones stay: those of its parts, and those that are `ours`. The others also go if something large `covers` their place. */
     label(l) {
+      if (!l.ours && this.covers?.(l)) return;
       if (l.kind !== 'part' && l.kind !== 'lump' && !l.ours) l.fade *= 1 - this.by;
       if (l.fade > 0.05) labels.push(l);
     },

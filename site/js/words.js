@@ -180,6 +180,8 @@ export const stop = text => (text.endsWith('.') ? text : text + '.');
 export const upper = text => text.slice(0, 1).toUpperCase() + text.slice(1);
 /** Names like "Yaogan 50-05" stay in one piece at the end of a line. */
 export const whole = name => name.replace(/-/g, '\u2060-\u2060');
+/** A craft and its number stay together at the end of a row: Voyager 1, Apollo 11. */
+export const unbroken = text => text.replace(/\b(Voyager|Pioneer|Mariner|Apollo|Artemis|Falcon) (?=\d)/g, '$1\u00a0');
 /** "high in the south", "a third of the way up, in the west" */
 export function placeInSky({ az, el }) {
   const height = heightWord(el);

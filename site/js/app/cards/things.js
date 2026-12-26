@@ -110,7 +110,7 @@ export function craft({ craft: key }) {
       heard?.down && ['Sending', rate(heard.down.rate)],
       heard?.down && ['Power received', faint(heard.down.power)],
       !heard && (c.silent ? ['Last heard', c.silent] : ['Talking to Earth', 'Not right now']),
-    ])}${hello}`,
+    ])}${hello}${key === 'voyager1' ? `<h3>A postcard from it</h3><p>At 160 bits a second, a photo of yours would be here after a day and nine hours.</p>${button('Send one home', 'postcard:')}` : ''}`,
   ];
 }
 
@@ -510,6 +510,7 @@ export { boost } from './boost.js';
 export { eyes } from './eyes.js';
 export { sunless } from './sunless.js';
 export { aboard } from './aboard.js';
+export { postcard } from './postcard.js';
 export { loose } from './loose.js';
 export { liftoff } from './liftoffs.js';
 export { ride } from './ride.js';

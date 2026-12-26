@@ -26,6 +26,7 @@ import { boostBar } from './boost.js';
 import { eyesBar } from './eyes.js';
 import { sunlessBar } from './sunless.js';
 import { aboardBar } from './aboard.js';
+import { postcardBar } from './postcard.js';
 import { looseBar } from './loose.js';
 import { asideBar, newsBar } from './news.js';
 import { playGone } from '../news.js';
@@ -104,6 +105,7 @@ function bar() {
   if (state.sunless && pick?.sunless !== undefined) return sunlessBar();
   if (state.loose && pick?.loose !== undefined) return looseBar();
   if (state.aboard && pick?.aboard !== undefined) return aboardBar();
+  if (state.postcard && pick?.postcard !== undefined) return postcardBar();
   if (view === 'overhead' && !pick) return ['invite', liftoffSoonBar() || echoSoonBar() || `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
   return [];
 }

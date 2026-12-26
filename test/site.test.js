@@ -205,6 +205,18 @@ test('every script can be read', async () => {
   for (const path of scripts) assert.doesNotMatch(read(path), /\(\?<[=!]/, path);
 });
 
+test('nobody takes the play button away from another page', () => {
+  // All films share it. Whoever hides it on every page but their own has to come before the others, or those lose theirs.
+  let many = 0;
+  for (const path of scripts)
+    for (const [, block, first] of read(path).matchAll(/^onChange\(\(\) => \{\n([\s\S]*?)\n\}(, true)?\);/gm)) {
+      if (!block.includes("$('.play')")) continue;
+      many++;
+      assert.ok(first || /^ +if \([^\n]*![^\n]*\) return;/m.test(block), `${path} hides it everywhere`);
+    }
+  assert.ok(many > 25, `found only ${many} films`);
+});
+
 test('older iPhones are not left out', async () => {
   // Each of these came with iOS 16.4 or later, and there are ways to do without. New ones like them belong on this list.
   const LATE = /new OffscreenCanvas|AbortSignal\.any\b|\.groupBy\(|\.withResolvers\(|\.to(?:Sorted|Reversed|Spliced)\(/;

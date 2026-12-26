@@ -314,9 +314,15 @@ The Milky Way: Deep Star Maps 2020, NASA SVS, https://svs.gsfc.nasa.gov/4851, pu
 
 === The street in Shanghai (site/art/street) ===
 "Shanghai Bund" by Greg Zaal, https://polyhaven.com/a/shanghai_bund, from Poly Haven, under CC0 1.0, https://polyhaven.com/license. Its stars and
-its Moon have been taken out, and what of it is sky has been marked, by tools/make-bund.py.
+its Moon have been taken out, and what of it is sky has been marked, by tools/make-bund.py. site/art/postcard.webp is a square of it in gray.
 
 The twelve small pictures in test/skies.png are cut out of panoramas from Poly Haven as well, also under CC0 1.0.
+
+
+=== The black marks in the pictures of Voyager 1 (MARKS in site/js/about/postcard.js) ===
+Their places are the nominal ones for the camera with serial number 7, from vos/p2/sub/getres/getres.f in VICAR, https://github.com/NASA-AMMOS/VICAR,
+rounded to whole dots. Copyright (c) 2022 California Institute of Technology ("Caltech"). U.S. Government sponsorship acknowledged. All rights reserved.
+Apache License 2.0, in site/licenses/vicar.txt
 
 
 === The dust between the stars (site/art/boost and site/data/dust.json) ===

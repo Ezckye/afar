@@ -38,6 +38,7 @@ import { eyesClock, followEyes, turnEyes, underEyes } from './app/eyes.js';
 import { followSunless, sunlessClock, turnSunless } from './app/sunless.js';
 import { besideLadder, followLoose, looseClock, turnLoose, underLoose } from './app/loose.js';
 import { aboardClock, followAboard, turnAboard, underAboard } from './app/aboard.js';
+import { followPostcard, postcardClock, turnPostcard, underPostcard } from './app/postcard.js';
 import { layOut } from './app/voyage.js';
 import { followSwap } from './app/swap.js';
 import { followSuns } from './app/suns.js';
@@ -195,6 +196,7 @@ function follow(dt) {
   if (followSunless(dt)) speak();
   if (followLoose(dt)) speak();
   if (followAboard(dt)) speak();
+  if (followPostcard(dt)) speak();
   if (followRide(dt)) {
     speak();
     moveGauges();
@@ -212,7 +214,7 @@ function follow(dt) {
 /** The time on the picture: { there: on a page with a time of its own, then: as old as the light, ages: among the stars, text }. */
 function timeHere() {
   const ages = state.view === 'stars',
-    there = rideClock() ?? holeClock() ?? galaxyClock() ?? crashClock() ?? jumpClock() ?? rippleClock() ?? elsewhereClock() ?? mineClock() ?? lifeClock() ?? ringsClock() ?? burstClock() ?? umbraClock() ?? boostClock() ?? eyesClock() ?? sunlessClock() ?? looseClock() ?? aboardClock() ?? worldsClock() ?? rocksClock() ?? flybysClock() ?? cometsClock(),
+    there = rideClock() ?? holeClock() ?? galaxyClock() ?? crashClock() ?? jumpClock() ?? rippleClock() ?? elsewhereClock() ?? mineClock() ?? lifeClock() ?? ringsClock() ?? burstClock() ?? umbraClock() ?? boostClock() ?? eyesClock() ?? sunlessClock() ?? looseClock() ?? aboardClock() ?? postcardClock() ?? worldsClock() ?? rocksClock() ?? flybysClock() ?? cometsClock(),
     then = bornClock(),
     short = state.days || (state.view === 'out' && !state.eclipse) ? clock.date : clock.time; // a phone has room for less
   return { there, then, ages, text: there ? there.text : then !== null ? clock.month(then) : ages ? age() : time.live || !narrow() ? clock.full(time.ms) : short(time.ms) };
@@ -238,7 +240,7 @@ function rewind() {
   if (!filmHere().runs) $('.play').click();
 }
 /** What is low in the picture must not lie behind the sentence: two worlds on a phone while the card is closed, and two galaxies, a photo or words on the Moon everywhere. */
-const besideWords = small => (state.street?.pose || state.street?.kind === 'camera' ? barsBelow() : state.crash ? (small ? 0.24 : 0.18) : state.mine ? underWords() : state.eyes ? underEyes() : state.words ? lowFor() : state.ripples ? (small ? 0.24 : 0.1) : state.through ? roomBelow(small) : state.rings?.outside ? (small ? 0.2 : 0.16) : state.lights?.view === 'space' ? (small ? 0.2 : 0.16) : state.umbra ? (small ? 0.2 : 0.12) : state.boost ? (state.boost.out ? layOut().lift : small ? 0.3 : 0.16) : state.sunless && state.sunless.way !== 'here' ? (small ? 0.3 : 0.12) : state.loose ? underLoose(small) : state.aboard ? underAboard(small) : state.life && state.pick?.life !== undefined ? liftOf(small) : !small ? (state.elsewhere ? 0.17 : 0) : state.swap?.how === 'outside' ? 0.25 : state.echo || state.elsewhere ? 0.28 : state.toss ? 0.16 : 0);
+const besideWords = small => (state.street?.pose || state.street?.kind === 'camera' ? barsBelow() : state.crash ? (small ? 0.24 : 0.18) : state.mine ? underWords() : state.eyes ? underEyes() : state.words ? lowFor() : state.ripples ? (small ? 0.24 : 0.1) : state.through ? roomBelow(small) : state.rings?.outside ? (small ? 0.2 : 0.16) : state.lights?.view === 'space' ? (small ? 0.2 : 0.16) : state.umbra ? (small ? 0.2 : 0.12) : state.boost ? (state.boost.out ? layOut().lift : small ? 0.3 : 0.16) : state.sunless && state.sunless.way !== 'here' ? (small ? 0.3 : 0.12) : state.loose ? underLoose(small) : state.aboard ? underAboard(small) : state.postcard ? underPostcard(small) : state.life && state.pick?.life !== undefined ? liftOf(small) : !small ? (state.elsewhere ? 0.17 : 0) : state.swap?.how === 'outside' ? 0.25 : state.echo || state.elsewhere ? 0.28 : state.toss ? 0.16 : 0);
 /** Tell the picture how much of it the card hides, so it can slide its subject into the open. */
 function makeRoom(dt) {
   const { cover, calm } = scene,
@@ -312,7 +314,7 @@ async function start() {
   labels = makeLabels($('#labels'), pressLabel);
   lend({ labels, goOn, follow, film: filmHere, rewind, timeNow: () => timeHere().text });
   strip = makeRibbon($('.ribbon'), {
-    onMove: at => (state.ride ? turnRide(at) : state.hole ? turnHoles(at) : state.galaxies ? turnGalaxies(at) : state.crash ? turnCrash(at) : state.jump ? turnJump(at) : state.mine?.phase === 'found' ? turnMine(at) : state.words ? turnWords(at) : state.ripples ? turnRipples(at) : state.toss ? turnToss(at) : state.elsewhere?.speeds ? turnElsewhere(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : ['light', 'way'].includes(state.pick?.born) ? goToAge(at) : state.pick?.life !== undefined && state.view === 'stars' ? turnLife(at) : state.rings?.film ? turnRings(at) : state.lights?.film ? turnLights(at) : state.burst && !state.burst.all && !state.burst.waiting ? turnBurst(at) : state.umbra ? turnUmbra(at) : state.boost ? turnBoost(at) : state.eyes ? turnEyes(at) : state.pick?.sunless !== undefined ? turnSunless(at) : state.loose ? turnLoose(at) : state.aboard ? turnAboard(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
+    onMove: at => (state.ride ? turnRide(at) : state.hole ? turnHoles(at) : state.galaxies ? turnGalaxies(at) : state.crash ? turnCrash(at) : state.jump ? turnJump(at) : state.mine?.phase === 'found' ? turnMine(at) : state.words ? turnWords(at) : state.ripples ? turnRipples(at) : state.toss ? turnToss(at) : state.elsewhere?.speeds ? turnElsewhere(at) : state.rocks ? turnRocks(at) : state.flybys ? turnFlybys(at) : state.comets ? turnComets(at) : state.small ? turnSmall(at) : state.exo ? turnWorlds(at) : ['light', 'way'].includes(state.pick?.born) ? goToAge(at) : state.pick?.life !== undefined && state.view === 'stars' ? turnLife(at) : state.rings?.film ? turnRings(at) : state.lights?.film ? turnLights(at) : state.burst && !state.burst.all && !state.burst.waiting ? turnBurst(at) : state.umbra ? turnUmbra(at) : state.boost ? turnBoost(at) : state.eyes ? turnEyes(at) : state.pick?.sunless !== undefined ? turnSunless(at) : state.loose ? turnLoose(at) : state.aboard ? turnAboard(at) : state.postcard ? turnPostcard(at) : state.view === 'stars' ? setYears(at) : setTime(at, 0)),
     onRest: updateQuietly, // so that the address says it too
   });
   useStrip(strip);
