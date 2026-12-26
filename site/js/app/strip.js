@@ -44,6 +44,7 @@ import { dateOf, msOf } from './burst.js';
 import { FAINTEST, NOTES, ageFor, magAt as burstMag, shareOf } from '../burst.js';
 import { heightAt as nightHeight, heightOf, shareOf as upShare, tall } from '../umbra.js';
 import { END as TEN, shareAt as wayShare, yearsAt } from '../boost.js';
+import { FIRST as BLINK, KEEPS, SIGHTS, lookedFor } from '../eyes.js';
 import { birthdays } from './voyage.js';
 import { stripOfLife, wellAt } from './life.js';
 import { WAYS, comingAt, crossingTime, crossings, dimmed, share, wobbleOf } from '../exo.js';
@@ -224,6 +225,19 @@ const SHOW = {
         },
         color: AMBER,
       },
+    };
+  },
+  /** For how long both have looked. Ten times as long is always equally wide, or the first second would be nothing next to the hours. */
+  eyes() {
+    const { took } = SIGHTS[state.eyes.key],
+      end = Math.log10(took);
+    return {
+      fixed: [Math.log10(BLINK), end + (narrow() ? 0.9 : 0.35)],
+      clock: { full: at => lookedFor(Math.min(took, 10 ** at)) },
+      ticks: [
+        ...[[BLINK, '0.001 s'], [KEEPS, '0.1 s', true], [1, '1 s'], [10, '10 s'], [60, '1 min'], [600, '10 min'], [3600, '1 h'], [36000, '10 h']].filter(([s]) => took / s > 2.5).map(([s, ...tick]) => [Math.log10(s), ...tick]),
+        [end, lookedFor(took).replace(' hours', ' h').replace(' minutes', ' min'), true],
+      ],
     };
   },
   /** The light of a star that explodes, from its first day until it is gone, with the first weeks drawn as wide as later years. The sticks are what people wrote down at the time. */
@@ -588,9 +602,9 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ripples, toss, ride, swap, suns, elsewhere, through, life, rings, lights, burst, umbra, boost } = state,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ripples, toss, ride, swap, suns, elsewhere, through, life, rings, lights, burst, umbra, boost, eyes } = state,
     turning = small?.world && lightNow(),
-    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : ripples && !ripples.waiting ? 'ripples' : toss ? 'toss' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : elsewhere && elsewhere.key !== 'home' && view === 'ground' ? 'elsewhere' : through && view === 'ground' ? 'through' : life?.lay && (life.view === 'tonight' ? view === 'ground' && life.base : view === 'stars' && pick?.life !== undefined) ? 'life' : rings && pick?.rings ? 'rings' : lights && pick?.lights !== undefined ? 'lights' : burst && !burst.waiting && pick?.burst !== undefined ? 'burst' : umbra && pick?.umbra !== undefined ? 'umbra' : boost && pick?.boost !== undefined ? 'boost' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : ripples && !ripples.waiting ? 'ripples' : toss ? 'toss' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : elsewhere && elsewhere.key !== 'home' && view === 'ground' ? 'elsewhere' : through && view === 'ground' ? 'through' : life?.lay && (life.view === 'tonight' ? view === 'ground' && life.base : view === 'stars' && pick?.life !== undefined) ? 'life' : rings && pick?.rings ? 'rings' : lights && pick?.lights !== undefined ? 'lights' : burst && !burst.waiting && pick?.burst !== undefined ? 'burst' : umbra && pick?.umbra !== undefined ? 'umbra' : boost && pick?.boost !== undefined ? 'boost' : eyes && pick?.eyes !== undefined ? 'eyes' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -635,6 +649,7 @@ export function update() {
       burst && [burst.key, burst.place?.name, burst.base, !!burst.waiting].join('/'),
       umbra && [umbra.place.name, umbra.night.mid, umbra.ride?.high].join('/'),
       boost && [boost.dir, boost.age, boost.out, scene.boost.ready].join('/'),
+      eyes?.key,
       ride && ride.slug + ride.at,
       live.kp?.length,
       scene.weather.storms.length,

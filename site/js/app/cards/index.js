@@ -46,6 +46,7 @@ import { sayLights } from './lights.js';
 import { sayBurst } from './burst.js';
 import { sayUmbra } from './umbra.js';
 import { sayBoost } from './boost.js';
+import { sayEyes } from './eyes.js';
 import { STREET, withStreet } from './street.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
 import { sayRide } from './ride.js';
@@ -107,7 +108,7 @@ export const forget = () => {
 };
 /** Numbers in the card go stale. Look again now and then, sooner when time is racing. */
 export function keepFresh(now) {
-  const quick = state.pick?.sat !== undefined || state.pick?.beside || state.pick?.years || state.pick?.hello || state.elsewhere?.phase === 'way' || state.through?.key === 'rays' || state.boost?.runs || time.rate > 1;
+  const quick = state.pick?.sat !== undefined || state.pick?.beside || state.pick?.years || state.pick?.hello || state.elsewhere?.phase === 'way' || state.through?.key === 'rays' || state.boost?.runs || state.eyes?.runs || time.rate > 1;
   if (now - shownAt > (quick ? 700 : 5000)) refresh(false);
 }
 
@@ -203,6 +204,7 @@ const SAY_OF = {
   burst: sayBurst,
   umbra: sayUmbra,
   boost: sayBoost,
+  eyes: sayEyes,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),

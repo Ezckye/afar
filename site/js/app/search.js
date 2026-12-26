@@ -178,6 +178,19 @@ const BOOSTS = {
   outside: ['How far a life takes you', 'The Moon after hours, Andromeda after 15 years, seen from outside', 'How long to the next star', 'How long to Andromeda', 'Travel times', 'How far you get in your life', 'Every birthday 2.8 times as far'],
   'outside/26.4': ['As far as anybody can ever get', 'One in 20 of all the galaxies that we can see', 'Reachable universe', 'Affectable universe', 'Cosmic event horizon', 'The farthest place that one can get to'],
 };
+/** Famous photos, and what eyes would see right in front of these things, by what eyesWhat gives. */
+const SEEN = {
+  '': ['With your own eyes', 'The Pillars of Creation, and what you would really see', 'Your eyes against Hubble', 'Naked eye', 'Human eye', 'What space really looks like', 'What nebulas really look like', 'What you would really see', 'Real colors of space', 'True colors', 'False colors', 'Fake colors', 'Are the colors real', 'Are Hubble photos real', 'Exposure time', 'Long exposure', 'Photons', 'Pillars of Creation with your own eyes'],
+  'orion/from-the-light': ['Eyes in the dark', 'Come straight from the light, and wait for a nebula', 'Get used to the dark', 'Dark adaptation', 'Night vision', 'Rods and cones'],
+  'cats-eye': ['Cat’s Eye Nebula with your own eyes', 'The only one here that is bright enough to be green', 'Green to your own eyes', 'Green nebula'],
+  orion: ['Orion Nebula with your own eyes', 'A gray cloud full of stars'],
+  ring: ['Ring Nebula with your own eyes', 'A gray ring with a hint of green'],
+  butterfly: ['Butterfly Nebula with your own eyes', 'A pale ghost with two wings'],
+  crab: ['Crab Nebula with your own eyes', 'A gray cloud, and none of its colors'],
+  veil: ['Veil Nebula with your own eyes', 'Thin gray threads, almost nothing'],
+  whirlpool: ['Whirlpool Galaxy with your own eyes', 'A gray spiral, as faint as the Milky Way'],
+  sombrero: ['Sombrero Galaxy with your own eyes', 'A dim glow with a dark rim across it'],
+};
 /** Real streets under other skies, by their address. */
 const STREETS = {
   'my-street': ['Your street, another sky', 'Through your camera, or over any photo that you have', 'My street', 'My own street', 'Over my street', 'Over my house', 'Camera', 'Through my camera', 'Augmented reality', 'Replace the sky', 'Another sky', 'Real street'],
@@ -469,6 +482,7 @@ export function search(text) {
   if (typed.length > 2) for (const [to, [name, more, ...ways]] of Object.entries(STREETS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { to });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(UMBRAS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { umbra: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(BOOSTS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { boost: what });
+  if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(SEEN)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.6, name, more, { eyes: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(LIGHTS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { lights: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(RINGS)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), 2.7, name, more, { rings: what });
   if (typed.length > 2) for (const [what, [name, more, ...ways]] of Object.entries(THROUGH)) add(Math.max(...[name, ...ways].map(way => fit(way, typed))), what === 'all' ? 2.7 : 2.6, name, more, { through: what });
@@ -555,7 +569,7 @@ export function search(text) {
     for (const p of (state.data.photos?.photos ?? []).filter(p => p.dir && fit(p.title, typed)).slice(0, 12))
       add(fit(p.title, typed), -0.5, p.title, p.tel === 'w' ? 'Webb photo' : 'Hubble photo', { photo: p });
   // Whatever is in Explore can be found by the name that it has there.
-  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || o.pick.to === to || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to || (o.pick.jump === 'all' && to === 'jump') || (o.pick.mine === 'yours' && to === 'my-photo') || (o.pick.words === '' ? 'words' : `words/${o.pick.words}`) === to || (o.pick.ripples === 'all' && to === 'waves') || (o.pick.toss === 'free' && to === 'throw') || (o.pick.elsewhere && to.startsWith(`elsewhere/${o.pick.elsewhere}`)) || (o.pick.life && to === (o.pick.life === 'mine' ? 'my-stars' : `my-stars/${o.pick.life}`)) || (o.pick.lights !== undefined && to === `aurora/${o.pick.lights}`.replace(/\/$/, '')) || (o.pick.burst !== undefined && to === `supernova/${o.pick.burst}`.replace(/\/$/, '')) || (o.pick.boost !== undefined && to === `never-stop/${o.pick.boost}`.replace(/\/$/, '')) || (o.pick.umbra !== undefined && to === `straight-up/${o.pick.umbra}`.replace(/\/$/, '')) || (o.pick.rings && to === `rings/${o.pick.rings}`.replace(/\/ice(?=\/|$)/, '')) || (o.pick.through && to === (o.pick.through === 'all' ? 'through' : `through/${o.pick.through}`)))) add(fit(name, typed), 2.6, name, line, { to });
+  if (typed.length > 2) for (const { name, line, to } of THINGS) if (!out.some(o => o.name === name || o.pick.to === to || `swap/${o.pick.swap}` === to || `daylight/${o.pick.suns}` === to || (o.pick.crash === 'all' ? 'collisions' : `collision/${o.pick.crash}`) === to || (o.pick.jump === 'all' && to === 'jump') || (o.pick.mine === 'yours' && to === 'my-photo') || (o.pick.words === '' ? 'words' : `words/${o.pick.words}`) === to || (o.pick.ripples === 'all' && to === 'waves') || (o.pick.toss === 'free' && to === 'throw') || (o.pick.elsewhere && to.startsWith(`elsewhere/${o.pick.elsewhere}`)) || (o.pick.life && to === (o.pick.life === 'mine' ? 'my-stars' : `my-stars/${o.pick.life}`)) || (o.pick.lights !== undefined && to === `aurora/${o.pick.lights}`.replace(/\/$/, '')) || (o.pick.burst !== undefined && to === `supernova/${o.pick.burst}`.replace(/\/$/, '')) || (o.pick.boost !== undefined && to === `never-stop/${o.pick.boost}`.replace(/\/$/, '')) || (o.pick.eyes !== undefined && to === `your-eyes/${o.pick.eyes}`.replace(/\/$/, '')) || (o.pick.umbra !== undefined && to === `straight-up/${o.pick.umbra}`.replace(/\/$/, '')) || (o.pick.rings && to === `rings/${o.pick.rings}`.replace(/\/ice(?=\/|$)/, '')) || (o.pick.through && to === (o.pick.through === 'all' ? 'through' : `through/${o.pick.through}`)))) add(fit(name, typed), 2.6, name, line, { to });
   // Headlines that have all of these words in them, the newest first, after everything that goes by that name.
   if (typed.length > 3) {
     const words = typed.split(' ').filter(Boolean),

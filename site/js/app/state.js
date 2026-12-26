@@ -56,6 +56,8 @@ export const state = {
   umbra: null,
   /** The flight that never stops speeding up: { what, to, place, ms, dir, age, years, runs, over, glide, bare, … }. See boost.js. */
   boost: null,
+  /** Right in front of one of the famous photos: { what, key, light, it, field, film, stages, s, at, near, cut, runs, over, stage, ready, … }. See eyes.js. */
+  eyes: null,
   /** An aurora over a city, or a night on which there really was one: { what, key, view, camera, there, place, field, light, night, film, base, … }. See lights.js. */
   lights: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */

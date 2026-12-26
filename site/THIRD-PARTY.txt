@@ -443,6 +443,22 @@ SOFTWARE.
 The directions are the middles of the sky maps in the circulars of NASA's General Coordinates Network and in the papers that site/js/ripples.js names.
 
 
+=== Famous photos, and how bright these things are (site/art/eyes and site/data/eyes.json) ===
+The photos are by ESA/Hubble, https://esahubble.org/, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. tools/make-eyes.py made them smaller,
+and drew the gray maps of brightness after them.
+  Pillars of Creation (heic1501a): NASA, ESA/Hubble and the Hubble Heritage Team.
+  Orion Nebula (heic0601a): NASA, ESA, M. Robberto (Space Telescope Science Institute/ESA) and the Hubble Space Telescope Orion Treasury Project Team.
+  Cat's Eye Nebula (heic0414a): ESA, NASA, HEIC and The Hubble Heritage Team (STScI/AURA).
+  Ring Nebula (heic1310a): NASA, ESA, and C. Robert O'Dell (Vanderbilt University).
+  Butterfly Nebula (heic0910h): NASA, ESA and the Hubble SM4 ERO Team.
+  Crab Nebula (heic0515a): NASA, ESA and Allison Loll/Jeff Hester (Arizona State University). Acknowledgement: Davide De Martin (ESA/Hubble).
+  Veil Nebula (heic1520a): NASA, ESA, Hubble Heritage Team.
+  Whirlpool Galaxy (heic0506a): NASA, ESA, S. Beckwith (STScI), and The Hubble Heritage Team (STScI/AURA).
+  Sombrero Galaxy (opo0328a): NASA/ESA and The Hubble Heritage Team (STScI/AURA).
+How the light of the Pillars is spread over their photo: Hubble's data of 1995, proposal 5773, NASA, ESA, J. Hester and P. Scowen (Arizona State
+University). How bright each thing is, and its stars: the studies and tables that tools/make-eyes.py names.
+
+
 === Storms, icebergs and fires (site/data/earth.json, cyclones.json, fires.json and fires.bin) ===
 Storms and the ways of icebergs: NASA's Earth Observatory Natural Event Tracker (EONET), https://eonet.gsfc.nasa.gov/, which has them from
 the US National Hurricane Center, the Joint Typhoon Warning Center and the US National Ice Center, https://usicecenter.gov/, where the

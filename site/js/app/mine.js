@@ -14,6 +14,7 @@ import { earth, sighted } from '../astro.js';
 import { standing } from '../camera.js';
 import { CRAFT, GALAXY, HOLE, LOOK, NOTHING, QUASAR, WORLD } from '../gl/print.js';
 import { streetPhoto } from './street.js';
+import { lineFor } from './pull.js';
 import { FILM, cameraAt, roomOf, setsOut, yearsBefore } from '../mine.js';
 import { clockSaid, notesOf, takenAt } from '../exif.js';
 import { landing, lookingAt } from '../plate.js';
@@ -633,56 +634,20 @@ onChange(() => {
 
 // --- The line ------------------------------------------------------------------------------------------------------------------------------
 
-const line = $('#pull');
-let grip = 0;
-/** Move it to this far from the left of the page, in pixels, but not off the photo. */
-function pull(x) {
-  const { mine, last } = scene,
-    box = mine.box(last),
-    to = clamp(x, Math.max(0, box?.left ?? 0), Math.max(9, Math.min(last.px.w / last.px.ratio, box?.right ?? Infinity)));
-  state.mine.sweep = null;
-  mine.cut = (to - last.centre[0]) / (last.px.h / last.px.ratio);
-  scene.touch();
-}
-line.addEventListener('pointerdown', e => {
-  if (e.button) return;
-  line.setPointerCapture(e.pointerId);
-  grip = e.clientX - scene.mine.lineAt(scene.last);
-  line.classList.add('held');
-  e.preventDefault();
-  line.focus({ preventScroll: true });
+lineFor({
+  name: 'How much of your photo is taken off',
+  where() {
+    const { mine, last } = scene,
+      box = state.mine?.way === 'unseen' && last.mine > 0.3 && mine.cut !== null && mine.box(last);
+    return box ? { ...box, x: mine.lineAt(last), fade: mine.now.marks } : null;
+  },
+  pull(x) {
+    const { mine, last } = scene;
+    state.mine.sweep = null;
+    mine.cut = (x - last.centre[0]) / (last.px.h / last.px.ratio);
+  },
+  says: part => `${part}% of your photo is taken off`,
 });
-line.addEventListener('pointermove', e => line.hasPointerCapture(e.pointerId) && state.mine && pull(e.clientX - grip));
-for (const kind of ['pointerup', 'pointercancel']) line.addEventListener(kind, () => line.classList.remove('held'));
-line.addEventListener('keydown', e => {
-  const way = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageUp: -8, PageDown: 8, Home: -1e5, End: 1e5 }[e.key];
-  if (!way || !state.mine) return;
-  e.preventDefault();
-  e.stopPropagation();
-  pull(scene.mine.lineAt(scene.last) + way * 14);
-});
-line.addEventListener('wheel', e => {
-  e.preventDefault();
-  $('#view').dispatchEvent(new WheelEvent('wheel', e));
-}, { passive: false });
-/** Once a frame, after the picture. */
-export function movePull() {
-  const { mine, last } = scene,
-    on = state.mine?.way === 'unseen' && last.mine > 0.3 && mine.cut !== null && mine.box(last);
-  if (line.hidden !== !on) line.hidden = !on;
-  if (!on) return;
-  const h = last.px.h / last.px.ratio,
-    foot = $('#tour').getBoundingClientRect(),
-    top = Math.max(on.top, narrow() ? 96 : 64),
-    low = Math.min(on.bottom, foot.height ? foot.top : h),
-    x = mine.lineAt(last),
-    part = clamp(100 - ((x - on.left) / (on.right - on.left)) * 100, 0, 100);
-  line.style.transform = `translate(${x.toFixed(1)}px, ${top.toFixed(1)}px)`;
-  line.style.height = `${Math.max(60, low - top).toFixed(1)}px`;
-  line.style.opacity = mine.now.marks.toFixed(2);
-  line.ariaValueNow = Math.round(part);
-  line.ariaValueText = `${Math.round(part)}% of your photo is taken off`;
-}
 
 // --- What the visitor does -------------------------------------------------------------------------------------------------------------------
 

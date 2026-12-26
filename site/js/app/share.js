@@ -41,6 +41,8 @@ import { readUmbra, umbraWhat } from '../umbra.js';
 import { umbraHere } from './umbra.js';
 import { boostWhat, readBoost } from '../boost.js';
 import { boostHere } from './boost.js';
+import { eyesWhat, readEyes } from '../eyes.js';
+import { eyesHere } from './eyes.js';
 import { SKIES, leaveStreet, openStreet, settleStreet } from './street.js';
 import { hasPage, liftoffsHere } from './liftoffs.js';
 import { BESIDE, HOME, NEAR, readRide } from './ride.js';
@@ -104,6 +106,7 @@ const ADDRESS = {
   burst: what => `supernova/${burstHere(what)}`.replace(/\/$/, ''),
   umbra: what => `straight-up/${umbraHere(what)}`.replace(/\/$/, ''),
   boost: what => `never-stop/${boostHere(what)}`.replace(/\/$/, ''),
+  eyes: what => `your-eyes/${eyesHere(what)}`.replace(/\/$/, ''),
   life: what => `my-stars/${what}`.replace(/\/mine(?=\/|$)/, ''),
   liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
   ride(what) {
@@ -402,6 +405,10 @@ export function openAddress(address = location.hash.slice(1), within = false) {
     'never-stop'() {
       const page = readBoost([a, b, c].filter(Boolean).join('/'));
       return page && choose({ boost: boostWhat(page) });
+    },
+    'your-eyes'() {
+      const page = readEyes([a, b, c].filter(Boolean).join('/'));
+      return page && choose({ eyes: eyesWhat(page) });
     },
     elsewhere: () => (!a || isElsewhere(a, b, c)) && choose({ elsewhere: [a ?? 'cluster', b].filter(Boolean).join('/') }),
     daylight: () => (!a || isSuns(a, b, c)) && choose({ suns: [a ?? 'arcturus', b, c].filter(Boolean).join('/') }),

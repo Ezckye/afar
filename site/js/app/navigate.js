@@ -47,6 +47,7 @@ import { backToLights, leaveLights, moveLights, showLights } from './lights.js';
 import { backToBurst, leaveBurst, moveBurst, showBurst } from './burst.js';
 import { leaveUmbra, moveUmbra, reachOfUmbra, showUmbra } from './umbra.js';
 import { leaveBoost, moveBoost, reachOfBoost, showBoost } from './boost.js';
+import { leaveEyes, reachOfEyes, showEyes } from './eyes.js';
 import { goesOverStreet, leaveStreet, overStreet, reachOfStreet } from './street.js';
 import { isUmbra } from '../scene/umbra.js';
 import { leaveLiftoffs, pageBefore, showLiftoffs } from './liftoffs.js';
@@ -251,6 +252,7 @@ const BELONGS = {
   burst: () => ['ground'],
   umbra: () => ['overhead'],
   boost: () => ['sky'],
+  eyes: () => ['sky'],
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
   /** The day can be asked for over whatever is on the picture. */
@@ -304,6 +306,7 @@ const ARRIVE = {
   burst: showBurst,
   umbra: showUmbra,
   boost: showBoost,
+  eyes: showEyes,
   liftoff: showLiftoffs,
   ride: showRide,
   born: showBorn,
@@ -369,6 +372,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveBurst(kind);
   leaveUmbra(kind);
   leaveBoost(kind);
+  leaveEyes(kind);
   leaveLiftoffs(kind);
   leaveRide(kind);
   turnTo(kind, value);
@@ -394,7 +398,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
@@ -811,6 +815,7 @@ export function limits() {
   if (state.street) return { fov: reachOfStreet(fov) };
   if (isUmbra(view.focus)) return reachOfUmbra(view, fov);
   if (state.boost) return reachOfBoost();
+  if (state.eyes) return reachOfEyes();
   if (view.focus === 'deep:pair') return { fov, dist: reachOfCrash(), haste: 1.3 };
   if (/^deep:/.test(view.focus)) return { fov, dist: reachOfGalaxies(), haste: 1.5 };
   if (view.focus === 'wake:') return { fov, dist: [1.35e4, 3.6e9], haste: 1.4 };

@@ -72,6 +72,7 @@ const TEXTS = {
   street: () => import('../about/street.js'),
   umbra: () => import('../about/umbra.js'),
   boost: () => import('../about/boost.js'),
+  eyes: () => import('../about/eyes.js'),
   wake: () => import('../about/wake.js'),
   tour: () => import('../about/tour.js'),
   liftoffs: () => import('../about/liftoffs.js'),
