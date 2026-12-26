@@ -74,7 +74,8 @@ test('a release is packed into a few files, and nothing gets lost on the way', {
 
   assert.notEqual(name, await stampWith(await fresh(room, 'plain'), join(room, 'other'), {}), 'the same name would mean the same files');
   for (const f of ['opening.js', 'main.js', 'sky.worker.js']) assert.ok(files.includes(f), f);
-  assert.ok(files.length < 90 && asked.length < 25, `${files.length} files, ${asked.length} of them at once`);
+  // Each feature brings one file of texts, which is only fetched when it is opened. What counts is how many the page needs to begin.
+  assert.ok(files.length < 110 && asked.length < 25, `${files.length} files, ${asked.length} of them at once`);
   assert.ok(asked.every(f => f.startsWith(`js-${name}/`) || f === `style-${name}.css`), 'none from another release');
 
   // Every file that another one wants is there, by whichever way it asks for it.

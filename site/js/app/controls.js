@@ -60,6 +60,7 @@ import { ON_OUTWARD, pressOutward } from './outward.js';
 import { ON_SPOTTED, pressSpotted } from './spotted.js';
 import { ON_FULLS, fullName, pressFulls } from './fulls.js';
 import { ON_HEART, listening, tapHeart } from './heart.js';
+import { ON_GRAINS } from './grains.js';
 import { ON_MIRROR } from './mirror.js';
 import { ON_LOOSE, pressLoose } from './loose.js';
 import { ON_STREET, dragStreet, tellStreet } from './street.js';
@@ -298,6 +299,7 @@ const DO = {
   outward: (what = '', how) => (what === 'do' ? ON_OUTWARD[how]() : choose({ outward: what })),
   spotted: (what = '', how) => (Object.hasOwn(ON_SPOTTED, what) ? ON_SPOTTED[what](how) : choose({ spotted: what })),
   mirror: (what = '') => (Object.hasOwn(ON_MIRROR, what) ? ON_MIRROR[what]() : choose({ mirror: '' })),
+  grains: (what = '', how) => (Object.hasOwn(ON_GRAINS, what) ? ON_GRAINS[what](how) : choose({ grains: what })),
   heart: (what = '', how) => (Object.hasOwn(ON_HEART, what) ? ON_HEART[what](how) : choose({ heart: what })),
   fulls: (what = '', how) => (Object.hasOwn(ON_FULLS, what) ? ON_FULLS[what](how) : choose({ fulls: what })),
   /** A real street below the sky: "sky:rings", and what else its buttons do. */

@@ -55,6 +55,7 @@ import { leaveOutward, moveOutward, reachOfOutward, showOutward } from './outwar
 import { leaveSpotted, moveSpotted, reachOfSpotted, showSpotted } from './spotted.js';
 import { leaveFulls, moveFulls, reachOfFulls, showFulls } from './fulls.js';
 import { leaveHeart, reachOfHeart, showHeart } from './heart.js';
+import { leaveGrains, showGrains } from './grains.js';
 import { leaveMirror, showMirror } from './mirror.js';
 import { leaveLoose, moveLoose, reachOfLoose, showLoose } from './loose.js';
 import { goesOverStreet, leaveStreet, overStreet, reachOfStreet } from './street.js';
@@ -270,6 +271,7 @@ const BELONGS = {
   spotted: () => ['out'], // also while it stands on the ground, because its clock runs through years
   fulls: what => (/\/sky$/.test(what) ? ['ground'] : ['sky']),
   heart: () => ['out'],
+  grains: () => ['stars'],
   mirror: () => ['out'],
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
@@ -333,6 +335,7 @@ const ARRIVE = {
   spotted: showSpotted,
   fulls: showFulls,
   heart: showHeart,
+  grains: showGrains,
   mirror: showMirror,
   liftoff: showLiftoffs,
   ride: showRide,
@@ -408,6 +411,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveSpotted(kind);
   leaveFulls(kind);
   leaveHeart(kind);
+  leaveGrains(kind);
   leaveMirror(kind);
   leaveLiftoffs(kind);
   leaveRide(kind);
@@ -434,7 +438,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'aboard', 'postcard', 'outward', 'spotted', 'fulls', 'heart', 'mirror', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'aboard', 'postcard', 'outward', 'spotted', 'fulls', 'heart', 'mirror', 'grains', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {
