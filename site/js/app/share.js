@@ -43,9 +43,11 @@ import { boostWhat, readBoost } from '../boost.js';
 import { boostHere } from './boost.js';
 import { eyesWhat, readEyes } from '../eyes.js';
 import { readSunless, sunlessWhat } from '../sunless.js';
+import { aboardWhat, readAboard } from '../aboard.js';
 import { looseWhat, readLoose } from '../loose.js';
 import { eyesHere } from './eyes.js';
 import { sunlessHere } from './sunless.js';
+import { aboardHere } from './aboard.js';
 import { looseHere } from './loose.js';
 import { SKIES, leaveStreet, openStreet, settleStreet } from './street.js';
 import { hasPage, liftoffsHere } from './liftoffs.js';
@@ -113,6 +115,7 @@ const ADDRESS = {
   eyes: what => `your-eyes/${eyesHere(what)}`.replace(/\/$/, ''),
   sunless: what => `sun-off/${sunlessHere(what)}`.replace(/\/$/, ''),
   loose: what => `let-go/${looseHere(what)}`.replace(/\/$/, ''),
+  aboard: what => `apophis/${aboardHere(what)}`.replace(/\/$/, ''),
   life: what => `my-stars/${what}`.replace(/\/mine(?=\/|$)/, ''),
   liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
   ride(what) {
@@ -429,6 +432,10 @@ function openWhole(address, within) {
     'let-go'() {
       const page = readLoose([a, b, c].filter(Boolean).join('/'));
       return page && choose({ loose: looseWhat(page) });
+    },
+    apophis() {
+      const page = readAboard(a);
+      return page && choose({ aboard: aboardWhat(page) });
     },
     elsewhere: () => (!a || isElsewhere(a, b, c)) && choose({ elsewhere: [a || 'cluster', b].filter(Boolean).join('/') }),
     daylight: () => (!a || isSuns(a, b, c)) && choose({ suns: [a || 'arcturus', b, c].filter(Boolean).join('/') }),

@@ -62,6 +62,8 @@ export const state = {
   sunless: null,
   /** Gravity has let go of the visitor: { what, way, now, place, off, air, path, cloud, stages, film, u, t, high, runs, over, stage, returns, looking, … }. See loose.js. */
   loose: null,
+  /** Standing on the asteroid Apophis while the Earth passes: { what, place, ride, stages, film, u, t, runs, over, stage, glide, … }, or { what, waiting }. See aboard.js. */
+  aboard: null,
   /** An aurora over a city, or a night on which there really was one: { what, key, view, camera, there, place, field, light, night, film, base, … }. See lights.js. */
   lights: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */

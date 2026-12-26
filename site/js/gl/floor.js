@@ -6,7 +6,7 @@ import { program } from './core.js';
 import { FILM, LENS, NOISE_MAP } from './shared.js';
 import { BODY, BONES } from './figure.js';
 import { COVER } from './clouds.js';
-import { unit } from '../math.js';
+import { dot, unit } from '../math.js';
 
 /** Lines of the grid, from the horizon to the lower edge of the picture, and points along each of them. */
 const ROWS = 256,
@@ -56,13 +56,14 @@ void main() {
 }`;
 
 const HILLS = `
-uniform sampler2D uTile; uniform float uLargest, uRound, uSeed; uniform mat2 uLies; // how the ground lies under the picture. It stays where it is when the camera turns
+uniform sampler2D uTile; uniform float uLargest, uRound, uSeed, uOpen; uniform mat2 uLies; // how the ground lies under the picture. It stays where it is when the camera turns
+uniform vec2 uSlope; uniform vec3 uBends; // a ground that isn't a ball around the feet, but leans and bends more to one side than to the other. See LAND in aboard.js
 const float CELLS = ${CELLS}., STEP = ${STEP}, GRASS = .085; const mat2 TURN = mat2(${COS}, ${SIN}, ${-SIN}, ${COS});
 /** Where on the ground that is, as if it were rolled out flat around the feet. */
 vec2 flat_(vec3 at) { float off = length(at.xz); if (off < uRound * .02) return at.xz; float a = atan(off, uRound + at.y); return at.xz * (a * uRound / off); }
-/** How much there is of what is so many meters apart, at a spot so far from the feet. Whoever jumps stands on a flat place, and the camera needs a free view. */
+/** How much there is of what is so many meters apart, at a spot so far from the feet. Whoever jumps stands on a flat place, and the camera needs a free view: toward us, or if it goes around, within so many meters. */
 float share(float cell, vec2 g) {
-  float r = length(g), free = g.y > 0. ? mix(1., .22, smoothstep(0., .3 * r, g.y)) : 1.;
+  float r = length(g), free = uOpen > 0. ? mix(.22, 1., smoothstep(uOpen, uOpen * 1.8, r)) : g.y > 0. ? mix(1., .22, smoothstep(0., .3 * r, g.y)) : 1.;
   return smoothstep(.7, 2.4, r * free / cell) * (1. - .86 * smoothstep(uLargest * .5, uLargest * 2.5, cell));
 }
 vec2 spot(vec2 g, float large, float k) { return TURN * (uLies * g) * large + fract((k + uSeed) * vec2(.371, .713)); }`;
@@ -74,7 +75,12 @@ void main() {
   int row = gl_VertexID / ${COLS}, col = gl_VertexID % ${COLS}, after = min(row + 1, ${ROWS - 1}); float d = uRow[row >> 2][row & 3], wide = uEdge[row >> 2][row & 3], x = wide * (float(col) / ${COLS - 1}. * 2. - 1.);
   float s = min(d * d + x * x, uRound * uRound), drop = s / (uRound + sqrt(uRound * uRound - s));
   vec3 p = uBelow + uAhead * d + vec3(x, 0., 0.) - uTop * drop, up = normalize(uTop * (uRound - drop) + uAhead * d + vec3(x, 0., 0.));
-  vAt = p - uFoot; vUp = up; vec2 g = flat_(vAt); float grid = max(abs(d - uRow[after >> 2][after & 3]), 2. * wide / ${COLS - 1}.);
+  vAt = p - uFoot;
+  if (uBends.x > 0.) {
+    vec2 q = uLies * vAt.xz, bent = vec2(dot(uBends.xy, q), dot(uBends.yz, q)), lean = (uSlope - bent) * uLies;
+    vAt.y = dot(uSlope - .5 * bent, q); p = vAt + uFoot; up = normalize(vec3(-lean.x, 1., -lean.y));
+  }
+  vUp = up; vec2 g = flat_(vAt); float grid = max(abs(d - uRow[after >> 2][after & 3]), 2. * wide / ${COLS - 1}.);
   // Hills and stones that are large enough for this grid. What is finer is only light and shadow.
   float top = -log(CELLS * 2. * grid) / log(STEP), f = fract(top), rise = 0.;
   for (int i = 0; i < 5; i++) { float k = floor(top) - float(i), large = pow(STEP, k), cell = 1. / (CELLS * large); rise += (i == 0 ? f : i == 4 ? 1. - f : 1.) * share(cell, g) * cell * (textureLod(uTile, spot(g, large, k), max(0., log2(grid * large * ${TILE}.) - .5)).z - .45); }
@@ -230,11 +236,18 @@ export function layOut({ r, up, back, low, wide, pitch = 0 }, rows, edges) {
   return { uBelow: below, uAhead: ahead, uTop: top };
 }
 
+/** A ground that leans may be farther below the camera than a ball would be. So high it would have to be over the feet to be as high over a ball, or the ground would end too early in the picture. */
+function overBall([across, up, back], lies, { slope, bends: [c, d, e] }, r) {
+  const [x, y] = lies.map(way => way[0] * across + way[1] * back),
+    land = slope[0] * x + slope[1] * y - (c * x * x + 2 * d * x * y + e * y * y) / 2;
+  return Math.max(up, Math.max(0.1, up - land) - (across * across + back * back) / (2 * r));
+}
+
 export function floors(gl) {
   let ground, air, land, grid, rich;
   const rows = new Float32Array(ROWS),
     edges = new Float32Array(ROWS),
-    tiles = new Map();
+    tiles = new Map(); // { shape, tile, lamp }
   function ready(big = true) {
     if (ground) return;
     ground = program(gl, GROUND_V, GROUND_F);
@@ -253,10 +266,17 @@ export function floors(gl) {
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(list), gl.STATIC_DRAW);
     gl.bindVertexArray(gl.empty);
   }
-  /** The relief of a ground with so many stones and pits. Made once for each. */
-  function tileOf(rough) {
-    const key = rough.join();
-    if (tiles.has(key)) return tiles.get(key);
+  /** The light on a ground can only have moved by so much, in radians, before its shadows are drawn again. */
+  const MOVED = 0.009;
+  let throws = null; // the painter of the shadows, kept where they move
+  /**
+   * The relief of a ground with so many stones and pits, and the shadows on it. Made once for each, unless there is a `lamp` that moves: that is the way to it, as [x, up, z] in the axes of the ground.
+   */
+  function tileOf(rough, lamp = null) {
+    const key = `${rough.join()}${lamp ? ' moving' : ''}`,
+      kept = tiles.get(key),
+      sun = lamp ?? SUNLIGHT;
+    if (kept && (!lamp || dot(kept.lamp, lamp) > Math.cos(MOVED))) return kept.tile;
     const make = () => {
         const t = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, t);
@@ -266,35 +286,41 @@ export function floors(gl) {
         if (gl.slant) gl.texParameterf(gl.TEXTURE_2D, gl.slant.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(rich ? 4 : 2, gl.mostSlant));
         return t;
       },
-      shape = make(),
-      tile = make(),
+      shape = kept?.shape ?? make(),
+      tile = kept?.tile ?? make(),
       buffer = gl.createFramebuffer(),
       box = gl.getParameter(gl.VIEWPORT),
-      cut = gl.isEnabled(gl.SCISSOR_TEST);
+      cut = gl.isEnabled(gl.SCISSOR_TEST),
+      paint = (to, p, more) => {
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, to, 0);
+        p.use(more);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.bindTexture(gl.TEXTURE_2D, to);
+        gl.generateMipmap(gl.TEXTURE_2D);
+      };
     gl.disable(gl.SCISSOR_TEST);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(gl.empty);
     gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
     gl.viewport(0, 0, TILE, TILE);
-    for (const [to, paint, more] of [
-      [shape, SHAPE_F, { uRough: rough }],
-      [tile, SHADE_F, { uShape: shape, uSun: [COS * SUNLIGHT[0] - SIN * SUNLIGHT[2], SUNLIGHT[1], SIN * SUNLIGHT[0] + COS * SUNLIGHT[2]] }],
-    ]) {
-      const p = program(gl, FULL_V, paint);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, to, 0);
-      p.use(more);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (!kept) {
+      const p = program(gl, FULL_V, SHAPE_F);
+      paint(shape, p, { uRough: rough });
       gl.deleteProgram(p.p);
-      gl.bindTexture(gl.TEXTURE_2D, to);
-      gl.generateMipmap(gl.TEXTURE_2D);
     }
-    gl.deleteTexture(shape);
+    const p = throws ?? program(gl, FULL_V, SHADE_F);
+    paint(tile, p, { uShape: shape, uSun: [COS * sun[0] - SIN * sun[2], Math.max(sun[1], 0.05), SIN * sun[0] + COS * sun[2]] });
+    if (lamp) throws = p;
+    else {
+      if (p !== throws) gl.deleteProgram(p.p);
+      gl.deleteTexture(shape);
+    }
     gl.deleteFramebuffer(buffer);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.enable(gl.BLEND);
     if (cut) gl.enable(gl.SCISSOR_TEST);
     gl.viewport(...box);
-    tiles.set(key, tile);
+    tiles.set(key, { shape: lamp ? shape : null, tile, lamp: sun });
     return tile;
   }
   return {
@@ -311,15 +337,16 @@ export function floors(gl) {
      * The ground. The feet are at the origin, y is up and z points at us. `eye` is where the camera is, and it looks straight ahead, or so much down.
      * `low` and `wide` are the slopes at which it sees the lower edge of the picture and its sides, and `fine` is how wide a pixel is one meter away. `r`
      * is how large the world is, `look` how it looks, and `body` whose shadow falls on it: { bones, at, wide }. `dawn` is how much light there is, and `sun` where that comes from. `lies` turns
-     * across and toward us into two ways that stay the same on the ground.
+     * across and toward us into two ways that stay the same on the ground. If the light moves, `look.lamp` is the way to it, see tileOf(). `look.open` is about a flat place around the feet, see share(),
+     * and `look.land` about a ground that isn't a ball: { slope, bends }. Then `r` only says how far away the horizon can be.
      */
     draw(f, { eye, pitch = 0, low, wide, fine, r, look, body, sun = SUNLIGHT, lies = STRAIGHT, dawn = 1, fade = 1 }) {
       ready();
-      const tile = tileOf(look.rough);
+      const tile = tileOf(look.rough, look.lamp);
       gl.bindVertexArray(grid.vao);
       ground.use({
         ...f.view,
-        ...layOut({ r, up: eye[1], back: eye[2], low: low * 1.12, wide, pitch }, rows, edges),
+        ...layOut({ r, up: look.land ? overBall(eye, lies, look.land, r) : eye[1], back: eye[2], low: low * 1.12, wide, pitch }, rows, edges),
         uAim: [0, -Math.sin(pitch), -Math.cos(pitch)],
         uFoot: [-eye[0], -eye[1], -eye[2]],
         uRow: rows,
@@ -329,6 +356,9 @@ export function floors(gl) {
         uTile: tile,
         uNoise: gl.noise,
         uLargest: look.largest,
+        uOpen: look.open ?? 0,
+        uSlope: look.land?.slope ?? [0, 0],
+        uBends: look.land?.bends ?? [0, 0, 0],
         uFine: fine,
         uSun: sun,
         uLies: lies,
@@ -370,6 +400,9 @@ export function floors(gl) {
         uTile: tileOf([0, 0]), // the land is flat
         uNoise: gl.noise,
         uLargest: 0,
+        uOpen: 0,
+        uSlope: [0, 0],
+        uBends: [0, 0, 0],
         uLies: lies,
         uFine: fine,
         uSun: sun,

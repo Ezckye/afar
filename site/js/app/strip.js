@@ -47,6 +47,7 @@ import { END as TEN, shareAt as wayShare, yearsAt } from '../boost.js';
 import { FIRST as BLINK, KEEPS, SIGHTS, lookedFor } from '../eyes.js';
 import { shortly } from './sunless.js';
 import { TO_MOON, when } from '../loose.js';
+import { from as aboardAt, wideFrom } from '../aboard.js';
 import { birthdays } from './voyage.js';
 import { stripOfLife, wellAt } from './life.js';
 import { WAYS, comingAt, crossingTime, crossings, dimmed, share, wobbleOf } from '../exo.js';
@@ -253,6 +254,17 @@ const SHOW = {
       fixed: [0, film.long * (narrow() ? 1.12 : 1.06)],
       clock: { full: u => `${shortly(film.at(u))} after gravity let go` },
       ticks: looking ? [] : way === 'here' ? [[0, 'Ground'], ...high.map(([h, ...more]) => [when(path, h), ...more]).filter(([t]) => t).map(([t, ...more]) => [film.when(t), ...more])] : stages.filter(([key]) => told[key]).map(([key, from]) => [film.when(from), told[key], ['start', 'free', 'day', 'moon', 'meets', 'whole'].includes(key)]),
+    };
+  },
+  /** The hours around the pass of Apophis, by the seconds of the film, with how wide the Earth looks. */
+  aboard() {
+    const { film, stages, ride } = state.aboard,
+      hours = narrow() ? [-4, 4, 12] : [-4, -2, 2, 4, 8, 12];
+    return {
+      fixed: [0, film.long * (narrow() ? 1.1 : 1.05)],
+      clock: { full: u => `${clock.time(ride.pass.at + film.at(u) * HOUR)}, ${Math.abs(film.at(u)) < 0.02 ? 'when it is closest' : `${lasting(Math.abs(film.at(u)) * 3600)} ${film.at(u) < 0 ? 'before' : 'after'} it is closest`}` },
+      light: { at: u => wideFrom(len(aboardAt(ride, film.at(u)))) / 21, color: BLUE },
+      ticks: [...hours.map(h => [film.when(h), `${h > 0 ? '+' : '−'}${Math.abs(h)} h`]), [film.when(0), 'Closest', true], [film.when(stages.at(-1)[2]), 'Moon', true]],
     };
   },
   /** For how long both have looked. Ten times as long is always equally wide, or the first second would be nothing next to the hours. */
@@ -630,9 +642,9 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ripples, toss, ride, swap, suns, elsewhere, through, life, rings, lights, burst, umbra, boost, eyes, sunless, loose } = state,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ripples, toss, ride, swap, suns, elsewhere, through, life, rings, lights, burst, umbra, boost, eyes, sunless, loose, aboard } = state,
     turning = small?.world && lightNow(),
-    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : ripples && !ripples.waiting ? 'ripples' : toss ? 'toss' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : elsewhere && elsewhere.key !== 'home' && view === 'ground' ? 'elsewhere' : through && view === 'ground' ? 'through' : life?.lay && (life.view === 'tonight' ? view === 'ground' && life.base : view === 'stars' && pick?.life !== undefined) ? 'life' : rings && pick?.rings ? 'rings' : lights && pick?.lights !== undefined ? 'lights' : burst && !burst.waiting && pick?.burst !== undefined ? 'burst' : umbra && pick?.umbra !== undefined ? 'umbra' : boost && pick?.boost !== undefined ? 'boost' : eyes && pick?.eyes !== undefined ? 'eyes' : sunless && pick?.sunless !== undefined ? 'sunless' : loose && pick?.loose !== undefined ? 'loose' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : ripples && !ripples.waiting ? 'ripples' : toss ? 'toss' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : elsewhere && elsewhere.key !== 'home' && view === 'ground' ? 'elsewhere' : through && view === 'ground' ? 'through' : life?.lay && (life.view === 'tonight' ? view === 'ground' && life.base : view === 'stars' && pick?.life !== undefined) ? 'life' : rings && pick?.rings ? 'rings' : lights && pick?.lights !== undefined ? 'lights' : burst && !burst.waiting && pick?.burst !== undefined ? 'burst' : umbra && pick?.umbra !== undefined ? 'umbra' : boost && pick?.boost !== undefined ? 'boost' : eyes && pick?.eyes !== undefined ? 'eyes' : sunless && pick?.sunless !== undefined ? 'sunless' : loose && pick?.loose !== undefined ? 'loose' : aboard && !aboard.waiting && pick?.aboard !== undefined ? 'aboard' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -680,6 +692,7 @@ export function update() {
       eyes?.key,
       sunless && [sunless.way, sunless.off, sunless.place.name].join('/'),
       loose && [loose.way, loose.off, loose.place.name, loose.looking, !!loose.air].join('/'),
+      aboard && !aboard.waiting && `aboard/${aboard.place.name}`,
       ride && ride.slug + ride.at,
       live.kp?.length,
       scene.weather.storms.length,

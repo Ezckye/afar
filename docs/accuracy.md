@@ -2,7 +2,7 @@
 
 Part of [Afar](../README.md).
 
-Everything is checked against someone else's answer, not its own. The first forty-six are tests that run before every release.
+Everything is checked against someone else's answer, not its own. The first forty-seven are tests that run before every release.
 
 | What | Compared with | Result |
 | --- | --- | --- |
@@ -13,6 +13,7 @@ Everything is checked against someone else's answer, not its own. The first fort
 | 18 moons of other planets | The full theories, as computed by Stellarium | within 0.1% of the size of their orbits |
 | Where 15 asteroids are | JPL Horizons | within 1.3 million km, half a year after the date of their list |
 | 144 asteroids on their way past the Earth | [JPL's list](https://ssd-api.jpl.nasa.gov/doc/cad.html) of when and how close | within 3 km and 6 seconds. One that hung around for months, within 3 minutes |
+| How Apophis tumbles once the Earth has pulled at it in 2029 | [Ďurech and others, 2026](https://arxiv.org/html/2604.24566v1), who followed many models of it: once around in 24.5 to 27.5 hours, once over in 230 to 290, and its axis moved by about 10° | 24.9 hours, 252 hours, and 9.2° |
 | When 19 great comets came closest to us since the year 837, and how close | JPL's tables of [great ones](https://ssd.jpl.nasa.gov/sb/great_comets.html) and of [those that came closest](https://cneos.jpl.nasa.gov/ca/historic_comets.html) | on the same day, and within 750,000 km. That of 1882 within 2 million km |
 | How hard Ceres, Vesta, Bennu and Phobos pull, and how fast you would have to go to leave them | What was measured by craft that went there | within 10% |
 | How high somebody gets on the Moon who leaves the ground at 1.17 meters a second, and for how long | [John Young's jump](https://lunarnetworks.blogspot.com/2012/04/forty-years-ago-big-ol-navy-salute.html) in 1972, taken from the film: 42 centimeters, 1.45 seconds | the same |

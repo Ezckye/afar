@@ -36,11 +36,11 @@ const V = `${LENS}
 uniform vec3 uMiddle; uniform vec2 uWide; out vec3 vWay;
 void main() { vec2 c = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.; vWay = uMiddle + vec3(c * uWide, 0.); gl_Position = lens(vWay); }`;
 const F = `${FILM}${BONES}${MEETS}
-in vec3 vWay; out vec4 color; uniform vec3 uEye, uSun, uSunlight, uFill, uGround, uUp; uniform float uFine, uFade, uHigh; uniform vec4 uVisor; // which way the glass of a helmet looks, and how much there is of it
+in vec3 vWay; out vec4 color; uniform vec3 uEye, uSun, uSunlight, uFill, uGround, uUp; uniform float uFine, uFade, uHigh, uDusk; uniform vec4 uVisor; // which way the glass of a helmet looks, and how much there is of it
 vec3 lit(vec3 p, vec3 N, vec3 v, int bone) {
   // What is close by takes away some of the light that comes from all around.
   float open = 1.; for (int i = 0; i < ${COUNT}; i++) { if (i == bone) continue; vec4 a = ${BODY}[i * 2], b = ${BODY}[i * 2 + 1]; vec3 q = p + N * .055, d = b.xyz - a.xyz; float s = clamp(dot(q - a.xyz, d) / max(dot(d, d), 1e-9), 0., 1.); open *= 1. - .55 * (1. - smoothstep(0., .07, length(q - a.xyz - d * s) - mix(a.w, b.w, s))); }
-  float sun = max(dot(N, uSun), 0.); if (sun > 0.) sun *= 1. - shadowed(p + N * .012, uSun, .006);
+  float sun = max(dot(N, uSun), 0.) * smoothstep(-.05, .05, dot(p, uUp) - uDusk); if (sun > 0.) sun *= 1. - shadowed(p + N * .012, uSun, .006);
   // The ground gives back some light from below, as long as it is near.
   float top = dot(N, uUp), below = (.5 - .5 * top) / (1. + uHigh * .25); bool phone = bone >= ${COUNT - 2};
   vec3 c = uSunlight * sun + uFill * open * (.75 + .25 * top) + uGround * below * open; vec3 skin = phone ? vec3(.035, .04, .05) : vec3(.80, .79, .77);
@@ -67,8 +67,8 @@ export function figures(gl) {
   const ready = () => (paint ??= program(gl, V, F));
   return {
     ready,
-    /** Draw one: its `bones` where they are, `high` above the ground, seen from `eye`, in the light of that world. `fine` is how wide a pixel is one meter away, and `up` leads away from the ground. `visor` is about a helmet: which way its glass looks, and from 0 to 1 how much there is of it. */
-    draw(f, { bones, high, eye, sun, light, fill, ground, fine, up = [0, 1, 0], visor = [0, 0, 1, 0], fade = 1 }) {
+    /** Draw one: its `bones` where they are, `high` above the ground, seen from `eye`, in the light of that world. `fine` is how wide a pixel is one meter away, and `up` leads away from the ground. `visor` is about a helmet: which way its glass looks, and from 0 to 1 how much there is of it. When the Sun goes down, the shadow of the ground climbs up to `dusk`, along `up` from the origin. */
+    draw(f, { bones, high, eye, sun, light, fill, ground, fine, up = [0, 1, 0], visor = [0, 0, 1, 0], dusk = -1e6, fade = 1 }) {
       ready();
       // As small a piece of the picture as will do.
       const box = [Infinity, Infinity, -Infinity, -Infinity];
@@ -97,6 +97,7 @@ export function figures(gl) {
         uVisor: visor,
         uFine: fine,
         uHigh: high,
+        uDusk: dusk,
         uFade: fade,
       });
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

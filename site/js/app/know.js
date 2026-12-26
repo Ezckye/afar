@@ -75,6 +75,7 @@ const TEXTS = {
   eyes: () => import('../about/eyes.js'),
   sunless: () => import('../about/sunless.js'),
   loose: () => import('../about/loose.js'),
+  aboard: () => import('../about/aboard.js'),
   wake: () => import('../about/wake.js'),
   tour: () => import('../about/tour.js'),
   liftoffs: () => import('../about/liftoffs.js'),

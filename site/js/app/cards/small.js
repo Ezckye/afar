@@ -178,7 +178,7 @@ function elsewhere(w) {
     { number } = w;
   return [
     WORLDS.some(j => j.key === w.key) && button('Jump on it', `jump:${w.key}`, true),
-    w.key === 'apophis' && button('Watch it pass the Earth in 2029', 'flyby:99942', true),
+    w.key === 'apophis' && button('Stand on it while the Earth passes', 'aboard:', true) + button('Watch it pass the Earth in 2029', 'flyby:99942', true),
     comet && button('See its path and its tails', `comet:${comet}`, true),
     number && button('See its path around the Sun', `flybys:path:${number}`, true),
     w.key === 'ky26' && button('See its path around the Sun', 'flybys:path:1998 KY26', true),

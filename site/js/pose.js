@@ -72,6 +72,24 @@ export function poseOf({ crouch = 0, air = 0, loose = 0, sway = 0, idle = 0 }) {
   for (const s of [-1, 1]) bone(mix(add(phone, add(mul(up, -0.05), [s * 0.02, 0, 0])), away, idle), 0.018, mix(add(phone, add(mul(up, 0.07), [s * 0.02, 0, 0])), away, idle), 0.018);
   return out;
 }
+/** With a spacesuit on: everything is thicker, the head is in a helmet, and there is a pack on the back. With `boxed`, that one is dark and has corners, and there is no phone, because its two bones are needed there. */
+export function suited(flat, much, boxed = false) {
+  if (!much) return flat;
+  const out = flat.slice();
+  for (let i = 0; i < out.length; i += 4) {
+    const bone = i >> 3;
+    if (bone < 19) out[i + 3] += much * (bone === 0 ? 0.062 : bone === 1 ? 0.05 : 0.026);
+    if (bone === 5) {
+      out[i + 2] -= much * 0.17;
+      out[i + 3] += much * 0.02;
+    }
+  }
+  if (boxed) {
+    const [x, y, z] = flat.slice(5 * 8, 5 * 8 + 3); // where the trunk begins, between the shoulders
+    [-1, 1].forEach((s, k) => out.splice((19 + k) * 8, 8, x + s * 0.105, y + 0.02, z - 0.215, 0.125, x + s * 0.105, y - 0.31, z - 0.2, 0.125));
+  }
+  return out;
+}
 /** The same, turned around where it stands, and so high above the ground. */
 export function stand(bones, turn, high) {
   const c = Math.cos(turn),

@@ -140,7 +140,7 @@ function one(f, texts) {
     name,
     `${back()}<h2>${esc(name)}</h2>${pass.name && pass.first ? soft(`First called ${esc(pass.first)}`) : ''}
     ${story(...told)}
-    ${button(running && !riding ? 'Stop' : over ? (hit ? 'Watch it come down again' : 'Watch it again') : hit ? 'Watch it come down' : loops ? 'Watch it go around' : `Watch it pass`, 'flybys:play')}${canRide(f) ? button(riding ? 'Get off' : 'Ride along', 'flybys:ride', true) : ''}${SHAPED.rocks[des] ? button('See it up close', `small:${SHAPED.rocks[des]}`, true) : ''}
+    ${button(running && !riding ? 'Stop' : over ? (hit ? 'Watch it come down again' : 'Watch it again') : hit ? 'Watch it come down' : loops ? 'Watch it go around' : `Watch it pass`, 'flybys:play')}${canRide(f) ? button(riding ? 'Get off' : 'Ride along', 'flybys:ride', true) : ''}${des === '99942' ? button('Stand on its ground', 'aboard:', true) : ''}${SHAPED.rocks[des] ? button('See it up close', `small:${SHAPED.rocks[des]}`, true) : ''}
     <h3>${hit ? 'How it came down' : past ? 'How close it came' : 'How close it comes'}</h3>${facts(
       escaped([
         [hit ? 'It hit' : 'Closest', clock.full(at)],

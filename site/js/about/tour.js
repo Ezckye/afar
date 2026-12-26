@@ -476,6 +476,8 @@ export const SURPRISES = [
   ['asteroids/trojans'],
   ['asteroids/beyond-neptune'],
   ['passing/apophis'],
+  ['apophis'],
+  ['apophis/closest'],
   ['passing/2008-tc3'],
   // Planets of other stars, and the stars
   ['planets/kepler-16/b'],

@@ -71,15 +71,18 @@ export const THINGS = [
   { key: 'storms', group: 'earth', to: 'cyclone/irma-2017', at: /^cyclone\/[a-z]/, name: 'Great storms', line: 'Katrina, Irma and seven more, day by day, in real photos.', since: '2026-12-23T18:30' },
   { key: 'inside', group: 'earth', to: 'quake/japan-2011/inside', at: /^quake/, name: 'Through the whole Earth', line: 'Follow the waves of an earthquake down to the core.', since: '2026-12-23T16:52' },
 
+  { key: 'aboard', group: 'out', to: 'apophis', at: /^apophis(?!.*before)/, name: 'Stand on Apophis', line: 'The Earth passes, 37 times as wide as the Moon, in April 2029.', since: '2026-12-26T08:00' },
+  { key: 'nightside', group: 'out', to: 'apophis/3h-before', at: /^apophis.*before/, name: 'Cities from an asteroid', line: 'The night side of the Earth, hours before Apophis is closest.', since: '2026-12-26T07:59' },
+  { key: 'passing', group: 'out', to: 'passing', at: /^passing/, name: 'Asteroids that pass us', line: 'Those of these weeks, how close they come, and when.', since: '2026-12-24T00:07' },
   { key: 'system', group: 'out', to: 'out', at: /^out$|^craft/, name: 'The Sun and its planets', line: 'With the storms that leave the Sun, and craft calling home.', since: '2026-12-23T14:43' },
   { key: 'worlds', group: 'out', to: 'world/saturn', at: /^world/, name: 'Planets and moons', line: 'Fly to any of them. Saturn is a good one to begin with.', since: '2026-12-23T12:20' },
   { key: 'ground', group: 'out', to: 'ground/mars/Valles Marineris', at: /^ground\/(?!earth)/, name: 'Canyons and craters', line: 'Of Mars, the Moon and many more, and where craft have landed.', since: '2026-12-23T11:24' },
-  { key: 'may', group: 'out', to: 'out/may-2024', at: /^out\/may-2024/, name: 'The great solar storm', line: 'May 2024, as it crossed from the Sun to the Earth.', since: '2026-12-23T14:43' },
-  { key: 'asteroids', group: 'out', to: 'asteroids', at: /^asteroids/, name: 'Every known asteroid', line: 'More than one and a half million, on their real paths.', since: '2026-12-23T23:18' },
-  { key: 'passing', group: 'out', to: 'passing', at: /^passing/, name: 'Asteroids that pass us', line: 'Those of these weeks, and Apophis in 2029.', since: '2026-12-24T00:07' },
-  { key: 'comets', group: 'out', to: 'comets', at: /^comets/, name: 'Comets', line: 'Thousands, and the great ones with their real tails.', since: '2026-12-24T01:29' },
   { key: 'small', group: 'out', to: 'small', at: /^small/, name: 'Small worlds', line: 'Side by side in their real shapes, down to the size of a bus.', since: '2026-12-24T03:50' },
+  { key: 'asteroids', group: 'out', to: 'asteroids', at: /^asteroids/, name: 'Every known asteroid', line: 'More than one and a half million, on their real paths.', since: '2026-12-23T23:18' },
   { key: 'voyager', group: 'out', to: 'close/voyager1', at: /^close\/[a-z]/, name: 'Voyager, Webb and Parker', line: 'Go and stand next to the craft that went farthest.', since: '2026-12-23T16:04' },
+  { key: 'comets', group: 'out', to: 'comets', at: /^comets(?!.*sky$)/, name: 'Comets', line: 'Thousands, and the great ones with their real tails.', since: '2026-12-24T01:29' },
+  { key: 'cometsky', group: 'out', to: 'comets/hale-bopp/sky', at: /^comets.*sky$/, name: 'A great comet over you', line: 'Hale-Bopp in 1997, night after night, over your own city.', since: '2026-12-24T01:28' },
+  { key: 'may', group: 'out', to: 'out/may-2024', at: /^out\/may-2024/, name: 'The great solar storm', line: 'May 2024, as it crossed from the Sun to the Earth.', since: '2026-12-23T14:43' },
 
   { key: 'stars', group: 'stars', to: 'stars', at: /^stars$|^star\//, name: 'Among the stars', line: 'Fly to any of 26,000, each at its real distance.', since: '2026-12-23T19:31' },
   { key: 'planets', group: 'stars', to: 'planets', at: /^planets/, name: 'Planets of other stars', line: 'All that are known, and trips to the strangest of them.', since: '2026-12-23T21:49' },
@@ -115,7 +118,7 @@ export const inGroup = key => THINGS.filter(t => t.group === key);
 export const thingAt = address => THINGS.find(t => t.at.test(address)) ?? null;
 
 /** Good ones to begin with. */
-export const BEGIN = ['sunoff', 'loose', 'rings', 'boost', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'planets', 'edge', 'aurora', 'storms'];
+export const BEGIN = ['sunoff', 'loose', 'aboard', 'rings', 'boost', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'planets', 'edge', 'aurora', 'storms'];
 const WHILE = 21 * 864e5, // how long something counts as new
   TOGETHER = 15 * 6e4; // things that came within so many ms of each other are parts of one
 /** What is new and has not been opened yet, the newest first, and only one of those that came together. `seen` has the keys of those that have. */

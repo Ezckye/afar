@@ -3,7 +3,7 @@
 import { floors } from '../gl/floor.js';
 import { figures } from '../gl/figure.js';
 import { clouds } from '../gl/clouds.js';
-import { poseOf } from '../pose.js';
+import { poseOf, suited } from '../pose.js';
 import { sunlightAt } from './ascent.js';
 import { drawLadder } from './ladder.js';
 import { shadeAt } from '../cloud.js';
@@ -220,20 +220,6 @@ export function looseLayer(studio) {
     },
   };
   const SAME = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; // prettier-ignore
-  /** With a spacesuit on: everything is thicker, the head is in a helmet, and there is a pack on the back. */
-  function suited(flat, much) {
-    if (!much) return flat;
-    const out = flat.slice();
-    for (let i = 0; i < out.length; i += 4) {
-      const bone = i >> 3;
-      if (bone < 19) out[i + 3] += much * (bone === 0 ? 0.062 : bone === 1 ? 0.05 : 0.026);
-      if (bone === 5) {
-        out[i + 2] -= much * 0.17;
-        out[i + 3] += much * 0.02;
-      }
-    }
-    return out;
-  }
   /** Your bones, as [way from the middle of you, how thick], in the axes of the sky and in meters. You face the camera, a little to its side, and once you float you turn around slowly. */
   function bonesOf({ at, face, gone }, f, { east, north, up }) {
     const free = smooth(0, 5, gone),
