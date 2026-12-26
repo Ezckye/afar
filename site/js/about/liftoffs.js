@@ -1,4 +1,4 @@
-// What there is to say about launches: what is on board, what happens on the way up, and where it all goes. Sources are in the README.
+// What there is to say about launches: what is on board, what happens on the way up, and where it all goes. Sources are in docs/sources.md.
 
 const RADAR = 'Radar sees the ground through clouds and at night.';
 /**

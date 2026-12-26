@@ -1,4 +1,4 @@
-// What there is to say about rockets. Sources are in the README. What is said of the rest comes from the launch library's own figures.
+// What there is to say about rockets. Sources are in docs/sources.md. What is said of the rest comes from the launch library's own figures.
 
 /**
  * One entry for each family that people know by one name. `is` finds it by the name in the launch library, `key` is its name in an address,

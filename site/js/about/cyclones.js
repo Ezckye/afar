@@ -1,4 +1,4 @@
-// Great storms of the past, to watch again in the photographs of their days. Their paths are in data/cyclones.json. Sources are in the README.
+// Great storms of the past, to watch again in the photographs of their days. Their paths are in data/cyclones.json. Sources are in docs/sources.md.
 /** `days` has a line for the photograph of a day. The satellites pass over around half past one in the afternoon, wherever they are. */
 export const GREAT = [
   {

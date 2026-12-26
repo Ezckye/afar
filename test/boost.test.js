@@ -212,7 +212,7 @@ test('the numbers in the texts', () => {
   near(AFTERGLOW * aboard(STAGES.find(s => s.key === 'sun').from).squeeze, 5772, 60);
   near(AFTERGLOW - 273.15, -270, 0.5);
   near(19.7 - 273.15, -253, 0.5);
-  // In the README
+  // In the README and docs/features.md
   near(aboard(5).far, 84, 0.5);
   near(whenFar(GOALS.andromeda), 15, 0.1);
   // In the search

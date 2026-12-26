@@ -1,4 +1,4 @@
-// What there is to say about fires. Sources are in the README.
+// What there is to say about fires. Sources are in docs/sources.md.
 
 export const FIRES = [
   'Satellites see them by their heat, day and night. Each count is a spot about 375 meters wide that was hot when one of them passed over, so a large fire counts many times. A few are volcanoes, or gas that is burned off at oil wells.',

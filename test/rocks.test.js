@@ -116,7 +116,7 @@ test('asteroids are where JPL’s Horizons has them', () => {
       else if (o.name !== 'Apophis') assert.ok(off < 0.1, `${o.name} is ${off} au off after ${Math.round((t * 1e3 - o.epoch) / DAY / 365)} years`);
     }
   }
-  assert.ok(worst * AU < 1.3e6, `${worst * AU} km`); // the README says so
+  assert.ok(worst * AU < 1.3e6, `${worst * AU} km`); // docs/accuracy.md says so
 });
 
 test('each belongs to a kind', () => {

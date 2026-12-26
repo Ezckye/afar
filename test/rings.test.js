@@ -162,7 +162,7 @@ test('a year over Shanghai', () => {
     { taken, lux, sunny, rows, hours } = yearUnder('ice', SHANGHAI, days),
     midnight = days.map(d => nightsUnder('ice', SHANGHAI.lat)(d.dec, 180));
   near(taken, 0.076, 0.002);
-  assert.equal(dates(days, noonsBehind('ice', SHANGHAI, days), 8), '11-22 to 01-21'); // as the card, Explore and the README say
+  assert.equal(dates(days, noonsBehind('ice', SHANGHAI, days), 8), '11-22 to 01-21'); // as the card, Explore and docs/features.md say
   near(Math.max(...midnight), 232, 5);
   near(Math.min(...midnight), 0.26, 0.03);
   assert.match(dates(days, [[midnight.indexOf(Math.max(...midnight))]], 8), /^06-(20|21|22)$/);

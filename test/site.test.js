@@ -235,3 +235,17 @@ test('the opening knows how big its files are, so its progress is honest', async
     assert.ok(Math.abs(real - unpacked) < unpacked * 0.4 + 12, `${path} is ${Math.round(real)} KB, not ${unpacked}`);
   }
 });
+
+test('what is written about it on GitHub leads somewhere, and the front page stays short', async () => {
+  const { THINGS } = await import('../site/js/explore.js'),
+    root = fileURLToPath(new URL('../', import.meta.url)),
+    pages = ['README.md', ...readdirSync(join(root, 'docs')).filter(f => f.endsWith('.md')).map(f => join('docs', f))],
+    text = Object.fromEntries(pages.map(p => [p, readFileSync(join(root, p), 'utf8')]));
+  for (const page of pages)
+    for (const [, link] of text[page].matchAll(/(?:\]\(|(?:src|href)=")(?!https?:|#)([^)"\s]+)/g))
+      assert.ok(existsSync(join(root, dirname(page), link.split('#')[0])), `${page} leads to ${link}`);
+  for (const [, to] of text['README.md'].matchAll(/afar\.ezcky\.dev\/#([^)"\s]+)/g))
+    assert.ok(['explore', 'news', 'tour', 'feedback'].includes(to) || THINGS.some(t => t.at.test(decodeURIComponent(to))), `there is no page ${to}`);
+  // It once had 130,000 characters, and nobody reads that. What is long belongs in docs
+  assert.ok(text['README.md'].length < 14e3, `${text['README.md'].length} characters`);
+});

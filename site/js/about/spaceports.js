@@ -1,4 +1,4 @@
-// What there is to say about the places that rockets leave from. Sources are in the README.
+// What there is to say about the places that rockets leave from. Sources are in docs/sources.md.
 
 /**
  * `key` is its name in an address, and `codes` is what CelesTrak's catalog of satellites calls it. `lat` and `lon` are in degrees, and `wide` is

@@ -1,4 +1,4 @@
-// What there is to say about icebergs. Sources are in the README.
+// What there is to say about icebergs. Sources are in docs/sources.md.
 
 export const ICE = [
   'They break off where the ice of Antarctica slides out over the sea and floats. About seven eighths of the ice is below the water.',

@@ -1,4 +1,4 @@
-// What there is to say while a rocket climbs: what happens at each moment, what its parts are for, and what it burns. Sources are in the README.
+// What there is to say while a rocket climbs: what happens at each moment, what its parts are for, and what it burns. Sources are in docs/sources.md.
 import { isHot } from '../ascent.js';
 import { HYDROGEN, KEROSENE, METHANE, PROPANE, SOLID, STORED, WAX, comesBack } from '../rockets.js';
 import { count, distance, lasting, num } from '../words.js';

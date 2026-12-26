@@ -1,4 +1,4 @@
-// How each rocket is built: its stages from the ground up, in meters, what burns in them, and for how long. Sources are in the README.
+// How each rocket is built: its stages from the ground up, in meters, what burns in them, and for how long. Sources are in docs/sources.md.
 
 /** What rockets burn. "Stored" are two liquids that catch fire when they meet, and can wait in the tank for months. "Wax" stands for solid fuel with liquid oxygen. */
 export const KEROSENE = 'kerosene',

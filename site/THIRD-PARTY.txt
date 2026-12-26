@@ -143,7 +143,7 @@ SOFTWARE.
 
 
 === Pictures on the page "Explore" (site/art/explore) ===
-They show this page itself, and the photographs, maps and models in them are the ones listed here and in the README. photos.webp is a part of
+They show this page itself, and the photographs, maps and models in them are the ones listed here and in docs/sources.md. photos.webp is a part of
 "Webb Takes a Stunning, Star-Filled Portrait of the Pillars of Creation", https://esawebb.org/images/weic2216a/, NASA, ESA, CSA, STScI;
 J. DePasquale, A. Koekemoer, A. Pagan (STScI), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
 

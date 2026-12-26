@@ -1,4 +1,4 @@
-// What there is to say while someone watches a rocket from the ground: what one sees and hears at each moment, and what of it is made up. Sources are in the README.
+// What there is to say while someone watches a rocket from the ground: what one sees and hears at each moment, and what of it is made up. Sources are in docs/sources.md.
 import { isHot } from '../ascent.js';
 import { SOLID } from '../rockets.js';
 import { compassWord, count, distance, lasting, num } from '../words.js';

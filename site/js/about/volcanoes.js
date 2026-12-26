@@ -1,5 +1,5 @@
 // What there is to say about volcanoes: their shapes, the size of their eruptions, why they are where they are, and stories of the
-// ones worth a visit. What is said of the rest is in data/volcano-texts.json. Sources are in the README.
+// ones worth a visit. What is said of the rest is in data/volcano-texts.json. Sources are in docs/sources.md.
 import { yearWords } from '../volcanoes.js';
 
 /** What each number in data/volcanoes.json stands for: its shape, and how it got that way. */
