@@ -64,6 +64,7 @@ export const local = {
   photos: () => json('data/photos.json', 60e3),
   telescopes: () => json('data/telescopes.json'),
   storms: () => json('data/storms.json'),
+  pulsars: () => json('data/pulsars.json', 60e3),
   wind: () => json('data/wind.json'),
   may2024: () => json('data/may2024.json'),
   stars: () => bytes('data/stars.bin'),

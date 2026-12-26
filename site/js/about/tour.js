@@ -330,6 +330,8 @@ export const SURPRISES = [
   ['supernova/1054/day-12'],
   ['supernova/1572'],
   ['supernova/1604'],
+  ['my-heart'],
+  ['my-heart/hummingbird'],
   ['my-moons'],
   ['my-moons/all'],
   ['my-moons/2016-11-14', 'No full Moon from 1949 to 2033 came closer than this one.'],

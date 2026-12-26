@@ -59,6 +59,7 @@ import { ON_POSTCARD, pressPostcard } from './postcard.js';
 import { ON_OUTWARD, pressOutward } from './outward.js';
 import { ON_SPOTTED, pressSpotted } from './spotted.js';
 import { ON_FULLS, fullName, pressFulls } from './fulls.js';
+import { ON_HEART, listening, tapHeart } from './heart.js';
 import { ON_LOOSE, pressLoose } from './loose.js';
 import { ON_STREET, dragStreet, tellStreet } from './street.js';
 import { ON_MINE, calledHere, pressMine } from './mine.js';
@@ -295,6 +296,7 @@ const DO = {
   postcard: (what = '', how) => (what === 'do' ? ON_POSTCARD[how]() : choose({ postcard: what })),
   outward: (what = '', how) => (what === 'do' ? ON_OUTWARD[how]() : choose({ outward: what })),
   spotted: (what = '', how) => (Object.hasOwn(ON_SPOTTED, what) ? ON_SPOTTED[what](how) : choose({ spotted: what })),
+  heart: (what = '', how) => (Object.hasOwn(ON_HEART, what) ? ON_HEART[what](how) : choose({ heart: what })),
   fulls: (what = '', how) => (Object.hasOwn(ON_FULLS, what) ? ON_FULLS[what](how) : choose({ fulls: what })),
   /** A real street below the sky: "sky:rings", and what else its buttons do. */
   street: (what = 'open', ...more) => ON_STREET[what](...more),
@@ -376,8 +378,9 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('submit', e => {
   const { target } = e;
-  if (!target.matches('[data-hello], [data-born], [data-words], [data-life]')) return;
+  if (!target.matches('[data-hello], [data-born], [data-words], [data-life], [data-pulse]')) return;
   e.preventDefault();
+  if (target.matches('[data-pulse]')) return ON_HEART.rate($('input', target).value);
   if (target.matches('[data-life]')) return ON_LIFE.add();
   if (target.matches('[data-words]')) return doneTyping();
   if (target.matches('[data-born]')) (state.ripples ? ON_RIPPLES.born : state.boost ? ON_BOOST.born : state.fulls ? ON_FULLS.born : tellDay)($('input', target).value);
@@ -494,6 +497,7 @@ export const held = () => fingers.size;
 export const onFirstTouch = { run() {} };
 
 view.addEventListener('pointerdown', e => {
+  if (listening()) return tapHeart(e.timeStamp);
   view.setPointerCapture(e.pointerId);
   fingers.set(e.pointerId, [e.clientX, e.clientY]);
   leaning = e.button === 2 || e.shiftKey;
@@ -726,3 +730,11 @@ for (const d of document.querySelectorAll('dialog:not(#settings)')) {
   d.addEventListener('pointerdown', e => (beside = e.target === d));
   d.addEventListener('click', e => e.target === d && beside && d.close());
 }
+
+/** Somebody taps along with their heart: the press itself counts, and not when it is let go. */
+document.addEventListener('pointerdown', e => listening() && e.target.closest?.('[data-do="heart:tap"]') && tapHeart(e.timeStamp));
+document.addEventListener('keydown', e => {
+  if (e.key !== ' ' || e.repeat || !listening() || e.target.closest?.('input, a, dialog')) return;
+  e.preventDefault();
+  tapHeart(e.timeStamp);
+});

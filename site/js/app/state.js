@@ -70,6 +70,8 @@ export const state = {
   outward: null,
   /** Who could have found us: { what, place, from, film, stars, told, goal, star, u, part, stage, runs, over, glide, followed, … }, or { what, waiting }. See spotted.js. */
   spotted: null,
+  /** The dead star that beats like a heart: { what, rate, key, taps, star, stand, view, loud, … }. See app/heart.js. */
+  heart: null,
   /** Every full Moon of a life: { what, place, from, own, list, now, film, special, hidden, u, stage, one, under, runs, over, followed, … }, or { what, waiting }. See fulls.js. */
   fulls: null,
   /** An aurora over a city, or a night on which there really was one: { what, key, view, camera, there, place, field, light, night, film, base, … }. See lights.js. */

@@ -333,6 +333,12 @@ Store (CDS) (2023), https://doi.org/10.24381/cds.adbb2d47. Generated using Coper
 Commission nor ECMWF is responsible for any use that may be made of it.
 
 
+=== The star that beats like you (site/data/pulsars.json) ===
+Made by tools/make-pulsars.py from the ATNF Pulsar Catalogue 2.7.0, which comes in one package with its program PSRCAT,
+GNU General Public License, version 3 or later. https://www.atnf.csiro.au/people/pulsar/psrcat/
+R. N. Manchester, G. B. Hobbs, A. Teoh and M. Hobbs, The Australia Telescope National Facility Pulsar Catalogue, AJ 129, 1993-2006 (2005)
+
+
 === Who could have found us (in site/js/spotted.js) ===
 How the path of the Earth tilts: the series by J. Vondrak, N. Capitaine and P. Wallace, New precession expressions, valid for long time intervals,
 Astronomy & Astrophysics 534, A22 (2011), and the corrigendum in 541, C1 (2012), after ltpecl.c in ERFA, https://github.com/liberfa/erfa, which is

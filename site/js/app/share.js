@@ -48,6 +48,7 @@ import { postcardWhat, readPostcard } from '../postcard.js';
 import { outwardWhat, readOutward } from '../outward.js';
 import { readSpotted, spottedWhat } from '../spotted.js';
 import { fullsWhat, readFulls } from '../fulls.js';
+import { readHeart } from '../heart.js';
 import { looseWhat, readLoose } from '../loose.js';
 import { eyesHere } from './eyes.js';
 import { sunlessHere } from './sunless.js';
@@ -56,6 +57,7 @@ import { postcardHere } from './postcard.js';
 import { outwardHere } from './outward.js';
 import { spottedHere } from './spotted.js';
 import { fullsHere } from './fulls.js';
+import { heartHere } from './heart.js';
 import { looseHere } from './loose.js';
 import { SKIES, leaveStreet, openStreet, settleStreet } from './street.js';
 import { hasPage, liftoffsHere } from './liftoffs.js';
@@ -127,6 +129,7 @@ const ADDRESS = {
   postcard: what => `postcard/${postcardHere(what)}`.replace(/\/$/, ''),
   outward: what => `out-from-you/${outwardHere(what)}`.replace(/\/$/, ''),
   spotted: what => `seen-from-afar/${spottedHere(what)}`.replace(/\/$/, ''),
+  heart: what => `my-heart/${heartHere(what)}`.replace(/\/$/, ''),
   fulls: what => `my-moons/${fullsHere(what)}`.replace(/\/$/, ''),
   life: what => `my-stars/${what}`.replace(/\/mine(?=\/|$)/, ''),
   liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
@@ -460,6 +463,10 @@ function openWhole(address, within) {
     'seen-from-afar'() {
       const page = readSpotted([a, b].filter(Boolean).join('/'));
       return page && choose({ spotted: spottedWhat(page) });
+    },
+    'my-heart'() {
+      const page = readHeart(a);
+      return page && choose({ heart: page.key });
     },
     'my-moons'() {
       const page = readFulls([a, b].filter(Boolean).join('/'));

@@ -80,6 +80,7 @@ const TEXTS = {
   outward: () => import('../about/outward.js'),
   spotted: () => import('../about/spotted.js'),
   fulls: () => import('../about/fulls.js'),
+  heart: () => import('../about/heart.js'),
   wake: () => import('../about/wake.js'),
   tour: () => import('../about/tour.js'),
   liftoffs: () => import('../about/liftoffs.js'),

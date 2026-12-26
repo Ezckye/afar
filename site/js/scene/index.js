@@ -53,6 +53,7 @@ import { isLoose, looseLayer } from './loose.js';
 import { isOut, outwardLayer } from './outward.js';
 import { spottedLayer } from './spotted.js';
 import { fullsLayer } from './fulls.js';
+import { heartLayer } from './heart.js';
 import { adriftLayer, isAdrift } from './adrift.js';
 import { litAt } from '../street.js';
 import { daylightAt } from '../rings.js';
@@ -119,7 +120,8 @@ export async function createScene(canvas) {
     postcard = postcardLayer(studio),
     outward = outwardLayer(studio, galaxies),
     spotted = spottedLayer(studio),
-    fulls = fullsLayer(studio);
+    fulls = fullsLayer(studio),
+    heart = heartLayer(studio);
   worlds.ringed = rings.around;
   sky.over = mine.draw;
   sky.cornersOf = i => among.shapeOf(i).rays;
@@ -141,6 +143,7 @@ export async function createScene(canvas) {
     if (key.startsWith('life:')) return life.where(key);
     if (key.startsWith('comet:')) return comets.where(key.slice(6), ms);
     if (/^(small|row|guest):/.test(key)) return small.where(key, ms, dist);
+    if (key.startsWith('heart:')) return heart.where(key);
     if (key.startsWith('hole:')) return holes.where(key);
     if (key.startsWith('deep:')) return galaxies.where(key, ms, dist);
     if (key.startsWith('rise:')) return ascent.where(key, ms);
@@ -212,6 +215,7 @@ export async function createScene(canvas) {
     outward.prepare(f, camera.view);
     spotted.prepare(f);
     fulls.prepare(f);
+    heart.prepare(f);
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -250,7 +254,7 @@ export async function createScene(canvas) {
 
     const { view } = camera,
       to = camera.flying && view.mode === 'sky' ? { dir: fromSky(view.ra, view.dec), fov: view.fov } : null;
-    const whole = f.boost?.on === 1 ? boost : f.eyes === 1 ? eyes : outward.alone(f) ? outward : fulls.alone(f) ? fulls : null; // there is nothing else to see through that window, behind that photo, or below us
+    const whole = f.boost?.on === 1 ? boost : f.eyes === 1 ? eyes : outward.alone(f) ? outward : fulls.alone(f) ? fulls : heart.alone(f) ? heart : null; // there is nothing else to see through that window, behind that photo, or below us
     if (whole) return void (whole.draw(f), (waiting = studio.pieces.pump()), (last = f));
     if (f.away) elsewhere.draw(f);
     else if (f.hole < 1) sky.draw(f, chosen, to);
@@ -312,6 +316,7 @@ export async function createScene(canvas) {
     if (f.outward) outward.draw(f);
     if (f.disc) spotted.draw(f);
     if (f.fulls) fulls.draw(f);
+    if (f.heart) heart.draw(f);
     waiting = studio.pieces.pump();
     last = f;
   }
@@ -590,6 +595,7 @@ export async function createScene(canvas) {
     outward,
     spotted,
     fulls,
+    heart,
     satellites,
     weather,
     signals,
@@ -621,7 +627,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || rings.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy || ripples.busy || toss.busy || elsewhere.busy || through.busy || umbra.busy || street.busy || boost.busy || eyes.busy || loose.busy || adrift.busy || aboard.busy || postcard.busy || outward.busy || spotted.busy || fulls.busy;
+      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || rings.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy || ripples.busy || toss.busy || elsewhere.busy || through.busy || umbra.busy || street.busy || boost.busy || eyes.busy || loose.busy || adrift.busy || aboard.busy || postcard.busy || outward.busy || spotted.busy || fulls.busy || heart.busy;
     },
     render,
     touch: studio.touch,
@@ -674,6 +680,7 @@ export async function createScene(canvas) {
     /** What is under a finger or the mouse, in CSS pixels. */
     pick(x, y, reach) {
       if (!last || camera.flying || last.past || last.leap || last.boost || last.eyes || last.loose || last.adrift || last.aboard || last.post) return null;
+      if (last.heart) return null;
       if (last.fulls) return fulls.pick(last, x, y, reach);
       if (last.mine) {
         if (last.blank || mine.ahead || mine.years) return null; // its stars are not where we see them
