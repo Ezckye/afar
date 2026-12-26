@@ -45,7 +45,7 @@ export const starCalled = name => (byName ??= scene.among.names.length ? new Map
 // --- Flights ------------------------------------------------------------------------------------------------------------
 
 /** What a star looks like from close by, worked out from what is known of it. */
-function look(i) {
+export function look(i) {
   const m = known.about.stars.measure(starFacts(i)),
     letter = m.letter ?? 'G',
     pulses = m.size === 6,
@@ -197,7 +197,7 @@ export function followStars(dt, fingers) {
   if (camera.flying || view.mode !== 'world') return (rested = 0);
   const far = len(camera.pose(time.ms).eye), // the last frame may still have been drawn from somewhere else
     soon = [state.comets, state.flybys, state.small].some(page => page?.waiting); // a page that has yet to arrive, and to take us there
-  if (state.view === 'out' && far > OUT && !soon && !state.sunless && !state.postcard && !state.outward) return crossOver('stars');
+  if (state.view === 'out' && far > OUT && !soon && !state.sunless && !state.postcard && !state.outward && !state.spotted) return crossOver('stars');
   if (state.view === 'stars' && view.focus === 'sun' && far < IN) return crossOver('out');
   if (state.view !== 'stars') return;
   if (playing) {

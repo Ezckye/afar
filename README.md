@@ -46,14 +46,14 @@ It runs in the browser, on phones too, with nothing to install and no account.
 - **What if.** [Gravity that lets go of you, and of nobody else](https://afar.ezcky.dev/#let-go), [a Sun that you can switch off](https://afar.ezcky.dev/#sun-off), [Jupiter in place of the Moon](https://afar.ezcky.dev/#swap/jupiter), [Arcturus in place of the Sun](https://afar.ezcky.dev/#daylight/arcturus), or [your city inside a star cluster](https://afar.ezcky.dev/#elsewhere/cluster).
 - **The Earth.** [Storms, fires, earthquakes, volcanoes and icebergs](https://afar.ezcky.dev/#now) as they are now, [six great auroras](https://afar.ezcky.dev/#aurora/1859/there), from where people saw them, and [the next rocket launches](https://afar.ezcky.dev/#launches), to watch [from the ground](https://afar.ezcky.dev/#launch/next/watch/dusk) or [from right beside the rocket](https://afar.ezcky.dev/#launch/next/ride).
 - **Out there.** [The Earth over the horizon of the asteroid Apophis](https://afar.ezcky.dev/#apophis), when it passes us in 2029, [the Sun, its planets and the craft that call home](https://afar.ezcky.dev/#out), [1.6 million asteroids](https://afar.ezcky.dev/#asteroids), [3,900 comets](https://afar.ezcky.dev/#comets), and [66 small worlds in their real shapes](https://afar.ezcky.dev/#small).
-- **Stars.** [26,000 of them](https://afar.ezcky.dev/#stars), each at its real distance, [6,400 planets of other stars](https://afar.ezcky.dev/#planets), and [the new star that Kepler saw](https://afar.ezcky.dev/#supernova/1604).
+- **Stars.** [26,000 of them](https://afar.ezcky.dev/#stars), each at its real distance, [those from which the Earth crosses the Sun](https://afar.ezcky.dev/#seen-from-afar) and that could have found us, [6,400 planets of other stars](https://afar.ezcky.dev/#planets), and [the new star that Kepler saw](https://afar.ezcky.dev/#supernova/1604).
 - **Deep sky.** [What the Webb telescope is looking at](https://afar.ezcky.dev/#sky) this minute, [2,700 photos by Webb and Hubble](https://afar.ezcky.dev/#photo/w/weic2216a), each where it was taken, and [twelve black holes](https://afar.ezcky.dev/#holes) to fly around.
 - **Galaxies.** [The map of those around us](https://afar.ezcky.dev/#galaxies), [almost 200 made from real Hubble photos](https://afar.ezcky.dev/#galaxies/photos) that you can fly around, and [ten real pairs that collide](https://afar.ezcky.dev/#collisions).
 - **Besides.** [Space news](https://afar.ezcky.dev/#news) with its sources, [a tour](https://afar.ezcky.dev/#tour) with eighteen stops, [a clip of any view](https://afar.ezcky.dev/#clip/world/saturn) to keep or post, and, with the W key, the view and nothing else.
 
 ## What is real, and what isn't
 
-Where things are, how large and how bright they are has been measured, or follows from what has been measured. It is checked against someone else's answer, mostly by tests that run before every release. A few of the [52 comparisons](docs/accuracy.md):
+Where things are, how large and how bright they are has been measured, or follows from what has been measured. It is checked against someone else's answer, mostly by tests that run before every release. A few of the [55 comparisons](docs/accuracy.md):
 
 | What | Compared with | Result |
 | --- | --- | --- |

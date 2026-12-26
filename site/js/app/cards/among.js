@@ -4,6 +4,8 @@ import { known } from '../know.js';
 import { starFacts, starName, byLetter } from '../spots.js';
 import { age, nearestAt, starCalled } from '../among.js';
 import { systemOf } from '../exo.js';
+import { canSeeUs } from '../spotted.js';
+import { starPath } from '../share.js';
 import { burstFor } from '../burst.js';
 import { burstWhat } from '../../burst.js';
 import { constellationAt } from '../webb.js';
@@ -84,7 +86,7 @@ export function stars() {
         ? '<p>Every star is on a journey of its own. This is where each of them will be, or has been, if it keeps the speed that we measure today.</p>'
         : '<p>Every dot is a real star at its real distance. Come closer, turn the picture, or pick a star and fly there. The strip of time below reaches 100,000 years back and as far ahead.</p>'
     }
-    ${years ? '' : starButton() + button('See which have planets', 'exo:all', true)}
+    ${years ? '' : starButton() + button('See which have planets', 'exo:all', true) + button('See who could have found us', 'spotted', true)}
     <h3>${years ? `Nearest to the Sun ${lower(age())}` : 'Nearest to the Sun'}</h3>${asRows(around([0, 0, 0], 7))}
     <h3>Worth the trip</h3>${rows(trips)}
     <h3>Constellations, from the side</h3><p class="links">${shapes.map(i => `<button class="link" data-do="shape:${i}">${esc(constellations[i].name)}</button>`).join('')}</p>
@@ -142,12 +144,12 @@ export function star({ star: i }) {
   return [
     name,
     `${back()}<h2>${esc(name)}</h2>${story(...text, onTheMove(i, text))}
-    <h3>The view from there</h3>${story(sunFromThere(i), `Light from Earth that gets there now left us ${lower(stop(known.about.light.lightLeft(ly)))} ${bornLine(ly)}`)}
+    <h3>The view from there</h3>${story(sunFromThere(i), `Light from Earth that gets there now left us ${lower(stop(known.about.light.lightLeft(ly)))} ${bornLine(ly)}`, canSeeUs(i) && 'Once a year, the Earth passes in front of the Sun there. That is how somebody could find us.')}
     ${facts([letter && letter !== name && ['Also called', esc(letter)], ...list.filter(f => f && f[1] && f[0] !== 'Light left it' && !(home && f[0] === 'Known planets')).map(([what, value]) => [what, esc(value)]), ['At Voyager’s speed', `${num(+(ly * VOYAGER).toPrecision(2))} years to get there`]])}
     ${home ? `<h3>${home.planets.length === 1 ? 'Its planet' : 'Its planets, and how long a year is there'}</h3>${rows(home.planets.map(member))}${button(home.planets.length === 1 ? 'Watch it go around' : 'Watch them go around', `exo:${home.key}`)}` : ''}
     ${others.length ? `<h3>Together with</h3>${rows(others.map(j => [`visit:${j}`, esc(starName(j)), '', kindOf(j)]))}` : ''}
     ${near.length ? `<h3>Its neighbors</h3>${asRows(near)}` : ''}
-    ${button('See it from Earth', `star:${i}`, true)}${burstFor(i) ? button('See it explode', `burst:${burstWhat({ key: burstFor(i) })}`, true) : ''}
+    ${canSeeUs(i) ? button('Look back from there', `spotted:${starPath(i)}`, true) : ''}${button('See it from Earth', `star:${i}`, true)}${burstFor(i) ? button('See it explode', `burst:${burstWhat({ key: burstFor(i) })}`, true) : ''}
     ${soft('Its color and its size are real. What its surface looks like is our guess.')}`,
   ];
 }

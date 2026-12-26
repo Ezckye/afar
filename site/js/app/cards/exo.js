@@ -66,7 +66,7 @@ function map() {
         return [`exo:${key}`, esc(thing.name), short((thing.system ?? thing).ly), line];
       }),
     )}
-    ${end}
+    ${end}${button('See who could find us that way', 'spotted', true)}
     <h3>Most like the Earth</h3>${rows(alike.slice(0, 7).map(([p, x]) => [`exo:${p.key}`, esc(p.name), `${Math.floor(x * 100)}%`, about.inShort(p).replace(WET, '')]))}
     ${soft('Only by its size and the light that it gets, because of most we know no more. Venus would get 77%, and nothing could live there.')}
     <h3>Nearest</h3>${rows(near.slice(0, 7).map(s => [`exo:${s.key}`, esc(s.name), short(s.ly), familyOf(s)]))}

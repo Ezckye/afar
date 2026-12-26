@@ -146,7 +146,7 @@ export function amongLayer(studio, sky) {
         wide = f.dist / LY,
         open = (1 - near) * fade;
       lifted.clear();
-      if (open > 0.02) {
+      if (open > 0.02 && !f.disc) {
         const lines = lineBatch(f.px.ratio);
         if (layer.light) drawLight(f, lines, eye, open);
         else if (!f.life) drawRings(f, lines, eye, open * (chosen?.shape === undefined ? 1 : 0.4));
@@ -277,7 +277,7 @@ export function amongLayer(studio, sky) {
     if (on && f.life) {
       f.label({ id: 'home', ...on, text: '', kind: 'here', rank: 21, fade, act: { world: 'earth' } });
       f.label({ id: 'homename', x: on.x, y: on.y + 11, text: 'Earth', kind: 'world', rank: 20, fade, act: { world: 'earth' } }); // under it, because the stars of the last few years stand close by, and clear of its marker
-    } else if (on) f.label({ id: 'home', ...on, text: f.off ? 'The dark Sun' : 'The Sun', kind: 'here', rank: 21, fade, act: { world: 'sun' } });
+    } else if (on) f.label({ id: 'home', ...on, text: f.off ? 'The dark Sun' : 'The Sun', kind: 'here', rank: 21, fade, act: { world: 'sun' }, ...(f.spotted?.look?.open > 0 && { sides: [' flip'] }) });
   }
   /** A star that we are next to: a point of light, and then a ball as we get closer. */
   function drawVisited(f, { i, look, at, away, radius, size }, fade) {
@@ -297,7 +297,7 @@ export function amongLayer(studio, sky) {
   /** Names for the stars that are bright from here, and for those next to what we look at. */
   function nameThem(f, eye, wide, near, fade, chosen) {
     if (layer.light) return nameMarks(f, eye, fade);
-    if (f.life) return; // its own stars have names, see life.js
+    if (f.life || f.disc) return; // its own stars have names, see life.js and spotted.js
     const middle = add(eye, mul(f.fwd, wide)),
       shape = chosen?.shape !== undefined && layer.shapeOf(chosen.shape),
       mine = shape ? new Set(shape.stars) : null,

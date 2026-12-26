@@ -146,7 +146,8 @@ test('every page says null to a part of an address that it can’t read, or noth
   for (const [, names, from] of share.matchAll(/^import \{ ([^}]+) \} from '\.\.\/([a-z]+\.js)';/gm))
     for (const name of names.split(', ').filter(n => /^read[A-Z]/.test(n))) {
       const { [name]: read } = await import(`../site/js/${from}`);
-      for (const no of ['zzz', 'zzz/3km', '5parsec']) assert.equal(read(no), null, `${name}('${no}')`);
+      // One word may also be the name of a star. Only the map knows which there are, so that page looks it up and opens without it if there is none.
+      for (const no of name === 'readSpotted' ? ['zzz/3km', 'feb-30', '-'] : ['zzz', 'zzz/3km', '5parsec']) assert.equal(read(no), null, `${name}('${no}')`);
       assert.ok(read(''), name);
       readers++;
     }

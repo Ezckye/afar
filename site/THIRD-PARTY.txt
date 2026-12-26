@@ -325,6 +325,15 @@ rounded to whole dots. Copyright (c) 2022 California Institute of Technology ("C
 Apache License 2.0, in site/licenses/vicar.txt
 
 
+=== Who could have found us (in site/js/spotted.js) ===
+How the path of the Earth tilts: the series by J. Vondrak, N. Capitaine and P. Wallace, New precession expressions, valid for long time intervals,
+Astronomy & Astrophysics 534, A22 (2011), and the corrigendum in 541, C1 (2012), after ltpecl.c in ERFA, https://github.com/liberfa/erfa, which is
+derived, with permission, from the SOFA library of the International Astronomical Union. Copyright (C) 2013-2021, NumFOCUS Foundation. All rights
+reserved. The license is in site/licenses/erfa.txt
+Four stars with planets: K2-240 and K2-155 with places, motions and distances from Gaia, a mission of the European Space Agency, as listed by
+L. Kaltenegger and J. K. Faherty, Nature 594, 505 (2021), and TOI-5082 and WASP-47 from the NASA Exoplanet Archive, https://exoplanetarchive.ipac.caltech.edu/
+
+
 === The dust between the stars (site/art/boost and site/data/dust.json) ===
 The map: D. J. Schlegel, D. P. Finkbeiner and M. Davis, "Maps of Dust Infrared Emission for Use in Estimation of Reddening and Cosmic Microwave
 Background Radiation Foregrounds", ApJ 500, 525 (1998), https://arxiv.org/abs/astro-ph/9710327, from what the satellites IRAS and COBE measured.

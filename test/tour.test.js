@@ -21,6 +21,7 @@ import { readEyes } from '../site/js/eyes.js';
 import { readAboard } from '../site/js/aboard.js';
 import { readPostcard } from '../site/js/postcard.js';
 import { readOutward } from '../site/js/outward.js';
+import { readSpotted } from '../site/js/spotted.js';
 import { readLoose } from '../site/js/loose.js';
 import { readSunless } from '../site/js/sunless.js';
 import { readRings } from '../site/js/rings.js';
@@ -106,6 +107,7 @@ const THERE = {
   apophis: (...rest) => !!readAboard(rest.join('/')),
   postcard: (...rest) => !!readPostcard(rest.join('/')),
   'out-from-you': (...rest) => !!readOutward(rest.join('/')),
+  'seen-from-afar': (...rest) => !!readSpotted(rest.join('/')),
   'sun-off': (...rest) => !!readSunless(rest.join('/')),
   'my-street': (kind, ...rest) => !kind || (['swap', 'rings', 'aurora', 'supernova', 'elsewhere', 'daylight'].includes(kind) && leads([kind, ...rest].join('/')) && !rest.some(part => ['outside', 'space', 'there'].includes(part))),
   rings: (...rest) => !!readRings(rest.join('/')),
@@ -194,7 +196,7 @@ test('and every place that a story in the news can lead to', () => {
 });
 
 test('Explore knows which of its pages somebody is on', () => {
-  const on = { '': 'satellites', out: 'system', 'out-from-you': 'outward', 'out-from-you/420m': 'outward', apophis: 'aboard', 'apophis/closest': 'aboard', 'apophis/3h-before': 'nightside', postcard: 'postcard', 'postcard/15h': 'postcard', 'postcard/live': 'postlive', 'postcard/long/pluto': 'postlong', 'passing/apophis': 'passing', 'comets/mcnaught/sky': 'cometsky', 'comets/hale-bopp': 'comets', 'satellite/20580': 'satellites', 'launch/next': 'launches', 'launch/next/ride': 'watch', 'launch/falcon-9-crew-13/ride/night': 'watch', 'launch/next/watch/dusk': 'watch', 'launch/falcon-9-crew-13/watch/home/dusk': 'watch', 'spaceport/kourou': 'launches', 'ground/earth/Tokyo': 'low', 'ground/titan/Huygens': 'ground', 'cyclone/1001269': 'now', 'cyclone/katrina-2005/days': 'storms', 'out/may-2024': 'may', 'craft/juno': 'system', 'close/25544/cupola': 'station', 'close/parker': 'voyager', 'star/vega': 'stars', 'stars/orion/ages': 'shapes', 'sky/84.0/-5.4/Orion': 'webb', 'photo/h/heic1501a': 'photos', holes: 'holes', 'hole/m87': 'holes', 'hole/ton-618/fall': 'fall', 'galaxies/virgo': 'galaxies', 'galaxy/whirlpool': 'galaxies', 'galaxies/slice': 'slice', 'galaxies/milky-way': 'milkyway', 'galaxies/photos': 'upclose', 'galaxies/photos/play': 'flight' };
+  const on = { '': 'satellites', out: 'system', 'out-from-you': 'outward', 'out-from-you/420m': 'outward', 'seen-from-afar': 'spotted', 'seen-from-afar/wasat': 'spotted', apophis: 'aboard', 'apophis/closest': 'aboard', 'apophis/3h-before': 'nightside', postcard: 'postcard', 'postcard/15h': 'postcard', 'postcard/live': 'postlive', 'postcard/long/pluto': 'postlong', 'passing/apophis': 'passing', 'comets/mcnaught/sky': 'cometsky', 'comets/hale-bopp': 'comets', 'satellite/20580': 'satellites', 'launch/next': 'launches', 'launch/next/ride': 'watch', 'launch/falcon-9-crew-13/ride/night': 'watch', 'launch/next/watch/dusk': 'watch', 'launch/falcon-9-crew-13/watch/home/dusk': 'watch', 'spaceport/kourou': 'launches', 'ground/earth/Tokyo': 'low', 'ground/titan/Huygens': 'ground', 'cyclone/1001269': 'now', 'cyclone/katrina-2005/days': 'storms', 'out/may-2024': 'may', 'craft/juno': 'system', 'close/25544/cupola': 'station', 'close/parker': 'voyager', 'star/vega': 'stars', 'stars/orion/ages': 'shapes', 'sky/84.0/-5.4/Orion': 'webb', 'photo/h/heic1501a': 'photos', holes: 'holes', 'hole/m87': 'holes', 'hole/ton-618/fall': 'fall', 'galaxies/virgo': 'galaxies', 'galaxy/whirlpool': 'galaxies', 'galaxies/slice': 'slice', 'galaxies/milky-way': 'milkyway', 'galaxies/photos': 'upclose', 'galaxies/photos/play': 'flight' };
   for (const [address, key] of Object.entries(on)) assert.equal(thingAt(address)?.key, key, address);
   assert.equal(thingAt('tour'), null);
 });

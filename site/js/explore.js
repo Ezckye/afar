@@ -91,6 +91,7 @@ export const THINGS = [
   { key: 'stars', group: 'stars', to: 'stars', at: /^stars$|^star\//, name: 'Among the stars', line: 'Fly to any of 26,000, each at its real distance.', since: '2026-12-23T19:31' },
   { key: 'planets', group: 'stars', to: 'planets', at: /^planets/, name: 'Planets of other stars', line: 'All that are known, and trips to the strangest of them.', since: '2026-12-23T21:49' },
   { key: 'shapes', group: 'stars', to: 'stars/orion', at: /^stars\//, name: 'Constellations in depth', line: 'Orion only looks like a hunter from here.', since: '2026-12-23T19:31' },
+  { key: 'spotted', group: 'stars', to: 'seen-from-afar', at: /^seen-from-afar/, name: 'Who could have found us', line: 'The stars that see the Earth cross the Sun.', since: '2026-12-26T14:00' },
   { key: 'supernova', group: 'stars', to: 'supernova', at: /^supernova(?!\/(all|\d{4}))/, name: 'A supernova over your city', line: 'Betelgeuse explodes. Watch it for six years.', since: '2026-12-25T16:06' },
   { key: 'ringed', group: 'stars', to: 'supernova/all', at: /^supernova\/all/, name: 'Stars that will explode', line: 'Ringed, among those that are over your city tonight.', since: '2026-12-25T16:06' },
   { key: 'newstar', group: 'stars', to: 'supernova/1604', at: /^supernova\/1604/, name: 'Kepler’s new star', line: 'Prague, 1604: a fourth light next to Mars, Jupiter and Saturn.', since: '2026-12-25T16:06' },
@@ -122,7 +123,7 @@ export const inGroup = key => THINGS.filter(t => t.group === key);
 export const thingAt = address => THINGS.find(t => t.at.test(address)) ?? null;
 
 /** Good ones to begin with. */
-export const BEGIN = ['outward', 'sunoff', 'loose', 'aboard', 'postcard', 'rings', 'boost', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'planets', 'aurora', 'storms'];
+export const BEGIN = ['outward', 'sunoff', 'spotted', 'loose', 'aboard', 'postcard', 'rings', 'boost', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'planets', 'storms'];
 const WHILE = 21 * 864e5, // how long something counts as new
   TOGETHER = 15 * 6e4; // things that came within so many ms of each other are parts of one
 /** What is new and has not been opened yet, the newest first, and only one of those that came together. `seen` has the keys of those that have. */
