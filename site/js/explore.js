@@ -24,8 +24,10 @@ export const THINGS = [
   { key: 'station', group: 'overhead', to: 'close/25544', at: /^close\/\d/, name: 'The Space Station', line: 'Go in close, and stay for one of its sixteen sunrises a day.', since: '2026-12-23T14:29' },
   { key: 'umbra', group: 'overhead', to: 'straight-up', at: /^straight-up(?!.*ride)/, name: 'How high your night is', line: 'The Earth’s shadow over your city, seen from the side.', since: '2026-12-25T17:55' },
   { key: 'upward', group: 'overhead', to: 'straight-up/ride', at: /^straight-up.*ride/, name: 'Ride up to the sunrise', line: 'Straight up from your city, through the whole night.', since: '2026-12-25T17:55' },
+  { key: 'throw', group: 'overhead', to: 'throw', at: /^throw(\/|$)/, name: 'Throw a snowball', line: 'From your own city, around the Earth or at the Moon.', since: '2026-12-25T05:40' },
   { key: 'years', group: 'overhead', to: 'years', at: /^years/, name: 'The sky fills up', line: 'Every satellite, on the day it was launched.', since: '2026-12-23T14:37' },
 
+  { key: 'outward', group: 'you', to: 'out-from-you', at: /^out-from-you/, name: 'Out from a photo of you', line: 'From the grass of your city to the edge of everything.', since: '2026-12-26T11:55' },
   { key: 'postcard', group: 'you', to: 'postcard', at: /^postcard(\/(?!live|long).*)?$/, name: 'A postcard from Voyager 1', line: 'A photo of yours, sent home at 160 bits a second.', since: '2026-12-26T09:58' },
   { key: 'postlive', group: 'you', to: 'postcard/live', at: /^postcard\/live/, name: 'Your photo in real time', line: 'Press send, and wait for a day and nine hours.', since: '2026-12-26T09:57' },
   { key: 'postlong', group: 'you', to: 'postcard/long', at: /^postcard\/long/, name: 'How long is a photo?', line: 'By laser 5,750 km. From Voyager 1, 9.6 billion km.', since: '2026-12-26T09:56' },
@@ -35,7 +37,6 @@ export const THINGS = [
   { key: 'clip', group: 'you', to: 'clip/world/saturn', at: /^clip/, name: 'From your city to Saturn', line: 'Film the real way there, in a clip that you can post.', since: '2026-12-25T11:00' },
   { key: 'life', group: 'you', to: 'my-stars', at: /^my-stars(?!\/space-age)/, name: 'Your own constellation', line: 'A star for each day that matters to you.', since: '2026-12-25T09:01' },
   { key: 'through', group: 'you', to: 'through', at: /^through(\/(?!sun).*)?$/, name: 'What goes through you', line: 'Right now, from the Sun, the stars, the Earth and yourself.', since: '2026-12-25T08:00' },
-  { key: 'throw', group: 'you', to: 'throw', at: /^throw(\/|$)/, name: 'Throw a snowball', line: 'From your own city, around the Earth or at the Moon.', since: '2026-12-25T05:40' },
   { key: 'waves', group: 'you', to: 'waves', at: /^waves?(\/|$)/, name: 'Waves through you', line: 'Space itself shook, and so did you. See when, and hear it.', since: '2026-12-25T04:25' },
   { key: 'words', group: 'you', to: 'words', at: /^words(\/|$)/, name: 'Write on the Moon', line: 'Your own words, dug into its real ground.', since: '2026-12-25T02:45' },
   { key: 'mine', group: 'you', to: 'my-photo', at: /^my-photo/, name: 'Your photo of the stars', line: 'See what it doesn’t show: planets, black holes, galaxies.', since: '2026-12-25T01:20' },
@@ -121,7 +122,7 @@ export const inGroup = key => THINGS.filter(t => t.group === key);
 export const thingAt = address => THINGS.find(t => t.at.test(address)) ?? null;
 
 /** Good ones to begin with. */
-export const BEGIN = ['sunoff', 'loose', 'aboard', 'postcard', 'rings', 'boost', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'planets', 'edge', 'aurora', 'storms'];
+export const BEGIN = ['outward', 'sunoff', 'loose', 'aboard', 'postcard', 'rings', 'boost', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'planets', 'aurora', 'storms'];
 const WHILE = 21 * 864e5, // how long something counts as new
   TOGETHER = 15 * 6e4; // things that came within so many ms of each other are parts of one
 /** What is new and has not been opened yet, the newest first, and only one of those that came together. `seen` has the keys of those that have. */

@@ -66,6 +66,8 @@ export const state = {
   aboard: null,
   /** A photo that Voyager 1 sends home: { what, way, flight, stages, film, u, t, runs, over, stage, glide, pose, … }, or { what, way, waiting }. See postcard.js. */
   postcard: null,
+  /** The way out from a photo in the grass: { what, place, ms, film, u, log, own, runs, over, stage, glide, … }, or { what, waiting }. See outward.js. */
+  outward: null,
   /** An aurora over a city, or a night on which there really was one: { what, key, view, camera, there, place, field, light, night, film, base, … }. See lights.js. */
   lights: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */

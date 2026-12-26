@@ -252,7 +252,7 @@ function film(c, texts) {
     'From the Earth to the edge',
     `${back('All galaxies')}<h2>From the Earth to the edge</h2>
     <p>One long way out, from the satellites around the Earth to everything that anybody can see. Each second, everything gets about twice as small.</p>
-    ${c.ready ? button(c.over ? 'Again' : c.runs ? 'Stop' : 'Play', 'galaxies:play') : ''}
+    ${c.ready ? button(c.over ? 'Again' : c.runs ? 'Stop' : 'Play', 'galaxies:play') : ''}${button('Begin with a photo of you', 'outward:', true)}
     <h3>On the way</h3>${stages(texts, stageNow(farNow()))}
     <h3>How true this is</h3>${story('Everything is where it is at this minute, or where it was when its light set out: the satellites, the planets, 26,000 stars around us, and the galaxies. The planets, and the Sun next to them, are drawn larger than they are, or you wouldn’t see them. Between the stars and the galaxies there is our own galaxy, which nobody has seen from outside.', texts.HONESTLY[0])}`,
   ];

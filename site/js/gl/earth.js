@@ -176,7 +176,7 @@ export function earthDrawer(gl) {
       uClouds: clouds ?? map,
       uAfter: after ?? clouds ?? map,
       uShare: share,
-      uCloudy: clouds ? smooth(0.006, 0.016, high) : 0, // from 100 km down to 40 we sink through them, and then the ground is clear
+      uCloudy: clouds ? smooth(lerp(0.006, 0.035, f.outward ?? 0), lerp(0.016, 0.13, f.outward ?? 0), high) : 0, // from 100 km down to 40 we sink through them, and then the ground is clear. Coming from the ground, one should see one's city for longer
       uLow: smooth(0.012, 0.003, high), // without all that white, eyes get used to the ground
       uNight: night,
       uSea: sea,

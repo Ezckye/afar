@@ -13,8 +13,18 @@ export const LENGTHS = [6, 10, 15, 30, 60];
  * How a film can be written, best first, by the names that browsers know the ways by. H.264 opens everywhere. The last one, VP9, is for browsers that can't write that.
  */
 export const CODECS = ['avc1.640028', 'avc1.64002a', 'avc1.640032', 'avc1.4d4028', 'avc1.42e028', 'vp09.00.40.08'];
-/** Bits a second: a fifth of one for every pixel, so that faint stars don't drown. But no clip gets larger than 75 MB. */
+/** Bits a second: a fifth of one for every pixel, so that faint stars don't drown. But no clip gets much larger than 75 MB. */
 export const bitsFor = ({ wide, high }, long) => Math.round(Math.min(0.2 * wide * high * FPS, (75e6 * 8) / long));
+/** How many pictures one has to look back to see what an encoder is up to. */
+export const LOOKS_BACK = 45;
+/**
+ * Whether an encoder has spent far too many bits, on a swarm of stars for example, and now saves them on what comes next, which then falls into squares. `sizes` are the bytes of the pictures since it began, and `bits` is how many it may
+ * spend in a second. A new encoder knows nothing of that debt.
+ */
+export function starves(sizes, bits) {
+  const spent = n => sizes.slice(-n).reduce((sum, size) => sum + size, 0) / n / (bits / 8 / FPS);
+  return sizes.length >= LOOKS_BACK && spent(LOOKS_BACK) > 1.4 && spent(4) < 0.5;
+}
 
 /**
  * How large a clip is, in pixels. `ratio` of them are one of the page's, so that letters come out as large as they are on a phone. The apps lay their

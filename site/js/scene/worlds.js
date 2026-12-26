@@ -37,6 +37,12 @@ export function shownRadius(f, key, d) {
     least = leastOf(f, key);
   return f.pixels(real, d) >= least ? real : f.radiusFor(least, d);
 }
+/** Whether there is room for the name of a planet at that spot on the picture, or it would lie on the Sun. */
+function besideSun(f, { x, y }) {
+  const sun = f.screen(f.rel([0, 0, 0])),
+    d = len(f.eye);
+  return sun ? smooth(6, 20, Math.hypot(x - sun.x, y - sun.y) - f.pixels(shownRadius(f, 'sun', d), d)) : 1;
+}
 
 /** Points of light are drawn a little larger on a large screen. */
 const growth = f => clamp(f.px.h / f.px.ratio / 900, 0.75, 1.25);
@@ -343,7 +349,7 @@ export function worldLayer(studio) {
       if (f.by && size < 1) return (drawAsStar(f, w, fade * f.by), false);
       drawWorld(f, key, { at, radius, sun: sunFrom(f, key), fade: fade * lerp(0.24, 1, lit) });
       const behind = key !== 'earth' && f.hidden(at),
-        clear = MOONS[key] ? smooth(16, 34, f.pixels(reachOf(key), w.d)) : 1, // moons crowd around their planet from far away
+        clear = MOONS[key] ? smooth(16, 34, f.pixels(reachOf(key), w.d)) : key === 'sun' || size > 20 || !spot ? 1 : besideSun(f, spot), // moons crowd around their planet from far away, and planets around the Sun
         named =
           !behind &&
           size < 190 &&

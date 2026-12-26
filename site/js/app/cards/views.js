@@ -150,7 +150,7 @@ function mayStorm() {
   ];
 }
 
-const MORE_OUT = ['aboard', 'postcard', 'asteroids', 'passing', 'comets', 'small', 'voyager', 'eclipses'].map(key => THINGS.find(t => t.key === key));
+const MORE_OUT = ['outward', 'aboard', 'postcard', 'asteroids', 'passing', 'comets', 'small', 'voyager'].map(key => THINGS.find(t => t.key === key));
 export function out() {
   if (state.replay) return mayStorm();
   const live = Math.abs(time.ms - Date.now()) < 2 * HOUR,

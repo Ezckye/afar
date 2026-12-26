@@ -204,6 +204,8 @@ export async function makeStudio(gl) {
     /** Get finer ground ready for a ball that we are close to. Do this first: it can't be done while a frame is being drawn. */
     lean,
     near: key => near[key],
+    /** Have parts of a map here before they are needed. See fetch() in closeup.js. */
+    fetchAhead: closer.fetch,
     fresh() {
       stale = galaxy.settling;
       leaned = false;

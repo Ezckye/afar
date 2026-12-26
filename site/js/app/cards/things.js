@@ -511,6 +511,7 @@ export { eyes } from './eyes.js';
 export { sunless } from './sunless.js';
 export { aboard } from './aboard.js';
 export { postcard } from './postcard.js';
+export { outward } from './outward.js';
 export { loose } from './loose.js';
 export { liftoff } from './liftoffs.js';
 export { ride } from './ride.js';

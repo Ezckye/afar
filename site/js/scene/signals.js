@@ -75,7 +75,7 @@ export function signalLayer(studio) {
     },
 
     /** `only` leaves out all but one, and what the antennas are doing: somebody is about to call it. */
-    draw(f, { where, chosen, only }) {
+    draw(f, { where, chosen, only, fade = 1 }) {
       if (!layer.fleet) return;
       const lines = lineBatch(f.px.ratio),
         turn = earthTurn(f.ms),
@@ -107,7 +107,7 @@ export function signalLayer(studio) {
             act: { craft: c.key },
             on: mine,
             rank: mine ? 20 : links ? 8 : crowded ? 1 : c.silent ? 2 : 4,
-            fade: f.space * (mine ? 1 : near),
+            fade: f.space * (mine ? 1 : near) * fade,
           });
         for (const l of links ?? []) drawLink(c, l, at, on, real, mine);
       }

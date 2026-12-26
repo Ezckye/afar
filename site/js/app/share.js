@@ -45,11 +45,13 @@ import { eyesWhat, readEyes } from '../eyes.js';
 import { readSunless, sunlessWhat } from '../sunless.js';
 import { aboardWhat, readAboard } from '../aboard.js';
 import { postcardWhat, readPostcard } from '../postcard.js';
+import { outwardWhat, readOutward } from '../outward.js';
 import { looseWhat, readLoose } from '../loose.js';
 import { eyesHere } from './eyes.js';
 import { sunlessHere } from './sunless.js';
 import { aboardHere } from './aboard.js';
 import { postcardHere } from './postcard.js';
+import { outwardHere } from './outward.js';
 import { looseHere } from './loose.js';
 import { SKIES, leaveStreet, openStreet, settleStreet } from './street.js';
 import { hasPage, liftoffsHere } from './liftoffs.js';
@@ -119,6 +121,7 @@ const ADDRESS = {
   loose: what => `let-go/${looseHere(what)}`.replace(/\/$/, ''),
   aboard: what => `apophis/${aboardHere(what)}`.replace(/\/$/, ''),
   postcard: what => `postcard/${postcardHere(what)}`.replace(/\/$/, ''),
+  outward: what => `out-from-you/${outwardHere(what)}`.replace(/\/$/, ''),
   life: what => `my-stars/${what}`.replace(/\/mine(?=\/|$)/, ''),
   liftoff: what => LAUNCH_PAGES[what] ?? (what.startsWith('port/') ? `space${what}` : what.startsWith('rocket/') ? what : `launch/${what}`),
   ride(what) {
@@ -443,6 +446,10 @@ function openWhole(address, within) {
     postcard() {
       const page = readPostcard([a, b, c].filter(Boolean).join('/'));
       return page && choose({ postcard: postcardWhat(page) });
+    },
+    'out-from-you'() {
+      const page = readOutward(a);
+      return page && choose({ outward: outwardWhat(page) });
     },
     elsewhere: () => (!a || isElsewhere(a, b, c)) && choose({ elsewhere: [a || 'cluster', b].filter(Boolean).join('/') }),
     daylight: () => (!a || isSuns(a, b, c)) && choose({ suns: [a || 'arcturus', b, c].filter(Boolean).join('/') }),

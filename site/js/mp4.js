@@ -22,7 +22,7 @@ function join(...parts) {
   return out;
 }
 /** The same bytes as a list of numbers, whatever the browser has put them in. */
-const listOf = data => (ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data));
+export const listOf = data => (ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data));
 const box = (name, ...parts) => {
   const inside = join(...parts);
   return join(u32(inside.length + 8), text(name), inside);

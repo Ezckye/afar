@@ -355,6 +355,13 @@ export function closeUps(gl, store) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       return s.picture;
     },
+    /** Ask for tiles that will be needed soon. Whoever still needs them asks again in every frame. Returns how many are on their way. */
+    fetch(name, tiles, photo = '') {
+      const map = MAPS[name],
+        ask = t => store.want(`${name}${photo}/${t.z}/${t.x}/${t.y}`, [map.at(t.z, t.x, t.y, photo)], 0.5, image => store.keep(image, map.bare)).state === 'waiting',
+        by = t => t.z - map.known;
+      return tiles.reduce((sum, t) => sum + ask(t) + (by(t) > 0 && ask(patch(map, map.known, t.x >> by(t), t.y >> by(t)))), 0);
+    },
     /** Is everything here that we would see of the photograph that was last asked for as the next one? */
     whole: photo => whole.get(photo) ?? false,
     /** Call once a frame. Sheets that have not been used for a while are thrown away. */

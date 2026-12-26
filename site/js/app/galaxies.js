@@ -13,7 +13,8 @@ import { LY } from '../stars.js';
 import { MLY, farAway } from '../scene/galaxies.js';
 import { EDGE, farOf, openNear, openQuasars, openSloan, slugOf } from '../galaxies.js';
 import { bestPhotos } from '../portraits.js';
-import { DEG, RAD, add, clamp, cross, dot, fromSky, len, lerp, mul, slerp, smooth, sub, toSky, unit } from '../math.js';
+import { SLANTED, daySide, lookFrom } from '../outward.js';
+import { DEG, RAD, add, clamp, cross, dot, fromSky, len, lerp, mul, smooth, sub, toSky, unit } from '../math.js';
 import { distance } from '../words.js';
 
 /** From so many light-years on, the stars page becomes the map of the galaxies, and nearer than that it turns back into it. In between, nothing changes. */
@@ -145,14 +146,6 @@ function placeThem() {
 
 // --- Going there -------------------------------------------------------------------------------------------------------------------
 
-/** A direction that is as far above the plane of the planets as above that of our Galaxy, from which both look good. */
-const HIGH = 33,
-  SLANTED = (() => {
-    const { sun: e, galaxy: g } = UPS,
-      a = Math.sin(HIGH / DEG) / (1 + dot(e, g)),
-      flat = add(mul(e, a), mul(g, a));
-    return unit(add(flat, mul(unit(cross(g, e)), Math.sqrt(1 - dot(flat, flat)))));
-  })();
 const view = (focus, dist, more) => ({ mode: 'world', focus: `deep:${focus}`, up: 'galaxy', dist, fov: 42, k: 1, aside: 1, roll: 0, ...more });
 const mapView = (dist = FIRST * wide()) => view('home', dist, anglesOf(UPS.galaxy, SLANTED));
 /** Look at something from so far `back` that our own Galaxy stands beside it, so many degrees from the middle of the picture. */
@@ -413,17 +406,7 @@ function whenAt(log) {
 /** How far out we are, as the logarithm of kilometres. */
 export const farNow = () => Math.log10(scene.camera.view.dist);
 /** Where the film looks from when it is so far out: from the day side of the Earth at first, with its north at the top. */
-function zoomPose(log) {
-  const from = unit(add(mul(unit(scene.where('earth', time.ms)), -1), [0, 0, 0.28])),
-    turn = smooth(6.6, 13.5, log),
-    dir = slerp(from, SLANTED, turn),
-    { lon, lat } = anglesOf(UPS.galaxy, dir),
-    // Lean the picture so that the Earth stands upright at first.
-    right = unit(cross(mul(dir, -1), UPS.galaxy)),
-    over = cross(right, mul(dir, -1)),
-    roll = Math.atan2(dot(UPS.earth, right), dot(UPS.earth, over)) * DEG;
-  return { lon, lat, dist: 10 ** log, roll: roll * (1 - smooth(6.2, 10.5, log)), k: 1 };
-}
+const zoomPose = log => lookFrom(log, daySide(time.ms));
 function startZoom(c) {
   Object.assign(c, { view: 'zoom', t: 0, runs: false, ready: false, over: false });
   quietly(mapHere).then?.(() => quietly(quasarsHere));

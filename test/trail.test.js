@@ -1,6 +1,7 @@
 // The way of a visit through the pages: what the back button leads to.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { asFarAsItGoes, makeTrail } from '../site/js/trail.js';
 
 /** A history that works like the browser's: entries, and a place among them. `arrived` is called as `hashchange` is. */
@@ -137,4 +138,17 @@ test('a link with a wrong end opens the page that its beginning asks for', () =>
   assert.deepEqual(asked.splice(0), ['sun-off/outside/3km', 'sun-off/outside', 'sun-off/3km/zzz', 'sun-off/3km', 'sun-off']);
   assert.equal(asFarAsItGoes('sun-off/', open), 'sun-off');
   for (const none of ['', 'zzz', 'photo', 'photo/h', '/', '/sun-off']) assert.equal(asFarAsItGoes(none, open), '');
+});
+
+test('every page says null to a part of an address that it can’t read, or nothing at all would open', async () => {
+  const share = readFileSync(new URL('../site/js/app/share.js', import.meta.url), 'utf8');
+  let readers = 0;
+  for (const [, names, from] of share.matchAll(/^import \{ ([^}]+) \} from '\.\.\/([a-z]+\.js)';/gm))
+    for (const name of names.split(', ').filter(n => /^read[A-Z]/.test(n))) {
+      const { [name]: read } = await import(`../site/js/${from}`);
+      for (const no of ['zzz', 'zzz/3km', '5parsec']) assert.equal(read(no), null, `${name}('${no}')`);
+      assert.ok(read(''), name);
+      readers++;
+    }
+  assert.ok(readers >= 12, `only ${readers} found`);
 });

@@ -1,7 +1,7 @@
 // How a clip is put together: how large, how the camera moves, and what is written on it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CODECS, FPS, LENGTHS, LOW, SHAPES, bitsFor, digits, fileName, firstOf, frameOf, gently, highAt, inWords, landUnder, landing, lightFor, midGalaxy, midway, plainly, rowsOf, sizeOf, underWords, unsqueezed, wayHome, wholeAt, wideFor, wider } from '../site/js/film.js';
+import { CODECS, FPS, LENGTHS, LOW, SHAPES, bitsFor, digits, fileName, firstOf, frameOf, gently, highAt, inWords, landUnder, landing, lightFor, midGalaxy, midway, plainly, rowsOf, sizeOf, starves, underWords, unsqueezed, wayHome, wholeAt, wideFor, wider } from '../site/js/film.js';
 import { AU, EARTH_R, earth } from '../site/js/astro.js';
 import { squash } from '../site/js/camera.js';
 import { RAD, len } from '../site/js/math.js';
@@ -31,6 +31,20 @@ test('no clip gets too large to be sent', () => {
       assert.ok(size <= 75.1e6, `${shape.name}, ${long} s`);
       assert.ok(bitsFor(shape, long) > 3.5e6, 'and still looks good');
     }
+});
+
+test('an encoder that has overspent and then starves the picture is noticed, and no other one', () => {
+  const bits = 2e6, // so each picture may have 8.3 kB
+    times = (n, kb) => Array(n).fill(kb * 1e3),
+    // What Chrome's own encoder did when the camera left the stars around us for the Milky Way, in kB for each picture. After this it was down to 1 for more than a second.
+    real = [93.6, 68.8, 57.3, 46.8, 37, 26.6, 17.4, 11.8, 12.1, 12.7, 13, 14.8, 15.7, 16.7, 16.2, 15.7, 16.6, 17.7, 18.3, 18.7, 18.8, 19, 18.5, 16.3, 16, 15.2, 14.8, 14.3, 13.1, 12.4, 11.5, 10.5, 10.1, 8.6, 7.9, 7.9, 6.5, 6.1, 5.3, 4.3, 4, 3.4, 3.1, 2.8, 2.4].map(kb => kb * 1e3),
+    noticed = sizes => sizes.findIndex((_, i) => starves(sizes.slice(0, i + 1), bits));
+  assert.ok(noticed([...times(60, 8), ...real]) - 60 <= real.length, 'before the picture falls apart');
+  assert.equal(noticed(times(300, 8.3)), -1, 'one that keeps to its share');
+  assert.equal(noticed(times(300, 16)), -1, 'one that always takes too much, but doesn’t save');
+  assert.equal(noticed([...times(100, 8.3), ...times(200, 0.4)]), -1, 'something dark, for which it needs little');
+  assert.equal(noticed([60e3, ...times(100, 7.4)]), -1, 'a single large picture');
+  assert.equal(starves(real.slice(10), bits), false, 'a new one gets some time');
 });
 
 test('the words keep clear of what the apps lay over a clip', () => {

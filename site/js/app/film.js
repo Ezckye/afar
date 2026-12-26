@@ -10,11 +10,11 @@ import { nameOf } from './cards/beside.js';
 import { brighten } from './keep.js';
 import { holdAt, letRun, moment } from '../moment.js';
 import { namesOf, own } from '../settings.js';
-import { CODECS, FPS, LOW, SHAPES, bitsFor, digits, firstOf, frameOf, gently, highAt, landing, lightFor, midGalaxy, midway, plainly, rowsOf, underWords, unsqueezed, wayHome, wholeAt, wider } from '../film.js';
+import { CODECS, FPS, LOOKS_BACK, LOW, SHAPES, bitsFor, digits, firstOf, frameOf, gently, highAt, landing, lightFor, midGalaxy, midway, plainly, rowsOf, starves, underWords, unsqueezed, wayHome, wholeAt, wider } from '../film.js';
 import { AU, BODIES, EARTH_R, earth } from '../astro.js';
 import { RAD, TAU, clamp, dot, len, smooth, sub } from '../math.js';
 import { standing } from '../camera.js';
-import { mp4 } from '../mp4.js';
+import { listOf, mp4 } from '../mp4.js';
 
 const view = $('#view'),
   /** Seconds before a clip begins, in which the names on its first picture come up. */
@@ -142,8 +142,8 @@ function run(dt) {
 /* ---------- One picture ---------- */
 
 /** The pages with a film of their own keep here what it has come to. */
-const FILMS = ['ride', 'hole', 'galaxies', 'crash', 'swap', 'suns', 'jump', 'mine', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'aboard', 'postcard', 'echo', 'eclipse', 'shower', 'days', 'shake', 'born', 'exo', 'rocks', 'flybys', 'comets', 'small', 'tour', 'news', 'replay', 'pass'],
-  LAYERS = ['toss', 'pairs', 'elsewhere', 'holes', 'galaxies', 'ripples', 'words', 'worlds', 'suns', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'adrift', 'aboard', 'postcard', 'voyage', 'leaps', 'mine', 'echo', 'ascent', 'wake'];
+const FILMS = ['ride', 'hole', 'galaxies', 'crash', 'swap', 'suns', 'jump', 'mine', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'aboard', 'postcard', 'outward', 'echo', 'eclipse', 'shower', 'days', 'shake', 'born', 'exo', 'rocks', 'flybys', 'comets', 'small', 'tour', 'news', 'replay', 'pass'],
+  LAYERS = ['toss', 'pairs', 'elsewhere', 'holes', 'galaxies', 'ripples', 'words', 'worlds', 'suns', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'adrift', 'aboard', 'postcard', 'outward', 'voyage', 'leaps', 'mine', 'echo', 'ascent', 'wake'];
 /** Whether the page is still getting something ready: what an address has asked for, or its film. */
 export const pending = () => FILMS.some(key => state[key]?.waiting === true || state[key]?.ready === false);
 /** Remember where the page stands, before a clip of what runs there. Gives a way back to it. */
@@ -166,7 +166,7 @@ export function begin({ shape, move, long, words, title, place = null }, ratio =
     runs = move === 'runs' || move === 'film',
     was = { view: camera.view, look, cover, live: time.live, place: scene.place, back: runs ? remember() : null },
     start = place ?? state.place;
-  clip = { shape, move, long, words, ratio, runs, w, h, was, from: moment() + BEFORE * 1000, n: 0, place: start, title: title ?? (move === 'home' ? wayName(start) : nameNow()), left: false, patience: PATIENCE.all, said: say(), alpha: 1 };
+  clip = { shape, move, long, words, ratio, runs, w, h, was, from: moment() + BEFORE * 1000, n: 0, place: start, title: title ?? (move === 'home' ? wayName(start) : nameNow()), tells: !!state.outward && !title && move !== 'home', left: false, patience: PATIENCE.all, said: say(), alpha: 1 };
   clip.view = fitted(camera.view, shape); // before the frame changes, because it compares the two
   frameIs({ w, h, names: words !== 'none' });
   Object.assign(view.style, { transition: 'none', width: `${w}px`, height: `${h}px` }); // at once, also where everything on the page takes a hundredth of a second
@@ -181,7 +181,7 @@ export function begin({ shape, move, long, words, title, place = null }, ratio =
   }
   at(clip.view);
   if (runs && time.live) Object.assign(time, { live: false, ms: Date.now(), rate: 1, behind: false });
-  clip.room = runs ? SHAPES[shape].words : layOut(paper).high;
+  clip.room = runs ? SHAPES[shape].words + (clip.tells ? 10 : 0) : layOut(paper).high;
   scene.look = { ratio, detail: Math.max(1, look.detail) };
   scene.cover = { right: words === 'none' ? 0 : besideLadder(), bottom: words === 'all' ? underWords(shape, clip.room) : 0, side: shape === 'upright' ? SHAPES.upright.clear.right * 0.8 : 0 }; // at the side are the buttons of the app that will play it
   clip.view = lifted(clip.view);
@@ -393,9 +393,14 @@ function blockOf() {
   if (line.replace(/\.$/, '') === title) [line, small] = [small ?? '']; // it is there already, in large letters
   return [
     ...(clip.runs && !clip.was.live ? [{ text: heart.timeNow(), size: 17, weight: 620, stretch: 87.5, before: 0 }] : []),
-    { text: title, size: 32, smaller: [26, 21], weight: 660, stretch: 100, spacing: -0.035, before: 2 },
-    { text: line, size: 17, weight: 580, stretch: 87.5, before: 7, alpha: clip.alpha },
-    ...(small ? [{ text: small, size: 14, weight: 560, stretch: 87.5, before: 5, alpha: clip.alpha }] : []),
+    // A film whose sentences tell a story by themselves needs no title, unless somebody has given it one.
+    ...(clip.tells
+      ? [{ text: line, size: 29, smaller: [25, 21], weight: 660, stretch: 100, spacing: -0.035, before: 2, alpha: clip.alpha }]
+      : [
+          { text: title, size: 32, smaller: [26, 21], weight: 660, stretch: 100, spacing: -0.035, before: 2 },
+          { text: line, size: 17, weight: 580, stretch: 87.5, before: 7, alpha: clip.alpha },
+        ]),
+    ...(small ? [{ text: small, size: clip.tells ? 15 : 14, weight: 560, stretch: 87.5, before: clip.tells ? 7 : 5, alpha: clip.alpha }] : []),
     address,
   ];
 }
@@ -517,42 +522,84 @@ export async function make(choice, stage, tell) {
   const { wide, high } = SHAPES[choice.shape],
     total = choice.long * FPS,
     pictures = [];
-  let about = null,
-    trouble = null,
+  let trouble = null,
+    packer = null,
+    keyed = 0, // the last picture that stands for itself, so that one can jump to it
     after = 0; // how many pictures there are since the film was over
-  const encoder = new VideoEncoder({
-      output(chunk, more) {
-        const data = new Uint8Array(chunk.byteLength);
-        chunk.copyTo(data);
-        pictures.push({ data, key: chunk.type === 'key', n: Math.round((chunk.timestamp * FPS) / 1e6) });
-        about ??= more?.decoderConfig;
-      },
-      error: e => (trouble = e),
-    }),
+  /** An encoder, and the list of what it has packed. How that is to be unpacked is in `list.about`. */
+  const newPacker = list => {
+      const made = { list, first: list.length, encoder: null };
+      made.encoder = new VideoEncoder({
+        output(chunk, more) {
+          const data = new Uint8Array(chunk.byteLength);
+          chunk.copyTo(data);
+          made.list.push({ data, key: chunk.type === 'key', n: Math.round((chunk.timestamp * FPS) / 1e6) });
+          made.list.about ??= more?.decoderConfig;
+        },
+        error: e => made.list === pictures && (trouble = e),
+      });
+      made.encoder.configure(setup);
+      return made;
+    },
+    unpacking = ({ about }) => String(about?.description && listOf(about.description)),
+    /** Has the encoder got into debt? Then a new one takes over with this picture, if what it packs is unpacked in the same way. Gives whether it has. */
+    takeOver = async frame => {
+      const { first, stays } = packer,
+        since = pictures.slice(Math.max(first, pictures.length - LOOKS_BACK)).map(p => p.data.length);
+      if (stays || !starves(since, setup.bitrate)) return false;
+      if (pictures.reduce((sum, p) => sum + p.data.length, 0) > ((1.15 * pictures.length + 5 * FPS) * setup.bitrate) / 8 / FPS) return false; // or the file would get too large
+      const next = newPacker([]);
+      try {
+        next.encoder.encode(frame, { keyFrame: true });
+        await Promise.all([packer.encoder.flush(), next.encoder.flush()]);
+      } catch {
+        // Then the old one goes on.
+      }
+      if (next.encoder.state !== 'configured' || !next.list.length || unpacking(next.list) !== unpacking(pictures)) {
+        if (next.encoder.state !== 'closed') next.encoder.close();
+        packer.stays = true; // and nobody asks again
+        return false;
+      }
+      packer.encoder.close();
+      next.first = pictures.length;
+      pictures.push(...next.list);
+      next.list = pictures;
+      packer = next;
+      return true;
+    },
     awake = navigator.wakeLock?.request('screen').catch(() => null); // the screen would go dark, and the page would stop
   begin(choice);
   const mine = clip;
   try {
-    encoder.configure(setup);
+    packer = newPacker(pictures);
     if (!(await warmUp())) return null;
+    // What the end of it shows may still be on its way here.
+    for (let tries = 300; tries && state.outward?.whole === false && !mine.stopped; tries--) await new Promise(done => setTimeout(done, 100));
+    if (mine.stopped) return null;
     for (let n = 0; n < total && after < 1.5 * FPS; n++) {
       mine.n = n;
       if (!(await picture(n / FPS, n ? 1 / FPS : 0, stage))) return null;
       const frame = new VideoFrame(stage, { timestamp: Math.round((n * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
-      encoder.encode(frame, { keyFrame: n % (2 * FPS) === 0 });
+      if (await takeOver(frame)) keyed = n;
+      else {
+        const keyFrame = !n || n - keyed >= 2 * FPS;
+        if (keyFrame) keyed = n;
+        packer.encoder.encode(frame, { keyFrame });
+      }
       frame.close();
       tell(n + 1);
       if (choice.move === 'film' && !heart.film()?.runs) after++;
       do await breathe();
-      while (encoder.encodeQueueSize > 4 && !trouble && !mine.stopped);
+      while (packer.encoder.encodeQueueSize > 4 && !trouble && !mine.stopped);
       if (trouble) throw trouble;
       if (mine.stopped || clip !== mine) return null;
     }
-    await encoder.flush();
+    await packer.encoder.flush();
     if (trouble) throw trouble;
+    const { about } = pictures;
     return new Blob(mp4({ codec: setup.codec, description: about.description, color: about.colorSpace, wide, high, fps: FPS, pictures }), { type: 'video/mp4' });
   } finally {
-    if (encoder.state !== 'closed') encoder.close();
+    if (packer && packer.encoder.state !== 'closed') packer.encoder.close();
     if (clip === mine) end();
     awake?.then(lock => lock?.release());
   }

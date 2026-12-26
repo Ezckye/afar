@@ -330,6 +330,7 @@ export const SURPRISES = [
   ['supernova/1054/day-12'],
   ['supernova/1572'],
   ['supernova/1604'],
+  ['out-from-you'],
   ['postcard'],
   ['postcard/live'],
   ['postcard/long'],
