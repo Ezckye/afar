@@ -78,8 +78,8 @@ export const THINGS = [
   { key: 'storms', group: 'earth', to: 'cyclone/irma-2017', at: /^cyclone\/[a-z]/, name: 'Great storms', line: 'Katrina, Irma and seven more, day by day, in real photos.', since: '2026-12-23T18:30' },
   { key: 'inside', group: 'earth', to: 'quake/japan-2011/inside', at: /^quake/, name: 'Through the whole Earth', line: 'Follow the waves of an earthquake down to the core.', since: '2026-12-23T16:52' },
 
-  { key: 'aboard', group: 'out', to: 'apophis', at: /^apophis(?!.*before)/, name: 'Stand on Apophis', line: 'The Earth passes, 37 times as wide as the Moon, in April 2029.', since: '2026-12-26T08:00' },
-  { key: 'nightside', group: 'out', to: 'apophis/3h-before', at: /^apophis.*before/, name: 'Cities from an asteroid', line: 'The night side of the Earth, hours before Apophis is closest.', since: '2026-12-26T07:59' },
+  { key: 'aboard', group: 'out', to: 'apophis', at: /^apophis/, name: 'Stand on Apophis', line: 'The Earth passes, 37 times as wide as the Moon, in April 2029.', since: '2026-12-26T08:00' },
+  { key: 'visitor', group: 'out', to: 'visitor', at: /^visitor/, name: 'Ride an alien comet', line: 'On board 3I/ATLAS in its only summer in billions of years.', since: '2026-12-26T17:01' },
   { key: 'passing', group: 'out', to: 'passing', at: /^passing/, name: 'Asteroids that pass us', line: 'Those of these weeks, how close they come, and when.', since: '2026-12-24T00:07' },
   { key: 'system', group: 'out', to: 'out', at: /^out$|^craft/, name: 'The Sun and its planets', line: 'With the storms that leave the Sun, and craft calling home.', since: '2026-12-23T14:43' },
   { key: 'worlds', group: 'out', to: 'world/saturn', at: /^world/, name: 'Planets and moons', line: 'Fly to any of them. Saturn is a good one to begin with.', since: '2026-12-23T12:20' },
@@ -129,7 +129,7 @@ export const inGroup = key => THINGS.filter(t => t.group === key);
 export const thingAt = address => THINGS.find(t => t.at.test(address)) ?? null;
 
 /** Good ones to begin with. */
-export const BEGIN = ['mirror', 'grains', 'heart', 'fulls', 'outward', 'sunoff', 'spotted', 'loose', 'aboard', 'postcard', 'rings', 'boost', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'storms'];
+export const BEGIN = ['visitor', 'mirror', 'grains', 'heart', 'fulls', 'outward', 'sunoff', 'spotted', 'loose', 'aboard', 'postcard', 'rings', 'boost', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'storms'];
 const WHILE = 21 * 864e5, // how long something counts as new
   TOGETHER = 15 * 6e4; // things that came within so many ms of each other are parts of one
 /** What is new and has not been opened yet, the newest first, and only one of those that came together. `seen` has the keys of those that have. */

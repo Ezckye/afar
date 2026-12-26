@@ -10,6 +10,8 @@ export function weatherLayer(studio) {
   let next = null; // the next one to reach Earth
   const layer = {
     storms: [],
+    /** Whether the solar wind is left out: from inside, its streaks would hide everything. */
+    calm: false,
     /** Small, slow puffs that miss Earth are left out: there are several a day and they hide the ones that matter. */
     setStorms(list, wind) {
       layer.storms = list
@@ -22,6 +24,7 @@ export function weatherLayer(studio) {
       studio.touch();
     },
     drawWind(f, fade) {
+      if (layer.calm) return;
       const turn = (windAxes.turn * (f.ms / 1000)) % TAU;
       const thin = clamp(8e8 / f.dist, 0.08, 1); // from far away the same streaks would pile up into a white blur
       flow.wind(f, { days: (f.ms / DAY) % 20000, turn, fade, count: 26000 * f.quality * thin });

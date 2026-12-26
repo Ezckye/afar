@@ -159,6 +159,9 @@ body[data-bar=echo] { --bar: 82px; } [data-bar=echo] #tour { padding: 0; align-i
 #mirror .hint { position: absolute; inset: 0; display: grid; place-items: center; color: rgb(255 255 255 / .7); font-size: 17px; font-weight: 640; } #mirror [hidden] { display: none; }
 #mirror .you { position: absolute; right: -14%; bottom: 14%; width: 32%; height: 32%; border-radius: 50%; border: 2px solid var(--amber); }
 #mirror .way { position: absolute; left: 0; right: 0; bottom: calc(100% + 9px); display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 640; text-shadow: 0 0 5px #000; } #mirror .way span { position: relative; flex: 1; height: 2px; background: rgb(255 255 255 / .4); } #mirror .way i { position: absolute; top: -4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #fff; } #mirror .way.back i { background: var(--amber); }
+/* On board a comet: how far, how much light, how warm, how fast. */
+#visitor { position: absolute; left: 18px; top: 84px; display: grid; grid-template-columns: repeat(4, auto); gap: 4px 22px; pointer-events: none; text-shadow: 0 0 5px #000; } #visitor[hidden] { display: none; } #visitor p { font-size: 13px; color: rgb(255 255 255 / .75); } #visitor b { display: block; color: #fff; font-size: 19px; font-weight: 680; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { #visitor { top: 106px; grid-template-columns: repeat(2, auto); } }
 /* Where each grain of light lands. */
 #grains { position: absolute; left: 0; top: 0; pointer-events: none; } #grains[hidden] { display: none; } #grains canvas { display: block; width: 100%; height: 100%; box-sizing: border-box; border: 2px solid rgb(255 255 255 / .75); border-radius: 50%; background: rgb(0 0 0 / .72); }
 #grains span { position: absolute; left: 0; right: 0; top: calc(100% + 9px); text-align: center; font-size: 14px; font-weight: 640; text-shadow: 0 0 5px #000; }

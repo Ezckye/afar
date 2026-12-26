@@ -83,6 +83,7 @@ const TEXTS = {
   heart: () => import('../about/heart.js'),
   grains: () => import('../about/grains.js'),
   mirror: () => import('../about/mirror.js'),
+  visitor: () => import('../about/visitor.js'),
   wake: () => import('../about/wake.js'),
   tour: () => import('../about/tour.js'),
   liftoffs: () => import('../about/liftoffs.js'),

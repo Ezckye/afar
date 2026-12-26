@@ -56,6 +56,7 @@ import { leaveSpotted, moveSpotted, reachOfSpotted, showSpotted } from './spotte
 import { leaveFulls, moveFulls, reachOfFulls, showFulls } from './fulls.js';
 import { leaveHeart, reachOfHeart, showHeart } from './heart.js';
 import { leaveGrains, showGrains } from './grains.js';
+import { leaveVisitor, showVisitor } from './visitor.js';
 import { leaveMirror, showMirror } from './mirror.js';
 import { leaveLoose, moveLoose, reachOfLoose, showLoose } from './loose.js';
 import { goesOverStreet, leaveStreet, overStreet, reachOfStreet } from './street.js';
@@ -273,6 +274,7 @@ const BELONGS = {
   heart: () => ['out'],
   grains: () => ['stars'],
   mirror: () => ['out'],
+  visitor: () => ['out'],
   liftoff: () => ['overhead'],
   ride: what => (readRide(what).seat === BESIDE ? ['overhead'] : ['ground']),
   /** The day can be asked for over whatever is on the picture. */
@@ -337,6 +339,7 @@ const ARRIVE = {
   heart: showHeart,
   grains: showGrains,
   mirror: showMirror,
+  visitor: showVisitor,
   liftoff: showLiftoffs,
   ride: showRide,
   born: showBorn,
@@ -413,10 +416,11 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   leaveHeart(kind);
   leaveGrains(kind);
   leaveMirror(kind);
+  leaveVisitor(kind);
   leaveLiftoffs(kind);
   leaveRide(kind);
   turnTo(kind, value);
-  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns || state.elsewhere || state.through || state.life || state.rings || state.lights || state.burst || state.sunless) && kind === 'spot') && !((state.through || state.rings || state.lights || state.burst) && kind === 'sat') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'sunless', 'loose', 'aboard', 'postcard', 'outward', 'spotted', 'fulls', 'heart', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
+  if (time.borrowed && !state.comets && !state.mine && !((state.swap || state.suns || state.elsewhere || state.through || state.life || state.rings || state.lights || state.burst || state.sunless) && kind === 'spot') && !((state.through || state.rings || state.lights || state.burst) && kind === 'sat') && time.borrowed !== (kind === 'world' ? value : ['exo', 'rock', 'flyby', 'small', 'swap', 'suns', 'echo', 'words', 'ripples', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'sunless', 'loose', 'aboard', 'postcard', 'outward', 'spotted', 'fulls', 'heart', 'visitor', 'ride'].includes(kind) ? kind : kind === 'beside' ? focusOf(value.id) : value?.world)) goLive();
   let moved = false;
   if (kind && !BELONGS[kind](value).includes(state.view)) {
     setView(BELONGS[kind](value)[0]);
@@ -438,7 +442,7 @@ export function choose(pick, { move = true, quiet = false } = {}) {
   if (quiet) return;
   changed(true);
   updateAddress();
-  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'aboard', 'postcard', 'outward', 'spotted', 'fulls', 'heart', 'mirror', 'grains', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
+  if (pick) openCard(!narrow() || listing() || !(guided() || ['shower', 'star', 'shape', 'exo', 'rock', 'flyby', 'comet', 'small', 'hole', 'galaxy', 'crash', 'swap', 'suns', 'echo', 'jump', 'mine', 'words', 'toss', 'elsewhere', 'through', 'life', 'rings', 'lights', 'burst', 'umbra', 'boost', 'eyes', 'sunless', 'loose', 'aboard', 'postcard', 'outward', 'spotted', 'fulls', 'heart', 'mirror', 'grains', 'visitor', 'ride'].includes(kind) || state.days || (kind === 'born' && value !== 'ask') || (kind === 'ripples' && !state.ripples.asks))); // on a phone, what there is to see comes first
   if (kind === 'photo') arrive(); // it should fill the room that its card leaves
 }
 export function openCard(open = true) {

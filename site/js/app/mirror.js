@@ -6,7 +6,7 @@ import { known, learn } from './know.js';
 import { UPS, anglesOf } from '../camera.js';
 import { moonAt } from '../walk.js';
 import { arrived, farTo, lateBy, lightAt } from '../mirror.js';
-import { mul } from '../math.js';
+import { mul, unit } from '../math.js';
 
 /** How wide the pictures are that travel, in pixels, how many of them there are at once, and how often one sets out, in ms. */
 const WIDE = 320,
@@ -27,7 +27,7 @@ export function showMirror() {
   state.mirror = was ?? { late: lateBy(farTo(Date.now())), from: performance.now(), since: 0, drew: 0, drawn: 0, live: null };
   learn();
   if (was) return;
-  const { lon, lat } = anglesOf(UPS.earth, mul(moonAt(time.ms), -1));
+  const { lon, lat } = anglesOf(UPS.earth, unit(mul(moonAt(time.ms), -1)));
   fly({ mode: 'world', focus: 'moon', up: 'earth', dist: MOON * (narrow() ? 6.6 : 5.6), lon, lat, fov: 42, k: 0.42, roll: 0 }, 2.5);
 }
 function clear() {

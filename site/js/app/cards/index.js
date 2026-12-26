@@ -55,6 +55,7 @@ import { saySpotted } from './spotted.js';
 import { sayFulls } from './fulls.js';
 import { sayHeart } from './heart.js';
 import { sayGrains } from './grains.js';
+import { sayVisitor } from './visitor.js';
 import { sayMirror } from './mirror.js';
 import { sayLoose } from './loose.js';
 import { STREET, withStreet } from './street.js';
@@ -224,6 +225,7 @@ const SAY_OF = {
   fulls: sayFulls,
   heart: sayHeart,
   grains: sayGrains,
+  visitor: sayVisitor,
   mirror: sayMirror,
   liftoff: sayLiftoffs,
   ride: sayRide,

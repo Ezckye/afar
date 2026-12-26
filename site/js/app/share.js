@@ -60,6 +60,8 @@ import { fullsHere } from './fulls.js';
 import { heartHere } from './heart.js';
 import { readGrains } from '../grains.js';
 import { grainsHere } from './grains.js';
+import { readVisitor } from '../visitor.js';
+import { visitorHere } from './visitor.js';
 import { looseHere } from './loose.js';
 import { SKIES, leaveStreet, openStreet, settleStreet } from './street.js';
 import { hasPage, liftoffsHere } from './liftoffs.js';
@@ -132,6 +134,7 @@ const ADDRESS = {
   outward: what => `out-from-you/${outwardHere(what)}`.replace(/\/$/, ''),
   spotted: what => `seen-from-afar/${spottedHere(what)}`.replace(/\/$/, ''),
   mirror: () => 'moon-mirror',
+  visitor: what => `visitor/${visitorHere(what)}`.replace(/\/$/, ''),
   grains: what => `one-grain/${grainsHere(what)}`.replace(/\/$/, ''),
   heart: what => `my-heart/${heartHere(what)}`.replace(/\/$/, ''),
   fulls: what => `my-moons/${fullsHere(what)}`.replace(/\/$/, ''),
@@ -467,6 +470,10 @@ function openWhole(address, within) {
     'seen-from-afar'() {
       const page = readSpotted([a, b].filter(Boolean).join('/'));
       return page && choose({ spotted: spottedWhat(page) });
+    },
+    visitor() {
+      const page = !b && readVisitor(a);
+      return page && choose({ visitor: page.stop });
     },
     'one-grain'() {
       const page = readGrains([a, b, c].filter(Boolean).join('/'));

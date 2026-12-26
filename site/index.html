@@ -89,6 +89,9 @@
 <link rel="modulepreload" href="js/fulls.js">
 <link rel="modulepreload" href="js/heart.js">
 <link rel="modulepreload" href="js/grains.js">
+<link rel="modulepreload" href="js/visitor.js">
+<link rel="modulepreload" href="js/app/visitor.js">
+<link rel="modulepreload" href="js/app/cards/visitor.js">
 <link rel="modulepreload" href="js/app/grains.js">
 <link rel="modulepreload" href="js/app/cards/grains.js">
 <link rel="modulepreload" href="js/mirror.js">
@@ -404,6 +407,7 @@
 <div id="labels" aria-hidden="true"></div>
 <div id="mirror" hidden><canvas class="glass" width="320" height="320" role="img" aria-label="The mirror. It shows what was in front of it more than two seconds ago."></canvas><span class="hint">Draw here</span><canvas class="you" width="160" height="160" hidden role="img" aria-label="You, now"></canvas><div class="way" aria-hidden="true"><b>You</b><span><i></i></span><b>Moon</b></div></div>
 <div id="grains" aria-hidden="true" hidden><canvas width="360" height="360"></canvas><span></span></div>
+<div id="visitor" role="group" aria-label="On board" hidden><p><b></b>from the Sun</p><p><b></b>of our sunlight</p><p><b></b>a bare gray ball</p><p><b></b>your speed</p></div>
 <div id="lanes" role="group" aria-label="The same jump on six worlds" hidden></div>
 <div id="pull" role="slider" tabindex="0" aria-label="The line" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></i></div>
 <button id="way" data-do="street:turn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.5 11.5L12 5l6.5 6.5"/></svg><span></span></button>
@@ -601,6 +605,7 @@
     <p><b>The full Moons of your life</b> are each as they were when they stood highest over your city, or when they were darkest, if the shadow of the Earth came over them. Next to each other, their sizes are true. How bright they are is not: one in the shadow is exposed for up to about 2,000 times longer, as on a photo, or it would be black. The clouds come from a weather model that was run again over the past. It only knows squares of 25 kilometers, so a single night can be wrong.</p>
     <p><b>The star that beats like you</b> turns as fast as measured. Its distance can be off by a third. How its beam leans and what it looks like are guesses, the knocks are made in your browser, and stars that beat faster than twice a second are shown more slowly.</p>
     <p><b>The mirror on the Moon</b> isn’t there. How late you see yourself in it is real. To see a finger in it, it would have to be about 50 kilometers wide, and so would your telescope. What your camera sees stays in your browser.</p>
+    <p><b>The ride on 3I/ATLAS</b> has the real path and speed, and everything stands where it did. The Sun and the planets are drawn larger than one would see them. The comet’s own dust and gas, which would be all around you next to the Sun, and how it turns aren’t shown.</p>
     <p><b>Light, grain by grain</b> has the right number of grains, but where they land is only roughly right. When each one arrives is up to chance. In your eye, they fade much more slowly here than they really do.</p>
     <p><b>A clip</b> of the way from your city to somewhere else has true distances, sizes and directions. The speed is not. To get to Saturn in a few seconds, you would have to be hundreds of times faster than light, and the clock stands still until you are there. The clip is made in your browser, and nobody else gets to see it.</p>
     <p><b>The solar wind</b> is what blew past Earth over the last 27 days, wrapped back around the Sun. Orange is fast, blue is slow. It assumes the Sun has changed little since, so the far side is an educated guess.</p>
