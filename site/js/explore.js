@@ -112,20 +112,19 @@ export const thingAt = address => THINGS.find(t => t.at.test(address)) ?? null;
 export const BEGIN = ['boost', 'rings', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'planets', 'edge', 'aurora', 'storms'];
 const WHILE = 21 * 864e5, // how long something counts as new
   TOGETHER = 15 * 6e4; // things that came within so many ms of each other are parts of one
-/** What is new and has not been opened yet, the newest first. `seen` has the keys of those that have. */
+/** What is new and has not been opened yet, the newest first, and only one of those that came together. `seen` has the keys of those that have. */
 export const fresh = (seen, now, most = 3) =>
   THINGS.filter(t => now - Date.parse(t.since + 'Z') < WHILE && !seen.has(t.key))
     .sort((a, b) => b.since.localeCompare(a.since))
+    .filter((t, i, list) => !i || Date.parse(list[i - 1].since) - Date.parse(t.since) > TOGETHER)
     .slice(0, most);
 /**
- * What that page begins with: for somebody who has hardly seen anything here, good ones to begin with, and for everybody else what is new, but only one
- * of those that came together. Null if there is too little of it for a row.
+ * What that page and the first card begin with: for somebody who has hardly seen anything here, good ones to begin with, and for everybody else what is
+ * new. As many as the first of `sizes` that there are enough for, or null.
  */
-export function firstOf(seen, now) {
+export function firstOf(seen, now, sizes = [6, 4, 3]) {
   const few = THINGS.filter(t => seen.has(t.key)).length < 5,
-    all = few
-      ? BEGIN.map(key => THINGS.find(t => t.key === key)).filter(t => !seen.has(t.key))
-      : fresh(seen, now, THINGS.length).filter((t, i, list) => !i || Date.parse(list[i - 1].since) - Date.parse(t.since) > TOGETHER),
-    most = [6, 4, 3].find(n => all.length >= n);
+    all = few ? BEGIN.map(key => THINGS.find(t => t.key === key)).filter(t => !seen.has(t.key)) : fresh(seen, now, THINGS.length),
+    most = sizes.find(n => all.length >= n);
   return most ? { ...(few ? { name: 'Begin here', far: 'A few of the best' } : { name: 'New', far: 'What you haven’t opened yet, the latest first' }), things: all.slice(0, most) } : null;
 }

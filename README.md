@@ -2,7 +2,7 @@
 
 Everything above you, live.
 
-[![Afar: Earth and its satellites, the solar storm of May 2024, Saturn, a space station crossing the evening sky, and the Pillars of Creation](docs/afar.webp)](https://afar.ezcky.dev)
+[![A film of Afar: Earth and its satellites, Saturn behind the towers of Shanghai, rings and an aurora over a city, a star that explodes, words on the Moon, one jump on six worlds, the solar storm of May 2024, the Pillars of Creation, a fall into a black hole, and the way out to the edge of everything](docs/afar.webp)](https://afar.ezcky.dev)
 
 **[Open it at afar.ezcky.dev](https://afar.ezcky.dev)**
 
@@ -35,7 +35,7 @@ It runs in the browser, on phones too, with nothing to install and no account.
 </tr>
 </table>
 
-<sub>All of these show Afar itself. The Pillars of Creation are by NASA, ESA/Hubble and the Hubble Heritage Team, and in the film at the top by NASA, ESA, CSA and STScI, CC BY 4.0. The street is Shanghai Bund by Greg Zaal, CC0.</sub>
+<sub>All of these show Afar itself. The Pillars of Creation are by NASA, ESA/Hubble and the Hubble Heritage Team, CC BY 4.0. The street is Shanghai Bund by Greg Zaal, CC0.</sub>
 
 ## What else there is
 

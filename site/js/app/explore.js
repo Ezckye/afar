@@ -15,6 +15,8 @@ const dialog = $('#explore'),
 const seen = new Set(store.get('seen') ?? []);
 /** What is new here for this visitor. */
 export const news = () => fresh(seen, Date.now());
+/** What the first card points at: { name, things }, or null if there is nothing new and enough has been opened. */
+export const toBegin = () => firstOf(seen, Date.now(), [3, 2, 1]);
 /** What this visitor hasn't opened yet. */
 export const unseen = (most = 3) => THINGS.filter(t => !seen.has(t.key)).slice(0, most);
 

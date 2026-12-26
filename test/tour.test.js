@@ -189,15 +189,15 @@ test('Explore knows which of its pages somebody is on', () => {
   assert.equal(thingAt('tour'), null);
 });
 
-test('what is new is what came last, until it has been opened or is three weeks old', () => {
+test('what is new is what came last, one of each kind, until it has been opened or is three weeks old', () => {
   const day = 864e5,
     last = Math.max(...THINGS.map(t => Date.parse(t.since + 'Z')));
   const now = fresh(new Set(), last);
   assert.equal(now.length, 3);
   assert.equal(Date.parse(now[0].since + 'Z'), last);
-  assert.ok(now[0].since >= now[1].since && now[1].since >= now[2].since);
+  for (const i of [1, 2]) assert.ok(Date.parse(now[i - 1].since) - Date.parse(now[i].since) > 9e5, `${now[i].key} came together with the one before`);
   const then = fresh(new Set([now[0].key]), last);
-  assert.deepEqual(then.slice(0, 2), now.slice(1));
+  assert.ok(!then.includes(now[0]) && then.includes(now[1]));
   assert.equal(fresh(new Set(THINGS.map(t => t.key)), last).length, 0);
   assert.equal(fresh(new Set(), last + 22 * day).length, 0);
 });
@@ -275,4 +275,7 @@ test('Explore begins with good ones for newcomers, and with what is new for ever
   assert.equal(firstOf(new Set(THINGS.map(t => t.key)), now), null);
   assert.equal(firstOf(seen, now + 60 * 864e5), null, 'after two months nothing is new');
   assert.equal(firstOf(new Set(['satellites']), now + 60 * 864e5).name, 'Begin here');
+  // The first card has room for three, and also takes what is left
+  assert.deepEqual(keys(firstOf(new Set(['satellites']), now, [3, 2, 1])), BEGIN.slice(0, 3));
+  assert.deepEqual(keys(firstOf(new Set(THINGS.filter(t => t.key !== BEGIN[2]).map(t => t.key)), now, [3, 2, 1])), [BEGIN[2]]);
 });

@@ -17,7 +17,7 @@ import { lately } from './restless.js';
 import { asteroidAhead } from './flybys.js';
 import { rocketAhead } from './liftoffs.js';
 import { echoesAhead } from './echo.js';
-import { news, row, unseen } from '../explore.js';
+import { row, toBegin, unseen } from '../explore.js';
 import { THINGS } from '../../explore.js';
 
 const CALLED = { Tiangong: 'China’s space station' },
@@ -57,11 +57,10 @@ function comingUp() {
 }
 /** Things to do, with their pictures. */
 const pictured = list => `<ul class="rows pictured">${list.map(row).join('')}</ul>`;
-/** What has been added of late or, failing that, what this visitor hasn't opened yet. */
+/** A few of the best to begin with, later what has been added of late or, failing that, what this visitor hasn't opened yet. */
 function toSee() {
-  const fresh = news(),
-    list = fresh.length ? fresh : unseen();
-  return `<h3>${fresh.length ? 'New in Afar' : list.length ? 'Not seen yet' : 'More to see'}</h3>${pictured(list)}${button('See everything there is', 'explore', true)}`;
+  const { name, things } = toBegin() ?? { name: 'Not seen yet', things: unseen() };
+  return `<h3>${!things.length ? 'More to see' : name === 'New' ? 'New in Afar' : name}</h3>${pictured(things)}${button('See everything there is', 'explore', true)}`;
 }
 function auroraLine() {
   const a = auroraTonight();
