@@ -86,9 +86,9 @@ export const THINGS = [
 
   { key: 'boost', group: 'sky', to: 'never-stop', at: /^never-stop(?!\/out)/, name: 'Never stop speeding up', line: 'How far one life takes you, and what you see ahead.', since: '2026-12-25T22:30' },
   { key: 'bigbang', group: 'sky', to: 'never-stop/out', at: /^never-stop\/out/, name: 'Ring around the Big Bang', line: 'The dust of the Milky Way, from a ship nearly as fast as light.', since: '2026-12-25T22:30' },
-  { key: 'eyes', group: 'sky', to: 'your-eyes', at: /^your-eyes(?!\/cats-eye|.*from-the-light)/, name: 'With your own eyes', line: 'The Pillars of Creation, and what you would really see.', since: '2026-12-26T02:00' },
-  { key: 'dazzled', group: 'sky', to: 'your-eyes/orion/from-the-light', at: /^your-eyes.*from-the-light/, name: 'Eyes in the dark', line: 'Come straight from the light, and wait for a nebula.', since: '2026-12-26T02:00' },
-  { key: 'green', group: 'sky', to: 'your-eyes/cats-eye', at: /^your-eyes\/cats-eye(?!.*from-the-light)/, name: 'Green to your own eyes', line: 'The Cat’s Eye Nebula is bright enough to show its color.', since: '2026-12-26T02:00' },
+  { key: 'eyes', group: 'sky', to: 'your-eyes', at: /^your-eyes(?!\/cats-eye|.*from-the-light)/, name: 'With your own eyes', line: 'The Pillars of Creation, and what you would really see.', since: '2026-12-26T01:55' },
+  { key: 'dazzled', group: 'sky', to: 'your-eyes/orion/from-the-light', at: /^your-eyes.*from-the-light/, name: 'Eyes in the dark', line: 'Come straight from the light, and wait for a nebula.', since: '2026-12-26T01:55' },
+  { key: 'green', group: 'sky', to: 'your-eyes/cats-eye', at: /^your-eyes\/cats-eye(?!.*from-the-light)/, name: 'Green to your own eyes', line: 'The Cat’s Eye Nebula is bright enough to show its color.', since: '2026-12-26T01:55' },
   { key: 'holes', group: 'sky', to: 'holes', at: /^(holes|hole\/[^/]+)$/, name: 'Black holes up close', line: 'Go around them, and watch the sky bend.', since: '2026-12-24T11:30' },
   { key: 'fall', group: 'sky', to: 'hole/sagittarius-a/fall', at: /^hole\/[^/]+\/fall/, name: 'Fall into a black hole', line: 'Past the horizon, and all the way to the middle.', since: '2026-12-24T11:31' },
   { key: 'webb', group: 'sky', to: 'sky', at: /^sky/, name: 'What Webb is looking at', line: 'This minute, and where in the sky that is.', since: '2026-12-23T14:43' },
