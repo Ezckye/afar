@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { NEXT, STOPS, SURPRISES } from '../site/js/about/tour.js';
-import { GROUPS, THINGS, fresh, inGroup, thingAt } from '../site/js/explore.js';
+import { BEGIN, GROUPS, THINGS, firstOf, fresh, inGroup, thingAt } from '../site/js/explore.js';
 import { NAMES } from '../site/js/about/exo.js';
 import { HOME, MISSIONS, SUBJECTS } from '../site/js/about/news.js';
 import { ROCKETS } from '../site/js/about/rockets.js';
@@ -251,4 +251,28 @@ test('distances in light time', () => {
   assert.equal(lightAway(4 * 3600 + 200), '4 light-hours');
   assert.equal(lightAway(86580), 'one light-day');
   assert.equal(lightAway(2 * 86400), '2.0 light-days');
+});
+
+test('Explore begins with good ones for newcomers, and with what is new for everybody else', () => {
+  const now = Math.max(...THINGS.map(t => Date.parse(t.since + 'Z'))) + 36e5,
+    keys = first => first.things.map(t => t.key);
+  assert.equal(new Set(BEGIN).size, BEGIN.length);
+  for (const key of BEGIN) assert.ok(THINGS.some(t => t.key === key), key);
+  // Whoever comes for the first time has already seen the first page, and maybe one of the good ones.
+  assert.deepEqual(keys(firstOf(new Set(['satellites']), now)), BEGIN.slice(0, 6));
+  assert.deepEqual(keys(firstOf(new Set(['satellites', BEGIN[1]]), now)), [BEGIN[0], ...BEGIN.slice(2, 7)]);
+  assert.equal(firstOf(new Set(['satellites', 'gone', 'gone-too', 'and-this', 'and-that']), now).name, 'Begin here', 'what is no longer there does not count');
+  // Later it is what is new, and only one of those that came together.
+  const seen = new Set(inGroup('overhead').map(t => t.key)),
+    fresher = firstOf(seen, now);
+  assert.equal(fresher.name, 'New');
+  assert.equal(fresher.things.length, 6);
+  for (const [i, t] of fresher.things.entries()) {
+    assert.ok(!seen.has(t.key), t.key);
+    if (i) assert.ok(Date.parse(fresher.things[i - 1].since) - Date.parse(t.since) > 9e5, `${t.key} came together with the one before`);
+  }
+  assert.equal(fresher.things[0], fresh(seen, now)[0]);
+  assert.equal(firstOf(new Set(THINGS.map(t => t.key)), now), null);
+  assert.equal(firstOf(seen, now + 60 * 864e5), null, 'after two months nothing is new');
+  assert.equal(firstOf(new Set(['satellites']), now + 60 * 864e5).name, 'Begin here');
 });

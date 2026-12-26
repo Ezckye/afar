@@ -1,7 +1,7 @@
 // The page with everything there is, a picture and a line for each. It also remembers, in this browser only, what has been opened already, so
 // that what is new can be pointed out until then.
-import { state, onChange, openPage, store, $ } from './state.js';
-import { GROUPS, THINGS, fresh, inGroup, thingAt } from '../explore.js';
+import { state, onChange, openPage, scene, store, $ } from './state.js';
+import { GROUPS, THINGS, firstOf, fresh, inGroup, thingAt } from '../explore.js';
 import { photoUrl } from '../photos.js';
 import { partOf, photosOf } from '../days.js';
 import { MAPS } from '../gl/closeup.js';
@@ -9,6 +9,7 @@ import { esc } from '../words.js';
 
 const dialog = $('#explore'),
   sheet = $('.sheet', dialog),
+  index = $('.index', dialog),
   PAUSE = 1500; // ms that a page has to stay open to count as seen
 
 const seen = new Set(store.get('seen') ?? []);
@@ -67,13 +68,52 @@ const tile = (t, novel) =>
   `<li><a href="#${encodeURI(t.to)}" data-do="open:${t.to}">${pictureOf(t)}<b>${t.name}${novel.has(t.key) ? ' <em class="new">New</em>' : ''}</b><span>${t.line}</span></a></li>`;
 /** Whether the page is open, and hides the picture. */
 export const exploring = () => dialog.open;
-export function openExplore() {
-  const novel = new Set(news().map(t => t.key));
-  sheet.innerHTML = GROUPS.map(({ key, name, far }) => {
-    const things = inGroup(key),
-      large = { 3: ' class="three"', 4: ' class="four"', 8: ' class="four"' }[things.length] ?? '';
-    return `<section${large}><div><h3>${name}</h3><p>${far}</p></div><ul>${things.map(t => tile(t, novel)).join('')}</ul></section>`;
-  }).join('');
-  openPage(dialog);
-  dialog.scrollTop = 0;
+/** One part of it. On a phone it is a row to push along, and a button shows all of it. */
+function part({ key, name, far, things }, novel) {
+  const large = { 3: 'three', 4: 'four', 8: 'four' }[things.length] ?? '';
+  return `<section id="part-${key}" class="${large}"><div><h3 tabindex="-1">${name}</h3><p>${far}</p>${
+    things.length > 2 ? `<button class="link" data-do="explore:${key}:all" aria-expanded="false">All ${things.length}</button>` : ''
+  }</div><ul>${things.map(t => tile(t, novel)).join('')}</ul></section>`;
 }
+/** Open it, or if it is open, go to one of its parts. */
+export function openExplore(key) {
+  if (!dialog.open) {
+    const novel = new Set(news().map(t => t.key)),
+      first = firstOf(seen, Date.now()),
+      parts = [...(first ? [{ key: 'first', ...first }] : []), ...GROUPS.map(g => ({ ...g, things: inGroup(g.key) }))];
+    sheet.innerHTML = parts.map(p => part(p, p.key === 'first' ? new Set() : novel)).join('');
+    index.innerHTML = parts.map(p => `<button data-do="explore:${p.key}">${p.name}</button>`).join('');
+    openPage(dialog);
+    dialog.scrollTop = 0;
+    reach();
+  }
+  const to = key && $(`#part-${key}`);
+  if (!to) return;
+  dialog.scrollTo({ top: to.offsetTop - index.parentElement.offsetHeight + 1, behavior: scene.calm ? 'auto' : 'smooth' });
+  $('h3', to).focus({ preventScroll: true });
+}
+/** Show all of a part, or make it a row again. */
+export function unfold(key) {
+  const to = $(`#part-${key}`),
+    all = to.classList.toggle('all'),
+    b = $('.link', to);
+  b.setAttribute('aria-expanded', all);
+  b.textContent = all ? 'Less' : `All ${to.querySelectorAll('li').length}`;
+}
+/** Which part of the page is at its top right now. */
+function reach() {
+  const top = dialog.scrollTop + index.parentElement.offsetHeight + 80,
+    end = dialog.scrollTop + dialog.clientHeight > dialog.scrollHeight - 4,
+    parts = [...sheet.children],
+    at = end ? parts.at(-1) : (parts.filter(p => p.offsetTop < top).at(-1) ?? parts[0]);
+  for (const b of index.children) {
+    const here = `part-${b.dataset.do.split(':')[1]}` === at.id;
+    if (here === b.hasAttribute('aria-current')) continue;
+    if (!here) b.removeAttribute('aria-current');
+    else {
+      b.setAttribute('aria-current', 'true');
+      index.scrollTo({ left: b.offsetLeft - (index.clientWidth - b.offsetWidth) / 2, behavior: scene.calm ? 'auto' : 'smooth' });
+    }
+  }
+}
+dialog.addEventListener('scroll', reach, { passive: true });

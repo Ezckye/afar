@@ -71,7 +71,7 @@ import { ON_TOUR, setAside, surprise, tidy } from './tour.js';
 import { ON_NEWS } from './news.js';
 import { ON_SEAT, rise, seated, setMoving, toggleFull } from './seat.js';
 import { ON_SETTINGS, closeSettings, setting } from './settings.js';
-import { openExplore } from './explore.js';
+import { openExplore, unfold } from './explore.js';
 import { openAbout } from './visits.js';
 import { ON_BOARD } from './board.js';
 import { touring } from './cards/tour.js';
@@ -105,7 +105,7 @@ const DO = {
   /** Space news: the list of it, and what its buttons do. */
   news: (what = 'open', ...more) => ON_NEWS[what](...more),
   /** The page with everything there is, and one of the things on it, by its address. */
-  explore: openExplore,
+  explore: (part, all) => (all ? unfold(part) : openExplore(part)),
   open(...address) {
     tidy();
     state.surprise = state.news = null;
