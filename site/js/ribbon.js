@@ -32,7 +32,8 @@ const SHAPES = {
   },
 };
 
-export function makeRibbon(root, { onMove }) {
+/** `onMove` is told the moment under the hand, and `onRest` that it has been let go. */
+export function makeRibbon(root, { onMove, onRest = () => {} }) {
   const canvas = root.querySelector('canvas'),
     input = root.querySelector('input'),
     x = canvas.getContext('2d');
@@ -48,6 +49,7 @@ export function makeRibbon(root, { onMove }) {
     const [from, to] = reach();
     onMove(from + ((to - from) * input.value) / 1000);
   });
+  input.addEventListener('change', onRest);
   input.addEventListener('keydown', e => {
     const way = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
     if (!way || !show.ticks) return;
@@ -56,7 +58,9 @@ export function makeRibbon(root, { onMove }) {
       [from, to] = reach(),
       bit = (to - from) / 500,
       next = way > 0 ? times.find(t => t > shown + bit) : times.findLast(t => t < shown - bit);
-    if (next !== undefined) onMove(next);
+    if (next === undefined) return;
+    onMove(next);
+    onRest();
   });
   const place = (t, width) => {
     const [from, to] = reach();

@@ -3,6 +3,8 @@
 // Everything is measured in the Sun's radius. The Sun is half a million times as bright as the corona around it, so what we see is a
 // matter of exposure: one that shows the Sun's edge leaves the corona black, and the corona only comes out once the Sun is all covered.
 // Its inner part is the latest photograph of the real one, in ultraviolet, shown in the pearly white that eyes see during an eclipse.
+//
+// In sunless.js the Sun itself goes dark, from the middle outward. That looks like a Moon that grows in front of it, and its corona goes out behind the last light.
 import { program } from './core.js';
 import { BALL_V, facing } from './ball.js';
 import { NOISE_MAP } from './shared.js';
@@ -11,7 +13,7 @@ import { dot, mul, sub, smooth } from '../math.js';
 const REACH = 16;
 const F = `${NOISE_MAP}
 in vec2 vQ; out vec4 color;
-uniform sampler2D uHot, uCool; uniform vec2 uMoonAt, uNorth, uBead; uniform float uMoonWide, uLeft, uLook, uFade, uStop, uDark; uniform vec3 uTint;
+uniform sampler2D uHot, uCool; uniform vec2 uMoonAt, uNorth, uBead; uniform float uMoonWide, uLeft, uLook, uFade, uStop, uDark, uEcho; uniform vec3 uTint;
 const float PI = 3.14159265;
 float light(vec3 c) { return dot(c, vec3(.3, .5, .2)); }
 /** Mountains and valleys along the Moon's edge. The last sunlight comes through the valleys, as beads. */
@@ -43,13 +45,14 @@ void main() {
     float points = pow(clamp(.25 + .95 * broad + .35 * (rays - .5), .05, 1.4) * mix(.75, 1.1, clamp(lean - .4, 0., 1.)), 1. + 1.6 * min(up, 1.8));
     float streams = mix(mix(.8, 1.12, clamp(lean * .6, 0., 1.)), .22 + 1.9 * points, smoothstep(.0, 1.1, up)) * (1. + .46 * (hair - .5) * smoothstep(.02, .5, up) + .26 * (silk - .5) * smoothstep(.02, .3, up));
     // Baumbach's formula for its brightness, in millionths of the Sun's, squeezed the way eyes do.
-    float x = max(r, 1.), glow = 0.0532 * pow(x, -2.5) + 1.425 * pow(x, -7.) + 2.565 * pow(x, -17.); glow = 1.22 * pow(glow / 2.6, .36) * streams * smoothstep(${REACH}., 3., r);
+    float z = r / max(uEcho, 1e-4), kept = uEcho > 0. ? clamp(.63662 * (atan(z) + (z - 1. / z) / ((z + 1. / z) * (z + 1. / z))), 0., 1.) : 1.; // see coronaLeft in sunless.js
+    float x = max(r, 1.), glow = 0.0532 * pow(x, -2.5) + 1.425 * pow(x, -7.) + 2.565 * pow(x, -17.); glow = 1.22 * pow(glow / 2.6 * kept, .36) * streams * smoothstep(${REACH}., 3., r);
     // Close to the edge the photograph itself has the loops and arches.
     float close = light(textureLod(uCool, photoAt(p), 0.).rgb), about = light(textureLod(uCool, photoAt(p), 3.).rgb); glow *= 1. + clamp((close - about) / max(about, .12), -.35, .7) * smoothstep(1.24, 1.08, r) * smoothstep(.04, .2, about) * .8;
     vec3 halo = vec3(1., .985, .96) * glow * .92;
     // Prominences: hydrogen that stands over the edge, pink to the eye. And under it, for a few seconds, the thin pink layer they rise from.
     vec3 hot = textureLod(uHot, photoAt(p), 0.).rgb; float flame = smoothstep(.12, .55, hot.g) * smoothstep(1.30, 1.16, r) * smoothstep(.995, 1.003, r) + .9 * exp(-max(0., r - 1.) / .0035) * smoothstep(.997, 1., r);
-    halo += vec3(1., .22, .42) * min(flame, 1.); c += halo * uDark * open * (1. - disc);
+    halo += vec3(1., .22, .42) * min(flame, 1.) * kept; c += halo * uDark * open * (1. - disc);
   }
   color = vec4(min(c, vec3(1.)) * uTint * uFade, 0.); // light only: the air in front of the Moon is as bright as next to it
 }`;
@@ -58,9 +61,10 @@ export function daystar(gl) {
   const p = program(gl, BALL_V, F);
   /**
    * `at` is the way to the Sun and `radius` how large to draw it. `moon` says where the Moon is: { dir, size, wide }, and `left` how much of
-   * the Sun it leaves. `north` is the Sun's own north pole, and `stop` how far the lens has been stopped down, from 0 to 1.
+   * the Sun it leaves. `north` is the Sun's own north pole, and `stop` how far the lens has been stopped down, from 0 to 1. `echo` is how
+   * far out the corona has gone dark, if the Sun has.
    */
-  return (f, { at, radius, fade }, { hot, cool, look }, { moon, left, north, stop, tint }) => {
+  return (f, { at, radius, fade }, { hot, cool, look }, { moon, left, north, stop, tint, echo = 0 }) => {
     const { uX, uY, uZ } = facing(at, f.right),
       flat = v => [dot(v, uX), dot(v, uY)],
       gap = flat(mul(sub(moon.dir, at), 1 / moon.wide)),
@@ -88,6 +92,7 @@ export function daystar(gl) {
       uLeft: left,
       uDark: smooth(0.006, 0.0003, left),
       uStop: stop,
+      uEcho: echo,
       uTint: tint,
       uFade: fade,
     });

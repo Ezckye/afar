@@ -41,7 +41,8 @@ const frame = up => {
   const x = unit(cross([0, 1, 0.0001], up));
   return { x, y: cross(up, x), z: up };
 };
-const around = (up, lon, lat) => {
+/** The direction that such angles mean. */
+export const around = (up, lon, lat) => {
   const f = frame(up),
     c = Math.cos(lat * RAD);
   const flat = add(mul(f.x, c * Math.cos(lon * RAD)), mul(f.y, c * Math.sin(lon * RAD)));

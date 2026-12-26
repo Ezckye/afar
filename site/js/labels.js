@@ -11,7 +11,7 @@ const FONT = '600 13px "Martian Grotesk", sans-serif', // a little wider than th
   ABOVE = new Set(['mark', 'storm', 'passing']), // written over it, clear of the line or cloud it belongs to
   SHY = new Set(['star', 'star lit', 'star corner', 'site', 'city', 'sight', 'landing', 'volcano', 'date', 'hid']); // left out when there is no room
 
-const LARGE = { 'lump on': 1.4 }; // written larger than the rest
+const LARGE = { 'lump on': 1.4, wind: 1.6 }; // written larger than the rest
 
 // Times are in milliseconds.
 const PACE = 240, // between decisions

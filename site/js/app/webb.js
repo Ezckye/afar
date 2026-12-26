@@ -63,8 +63,9 @@ export function constellationAt({ ra, dec }) {
     i = scene.sky.constellations?.findIndex(x => x.id === c.symbol) ?? -1;
   return { latin: SPELLED[c.symbol] ?? c.name, english: scene.sky.constellations?.[i]?.en, i };
 }
-/** The same in words: "In Leo, the Lion", or just "In Orion". */
-export function inStars(spot) {
+/** The same in words: "Leo, the Lion", or just "Orion". */
+export function starsAt(spot) {
   const { latin, english } = constellationAt(spot);
-  return `In ${latin}${!english || english === latin ? '' : english.startsWith('Berenice') ? `, ${english}` : `, the ${english}`}`;
+  return `${latin}${!english || english === latin ? '' : english.startsWith('Berenice') ? `, ${english}` : `, the ${english}`}`;
 }
+export const inStars = spot => `In ${starsAt(spot)}`;

@@ -147,13 +147,14 @@ export function worldLayer(studio) {
   /** The Sun from the ground, in the light that eyes see. Low down, the air makes it yellow and then red. */
   function drawDaystar(f, ball) {
     const maps = studio.sunMaps(),
-      { toMoon, wide, size, left, stop, high } = f.daystar,
+      { toMoon, wide, size, left, stop, high, echo } = f.daystar,
       air = 1 / Math.max(0.03, Math.sin((Math.max(high, 0) + 1.5) * RAD));
     if (!maps) return;
     globe.daystar(f, { ...ball, fade: ball.fade * f.ground }, maps, {
       moon: { dir: toMoon, size, wide },
       left,
       stop,
+      echo,
       north: bodyTurn('sun', f.ms).map(row => row[2]),
       tint: [0.012, 0.045, 0.11].map(k => Math.exp(-k * (air - 1))),
     });
@@ -336,9 +337,11 @@ export function worldLayer(studio) {
       if (w.d < w.shown * (key === 'earth' ? 1.000002 : 1.0005) || fade <= 0 || !(spot || size > 40)) return false;
       if (key === 'sun' && (f.by > 0.5 || f.lift > 0.5)) return false; // next to a spacecraft it is a blinding light, see gl/model.js, and over a dark city it comes up through the air, see umbra.js
       if (key === 'moon' && layer.instead) return drawOutside(f, w, fade);
+      const lit = f.off ? f.sunless.reached(key) : 1;
+      if (key === 'sun' && !lit) return false; // see sunless.js
       if (f.shapes?.has(key)) return false; // it is drawn in its real shape, see small.js
       if (f.by && size < 1) return (drawAsStar(f, w, fade * f.by), false);
-      drawWorld(f, key, { at, radius, sun: sunFrom(f, key), fade });
+      drawWorld(f, key, { at, radius, sun: sunFrom(f, key), fade: fade * lerp(0.24, 1, lit) });
       const behind = key !== 'earth' && f.hidden(at),
         clear = MOONS[key] ? smooth(16, 34, f.pixels(reachOf(key), w.d)) : 1, // moons crowd around their planet from far away
         named =
@@ -367,6 +370,14 @@ export function worldLayer(studio) {
         radius = f.radiusFor(largeEnough(f, f.pixels(wide, 1)), 1);
       return [...unit(add(toSun, mul(sub(toMoon, toSun), radius / wide))), radius * size];
     },
+    /** The Sun and the Moon once they are dark, as they stand in the sky over a place: [key, way there, radius in drawing units]. */
+    darkOnes: (f, observer) =>
+      ['sun', 'moon']
+        .filter(key => f.sunless.shines(key) < 0.01)
+        .map(key => {
+          const { at, d } = seen(f, key, observer);
+          return [key, at, f.radiusFor(largeEnough(f, f.pixels(radiusOf(key), d)), 1)];
+        }),
     /** The Sun, Moon and planets where they are in the sky, seen from Earth. `also` is called for those big enough to show their ground. */
     drawInSky(f, observer, chosen, also) {
       inSky.length = 0;
@@ -387,12 +398,14 @@ export function worldLayer(studio) {
           nameInstead(f, w, drawInstead(f, w), observer, also);
           continue;
         }
-        if (f.hidden(at, true) && !(key === 'sun' && instead) && !(key === 'moon' && star)) continue;
+        const lit = f.sunless ? f.sunless.shines(key) : 1; // see sunless.js
+        if (lit <= 0 && !(key === 'sun' && f.sunless.echo < 60)) continue;
+        if (f.hidden(at, true) && !(key === 'sun' && (instead || f.sunless)) && !(key === 'moon' && star)) continue;
         if (key === 'moon' && f.daystar && !(star?.half > 0.02) && angle(at, f.daystar.toSun) < 0.05) continue; // a new Moon is lost in sunlight, or in front of the Sun
         const real = f.pixels(radiusOf(key), d),
           spot = f.screen(at),
           big = key === 'sun' || key === 'moon',
-          mag = big ? 0 : Math.max(brightness(key, f.ms) - (star ? 2.5 * Math.log10(star.light) : 0), -6);
+          mag = big ? 0 : Math.max(brightness(key, f.ms) - (star ? 2.5 * Math.log10(star.light) : 0), -6) + (f.sunless ? f.sunless.dazzled - 2.5 * Math.log10(lit) : 0);
         if (!spot && real < 200) continue;
         const size = big && !instead && !star ? largeEnough(f, real) : real,
           round = big || real > (home ? 0.9 : 4),
@@ -400,7 +413,7 @@ export function worldLayer(studio) {
           behind = home && d > home.d && apart < radiusOf(home.key) / home.d;
         if (round) {
           const radius = f.radiusFor(size, 1),
-            ball = { at, radius, sun, fade: f.sky * f.exposure * fade * (star?.moonlight ?? 1) };
+            ball = { at, radius, sun, fade: f.sky * f.exposure * fade * (star?.moonlight ?? 1) * (key === 'sun' ? 1 : lit) };
           if (key === 'sun' && f.daystar) {
             if (f.rings) f.rings.sun = { ...ball }; // it goes on after them, see rings.js
             else drawDaystar(f, ball);

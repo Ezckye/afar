@@ -58,6 +58,8 @@ export const state = {
   boost: null,
   /** Right in front of one of the famous photos: { what, key, light, it, field, film, stages, s, at, near, cut, runs, over, stage, ready, … }. See eyes.js. */
   eyes: null,
+  /** The Sun switched off: { what, way, place, off, dark, evening, morning, film, stages, u, t, runs, over, stage, followed, stays, … }. See sunless.js. */
+  sunless: null,
   /** An aurora over a city, or a night on which there really was one: { what, key, view, camera, there, place, field, light, night, film, base, … }. See lights.js. */
   lights: null,
   /** Whom the visitor calls: { key, call, phase, voice, … }. See echo.js. */

@@ -46,11 +46,12 @@ import { streetLayer } from './street.js';
 import { boostLayer } from './boost.js';
 import { eyesLayer } from './eyes.js';
 import { isVoyage, voyageLayer } from './voyage.js';
+import { sunlessLayer } from './sunless.js';
 import { litAt } from '../street.js';
 import { daylightAt } from '../rings.js';
 import { skyLight, sunAndMoon } from '../eclipses.js';
 import { dayByNight, luxAt, skyUnder } from '../swap.js';
-import { DAYLIGHT, TODAY, nightOf } from '../suns.js';
+import { DAYLIGHT, TODAY, dazzles, nightOf, outshines } from '../suns.js';
 import { calm, grainOf } from '../settings.js';
 
 const ALL = new Array(8).fill(1),
@@ -103,7 +104,8 @@ export async function createScene(canvas) {
     street = streetLayer(studio),
     boost = boostLayer(studio, sky),
     eyes = eyesLayer(studio, sky),
-    voyage = voyageLayer(studio);
+    voyage = voyageLayer(studio),
+    sunless = sunlessLayer(studio, (...of) => where(...of));
   worlds.ringed = rings.around;
   sky.over = mine.draw;
   sky.cornersOf = i => among.shapeOf(i).rays;
@@ -183,6 +185,7 @@ export async function createScene(canvas) {
     boost.prepare(f, camera.flying);
     eyes.prepare(f, camera.flying);
     voyage.prepare(f, camera.view);
+    sunless.prepare(f);
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -206,14 +209,15 @@ export async function createScene(canvas) {
     f.star = here ? stars.now(f, here.up) : null;
     if (here) lightUp(f, here, place);
     f.hush = here && meteors.shower ? 0.35 : f.watch ? 0.3 : 1; // the lines of the constellations would look too much like shooting stars, or like the trail of a rocket
-    f.quiet = !!f.air.uLit[1] || chosen?.eclipse?.kind === 'moon' || !!f.lights; // in an eclipse or under an aurora, only the brightest stars keep their names
-    const world = worlds.place(f.past ?? f, where),
-      observer = here ? here.site : earth(ms);
+    f.quiet = !!f.air.uLit[1] || chosen?.eclipse?.kind === 'moon' || !!f.lights || !!f.sunless?.out; // in an eclipse or under an aurora, only the brightest stars keep their names
+    const world = worlds.place(f.past ?? f, f.off && f.sunless.gone ? sunless.whereIn(where) : where),
+      observer = here ? here.site : earth(ms),
+      dark = here && f.sunless ? worlds.darkOnes(f, observer) : []; // the Sun and the Moon, once they are
     if (!f.past) worlds.leanIn(f, world, observer);
     gl.viewport(0, 0, px.w, px.h);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    chooseHiders(f, world, here);
+    chooseHiders(f, world, here, dark);
     if (place && f.home && !f.wake && f.toss < 1 && (here || f.dist < 1.6e6) && Math.abs(ms - Date.now()) < 9 * 864e5) satellites.follow(ms, rate, place);
 
     const { view } = camera,
@@ -240,6 +244,7 @@ export async function createScene(canvas) {
         names.only = key === 'moon' && worlds.dug ? isLanding : null;
         names.draw(f, key, ball, { fade: f.sky, chosen: chosen?.landmark, ms: seenAt });
       });
+    if (dark.length) sunless.drawInSky(f, dark);
     if (f.rings && here) rings.drawInSky(f, here);
     if (f.lights && here) lights.draw(f, here);
     if (f.burst && here) burst.draw(f, here);
@@ -251,11 +256,11 @@ export async function createScene(canvas) {
         satellites.draw(f, {
           centre: here.centre,
           sun: here.sun,
-          fade: f.ground * (f.star ? smooth(0.05, 0.5, f.star.light) : f.away ? smooth(3, 5, f.away.limit) : 1), // they shine with borrowed light, like the Moon
+          fade: f.ground * (f.star ? smooth(0.05, 0.5, f.star.light) : f.away ? smooth(3, 5, f.away.limit) : (f.sunless?.left ?? 1)), // they shine with borrowed light, like the Moon
           chosen: chosen?.sat,
           passing: land.pass?.i,
         });
-      if (!f.burst?.hurry) comets.drawInSky(f, here);
+      if (!f.burst?.hurry && !f.sunless?.dazzled) comets.drawInSky(f, here);
       if (f.life) life.draw(f);
       if (!f.burst?.hurry) meteors.draw(f, here, rate);
       land.drawPass(f, here);
@@ -271,6 +276,7 @@ export async function createScene(canvas) {
       atHome = lately ? { at: here.centre } : null;
     }
     if (f.voyage) voyage.draw(f);
+    if (f.off) sunless.draw(f);
     if (f.boost) boost.draw(f);
     if (f.eyes) eyes.draw(f);
     waiting = studio.pieces.pump();
@@ -284,12 +290,13 @@ export async function createScene(canvas) {
     const high = Math.asin(clamp(dot(here.up, here.sun), -1, 1)) * DEG,
       { instead } = worlds,
       under = instead && skyUnder(instead.key, place, f.ms),
-      eclipsed = instead ? (under.around ? under : null) : star ? null : skyLight(place, f.ms, siteOf),
+      gone = f.sunless, // the Sun, for some seconds or for good
+      eclipsed = instead ? (under.around ? under : null) : star || gone ? null : skyLight(place, f.ms, siteOf),
       sight = under ?? eclipsed ?? sunAndMoon(here.site, f.ms),
       day = smooth(-9, 4, high),
       // Close in on the Sun, and the lens stops down until the Sun itself is no longer too bright. In the dark it opens up again.
       near = smooth(0.8, 0.3, angle(f.fwd, here.sun) / (f.fov * RAD)),
-      stop = star ? 0 : smooth(26, 9, f.fov) * near * lerp(0.4, 1, smooth(3, 24, high)) * smooth(-3, 1, high) * smooth(0.0004, 0.012, sight.left);
+      stop = star ? 0 : smooth(26, 9, f.fov) * near * lerp(0.4, 1, smooth(3, 24, high)) * smooth(-3, 1, high) * smooth(0.0004, 0.012, gone?.left ?? sight.left);
     f.zenith = here.up;
     f.daylight = f.ground * day * (star?.out ?? 1) * (eclipsed ? lerp(0.66, 1, smooth(0.12, 0.5, eclipsed.overhead)) : 1); // even then it is no darker than dusk
     const lens = (1 - 0.94 * stop) * (1 - 0.62 * f.through * day) * (eclipsed ? 1 - 0.72 * smooth(30, 8, f.fov) * (1 - eclipsed.overhead) : 1);
@@ -367,25 +374,44 @@ export async function createScene(canvas) {
       if (lux > 0.3) bright = dayByNight(lux);
       f.daylight = Math.max(f.daylight, f.ground * night.out);
     }
-    f.air = { uLit: [eclipsed?.overhead ?? 1, eclipsed ? 1 : 0, lens], uNorthward: here.north, uAround: eclipsed?.around ?? ALL, uMoon: [...lamp, f.moonlight], uTowns: f.watch && ascent.ride.watch.near ? 0.1 : 1, uInstead: [bright, under?.deep ?? 0], ...OURS, ...shaded };
+    let awake = 1, // how far the eyes are used to it
+      lamps = 1;
+    if (gone) {
+      // Within two seconds the day is over. What there is in a night, eyes find only bit by bit.
+      const { left } = gone,
+        out = outshines(left);
+      f.daylight *= out;
+      f.moonlight *= Math.sqrt(gone.shines('moon'));
+      f.moonlit *= gone.shines('moon');
+      shaded = { uBlaze: [dazzles(left), 0, out] };
+      awake = lerp(gone.glow, 1, out);
+      lamps = gone.s > 0 ? gone.lamps : 1;
+    }
+    f.air = { uLit: [eclipsed?.overhead ?? 1, eclipsed ? 1 : 0, lens * awake], uNorthward: here.north, uAround: eclipsed?.around ?? ALL, uMoon: [...lamp, f.moonlight], uTowns: f.watch && ascent.ride.watch.near ? 0.1 : lamps, uInstead: [bright, under?.deep ?? 0], ...OURS, ...shaded };
     if (star) Object.assign(f.air, { uHues: star.hues, uDisc: star.dir, uBlaze: [star.seems, Math.max(star.half, 1e-5), star.out] });
     f.lens = lens;
     if (f.street) {
       // A picture of a real place is lit by the same light as everything else, and brings its own sky with it for as long as that fits.
-      const day = daylightAt(high) * (star?.light ?? 1) * (f.rings?.light?.left ?? 1) * (eclipsed?.overhead ?? 1) * (1 - (under?.deep ?? 0));
+      const day = daylightAt(high) * (star?.light ?? 1) * (f.rings?.light?.left ?? 1) * (gone?.left ?? 1) * (eclipsed?.overhead ?? 1) * (1 - (under?.deep ?? 0));
       f.street.light = litAt(f.street.show.was, { high, day, night: Math.max(given, 0.25 * f.moonlit), white: star?.white, strange: !!star, lit: f.street.show.lit });
       f.street.far *= f.street.light.fits;
       f.air.uLit[2] *= 1 - f.street.light.own * f.street.far;
       if (f.street.show.was === null) f.air.uTowns *= 1 - f.street.far; // the shine of its own town is in it
     }
-    f.daystar = { ...sight, ...(under && { toMoon: unit(cross(under.toSun, here.north)), size: 0 }), stop, high }; // what stands in for the Moon is drawn in front of the Sun like any other ball
+    f.daystar = { ...sight, ...(under && { toMoon: unit(cross(under.toSun, here.north)), size: 0 }), ...(gone && { toMoon: sight.toSun, size: gone.dark, left: gone.left, echo: gone.echo }), stop, high }; // what stands in for the Moon is drawn in front of the Sun like any other ball
   }
 
   /** Stars and lines pass behind the ball we are circling, and behind its planet if it is a moon, or else the Sun. */
-  function chooseHiders(f, world, here) {
+  function chooseHiders(f, world, here, dark) {
     if (here && f.ground > 0.5) f.hide.set([...here.centre, EARTH_R * f.scale]);
     if (here?.instead) f.hide.set(here.instead, 4);
     if (here && f.star?.half > 0.002) f.hide.set([...f.star.dir, Math.sin(f.star.half)], 4);
+    if (dark.length) {
+      // There is room for one of them. By night the Sun is behind the Earth anyway.
+      const [, dir, radius] = dark.find(([, dir]) => dot(dir, here.up) > -0.02) ?? dark[0];
+      f.hide.set([...dir, radius], 4);
+      f.sunless.balls = Float32Array.of(...dark.flatMap(([, dir, radius]) => [...dir, radius]), 0, 0, 0, 0).slice(0, 8);
+    }
     f.hideStars = f.air.uLit[1] && !here?.instead ? Float32Array.of(...f.hide.slice(0, 4), ...worlds.darkMoon(f)) : f.hide;
     if (f.space < 0.5) return;
     const at = camera.view.focus === 'deep:home' ? galaxies.standIn(f.dist) : camera.view.focus,
@@ -406,13 +432,13 @@ export async function createScene(canvas) {
     const far = f.space * smooth(4e6, 6e7, f.dist), // far enough out to see the solar system
       around = f.space * smooth(2e5, 6e5, f.dist) * (1 - smooth(9e6, 3e7, f.dist)), // close enough to see the Moon's path
       then = f.past ?? f, // the worlds may be shown as they were on some day long ago, and where they were then. See wake.js
-      plain = far * (1 - f.rocks) * (1 - f.flybys) * (1 - f.comets) * (1 - 0.75 * f.calls) * (1 - f.wake) * (1 - f.toss) * (1 - f.voyage); // among the asteroids and comets there is enough to see without the wind and the storms, and a voice should stand out from them
+      plain = far * (1 - f.rocks) * (1 - f.flybys) * (1 - f.comets) * (1 - 0.75 * f.calls) * (1 - f.wake) * (1 - f.toss) * (1 - f.voyage) * (1 - f.off); // among the asteroids and comets there is enough to see without the wind and the storms, and a voice should stand out from them
     if (far > 0) {
       weather.drawWind(f, plain * smooth(2e7, 2e8, f.dist)); // next to a planet it would only be stray lines
       rocks.draw(f);
-      worlds.drawOrbits(then, lerp(far, far * 0.55, Math.max(f.rocks, f.comets, f.wake, f.toss)), f.ms);
+      worlds.drawOrbits(then, lerp(far, far * 0.55, Math.max(f.rocks, f.comets, f.wake, f.toss)), f.off ? sunless.show.off : f.ms);
     }
-    if (!f.past) signals.drawMoonPath(f, Math.max(around, f.space * f.flybys) * (1 - f.ripples) * (1 - Math.max(f.umbra, f.lift)));
+    if (!f.past) signals.drawMoonPath(f, Math.max(around, f.space * f.flybys) * (1 - f.ripples) * (1 - Math.max(f.umbra, f.lift, f.off)));
     signals.drawJourney(f, signals.journey?.home ? around : far);
     const things = [...(f.rings?.hurry ? world.filter(w => w.key === 'earth' || w.key === 'sun') : world), ...weather.inFlight(f, plain, chosen?.storm)].sort((a, b) => b.d - a.d);
     // When we visit a moon, its planet hangs behind it without any names of its own.
@@ -439,7 +465,7 @@ export async function createScene(canvas) {
     }
     flybys.draw(f);
     comets.draw(f);
-    if (f.by < 1 && f.rocks < 0.5 && f.flybys < 0.5 && f.comets < 0.5 && !f.wake && !f.ripples && f.toss < 0.5 && !worlds.instead && !f.rings && !f.lights && !f.umbra && !f.lift) signals.draw(f, { where, chosen: chosen?.craft, only: echo.call?.to });
+    if (f.by < 1 && f.rocks < 0.5 && f.flybys < 0.5 && f.comets < 0.5 && !f.wake && !f.ripples && f.toss < 0.5 && !worlds.instead && !f.rings && !f.lights && !f.umbra && !f.lift && !f.off) signals.draw(f, { where, chosen: chosen?.craft, only: echo.call?.to });
     if (f.by < 1 && !worlds.instead) echo.draw(f, { where });
     if (f.wakes > 0) wake.draw(f);
     if (f.focus) beside.draw(f, f.focus, { ...studio.earthMaps(), sky: studio.backdrop.sky }, chosen?.beside?.part, names.shown);
@@ -516,6 +542,7 @@ export async function createScene(canvas) {
     boost,
     eyes,
     voyage,
+    sunless,
     satellites,
     weather,
     signals,

@@ -22,14 +22,17 @@ vec3 milkyWay(vec3 d, float fine) {
 }`;
 const F = `
 in vec2 vAt; out vec4 color;
-uniform mat3 uView; uniform vec2 uLens, uShift; uniform float uDim, uFade; ${MILKY_WAY} ${AIR}
+uniform mat3 uView; uniform vec2 uLens, uShift; uniform float uDim, uFade; uniform vec4 uDark[2]; ${MILKY_WAY} ${AIR}
 float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 void main() {
   vec3 d = normalize(transpose(uView) * vec3((vAt - uShift) / uLens, -1.));
-  vec3 c = milkyWay(d, length(fwidth(d))) * uDim;
+  float fine = length(fwidth(d)); vec3 c = milkyWay(d, fine) * uDim;
+  for (int i = 0; i < 2; i++) if (uDark[i].w > 0.) c *= clamp((acos(clamp(dot(d, uDark[i].xyz), -1., 1.)) - uDark[i].w) / fine + .5, 0., 1.); // nothing shines through a dark Sun
   if (uZenith.w > 0.) c = mix(c, c * (1. - dayness() * uBlaze.z) * (1. - .85 * duskness() * uBlaze.z) * (1. - .72 * uMoon.w) * max(0., 1. - 3.6 * uInstead.x) * .8 + air(d), uZenith.w);
   color = vec4(c + (grain(gl_FragCoord.xy) - .5) / 255., 1.) * uFade;                                 // a trace of grain hides the steps in smooth gradients
 }`;
+
+const NOTHING = new Float32Array(8);
 
 /** `sky` is the whole sky and `strip` the galaxy, which may come later. */
 export function backdrop(gl, sky, strip) {
@@ -56,8 +59,9 @@ export function backdrop(gl, sky, strip) {
     get settling() {
       return moment() - since < 700;
     },
-    draw(f, { dim, fade, sun, zenith, air }) {
-      p.use({ ...f.view, ...maps(), uDim: dim, uFade: fade, uSun: sun, uZenith: zenith, ...air });
+    /** `dark` are up to two dark balls in front of it: the way to each and its radius, four numbers each. */
+    draw(f, { dim, fade, sun, zenith, air, dark = NOTHING }) {
+      p.use({ ...f.view, ...maps(), uDim: dim, uFade: fade, uSun: sun, uZenith: zenith, uDark: dark, ...air });
       gl.bindVertexArray(gl.empty);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },

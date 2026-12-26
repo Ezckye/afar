@@ -272,12 +272,12 @@ export function amongLayer(studio, sky) {
     if (away < 1e-3) return; // we are there
     const to = mul(eye, -1 / away),
       { uZoom } = f.starry;
-    draw.drawMoving(f.view, [...to, ...SUNNY, Math.min(sunFrom(away), 0.4 + uZoom)], { uPx: f.px.ratio * clamp(f.px.h / f.px.ratio / 900, 0.7, 1.3), uZoom, uFade: fade, uTwinkle: 0, uBall: f.hide });
+    draw.drawMoving(f.view, [...to, ...SUNNY.map(v => v * (f.off ? 0.3 : 1)), Math.min(sunFrom(away), 0.4 + uZoom)], { uPx: f.px.ratio * clamp(f.px.h / f.px.ratio / 900, 0.7, 1.3), uZoom, uFade: fade, uTwinkle: 0, uBall: f.hide });
     const on = !f.hidden(to, true) && f.screen(to);
     if (on && f.life) {
       f.label({ id: 'home', ...on, text: '', kind: 'here', rank: 21, fade, act: { world: 'earth' } });
       f.label({ id: 'homename', x: on.x, y: on.y + 11, text: 'Earth', kind: 'world', rank: 20, fade, act: { world: 'earth' } }); // under it, because the stars of the last few years stand close by, and clear of its marker
-    } else if (on) f.label({ id: 'home', ...on, text: 'The Sun', kind: 'here', rank: 21, fade, act: { world: 'sun' } });
+    } else if (on) f.label({ id: 'home', ...on, text: f.off ? 'The dark Sun' : 'The Sun', kind: 'here', rank: 21, fade, act: { world: 'sun' } });
   }
   /** A star that we are next to: a point of light, and then a ball as we get closer. */
   function drawVisited(f, { i, look, at, away, radius, size }, fade) {

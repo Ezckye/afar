@@ -30,12 +30,12 @@ void main() { color = vec4(vColor * (1. - vDeep * .6), 1.) * uFade * (uGlass > 0
 
 const LIGHTS_V = `
 ${NOISE}${LENS}${AIR}${HILLS}${WITHIN}
-uniform float uPx, uTime, uHole; out vec3 vColor;
+uniform float uPx, uTime, uHole, uLamps; out vec3 vColor;
 void main() {
   uint id = uint(gl_VertexID); float village = floor(rnd(id, 2u) * 9.);
   float a = noise(vec3(village * 3.1, uSeed, 2.)) * 9. + village * .7 + (rnd(id, 3u) + rnd(id, 4u) + rnd(id, 5u) - 1.5) * .085;
   float h = hills(a, 1.) - .002 - pow(rnd(id, 6u), 1.6) * .030; vec3 to = toward(a, h); gl_Position = lens(to); gl_PointSize = (1.8 + 3.4 * pow(rnd(id, 7u), 5.)) * uPx;
-  vColor = mix(vec3(1., .62, .22), vec3(1., .86, .62), rnd(id, 8u)) * (.35 + .65 * rnd(id, 9u)) * (1. - dayness() * uBlaze.z * (uLit.y > 0. ? smoothstep(.02, .22, uLit.x) : 1.)) * (.92 + .08 * sin(uTime * 3. + rnd(id, 10u) * 40.)) * (uHole > 0. ? 1. - uHole * within(to) : 1.);
+  vColor = mix(vec3(1., .62, .22), vec3(1., .86, .62), rnd(id, 8u)) * (.35 + .65 * rnd(id, 9u)) * (1. - dayness() * uBlaze.z * (uLit.y > 0. ? smoothstep(.02, .22, uLit.x) : 1.)) * (.92 + .08 * sin(uTime * 3. + rnd(id, 10u) * 40.)) * smoothstep(0., .1, uLamps - rnd(id, 11u) * .9) * (uHole > 0. ? 1. - uHole * within(to) : 1.);
 }`;
 const LIGHTS_F = `in vec3 vColor; uniform float uFade; out vec4 color; void main() { float r = length(gl_PointCoord - .5) * 2.; color = vec4(vColor * smoothstep(1., .2, r) * uFade, 0.); }`;
 
@@ -50,7 +50,7 @@ export function landscape(gl) {
     land.use({ ...f.view, ...u });
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2802, 2);
     if (f.ms < ELECTRIC) return;
-    lights.use({ ...f.view, ...u, uPx: f.px.ratio });
+    lights.use({ ...f.view, ...u, uPx: f.px.ratio, uLamps: f.sunless?.lamps ?? 1 }); // which of them are on, from 0 to 1
     gl.drawArrays(gl.POINTS, 0, 520);
   };
 }

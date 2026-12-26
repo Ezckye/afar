@@ -508,5 +508,6 @@ export { burst } from './burst.js';
 export { umbra } from './umbra.js';
 export { boost } from './boost.js';
 export { eyes } from './eyes.js';
+export { sunless } from './sunless.js';
 export { liftoff } from './liftoffs.js';
 export { ride } from './ride.js';
