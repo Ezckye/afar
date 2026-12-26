@@ -52,6 +52,7 @@ import { isPost, postcardLayer } from './postcard.js';
 import { isLoose, looseLayer } from './loose.js';
 import { isOut, outwardLayer } from './outward.js';
 import { spottedLayer } from './spotted.js';
+import { fullsLayer } from './fulls.js';
 import { adriftLayer, isAdrift } from './adrift.js';
 import { litAt } from '../street.js';
 import { daylightAt } from '../rings.js';
@@ -117,7 +118,8 @@ export async function createScene(canvas) {
     aboard = aboardLayer(studio, small),
     postcard = postcardLayer(studio),
     outward = outwardLayer(studio, galaxies),
-    spotted = spottedLayer(studio);
+    spotted = spottedLayer(studio),
+    fulls = fullsLayer(studio);
   worlds.ringed = rings.around;
   sky.over = mine.draw;
   sky.cornersOf = i => among.shapeOf(i).rays;
@@ -209,6 +211,7 @@ export async function createScene(canvas) {
     postcard.prepare(f, camera.view, camera.flying);
     outward.prepare(f, camera.view);
     spotted.prepare(f);
+    fulls.prepare(f);
     rocks.prepare(f);
     flybys.prepare(f);
     comets.prepare(f);
@@ -247,7 +250,7 @@ export async function createScene(canvas) {
 
     const { view } = camera,
       to = camera.flying && view.mode === 'sky' ? { dir: fromSky(view.ra, view.dec), fov: view.fov } : null;
-    const whole = f.boost?.on === 1 ? boost : f.eyes === 1 ? eyes : outward.alone(f) ? outward : null; // there is nothing else to see through that window, behind that photo, or below us
+    const whole = f.boost?.on === 1 ? boost : f.eyes === 1 ? eyes : outward.alone(f) ? outward : fulls.alone(f) ? fulls : null; // there is nothing else to see through that window, behind that photo, or below us
     if (whole) return void (whole.draw(f), (waiting = studio.pieces.pump()), (last = f));
     if (f.away) elsewhere.draw(f);
     else if (f.hole < 1) sky.draw(f, chosen, to);
@@ -308,6 +311,7 @@ export async function createScene(canvas) {
     if (f.eyes) eyes.draw(f);
     if (f.outward) outward.draw(f);
     if (f.disc) spotted.draw(f);
+    if (f.fulls) fulls.draw(f);
     waiting = studio.pieces.pump();
     last = f;
   }
@@ -585,6 +589,7 @@ export async function createScene(canvas) {
     postcard,
     outward,
     spotted,
+    fulls,
     satellites,
     weather,
     signals,
@@ -616,7 +621,7 @@ export async function createScene(canvas) {
       return last;
     },
     get busy() {
-      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || rings.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy || ripples.busy || toss.busy || elsewhere.busy || through.busy || umbra.busy || street.busy || boost.busy || eyes.busy || loose.busy || adrift.busy || aboard.busy || postcard.busy || outward.busy || spotted.busy;
+      return studio.stale || camera.moving || waiting > 0 || worlds.busy || meteors.busy || exo.busy || rocks.busy || flybys.busy || comets.busy || small.busy || ascent.busy || holes.busy || galaxies.busy || pairs.busy || rings.busy || echo.busy || wake.busy || stars.busy || leaps.busy || mine.busy || ripples.busy || toss.busy || elsewhere.busy || through.busy || umbra.busy || street.busy || boost.busy || eyes.busy || loose.busy || adrift.busy || aboard.busy || postcard.busy || outward.busy || spotted.busy || fulls.busy;
     },
     render,
     touch: studio.touch,
@@ -669,6 +674,7 @@ export async function createScene(canvas) {
     /** What is under a finger or the mouse, in CSS pixels. */
     pick(x, y, reach) {
       if (!last || camera.flying || last.past || last.leap || last.boost || last.eyes || last.loose || last.adrift || last.aboard || last.post) return null;
+      if (last.fulls) return fulls.pick(last, x, y, reach);
       if (last.mine) {
         if (last.blank || mine.ahead || mine.years) return null; // its stars are not where we see them
         const hid = mine.pick(last, x, y, reach);
@@ -714,6 +720,7 @@ export async function createScene(canvas) {
     spotOf(picked) {
       const { sat, world, inSky, landmark, part, quake, cyclone, berg, plate, liftoff } = picked;
       if (!last || camera.flying || last.boost || last.eyes) return null;
+      if (picked.fulls !== undefined) return last.fulls ? fulls.spotOf(last, picked.fulls) : null;
       if (picked.hid) return last.mine ? mine.spotOf(last, picked) : null;
       if (picked.exo) return exo.spotOf(last, picked);
       if (picked.rock !== undefined) return last.rocks > 0.5 ? rocks.spotOf(last, picked.rock) : null;

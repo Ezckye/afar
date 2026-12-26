@@ -10,6 +10,14 @@ export const BALL_V = `${LENS}
 uniform vec3 uFrom, uX, uY, uOff; uniform float uRadius, uReach; out vec2 vQ;
 void main() { vQ = (vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.) * uReach; gl_Position = lens((uFrom + uOff + uX * vQ.x + uY * vQ.y) * uRadius); }`;
 
+export const SOFT = `
+/** Up close every dot of a map covers a few pixels. This draws curves between them (a cubic B-spline), because straight lines show as steps. */
+vec4 readSoft(sampler2D map, vec2 at, vec2 dots) {
+  vec2 p = at * dots - .5, f = fract(p), n = 1. - f; p -= f;
+  vec2 a = n * n * n / 6., d = f * f * f / 6., b = 2. / 3. - f * f * (1. - f / 2.), low = a + b, high = 1. - low;
+  vec2 from = (p - .5 + b / low) / dots, to = (p + 1.5 + d / high) / dots; // each look-up blends two dots by itself
+  return (textureLod(map, from, 0.) * low.x + textureLod(map, vec2(to.x, from.y), 0.) * high.x) * low.y + (textureLod(map, vec2(from.x, to.y), 0.) * low.x + textureLod(map, to, 0.) * high.x) * high.y;
+}`;
 export const BALL = `
 in vec2 vQ; out vec4 color;
 uniform vec3 uX, uY, uZ, uOff, uFrom, uSun, uPole; uniform vec4 uLong; uniform mat3 uTurn; uniform float uFlat, uFade;
@@ -65,13 +73,7 @@ void findOnMap(vec3 b) {
   stepX = dFdx(mapAt); stepY = dFdy(mapAt); stepX.x -= round(stepX.x); stepY.x -= round(stepY.x);
 }
 vec4 read(sampler2D map) { return textureGrad(map, mapAt, stepX * .8, stepY * .8); }
-/** Up close every dot of a map covers a few pixels. This draws curves between them (a cubic B-spline), because straight lines show as steps. */
-vec4 readSoft(sampler2D map, vec2 at, vec2 dots) {
-  vec2 p = at * dots - .5, f = fract(p), n = 1. - f; p -= f;
-  vec2 a = n * n * n / 6., d = f * f * f / 6., b = 2. / 3. - f * f * (1. - f / 2.), low = a + b, high = 1. - low;
-  vec2 from = (p - .5 + b / low) / dots, to = (p + 1.5 + d / high) / dots; // each look-up blends two dots by itself
-  return (textureLod(map, from, 0.) * low.x + textureLod(map, vec2(to.x, from.y), 0.) * high.x) * low.y + (textureLod(map, vec2(from.x, to.y), 0.) * low.x + textureLod(map, to, 0.) * high.x) * high.y;
-}
+${SOFT}
 /**
  * For the maps of tools/make-worlds.py. Toward the poles their dots cover thinner and thinner slivers of ground (\`slim\` is how many fit in
  * a square) but hold no more detail across than down, so we can look as closely as the ground allows. Blending a few of them hides

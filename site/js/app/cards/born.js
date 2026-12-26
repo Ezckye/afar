@@ -176,7 +176,8 @@ function light() {
     ${button('See the sky of that night', 'born:night')}${button(titleOf(born), 'born:way', true)}${button(playWord(born), 'born:again', true)}
     ${own ? `<h3>How far your light has come</h3>${theLight(born, found)}` : star ? `<h3>${star.title}</h3>${star.text}` : ''}
     ${passed(born, found)}
-    ${own ? `<h3>A constellation of your own</h3>${story('Every day has such stars. Take one for each day that matters to you, join them, and you have a constellation.')}${button(ownLife() ? 'See yours' : 'Begin with this day', ownLife() ? 'life:mine' : 'life:born')}` : ''}
+    ${own ? `<h3>A constellation of your own</h3>${story('Every day has such stars. Take one for each day that matters to you, join them, and you have a constellation.')}${button(ownLife() ? 'See yours' : 'Begin with this day', ownLife() ? 'life:mine' : 'life:born')}
+    <h3>Every full Moon since that day</h3>${story('No two of them are the same. See each as it stood over your city, and count the ways to the thousandth.')}${button('See them all', 'open:my-moons')}` : ''}
     ${onOtherWorlds(born)}
     ${numbers(born)}
     ${thatDay(born)}

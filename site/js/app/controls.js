@@ -58,6 +58,7 @@ import { ON_ABOARD, pressAboard } from './aboard.js';
 import { ON_POSTCARD, pressPostcard } from './postcard.js';
 import { ON_OUTWARD, pressOutward } from './outward.js';
 import { ON_SPOTTED, pressSpotted } from './spotted.js';
+import { ON_FULLS, fullName, pressFulls } from './fulls.js';
 import { ON_LOOSE, pressLoose } from './loose.js';
 import { ON_STREET, dragStreet, tellStreet } from './street.js';
 import { ON_MINE, calledHere, pressMine } from './mine.js';
@@ -209,7 +210,7 @@ const DO = {
   happening: (topic = 'all') => choose({ now: topic }),
   cyclone: id => choose({ cyclone: [...known.storms, ...(state.nature?.storms ?? [])].find(c => c.id === id) }),
   days: replayDays,
-  playdays: () => (state.ride ? pressRide() : state.hole ? pressHoles() : state.galaxies ? pressGalaxies() : state.crash ? pressCrash() : state.jump ? pressJump() : state.burst ? pressBurst() : state.umbra ? pressUmbra() : state.boost ? pressBoost() : state.eyes ? pressEyes() : state.sunless ? pressSunless() : state.loose ? pressLoose() : state.aboard ? pressAboard() : state.postcard ? pressPostcard() : state.outward ? pressOutward() : state.spotted ? pressSpotted() : state.ripples ? pressRipples() : state.toss ? pressToss() : state.elsewhere ? pressElsewhere() : state.mine ? pressMine() : state.small ? pressSmall() : state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : ['light', 'way'].includes(state.pick?.born) ? pressBorn() : state.pick?.life !== undefined ? pressLife() : state.rings?.film ? pressRings() : state.lights?.film ? pressLights() : state.view === 'stars' ? pressAges() : pressDays()),
+  playdays: () => (state.ride ? pressRide() : state.hole ? pressHoles() : state.galaxies ? pressGalaxies() : state.crash ? pressCrash() : state.jump ? pressJump() : state.burst ? pressBurst() : state.umbra ? pressUmbra() : state.boost ? pressBoost() : state.eyes ? pressEyes() : state.sunless ? pressSunless() : state.loose ? pressLoose() : state.aboard ? pressAboard() : state.postcard ? pressPostcard() : state.outward ? pressOutward() : state.spotted ? pressSpotted() : state.fulls ? pressFulls() : state.ripples ? pressRipples() : state.toss ? pressToss() : state.elsewhere ? pressElsewhere() : state.mine ? pressMine() : state.small ? pressSmall() : state.rocks ? pressFinding() : state.flybys ? pressFlybys() : state.comets ? pressComets() : state.exo ? pressWorlds() : ['light', 'way'].includes(state.pick?.born) ? pressBorn() : state.pick?.life !== undefined ? pressLife() : state.rings?.film ? pressRings() : state.lights?.film ? pressLights() : state.view === 'stars' ? pressAges() : pressDays()),
   daybefore: () => stepDays(-1),
   dayafter: () => stepDays(1),
   berg: id => choose({ berg: state.nature.ice.find(b => b.id === id) }),
@@ -294,6 +295,7 @@ const DO = {
   postcard: (what = '', how) => (what === 'do' ? ON_POSTCARD[how]() : choose({ postcard: what })),
   outward: (what = '', how) => (what === 'do' ? ON_OUTWARD[how]() : choose({ outward: what })),
   spotted: (what = '', how) => (Object.hasOwn(ON_SPOTTED, what) ? ON_SPOTTED[what](how) : choose({ spotted: what })),
+  fulls: (what = '', how) => (Object.hasOwn(ON_FULLS, what) ? ON_FULLS[what](how) : choose({ fulls: what })),
   /** A real street below the sky: "sky:rings", and what else its buttons do. */
   street: (what = 'open', ...more) => ON_STREET[what](...more),
   /** The constellation of somebody's days: "view:side", "idea:Wedding", and what else the buttons there do. */
@@ -378,7 +380,7 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   if (target.matches('[data-life]')) return ON_LIFE.add();
   if (target.matches('[data-words]')) return doneTyping();
-  if (target.matches('[data-born]')) (state.ripples ? ON_RIPPLES.born : state.boost ? ON_BOOST.born : tellDay)($('input', target).value);
+  if (target.matches('[data-born]')) (state.ripples ? ON_RIPPLES.born : state.boost ? ON_BOOST.born : state.fulls ? ON_FULLS.born : tellDay)($('input', target).value);
   else sendHello();
 });
 /** Chinese and Japanese are typed as sounds first. Those are nothing to write on the Moon yet. */
@@ -607,7 +609,7 @@ function rest(x, y) {
 export function nameHovered(labels, now) {
   let on = null;
   // Craters lie inside each other, so when the mouse comes to rest again, look again.
-  if (named?.landmark && hover?.since > namedAt && now - hover.since > PAUSE) named = null;
+  if ((named?.landmark || named?.fulls) && hover?.since > namedAt && now - hover.since > PAUSE) named = null;
   if (!hover || held()) named = null;
   else if (named) {
     on = scene.spotOf(named);
@@ -626,12 +628,13 @@ export function nameHovered(labels, now) {
   const [kind, i] = on ? Object.entries(named)[0] : [],
     id = kind + (i?.id ?? i);
   if (!NAME[kind] || labels.some(l => l.id === id)) return;
-  labels.push({ id, x: on.x, y: on.y + (kind === 'small' ? on.size + 6 : 0), text: NAME[kind](i), kind: LOOK[kind] ?? kind, rank: 40, fade: 1, act: named });
+  labels.push({ id, x: on.x, y: on.y + (kind === 'small' || kind === 'fulls' ? on.size + 6 : 0), text: NAME[kind](i), kind: LOOK[kind] ?? kind, rank: 40, fade: 1, act: named });
 }
 /** Names that look like those of another kind. */
-const LOOK = { small: 'lump', place: 'part', stagepart: 'part' };
+const LOOK = { fulls: 'lump', small: 'lump', place: 'part', stagepart: 'part' };
 const NAME = {
   small: key => scene.small.titleOf(smallFiles.all.get(key)),
+  fulls: key => fullName(key),
   place: i => state.small.world.names[i][0],
   sat: i => scene.satellites.nameOf(i),
   star: i => starName(i, ''),
@@ -682,7 +685,7 @@ view.addEventListener('keydown', e => {
   else if (e.key === ' ' && reading() && state.news.play) ON_NEWS.pause();
   else if (e.key === '+' || e.key === '=') scene.camera.zoom(0.8, limits());
   else if (e.key === '-') scene.camera.zoom(1.25, limits());
-  else if (e.key === ' ' && (state.ride || state.hole || state.galaxies || state.crash || state.jump || state.ripples || state.toss || state.rings?.film || state.lights?.film || (state.burst && !state.burst.all && !scene.calm) || (state.umbra && !scene.calm) || ((state.boost || state.eyes || state.sunless || state.loose || state.aboard || state.postcard || state.outward || state.spotted) && !scene.calm) || state.elsewhere?.speeds || state.mine || state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
+  else if (e.key === ' ' && (state.ride || state.hole || state.galaxies || state.crash || state.jump || state.ripples || state.toss || state.rings?.film || state.lights?.film || (state.burst && !state.burst.all && !scene.calm) || (state.umbra && !scene.calm) || ((state.boost || state.eyes || state.sunless || state.loose || state.aboard || state.postcard || state.outward || state.spotted || state.fulls) && !scene.calm) || state.elsewhere?.speeds || state.mine || state.days || state.flybys || state.comets || state.small || state.view === 'stars' || (state.rocks && state.rocks.by !== null))) DO.playdays();
   else if (e.key === ' ') {
     time.live = false;
     time.rate = time.rate ? 0 : 1;

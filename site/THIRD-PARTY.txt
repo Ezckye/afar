@@ -325,6 +325,14 @@ rounded to whole dots. Copyright (c) 2022 California Institute of Technology ("C
 Apache License 2.0, in site/licenses/vicar.txt
 
 
+=== Your life in full Moons (what site/js/app/nights.js asks for, and what it keeps of the answer in the visitor's browser) ===
+Which nights were cloudy: weather data by Open-Meteo.com, https://open-meteo.com/, CC BY 4.0. P. Zippenfenig, Open-Meteo.com Weather API (2023),
+https://doi.org/10.5281/ZENODO.7970649
+It comes from ERA5: H. Hersbach et al., ERA5 hourly data on single levels from 1940 to present, Copernicus Climate Change Service (C3S) Climate Data
+Store (CDS) (2023), https://doi.org/10.24381/cds.adbb2d47. Generated using Copernicus Climate Change Service information. Neither the European
+Commission nor ECMWF is responsible for any use that may be made of it.
+
+
 === Who could have found us (in site/js/spotted.js) ===
 How the path of the Earth tilts: the series by J. Vondrak, N. Capitaine and P. Wallace, New precession expressions, valid for long time intervals,
 Astronomy & Astrophysics 534, A22 (2011), and the corrigendum in 541, C1 (2012), after ltpecl.c in ERFA, https://github.com/liberfa/erfa, which is

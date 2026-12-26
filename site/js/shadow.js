@@ -79,14 +79,21 @@ export function shadowOver(key, ms) {
 }
 
 /**
+ * The shadow of the Earth where the Moon is: `off` is how far its middle is from the middle of the Moon, square to the sunlight, `full` how far the full shadow reaches from there, and `half` the half-shadow, all in km. Null if it is nowhere near.
+ */
+export function shadowAtMoon(ms) {
+  const [c] = castersOn('moon', ms),
+    wide = c && c.ahead * c.soft;
+  return c ? { off: sub(c.at, mul(unit(mul(moon(ms), -1)), c.ahead)), full: blocks('earth') - wide, half: blocks('earth') + wide } : null;
+}
+/**
  * During an eclipse of the Moon, how many times longer to expose than for a full Moon. Cameras and eyes do the same: while part of the Moon
  * is still in sunlight the rest looks black, and once it is all in the shadow, that turns out to be red.
  */
-export function moonExposure(ms) {
-  const [c] = castersOn('moon', ms);
-  if (!c) return 1;
-  const full = blocks('earth') - c.ahead * c.soft,
-    half = blocks('earth') + c.ahead * c.soft,
+export function moonExposure(ms, shadow = shadowAtMoon(ms)) {
+  if (!shadow) return 1;
+  const { full, half } = shadow,
+    aside = len(shadow.off),
     { r } = BODIES.moon,
     n = 7;
   let sum = 0,
@@ -95,7 +102,7 @@ export function moonExposure(ms) {
     for (let j = 0; j < n; j++) {
       const [x, y] = [((2 * i) / (n - 1) - 1) * r, ((2 * j) / (n - 1) - 1) * r];
       if (Math.hypot(x, y) > r) continue;
-      const off = Math.hypot(c.aside + x, y);
+      const off = Math.hypot(aside + x, y);
       sum += smooth(full, half, off) + (off < full ? 1.2e-3 * Math.exp(-3.6 * (1 - off / full)) : 0);
       count++;
     }

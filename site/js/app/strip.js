@@ -53,6 +53,7 @@ import { sinceIt } from './postcard.js';
 import { farAway } from './outward.js';
 import { awayAt } from '../outward.js';
 import { spottedStrip } from './cards/spotted.js';
+import { fullsStrip } from './cards/fulls.js';
 import { sent } from './mail.js';
 import { birthdays } from './voyage.js';
 import { stripOfLife, wellAt } from './life.js';
@@ -299,6 +300,8 @@ const SHOW = {
   },
   /** The seconds of the film about who could have found us, with the months of its year. */
   spotted: () => spottedStrip(),
+  /** The seconds of the film about every full Moon of a life. */
+  fulls: () => fullsStrip(),
   /** The way out from a photo and back to it, by the seconds of the film. */
   outward() {
     const { film } = state.outward;
@@ -683,9 +686,9 @@ export function useStrip(s) {
 /** Redraw only when something on it could have changed. */
 export function update() {
   if (!strip || !state.place) return;
-  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ripples, toss, ride, swap, suns, elsewhere, through, life, rings, lights, burst, umbra, boost, eyes, sunless, loose, aboard, postcard, outward, spotted } = state,
+  const { view, place, passes, replay, eclipse, shake, days, live, data, shower, born, pick, exo, rocks, flybys, comets, small, hole, galaxies, crash, jump, mine, words, ripples, toss, ride, swap, suns, elsewhere, through, life, rings, lights, burst, umbra, boost, eyes, sunless, loose, aboard, postcard, outward, spotted, fulls } = state,
     turning = small?.world && lightNow(),
-    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : ripples && !ripples.waiting ? 'ripples' : toss ? 'toss' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : elsewhere && elsewhere.key !== 'home' && view === 'ground' ? 'elsewhere' : through && view === 'ground' ? 'through' : life?.lay && (life.view === 'tonight' ? view === 'ground' && life.base : view === 'stars' && pick?.life !== undefined) ? 'life' : rings && pick?.rings ? 'rings' : lights && pick?.lights !== undefined ? 'lights' : burst && !burst.waiting && pick?.burst !== undefined ? 'burst' : umbra && pick?.umbra !== undefined ? 'umbra' : boost && pick?.boost !== undefined ? 'boost' : eyes && pick?.eyes !== undefined ? 'eyes' : sunless && pick?.sunless !== undefined ? 'sunless' : loose && pick?.loose !== undefined ? 'loose' : aboard && !aboard.waiting && pick?.aboard !== undefined ? 'aboard' : postcard && !postcard.waiting && pick?.postcard !== undefined ? 'postcard' : outward && !outward.waiting && pick?.outward !== undefined ? 'outward' : spotted && !spotted.waiting && pick?.spotted !== undefined ? 'spotted' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
+    special = ride && !ride.waiting ? 'ride' : hole && !hole.waiting ? (hole.view === 'fall' ? 'fall' : 'hole') : galaxies && !galaxies.waiting ? (galaxies.view === 'slice' ? 'slice' : 'galaxies') : crash && !crash.waiting ? 'crash' : jump ? 'jump' : mine?.phase === 'found' ? 'mine' : words ? 'words' : ripples && !ripples.waiting ? 'ripples' : toss ? 'toss' : rocks ? 'rocks' : flybys && !flybys.waiting ? (flybys.pass ? 'flyby' : 'flybys') : comets && !comets.waiting ? (comets.view === 'home' ? 'nights' : comets.comet ? 'comet' : comets.what === 'visitors' ? 'visitors' : 'comets') : exo ? (exo.what === 'all' ? 'worlds' : exo.crossing ? 'crossing' : 'system') : turning ? 'small' : swap && view === 'ground' ? 'swap' : suns && view === 'ground' ? 'suns' : elsewhere && elsewhere.key !== 'home' && view === 'ground' ? 'elsewhere' : through && view === 'ground' ? 'through' : life?.lay && (life.view === 'tonight' ? view === 'ground' && life.base : view === 'stars' && pick?.life !== undefined) ? 'life' : rings && pick?.rings ? 'rings' : lights && pick?.lights !== undefined ? 'lights' : burst && !burst.waiting && pick?.burst !== undefined ? 'burst' : umbra && pick?.umbra !== undefined ? 'umbra' : boost && pick?.boost !== undefined ? 'boost' : eyes && pick?.eyes !== undefined ? 'eyes' : sunless && pick?.sunless !== undefined ? 'sunless' : loose && pick?.loose !== undefined ? 'loose' : aboard && !aboard.waiting && pick?.aboard !== undefined ? 'aboard' : postcard && !postcard.waiting && pick?.postcard !== undefined ? 'postcard' : outward && !outward.waiting && pick?.outward !== undefined ? 'outward' : spotted && !spotted.waiting && pick?.spotted !== undefined ? 'spotted' : fulls && !fulls.waiting && !fulls.under && pick?.fulls !== undefined ? 'fulls' : eclipse ? 'eclipse' : shake ? 'shake' : days ? 'days' : pick?.born === 'light' ? 'light' : pick?.born === 'way' && born.way ? 'way' : view === 'ground' && (born?.there || shower) ? 'night' : null,
     key = [
       view,
       place.name,
@@ -737,6 +740,7 @@ export function update() {
       postcard && !postcard.waiting && `postcard/${postcard.way}/${postcard.flight.ms}/${!!sent()}/${!!known.about?.postcard}`,
       outward && !outward.waiting && `outward/${outward.start}/${outward.shape}`,
       spotted && !spotted.waiting && `spotted/${spotted.from}/${spotted.place.name}/${spotted.star.key}`,
+      fulls && !fulls.waiting && `fulls/${fulls.from}/${fulls.place.name}`,
       ride && ride.slug + ride.at,
       live.kp?.length,
       scene.weather.storms.length,

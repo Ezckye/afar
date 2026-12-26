@@ -96,7 +96,7 @@ export const OUTWARD = {
   more: [
     ['postcard', 'Send it by Voyager 1', 'A photo of yours, sent home at 160 bits a second.'],
     ['galaxies', 'Look around out there', 'The map of the galaxies, with the way out from the Earth.'],
-    ['mine', 'Your own photo of the stars', 'Afar tells you which ones they are.'],
+    ['my-photo', 'Your own photo of the stars', 'Afar tells you which ones they are.'],
   ],
   from: [
     ['https://www.earthdata.nasa.gov/gibs', 'The ground and the clouds', 'NASA'],

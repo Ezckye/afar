@@ -27,6 +27,9 @@ export const THINGS = [
   { key: 'throw', group: 'overhead', to: 'throw', at: /^throw(\/|$)/, name: 'Throw a snowball', line: 'From your own city, around the Earth or at the Moon.', since: '2026-12-25T05:40' },
   { key: 'years', group: 'overhead', to: 'years', at: /^years/, name: 'The sky fills up', line: 'Every satellite, on the day it was launched.', since: '2026-12-23T14:37' },
 
+  { key: 'fulls', group: 'you', to: 'my-moons', at: /^my-moons(?!\/(all|next))/, name: 'Your life in full Moons', line: 'Each one as it stood over your city, from the first one on.', since: '2026-12-26T15:40' },
+  { key: 'fullwall', group: 'you', to: 'my-moons/all', at: /^my-moons\/all/, name: 'All of your Moons at once', line: 'All that you have seen so far, one a month, like tree rings.', since: '2026-12-26T15:39' },
+  { key: 'fullnext', group: 'you', to: 'my-moons/next', at: /^my-moons\/next/, name: 'Your next full Moon', line: 'When it stands highest over your city, and how large it is.', since: '2026-12-26T15:38' },
   { key: 'outward', group: 'you', to: 'out-from-you', at: /^out-from-you/, name: 'Out from a photo of you', line: 'From the grass of your city to the edge of everything.', since: '2026-12-26T11:55' },
   { key: 'postcard', group: 'you', to: 'postcard', at: /^postcard(\/(?!live|long).*)?$/, name: 'A postcard from Voyager 1', line: 'A photo of yours, sent home at 160 bits a second.', since: '2026-12-26T09:58' },
   { key: 'postlive', group: 'you', to: 'postcard/live', at: /^postcard\/live/, name: 'Your photo in real time', line: 'Press send, and wait for a day and nine hours.', since: '2026-12-26T09:57' },
@@ -123,7 +126,7 @@ export const inGroup = key => THINGS.filter(t => t.group === key);
 export const thingAt = address => THINGS.find(t => t.at.test(address)) ?? null;
 
 /** Good ones to begin with. */
-export const BEGIN = ['outward', 'sunoff', 'spotted', 'loose', 'aboard', 'postcard', 'rings', 'boost', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'planets', 'storms'];
+export const BEGIN = ['fulls', 'outward', 'sunoff', 'spotted', 'loose', 'aboard', 'postcard', 'rings', 'boost', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'storms'];
 const WHILE = 21 * 864e5, // how long something counts as new
   TOGETHER = 15 * 6e4; // things that came within so many ms of each other are parts of one
 /** What is new and has not been opened yet, the newest first, and only one of those that came together. `seen` has the keys of those that have. */

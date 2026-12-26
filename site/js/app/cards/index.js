@@ -52,6 +52,7 @@ import { sayAboard } from './aboard.js';
 import { sayPostcard } from './postcard.js';
 import { sayOutward } from './outward.js';
 import { saySpotted } from './spotted.js';
+import { sayFulls } from './fulls.js';
 import { sayLoose } from './loose.js';
 import { STREET, withStreet } from './street.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
@@ -114,7 +115,7 @@ export const forget = () => {
 };
 /** Numbers in the card go stale. Look again now and then, sooner when time is racing. */
 export function keepFresh(now) {
-  const quick = state.pick?.sat !== undefined || state.pick?.beside || state.pick?.years || state.pick?.hello || state.elsewhere?.phase === 'way' || state.through?.key === 'rays' || state.boost?.runs || state.eyes?.runs || state.sunless?.runs || state.loose?.runs || state.aboard?.runs || state.postcard?.runs || state.outward?.runs || state.spotted?.runs || time.rate > 1;
+  const quick = state.pick?.sat !== undefined || state.pick?.beside || state.pick?.years || state.pick?.hello || state.elsewhere?.phase === 'way' || state.through?.key === 'rays' || state.boost?.runs || state.eyes?.runs || state.sunless?.runs || state.loose?.runs || state.aboard?.runs || state.postcard?.runs || state.outward?.runs || state.spotted?.runs || state.fulls?.runs || time.rate > 1;
   if (now - shownAt > (quick ? 700 : 5000)) refresh(false);
 }
 
@@ -217,6 +218,7 @@ const SAY_OF = {
   postcard: sayPostcard,
   outward: sayOutward,
   spotted: saySpotted,
+  fulls: sayFulls,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),

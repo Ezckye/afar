@@ -64,6 +64,7 @@ a { color: inherit; }
 #labels .volcano { --m: 9px; font-size: 12.5px; } #labels .volcano::before { background: #ffb27d; clip-path: polygon(36% 6%, 64% 6%, 100% 94%, 0 94%); }
 /* A storm, an earthquake or an iceberg has its sign on the ground already. The words start outside of it. */
 #labels .sign { --m: 4px; gap: calc(8px + var(--room, 0px)); } #labels .sign::before { visibility: hidden; }
+#labels .full { font-size: 12px; font-weight: 520; color: #e4e4e4; } #labels .full:hover { color: #fff; } #labels .age { font-size: 12.5px; font-weight: 700; color: var(--amber); pointer-events: none; }
 #labels .date { --m: 5px; gap: 5px; color: #d9d9d9; font-size: 12px; font-weight: 480; pointer-events: none; } #labels .date::before { border-radius: 50%; background: #fff; }
 #labels .wave { --m: 9px; font-weight: 700; font-size: 14px; pointer-events: none; } #labels .wave::before { border-radius: 50%; background: var(--wave); } .push { --wave: #8cc7ff; } .shear { --wave: #ffa929; } .slow { --wave: #ff4d21; }
 #labels .thrown { --m: 0px; gap: 24px; font-weight: 700; font-size: 14px; pointer-events: none; } #labels .thrown::before { visibility: hidden; }
@@ -74,7 +75,7 @@ a { color: inherit; }
 #labels .floor { --m: 0px; gap: calc(2px + var(--room, 0px)); font-weight: 600; font-size: 13.5px; font-variant-numeric: tabular-nums; } #labels .floor::before { visibility: hidden; } #labels .dawn { color: var(--amber); font-weight: 700; font-size: 14.5px; }
 #labels .layer { --m: 5px; font-weight: 640; pointer-events: none; } #labels .layer::before { border-radius: 50%; background: #fff; }
 /* These are written under their thing, so they have no marker. */
-#labels :is(.world, .echo, .constellation, .wind, .feature, .region, .plate, .ring, .lump) { margin: -3px 0 0; padding: 0; height: 26px; } #labels :is(.world, .echo, .constellation, .wind, .feature, .region, .plate, .ring, .lump)::before { display: none; }
+#labels :is(.world, .echo, .constellation, .wind, .feature, .region, .plate, .ring, .lump, .full, .age) { margin: -3px 0 0; padding: 0; height: 26px; } #labels :is(.world, .echo, .constellation, .wind, .feature, .region, .plate, .ring, .lump, .full, .age)::before { display: none; }
 #labels .feature { font-size: 12.5px; } #labels .region { font-weight: 640; letter-spacing: .02em; } #labels .plate { color: #d9d9d9; font-weight: 480; letter-spacing: .02em; } #labels .plate:hover { color: #fff; }
 #labels :is(.city, .sight, .landing, .volcano, .part, .feature, .region, .plate, .rock).on { font-size: 16px; font-weight: 700; color: #fff; }
 #labels .world { font-weight: 700; } #labels .echo { font-weight: 640; } #labels .lump { font-weight: 640; } #labels .lump.on { font-size: 18px; font-weight: 700; } #labels .ring { color: #9db0c9; font-size: 12px; font-weight: 480; }

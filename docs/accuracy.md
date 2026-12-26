@@ -2,7 +2,7 @@
 
 Part of [Afar](../README.md).
 
-Everything is checked against someone else's answer, not its own. The first fifty-one are tests that run before every release.
+Everything is checked against someone else's answer, not its own. The first fifty-four are tests that run before every release.
 
 | What | Compared with | Result |
 | --- | --- | --- |
@@ -16,6 +16,9 @@ Everything is checked against someone else's answer, not its own. The first fift
 | How Apophis tumbles once the Earth has pulled at it in 2029 | [Ďurech and others, 2026](https://arxiv.org/html/2604.24566v1), who followed many models of it: once around in 24.5 to 27.5 hours, once over in 230 to 290, and its axis moved by about 10° | 24.9 hours, 252 hours, and 9.2° |
 | When Voyager 1 was one light-day away | [NASA](https://science.nasa.gov/mission/voyager/voyager-1/voyager-1-what-is-a-light-day/): on November 18, 2026, at 10:16:07 UTC | within a minute, because the page keeps its distance to about 1,000 km in 26 billion |
 | How the path of the Earth tilts, back to the year 1501 BC | [ERFA](https://github.com/liberfa/erfa), the library that astronomers use, by the value in its own test | the same to 12 digits |
+| When the Moon is full, and how far away it is then, eleven times from 2001 to 2034 | [Fred Espenak's table](https://astropixels.com/ephemeris/moon/fullperigee2001.html) | in the same minute, and within 14 km |
+| Which side of the Moon we see, and how far its axis leans, on three days of 2026 | [NASA's table for every hour](https://svs.gsfc.nasa.gov/5588) | within 0.003°, and 0.16° for the axis, which they measure from the north of that day and Afar from that of the year 2000 |
+| Which full Moons go through the shadow of the Earth, from 2004 to 2030, and how deep | [NASA's list](https://eclipse.gsfc.nasa.gov/LEdecade/LEdecade2001.html) | the same 39, with the shadow reaching as far across within 0.7 percent of the Moon's width |
 | From when until when a star sees the Earth cross the Sun, for five stars in 10,000 years | [Kaltenegger and Faherty, 2021](https://www.nature.com/articles/s41586-021-03596-y) | within 3 years, if the path of the Earth stays as it is today and nobody asks how long light takes, as in their list. The page goes on from there with both |
 | When Teegarden's Star is in the strip of sky from which one sees that | [Its discoverers](https://www.mpia.de/5356744/2019-04-carmenes): from 2044 to 2496 | from 2044 to 2498, seen from the Earth. The light that matters leaves 29 years earlier |
 | When 19 great comets came closest to us since the year 837, and how close | JPL's tables of [great ones](https://ssd.jpl.nasa.gov/sb/great_comets.html) and of [those that came closest](https://cneos.jpl.nasa.gov/ca/historic_comets.html) | on the same day, and within 750,000 km. That of 1882 within 2 million km |

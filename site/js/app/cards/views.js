@@ -107,7 +107,7 @@ export function ground() {
     ${pass ? `<p style="margin-top:10px"><b>${pass.name}.</b> ${describePass(pass)}</p>${button('Play it again', 'again')}` : ''}
     ${matchMedia('(pointer: coarse)').matches ? button(state.holding ? 'Stop following the phone' : 'Hold up your phone', 'phone', !!pass) : ''}${streetDoor()}
     <h3>${pass ? 'More' : 'Satellites'} to see with your own eyes</h3>${passList()}
-    ${seen.length ? `<h3>Planets and the Moon</h3>${rows(seen.map(w => [`wanderer:${w.key}`, w.name + (w.key === 'moon' ? `, ${Math.round(w.lit * 100)}% lit` : ''), clock.time(w.best.ms), describeWanderer(w, night)]))}` : ''}
+    ${seen.length ? `<h3>Planets and the Moon</h3>${rows(seen.map(w => [`wanderer:${w.key}`, w.name + (w.key === 'moon' ? `, ${Math.round(w.lit * 100)}% lit` : ''), clock.time(w.best.ms), describeWanderer(w, night)]))}<p class="links">${link('Every full Moon of your life', 'open:my-moons')}</p>` : ''}
     ${shootingStars()}
     <h3>${state.place.lat < 0 ? 'Southern' : 'Northern'} lights?</h3>${auroraLine()}
     <h3>Show</h3><div class="checks">
