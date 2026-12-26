@@ -515,6 +515,7 @@ export { outward } from './outward.js';
 export { spotted } from './spotted.js';
 export { fulls } from './fulls.js';
 export { heart } from './heart.js';
+export { grains } from './grains.js';
 export { mirror } from './mirror.js';
 export { loose } from './loose.js';
 export { liftoff } from './liftoffs.js';

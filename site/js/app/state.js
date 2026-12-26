@@ -72,6 +72,8 @@ export const state = {
   spotted: null,
   /** The mirror on the Moon: { late, from, since, drew, live, says }. See app/mirror.js. */
   mirror: null,
+  /** Light, one grain at a time: { thing, tube, rate, n, loud }. See app/grains.js. */
+  grains: null,
   /** The dead star that beats like a heart: { what, rate, key, taps, star, stand, view, loud, … }. See app/heart.js. */
   heart: null,
   /** Every full Moon of a life: { what, place, from, own, list, now, film, special, hidden, u, stage, one, under, runs, over, followed, … }, or { what, waiting }. See fulls.js. */

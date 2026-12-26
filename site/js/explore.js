@@ -100,9 +100,9 @@ export const THINGS = [
   { key: 'newstar', group: 'stars', to: 'supernova/1604', at: /^supernova\/1604/, name: 'Kepler’s new star', line: 'Prague, 1604: a fourth light next to Mars, Jupiter and Saturn.', since: '2026-12-25T16:06' },
   { key: 'guest', group: 'stars', to: 'supernova/1006', at: /^supernova\/(1006|1054|1181|1572|1987)/, name: 'Brightest star on record', line: 'Cairo, May 1006. And four more that people saw.', since: '2026-12-25T16:06' },
   { key: 'age', group: 'stars', to: 'my-stars/space-age/years', at: /^my-stars\/space-age/, name: 'The space age in stars', line: 'Eight days from Sputnik to Webb, and a star for each.', since: '2026-12-25T09:00' },
-  { key: 'heart', group: 'stars', to: 'my-heart', at: /^my-heart(?!\/(hummingbird|whale))/, name: 'A star that beats like you', line: 'Tap along with your pulse, and fly to a dead star.', since: '2026-12-26T16:12' },
+  { key: 'heart', group: 'stars', to: 'my-heart', at: /^my-heart(?!\/hummingbird)/, name: 'A star that beats like you', line: 'Tap along with your pulse, and fly to a dead star.', since: '2026-12-26T16:12' },
   { key: 'heartfast', group: 'stars', to: 'my-heart/hummingbird', at: /^my-heart\/hummingbird/, name: 'As fast as a hummingbird', line: 'A dead star that turns 20 times a second.', since: '2026-12-26T16:11' },
-  { key: 'heartslow', group: 'stars', to: 'my-heart/whale', at: /^my-heart\/whale/, name: 'As slow as a whale', line: 'A dead star that beats like a heart in the deep sea.', since: '2026-12-26T16:10' },
+  { key: 'grains', group: 'stars', to: 'one-grain', at: /^one-grain/, name: 'Light, grain by grain', line: 'Hear each grain of light from Pluto fall into your eye.', since: '2026-12-26T16:45' },
 
   { key: 'boost', group: 'sky', to: 'never-stop', at: /^never-stop(?!\/out)/, name: 'Never stop speeding up', line: 'How far one life takes you, and what you see ahead.', since: '2026-12-25T22:30' },
   { key: 'bigbang', group: 'sky', to: 'never-stop/out', at: /^never-stop\/out/, name: 'Ring around the Big Bang', line: 'The dust of the Milky Way, from a ship nearly as fast as light.', since: '2026-12-25T22:30' },
@@ -129,7 +129,7 @@ export const inGroup = key => THINGS.filter(t => t.group === key);
 export const thingAt = address => THINGS.find(t => t.at.test(address)) ?? null;
 
 /** Good ones to begin with. */
-export const BEGIN = ['mirror', 'heart', 'fulls', 'outward', 'sunoff', 'spotted', 'loose', 'aboard', 'postcard', 'rings', 'boost', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'storms'];
+export const BEGIN = ['mirror', 'grains', 'heart', 'fulls', 'outward', 'sunoff', 'spotted', 'loose', 'aboard', 'postcard', 'rings', 'boost', 'eyes', 'street', 'supernova', 'fall', 'tonight', 'words', 'storms'];
 const WHILE = 21 * 864e5, // how long something counts as new
   TOGETHER = 15 * 6e4; // things that came within so many ms of each other are parts of one
 /** What is new and has not been opened yet, the newest first, and only one of those that came together. `seen` has the keys of those that have. */

@@ -50,6 +50,8 @@
 
 **See every full Moon of your life.** Tell Afar your birthday, and [it begins with the first full Moon after that day](https://afar.ezcky.dev/#my-moons), as it stood over your own city. That one turns into the next, and the next: it nods and sways, comes closer and moves away, and leans one way in March and the other in September. Then all of them come up around it, one a month, from the middle outward, with a gap after every ten years, like the rings of a tree. Those that went dark over your city are red, and a weather archive says how many were behind clouds. Around them is room for those still to come, up to the thousandth, which many families in India celebrate. [Press any of them](https://afar.ezcky.dev/#my-moons/2016-11-14) to see what was special about it, and stand under it, over your city, in that very night.
 
+**Catch light grain by grain.** [From Pluto](https://afar.ezcky.dev/#one-grain), one grain of light gets into your eye about every two seconds. See and hear them arrive, from the brightest star to the faintest galaxies, and swap your eye for a telescope.
+
 **Look into a mirror on the Moon.** [Switch your camera on](https://afar.ezcky.dev/#moon-mirror), or draw with your finger, and see it as late as the light needs to the Moon and back.
 
 **Find the star that beats like you.** [Tap along with your pulse](https://afar.ezcky.dev/#my-heart), and of thousands of dead stars only those are left that turn once per beat, until there is one. Fly there, hear it knock, stand next to it, or see its beats on their way through space. There is one for [a hummingbird](https://afar.ezcky.dev/#my-heart/hummingbird) and one for [a blue whale](https://afar.ezcky.dev/#my-heart/whale), too.

@@ -332,6 +332,8 @@ export const SURPRISES = [
   ['supernova/1604'],
   ['my-heart'],
   ['moon-mirror'],
+  ['one-grain'],
+  ['one-grain/andromeda'],
   ['my-heart/hummingbird'],
   ['my-moons'],
   ['my-moons/all'],
