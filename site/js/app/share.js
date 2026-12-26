@@ -129,6 +129,7 @@ const ADDRESS = {
   postcard: what => `postcard/${postcardHere(what)}`.replace(/\/$/, ''),
   outward: what => `out-from-you/${outwardHere(what)}`.replace(/\/$/, ''),
   spotted: what => `seen-from-afar/${spottedHere(what)}`.replace(/\/$/, ''),
+  mirror: () => 'moon-mirror',
   heart: what => `my-heart/${heartHere(what)}`.replace(/\/$/, ''),
   fulls: what => `my-moons/${fullsHere(what)}`.replace(/\/$/, ''),
   life: what => `my-stars/${what}`.replace(/\/mine(?=\/|$)/, ''),
@@ -464,6 +465,7 @@ function openWhole(address, within) {
       const page = readSpotted([a, b].filter(Boolean).join('/'));
       return page && choose({ spotted: spottedWhat(page) });
     },
+    'moon-mirror': () => !a && choose({ mirror: '' }),
     'my-heart'() {
       const page = readHeart(a);
       return page && choose({ heart: page.key });

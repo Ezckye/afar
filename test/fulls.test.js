@@ -281,7 +281,7 @@ test('its addresses', () => {
   assert.equal(keyOf(Date.UTC(2016, 10, 14, 13, 52)), '2016-11-14');
   for (const what of ['my-moons', 'my-moons/2016-11-14', 'my-moons/2004-07-02/sky']) assert.equal(thingAt(what)?.key, 'fulls', what);
   assert.equal(thingAt('my-moons/all')?.key, 'fullwall');
-  assert.equal(thingAt('my-moons/next')?.key, 'fullnext');
+  assert.equal(thingAt('my-moons/next')?.key, 'fulls');
 });
 
 test('the archive is only asked about whole decades, so nobody can tell from it when somebody was born', () => {

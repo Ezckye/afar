@@ -81,6 +81,7 @@ const TEXTS = {
   spotted: () => import('../about/spotted.js'),
   fulls: () => import('../about/fulls.js'),
   heart: () => import('../about/heart.js'),
+  mirror: () => import('../about/mirror.js'),
   wake: () => import('../about/wake.js'),
   tour: () => import('../about/tour.js'),
   liftoffs: () => import('../about/liftoffs.js'),

@@ -43,6 +43,7 @@ import { followOutward, outwardClock, turnOutward, underOutward } from './app/ou
 import { followSpotted, spottedClock, turnSpotted, underSpotted } from './app/spotted.js';
 import { followFulls, fullsClock, turnFulls, underFulls } from './app/fulls.js';
 import { followHeart, underHeart } from './app/heart.js';
+import { followMirror, underMirror } from './app/mirror.js';
 import { layOut } from './app/voyage.js';
 import { followSwap } from './app/swap.js';
 import { followSuns } from './app/suns.js';
@@ -205,6 +206,7 @@ function follow(dt) {
   if (followSpotted(dt)) speak();
   if (followFulls(dt)) speak();
   if (followHeart()) speak();
+  if (followMirror()) speak();
   if (followRide(dt)) {
     speak();
     moveGauges();
@@ -248,7 +250,7 @@ function rewind() {
   if (!filmHere().runs) $('.play').click();
 }
 /** What is low in the picture must not lie behind the sentence: two worlds on a phone while the card is closed, and two galaxies, a photo or words on the Moon everywhere. */
-const besideWords = small => (state.street?.pose || state.street?.kind === 'camera' ? barsBelow() : state.crash ? (small ? 0.24 : 0.18) : state.mine ? underWords() : state.eyes ? underEyes() : state.words ? lowFor() : state.ripples ? (small ? 0.24 : 0.1) : state.through ? roomBelow(small) : state.rings?.outside ? (small ? 0.2 : 0.16) : state.lights?.view === 'space' ? (small ? 0.2 : 0.16) : state.umbra ? (small ? 0.2 : 0.12) : state.boost ? (state.boost.out ? layOut().lift : small ? 0.3 : 0.16) : state.sunless && state.sunless.way !== 'here' ? (small ? 0.3 : 0.12) : state.loose ? underLoose(small) : state.aboard ? underAboard(small) : state.postcard ? underPostcard(small) : state.outward ? underOutward(small) : state.spotted ? underSpotted(small) : state.fulls ? underFulls(small) : state.heart ? underHeart(small) : state.life && state.pick?.life !== undefined ? liftOf(small) : !small ? (state.elsewhere ? 0.17 : 0) : state.swap?.how === 'outside' ? 0.25 : state.echo || state.elsewhere ? 0.28 : state.toss ? 0.16 : 0);
+const besideWords = small => (state.street?.pose || state.street?.kind === 'camera' ? barsBelow() : state.crash ? (small ? 0.24 : 0.18) : state.mine ? underWords() : state.eyes ? underEyes() : state.words ? lowFor() : state.ripples ? (small ? 0.24 : 0.1) : state.through ? roomBelow(small) : state.rings?.outside ? (small ? 0.2 : 0.16) : state.lights?.view === 'space' ? (small ? 0.2 : 0.16) : state.umbra ? (small ? 0.2 : 0.12) : state.boost ? (state.boost.out ? layOut().lift : small ? 0.3 : 0.16) : state.sunless && state.sunless.way !== 'here' ? (small ? 0.3 : 0.12) : state.loose ? underLoose(small) : state.aboard ? underAboard(small) : state.postcard ? underPostcard(small) : state.outward ? underOutward(small) : state.spotted ? underSpotted(small) : state.fulls ? underFulls(small) : state.heart ? underHeart(small) : state.mirror ? underMirror(small) : state.life && state.pick?.life !== undefined ? liftOf(small) : !small ? (state.elsewhere ? 0.17 : 0) : state.swap?.how === 'outside' ? 0.25 : state.echo || state.elsewhere ? 0.28 : state.toss ? 0.16 : 0);
 /** Tell the picture how much of it the card hides, so it can slide its subject into the open. */
 function makeRoom(dt) {
   const { cover, calm } = scene,

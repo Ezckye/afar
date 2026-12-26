@@ -31,6 +31,7 @@ import { outwardBar } from './outward.js';
 import { spottedBar } from './spotted.js';
 import { fullsBar } from './fulls.js';
 import { heartBar } from './heart.js';
+import { mirrorBar } from './mirror.js';
 import { looseBar } from './loose.js';
 import { asideBar, newsBar } from './news.js';
 import { playGone } from '../news.js';
@@ -114,6 +115,7 @@ function bar() {
   if (state.spotted && pick?.spotted !== undefined) return spottedBar();
   if (state.fulls && pick?.fulls !== undefined) return fullsBar();
   if (state.heart && pick?.heart !== undefined) return heartBar();
+  if (state.mirror && pick?.mirror !== undefined) return mirrorBar();
   if (view === 'overhead' && !pick) return ['invite', liftoffSoonBar() || echoSoonBar() || `${button('Take the tour', 'tour:start')}${button('Surprise me', 'surprise', true)}`];
   return [];
 }

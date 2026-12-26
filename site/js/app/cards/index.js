@@ -54,6 +54,7 @@ import { sayOutward } from './outward.js';
 import { saySpotted } from './spotted.js';
 import { sayFulls } from './fulls.js';
 import { sayHeart } from './heart.js';
+import { sayMirror } from './mirror.js';
 import { sayLoose } from './loose.js';
 import { STREET, withStreet } from './street.js';
 import { sayLiftoffSoon, sayLiftoffs } from './liftoffs.js';
@@ -221,6 +222,7 @@ const SAY_OF = {
   spotted: saySpotted,
   fulls: sayFulls,
   heart: sayHeart,
+  mirror: sayMirror,
   liftoff: sayLiftoffs,
   ride: sayRide,
   landmark: m => (m.number ? sayVolcano(m) : ''),
