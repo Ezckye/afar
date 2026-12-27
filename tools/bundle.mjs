@@ -10,6 +10,14 @@ const FIRST = ['opening.js', 'main.js'],
   /** A file that is asked for by its address, such as the worker. */
   ADDRESS = /new URL\('(\.[^']+\.js)', import\.meta\.url\)/g,
   slashes = path => path.split(sep).join('/');
+/** The programs for the graphics card are text to the packer, so it leaves their comments and indents in. Neither means anything there, or in the code around them. */
+export const slim = (path, code) =>
+  slashes(path).includes('/gl/')
+    ? code
+        .replace(/^[ \t]*\/\/.*\n/gm, '')
+        .replace(/([;{},])[ \t]+\/\/ [^'"`\n]*$/gm, '$1')
+        .replace(/^[ \t]+/gm, '')
+    : code;
 
 /**
  * Pack the code in the folder `from` into the folder `to`. Returns the files that the page's own scripts import, so that it can ask for
@@ -40,7 +48,7 @@ export async function bundle(from, to) {
           setup(packer) {
             // Everything ends up in one folder, so an address no longer counts from where its script used to be.
             packer.onLoad({ filter: /\.js$/ }, async ({ path }) => ({
-              contents: (await readFile(path, 'utf8')).replace(ADDRESS, (_, address) => `new URL('./${home(path, address)}', import.meta.url)`),
+              contents: slim(path, await readFile(path, 'utf8')).replace(ADDRESS, (_, address) => `new URL('./${home(path, address)}', import.meta.url)`),
             }));
           },
         },

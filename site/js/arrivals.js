@@ -11,13 +11,12 @@ export const SIZES = {
   'art/sea-2k.webp': [78, 78],
   'art/earth-relief-2k.webp': [93, 93],
   'data/stars.bin': [184, 206],
-  'data/spacecraft.bin': [177, 187],
   'data/places.json': [125, 354],
 };
 /** The first thing to be seen. */
 const SKY = 'art/sky-2k.webp';
 /** What follows right behind, once most of the others are here. On a slow connection the page doesn't wait for these. */
-export const NEXT = ['art/worlds-small.webp', 'art/sun304.webp', 'art/sun195.webp', 'data/satellites.json', 'data/objects.json', 'data/photos.json'];
+export const NEXT = ['data/spacecraft.bin', 'art/worlds-small.webp', 'art/sun304.webp', 'art/sun195.webp', 'data/satellites.json', 'data/objects.json', 'data/photos.json'];
 const early = new Map(), // downloads nobody has collected yet
   arrived = new Map(); // how much of each is here, 0 to 1
 

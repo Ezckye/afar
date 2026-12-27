@@ -1,0 +1,26 @@
+// What the page can begin without: the cards of features that have a page of their own, and the search. It is fetched once the first view is there, or when one of them is opened. See soon.js.
+export { sayMine, mineBar, mine } from './mine.js';
+export { sayLoose, looseBar, loose } from './loose.js';
+export { sayBoost, boostBar, boost } from './boost.js';
+export { sayThrough, throughBar, through } from './through.js';
+export { sayLife, lifeBar, life } from './life.js';
+export { sayUmbra, umbraBar, umbra } from './umbra.js';
+export { sayLights, lightsBar, lights } from './lights.js';
+export { sayRipples, ripplesBar, ripples } from './ripples.js';
+export { saySunless, sunlessBar, sunless } from './sunless.js';
+export { sayPostcard, postcardBar, postcard } from './postcard.js';
+export { sayCrash, crashBar, crash } from './collide.js';
+export { sayBurst, burstBar, burst } from './burst.js';
+export { sayElsewhere, elsewhereBar, elsewhere } from './elsewhere.js';
+export { sayWords, wordsBar, words } from './words.js';
+export { sayEyes, eyesBar, eyes } from './eyes.js';
+export { sayOutward, outwardBar, outward } from './outward.js';
+export { sayAboard, aboardBar, aboard } from './aboard.js';
+export { sayHeart, heartBar, heart } from './heart.js';
+export { sayGrains, grainsBar, grains } from './grains.js';
+export { sayVisitor, visitorBar, visitor } from './visitor.js';
+export { sayMirror, mirrorBar, mirror } from './mirror.js';
+export { saySmall, small } from './small.js';
+export { sayComets, comet } from './comets.js';
+export { sayRocks, rock } from './rocks.js';
+export { openSearch } from '../search.js';

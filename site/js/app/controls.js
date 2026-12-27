@@ -20,7 +20,7 @@ import {
 import { spotFor, starName } from './spots.js';
 import { findLandmark } from './landmarks.js';
 import { askClouds } from './tonight.js';
-import { openSearch } from './search.js';
+import { openSearch } from './cards/soon.js';
 import { keepPicture } from './keep.js';
 import { openClip } from './clip.js';
 import { sendHello, copyLink, openAddress, replayDays, showAges, updateAddress } from './share.js';

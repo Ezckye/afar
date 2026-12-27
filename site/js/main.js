@@ -63,6 +63,7 @@ import { nameStars } from './app/spots.js';
 import { nameGround, nearMoon } from './app/landmarks.js';
 import { useStrip, redraw } from './app/strip.js';
 import { keepFresh, speak } from './app/cards/index.js';
+import { fetchCards } from './app/cards/soon.js';
 import { moveYears } from './app/cards/years.js';
 import { moveBar } from './app/cards/tour.js';
 import { moveCountdown } from './app/cards/liftoffs.js';
@@ -343,23 +344,27 @@ async function start() {
   opening.add('The Milky Way.');
 
   // What the first view is made of. Without these there is nothing to see.
-  const needed = [
+  const craft = local.craft().then(craft => {
+      scene.signals.fleet = makeFleet(...craft);
+      opening.add(`${num(scene.signals.fleet.list.length)} spacecraft.`);
+    }),
+    needed = [
     Promise.all([local.places(), local.magnetic()]).then(([cities, magnetic]) => {
       Object.assign(state.data, { places: cities, magnetic });
       state.place = scene.place = store.get('place') ?? places.guess(cities);
       setZone(state.place.tz);
     }),
-    local.craft().then(craft => {
-      scene.signals.fleet = makeFleet(...craft);
-      opening.add(`${num(scene.signals.fleet.list.length)} spacecraft.`);
-    }),
     local.stars().then(stars => {
       scene.sky.setStars(stars);
       opening.add(`${num(scene.sky.stars.length)} stars.`);
     }),
+    // The first view shows none of them, but an address may lead to one.
+    ...(location.hash.length > 1 ? [craft] : []),
   ];
   // On a slow connection these come in while somebody is already looking around.
+  scene.signals.fleet ??= makeFleet({ craft: [] }, new ArrayBuffer(0));
   const more = [
+    craft,
     scene.ready.sun.then(() => opening.add('The Sun.')),
     local.starNames().then(d => (scene.sky.names = d)),
     local.constellations().then(d => {
@@ -375,7 +380,7 @@ async function start() {
       usePhotos(d);
       opening.add(`${num(d.photos.length)} photographs.`);
     }),
-    Promise.all([local.satellites().then(freshen), needed[1]]).then(([d]) => {
+    Promise.all([local.satellites().then(freshen), craft]).then(([d]) => {
       opening.add(`${num(d.count)} satellites.`);
       return useSatellites(d);
     }),
@@ -417,6 +422,7 @@ async function start() {
   opening.finish();
   setTimeout(begin, scene.calm || location.hash ? 200 : 600);
   everything.then(() => setTimeout(() => scene.sharpen().catch(e => console.warn('afar: sharper maps:', e.message)), 1500));
+  everything.then(fetchCards).catch(e => console.warn('afar: cards:', e.message));
   everything.then(() => setTimeout(keepCopy, 5000));
 }
 
